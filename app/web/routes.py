@@ -323,6 +323,9 @@ def api_wizard_salary(body: SalaryPreviewRequest, request: Request):
         b2b_lump_rate=body.b2b_lump_rate,
         b2b_zus_mode=body.b2b_zus_mode,
         b2b_custom_zus_base=body.b2b_custom_zus_base,
+        b2b_costs_monthly=body.b2b_costs_monthly,
+        b2b_sickness=body.b2b_sickness,
+        b2b_zus_months_left=body.b2b_zus_months_left,
     )
     return {
         "gross_monthly": round(gross, 2),

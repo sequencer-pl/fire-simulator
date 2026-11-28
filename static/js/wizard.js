@@ -102,8 +102,12 @@ const WZ_SALARY_IDS = new Set([
     "wzEtatSalaryRange",
     "wzB2bSalary",
     "wzB2bSalaryRange",
+    "wzB2bCosts",
+    "wzB2bCostsRange",
     "wzB2bCustomZus",
     "wzB2bCustomZusRange",
+    "wzB2bSickness",
+    "wzB2bZusMonths",
     "wzPpkEmployeePct",
     "wzPpkEmployerPct",
     "wzPpeEmployerPct",
@@ -249,6 +253,7 @@ let wzPayrollRatesTouched = false;
 let wzStrategyExpanded = false;
 let wzLongevityGrowth = 1.5;
 let wzEtatPeriodPrev = "year";
+let wzB2bZusModePrev = null;
 let wzFormVersion = 0;
 let wzObligationRedirectSeq = 0;
 let wzAccountConfig = null;
@@ -640,6 +645,13 @@ function wzUpdateB2bZusLabels() {
     if (ikzeLabel && Number.isFinite(ikzeLimit) && ikzeLimit > 0) {
         ikzeLabel.textContent = `${Math.round(ikzeLimit).toLocaleString("pl-PL")} zł/rok`;
     }
+    const projectionNote = wzEl("wzB2bProjectionNote");
+    if (projectionNote) {
+        projectionNote.classList.toggle(
+            "hidden",
+            !wzAccountConfig?.b2b?.health_amounts_projected
+        );
+    }
 }
 
 function wzFormatPercent(value) {
@@ -924,6 +936,19 @@ function wzSyncB2bRows() {
     const zus = wzRadio("wzB2bZusMode", "duzy");
     wzEl("wzB2bLumpRow")?.classList.toggle("hidden", form !== "ryczalt");
     wzEl("wzB2bCustomZusRow")?.classList.toggle("hidden", zus !== "custom");
+    const showMonths = zus === "ulga" || zus === "maly";
+    wzEl("wzB2bZusMonthsRow")?.classList.toggle("hidden", !showMonths);
+    if (showMonths && zus !== wzB2bZusModePrev) {
+        const input = wzEl("wzB2bZusMonths");
+        if (input) input.value = zus === "ulga" ? "6" : "24";
+    }
+    wzB2bZusModePrev = zus;
+    const costsHint = wzEl("wzB2bCostsHint");
+    if (costsHint) {
+        costsHint.textContent = form === "ryczalt"
+            ? "Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę."
+            : "Koszty zmniejszają dochód, podatek i podstawę zdrowotnej.";
+    }
 }
 
 function wzSyncZusBox() {
@@ -1252,7 +1277,7 @@ function wzUpdateSalaryLabels() {
     if (b2bLabel) {
         b2bLabel.textContent = wzRadio("wzB2bSalaryMode", "gross") === "net"
             ? "Kwota na czysto po ZUS i podatku (zł/mies.)"
-            : "Przychód miesięczny po kosztach (zł/mies.)";
+            : "Przychód z faktur brutto (zł/mies.)";
     }
     if (employment !== "etat") wzHideSalaryPreview(wzEl("wzEtatSalaryPreview"));
     if (employment !== "b2b") wzHideSalaryPreview(wzEl("wzB2bSalaryPreview"));
@@ -1354,6 +1379,21 @@ function wzSalaryMode() {
     return "gross";
 }
 
+function wzB2bCostsValue() {
+    return Math.max(0, wzNum("wzB2bCosts", 0));
+}
+
+function wzB2bSicknessValue() {
+    return Boolean(wzEl("wzB2bSickness")?.checked);
+}
+
+function wzB2bZusMonthsLeft() {
+    const mode = wzRadio("wzB2bZusMode", "duzy");
+    if (mode !== "ulga" && mode !== "maly") return null;
+    const value = parseInt(wzEl("wzB2bZusMonths")?.value, 10);
+    return Number.isFinite(value) ? Math.max(0, Math.min(36, value)) : 0;
+}
+
 function wzScheduleSalaryPreview() {
     clearTimeout(wzSalaryTimer);
     clearTimeout(wzSalaryRetryTimer);
@@ -1380,6 +1420,9 @@ function wzSalaryRequestBody() {
             "wzB2bCustomZus",
             Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
         );
+        body.b2b_costs_monthly = wzB2bCostsValue();
+        body.b2b_sickness = wzB2bSicknessValue();
+        body.b2b_zus_months_left = wzB2bZusMonthsLeft();
     }
     const config = wzAnonymousConfig();
     if (config) body.base_config = config;
@@ -1929,6 +1972,9 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
             "wzB2bCustomZus",
             Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
         );
+        answers.b2b_costs_monthly = wzB2bCostsValue();
+        answers.b2b_sickness = wzB2bSicknessValue();
+        answers.b2b_zus_months_left = wzB2bZusMonthsLeft();
     }
 
     const config = wzAnonymousConfig();
@@ -4031,6 +4077,7 @@ function wzInit() {
         ["wzPpeBalanceRange", "wzPpeBalance"],
         ["wzB2bCustomZusRange", "wzB2bCustomZus"],
         ["wzB2bSalaryRange", "wzB2bSalary"],
+        ["wzB2bCostsRange", "wzB2bCosts"],
         ["wzZusBalanceRange", "wzZusBalance"],
         ["wzOfeBalanceRange", "wzOfeBalance"],
         ["wzSavingsRange", "wzSavings"],

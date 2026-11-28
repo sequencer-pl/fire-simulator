@@ -88,6 +88,27 @@ ZUS rośnie przez waloryzację (domyślnie 2%/rok dla kapitału i 1%/rok dla
 30× przeciętnego wynagrodzenia. Członkowie OFE mają rozdzielany strumień:
 2,92 pkt do OFE (rośnie z ROI), reszta waloryzowana w ZUS.
 
+### B2B (JDG)
+
+Przychód B2B to przychód z faktur (brutto) plus osobne koszty miesięczne.
+Na ryczałcie koszty nie zmniejszają podstawy PIT ani progu zdrowotnej —
+obniżają tylko gotówkę; na liniowym i skali zmniejszają dochód.
+
+Składka zdrowotna ryczałtu jest liczona narastająco miesiąc po miesiącu
+(progi 60 tys. i 300 tys. zł), a do netto trafia jej średnia miesięczna.
+50% zapłaconej zdrowotnej odlicza się od przychodu. Model nie rozdziela
+FP/FS od składek społecznych — to znane uproszczenie o małym wpływie.
+
+Ulga na start i preferencyjny ZUS są opcjonalne. Nowe plany podają liczbę
+pozostałych miesięcy (`b2b_zus_months_left`); model uśrednia podstawę na
+horyzoncie akumulacji i potem przechodzi na duży ZUS. Brak tej liczby
+(`None`) oznacza stare plany z trybem stałym. Mały ZUS Plus wpisuje się
+jako „własną podstawę”; model nie ma osobnego trybu.
+
+Dobrowolne chorobowe (2,45%) jest opcjonalne: obniża gotówkę i podstawę
+PIT/zdrowotnej, ale nie zwiększa kapitału emerytalnego ZUS. Kwoty
+zdrowotnej na 2027 są projekcją (`health_amounts_projected`).
+
 ## 9. Horyzont i długowieczność
 
 Domyślny horyzont Asystenta = oczekiwana długość życia (GUS 2024, wg płci)

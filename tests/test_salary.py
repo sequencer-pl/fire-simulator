@@ -207,6 +207,33 @@ def test_salary_endpoint_b2b_net(client, tax_form, lump_rate):
     assert body["gross_monthly"] == pytest.approx(20_000, rel=1e-5)
 
 
+def test_salary_endpoint_b2b_costs_sickness_and_timebox(client):
+    payload = {
+        "salary_mode": "gross",
+        "amount": 20_000,
+        "employment": "b2b",
+        "b2b_tax_form": "ryczalt",
+        "b2b_lump_rate": 0.12,
+        "b2b_zus_mode": "ulga",
+        "b2b_zus_months_left": 6,
+        "b2b_costs_monthly": 4_000,
+        "b2b_sickness": True,
+    }
+    resp = client.post("/api/wizard/salary", json=payload)
+    assert resp.status_code == 200, resp.text
+    expected = b2b_net_from_gross(
+        20_000,
+        CFG,
+        tax_form="ryczalt",
+        lump_rate=0.12,
+        zus_mode="ulga",
+        costs_monthly=4_000,
+        sickness=True,
+        zus_months_left=6,
+    )
+    assert resp.json()["net_monthly"] == pytest.approx(expected, abs=0.02)
+
+
 def test_etat_net_respects_annual_zus_cap():
     no_cap = CFG.model_copy(deep=True)
     no_cap.zus.limit_base_annual = 0
@@ -249,9 +276,10 @@ def test_b2b_custom_base_at_minimum_wage_includes_fundusz_pracy():
         (5_000, 2_357.85),
         (5_001, 2_358.73),
         (6_000, 3_237.85),
-        (20_000, 15_245.56),
-        (26_000, 20_525.56),
-        (30_000, 23_420.96),
+        (10_000, 6_627.73),
+        (20_000, 15_323.63),
+        (26_000, 20_577.61),
+        (30_000, 23_993.51),
     ],
 )
 def test_b2b_ryczalt_health_threshold_uses_revenue_after_social(revenue, expected_net):
@@ -259,6 +287,131 @@ def test_b2b_ryczalt_health_threshold_uses_revenue_after_social(revenue, expecte
         revenue, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
     )
     assert net == pytest.approx(expected_net, abs=0.02)
+
+
+def test_b2b_ryczalt_costs_only_reduce_cash():
+    no_costs = b2b_net_from_gross(
+        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
+    )
+    with_costs = b2b_net_from_gross(
+        20_000,
+        CFG,
+        tax_form="ryczalt",
+        lump_rate=0.12,
+        zus_mode="duzy",
+        costs_monthly=5_000,
+    )
+    assert with_costs == pytest.approx(no_costs - 5_000, abs=0.02)
+
+
+def test_b2b_linear_costs_reduce_taxable_income():
+    no_costs = b2b_net_from_gross(
+        20_000, CFG, tax_form="liniowy", lump_rate=0.12, zus_mode="duzy"
+    )
+    with_costs = b2b_net_from_gross(
+        20_000,
+        CFG,
+        tax_form="liniowy",
+        lump_rate=0.12,
+        zus_mode="duzy",
+        costs_monthly=5_000,
+    )
+    assert no_costs - with_costs == pytest.approx(3_851.55, abs=0.02)
+
+
+def test_b2b_scale_costs_reduce_taxable_income():
+    no_costs = b2b_net_from_gross(
+        20_000, CFG, tax_form="skala", lump_rate=0.12, zus_mode="duzy"
+    )
+    with_costs = b2b_net_from_gross(
+        20_000,
+        CFG,
+        tax_form="skala",
+        lump_rate=0.12,
+        zus_mode="duzy",
+        costs_monthly=5_000,
+    )
+    assert no_costs - with_costs == pytest.approx(2_950.00, abs=0.02)
+
+
+def test_b2b_costs_round_trip():
+    for tax_form in ("ryczalt", "liniowy", "skala"):
+        kwargs = dict(
+            tax_form=tax_form,
+            lump_rate=0.12,
+            zus_mode="duzy",
+            costs_monthly=4_000,
+            sickness=True,
+            zus_months_left=6,
+        )
+        net = b2b_net_from_gross(20_000, CFG, **kwargs)
+        recovered = b2b_gross_from_net(net, CFG, **kwargs)
+        assert b2b_net_from_gross(recovered, CFG, **kwargs) == pytest.approx(
+            net, rel=1e-6
+        )
+
+
+def test_b2b_sickness_reduces_net_for_all_tax_forms():
+    expected = {"ryczalt": 121.86, "liniowy": 106.67, "skala": 81.70}
+    for tax_form, delta in expected.items():
+        without = b2b_net_from_gross(
+            20_000, CFG, tax_form=tax_form, lump_rate=0.12, zus_mode="duzy"
+        )
+        with_sickness = b2b_net_from_gross(
+            20_000,
+            CFG,
+            tax_form=tax_form,
+            lump_rate=0.12,
+            zus_mode="duzy",
+            sickness=True,
+        )
+        assert without - with_sickness == pytest.approx(delta, abs=0.02)
+
+
+def test_b2b_timeboxed_social_mixes_relief_and_full():
+    from app.simulation.salary import b2b_social_timeboxed
+
+    base, social = b2b_social_timeboxed("ulga", 6, 12, CFG)
+    assert base == pytest.approx(2_826.0)
+    assert social == pytest.approx(894.15, abs=0.01)
+
+    base, social = b2b_social_timeboxed("maly", 6, 12, CFG)
+    assert base == pytest.approx(3_547.0)
+    assert social == pytest.approx(1_104.61, abs=0.01)
+
+
+def test_b2b_timeboxed_zero_months_uses_full_zus():
+    from app.simulation.salary import b2b_social_timeboxed
+
+    base, social = b2b_social_timeboxed("ulga", 0, 12, CFG)
+    assert base == pytest.approx(CFG.zus.b2b_base_monthly)
+    assert social == pytest.approx(1_788.29, abs=0.01)
+
+
+def test_b2b_timeboxed_legacy_none_keeps_whole_plan_mode():
+    from app.simulation.salary import b2b_social_timeboxed
+
+    base, social = b2b_social_timeboxed("ulga", None, 12, CFG)
+    assert base == 0.0
+    assert social == 0.0
+
+
+def test_b2b_timeboxed_net_sits_between_legacy_ulga_and_full_zus():
+    legacy = b2b_net_from_gross(
+        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="ulga"
+    )
+    timeboxed = b2b_net_from_gross(
+        20_000,
+        CFG,
+        tax_form="ryczalt",
+        lump_rate=0.12,
+        zus_mode="ulga",
+        zus_months_left=6,
+    )
+    full = b2b_net_from_gross(
+        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
+    )
+    assert legacy > timeboxed > full
 
 
 def test_b2b_2027_constants_are_in_config():
@@ -271,9 +424,11 @@ def test_b2b_2027_constants_are_in_config():
     assert cfg.b2b.min_health_monthly == pytest.approx(445.50)
     assert cfg.b2b.linear_health_deduction_annual == pytest.approx(15_100)
     assert cfg.b2b.min_wage == pytest.approx(4_950)
+    assert cfg.b2b.health_amounts_projected is True
     assert cfg.b2b.lump_health_amounts == pytest.approx(
         (541.78, 902.97, 1_625.35)
     )
+    assert default_config(2026).b2b.health_amounts_projected is False
 
 
 def test_backfill_uses_year_specific_defaults():

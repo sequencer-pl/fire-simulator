@@ -206,6 +206,7 @@
     <section class="card wz-step hidden" data-step-id="b2b">
         <h2>Twoja działalność B2B</h2>
         <p class="subtitle">Na B2B o Twojej emeryturze ZUS, kwocie „na czysto” oraz opłacalności ulgi IKZE decydują forma opodatkowania i wysokość składki ZUS.</p>
+        <p class="subtitle" id="wzB2bProjectionNote" hidden>Kwoty składki zdrowotnej na 2027 są projekcją — GUS ogłosi oficjalną podstawę dopiero w styczniu.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
@@ -246,10 +247,11 @@
             </h3>
             <div class="segmented segmented-stack gender-options">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="duzy" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="maly" /> <span class="wz-b2b-zus-small-label">Mały / Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="maly" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="ulga" /> Ulga na start (0 zł społecznych)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="custom" /> Własna podstawa</label>
             </div>
+            <p class="field-hint">Mały ZUS Plus wpisz jako „Własną podstawę”.</p>
 
             <div id="wzB2bCustomZusRow" class="wz-subpanel hidden">
                 <div class="field wz-field-block">
@@ -264,26 +266,43 @@
                     </div>
                 </div>
             </div>
+
+            <div id="wzB2bZusMonthsRow" class="wz-subpanel hidden">
+                <div class="field wz-field-block">
+                    <label class="field-label-lg" for="wzB2bZusMonths">Ile miesięcy zostało do końca ulgi/preferencyjnego?</label>
+                    <div class="num-control">
+                        <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
+                        <input type="number" id="wzB2bZusMonths" class="acc-field" value="0" min="0" max="36" step="1">
+                        <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
+                    </div>
+                    <p class="field-hint">0 = pełny ZUS. Model uśrednia ulgę na horyzoncie i potem przechodzi na duży ZUS.</p>
+                </div>
+            </div>
+
+            <label class="wz-checkbox-row">
+                <input type="checkbox" id="wzB2bSickness" class="checkbox" />
+                <span>Płacę dobrowolne chorobowe (2,45%) — nie zwiększa emerytury ZUS</span>
+            </label>
         </div>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">3. Ile zarabiasz miesięcznie na B2B?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Możesz podać swój miesięczny przychód netto na fakturze (po odjęciu kosztów firmowych, takich jak księgowość czy leasing) ALBO kwotę, która zostaje Ci „na czysto” po opłaceniu ZUS i podatku dochodowego.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj przychód z faktur (brutto) i osobno koszty firmowe. Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę. Na liniowym i skali koszty zmniejszają dochód. Możesz też podać kwotę „na czysto” po ZUS i podatku.</span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice wz-grid-single">
                 <div class="field wz-inline-field">
                     <label class="field-label-lg">Sposób podania kwoty</label>
                     <div class="segmented is-auto gender-options segmented-stack">
-                        <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="gross" checked /> Przychód (na fakturze po kosztach)</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="gross" checked /> Przychód z faktur (brutto)</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="net" /> Na czysto (po ZUS i podatku)</label>
                     </div>
                 </div>
                 <div class="field wz-field-block">
                     <div class="wz-field-head">
-                        <label class="field-label-lg" id="wzB2bSalaryLabel" for="wzB2bSalary">Przychód miesięczny (po kosztach, zł)</label>
+                        <label class="field-label-lg" id="wzB2bSalaryLabel" for="wzB2bSalary">Przychód miesięczny z faktur (brutto, zł)</label>
                     </div>
                     <div class="wz-slider">
                         <div class="num-control">
@@ -291,9 +310,21 @@
                             <input type="number" id="wzB2bSalary" class="acc-field" value="18000" min="0" max="200000" step="500">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" value="18000" aria-label="Dochód B2B">
+                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" value="18000" aria-label="Przychód B2B">
                     </div>
                     <div class="wz-salary-preview" id="wzB2bSalaryPreview" aria-live="polite" hidden></div>
+                </div>
+                <div class="field wz-field-block">
+                    <label class="field-label-lg" for="wzB2bCosts">Koszty miesięczne (zł)</label>
+                    <div class="wz-slider">
+                        <div class="num-control">
+                            <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
+                            <input type="number" id="wzB2bCosts" class="acc-field" value="0" min="0" max="200000" step="100">
+                            <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
+                        </div>
+                        <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" value="0" aria-label="Koszty B2B">
+                    </div>
+                    <p class="field-hint" id="wzB2bCostsHint">Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę.</p>
                 </div>
             </div>
         </div>

@@ -226,10 +226,14 @@ class B2bConfig(BaseModel):
     pension_rent_rate: float = 0.2752
     accident_rate: float = 0.0167
     fp_rate: float = 0.0245
+    # Dobrowolna składka chorobowa B2B (nie buduje kapitału emerytalnego).
+    sickness_rate: float = 0.0245
     # Składka zdrowotna: minimalna oraz progi ryczałtu (przychód roczny).
     min_health_monthly: float = 432.54
     lump_health_thresholds: tuple[float, float] = (60_000.0, 300_000.0)
     lump_health_amounts: tuple[float, float, float] = (498.35, 830.58, 1_495.04)
+    # True tylko dla presetów, w których kwoty zdrowotnej są projekcją.
+    health_amounts_projected: bool = False
     linear_health_rate: float = 0.049
     linear_health_deduction_annual: float = 14_100.0
     # Fundusz Pracy (2,45%) jest obowiązkowy od podstawy równej co najmniej
@@ -575,6 +579,7 @@ def default_config(year: int = 2026) -> TaxConfig:
             # następnego roku; do tego czasu spójna projekcja od 10 033 zł
             # (60% / 100% / 180% × 9%).
             lump_health_amounts=(541.78, 902.97, 1_625.35),
+            health_amounts_projected=True,
             linear_health_deduction_annual=15_100.0,
             min_wage=4_950.0,
         )

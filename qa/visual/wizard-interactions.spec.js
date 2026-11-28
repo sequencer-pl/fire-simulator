@@ -403,6 +403,15 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     );
     expect(lumpOrder).toEqual(["0.055", "0.085", "0.12", "0.14", "0.15"]);
 
+    await expect(page.locator("#wzB2bCosts")).toBeVisible();
+    await expect(page.locator("#wzB2bSickness")).toBeVisible();
+    await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
+    await page.locator('label:has(input[name="wzB2bZusMode"][value="ulga"])').click();
+    await expect(page.locator("#wzB2bZusMonthsRow")).toBeVisible();
+    await expect(page.locator("#wzB2bZusMonths")).toHaveValue("6");
+    await page.locator('label:has(input[name="wzB2bZusMode"][value="duzy"])').click();
+    await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
+
     const overlaps = (a, b) => !(
         a.right <= b.left + 1
         || a.bottom <= b.top + 1

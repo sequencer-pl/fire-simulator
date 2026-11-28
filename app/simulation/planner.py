@@ -17,7 +17,7 @@ from app.simulation.engine import simulate
 from app.simulation.salary import (
     b2b_gross_from_net,
     b2b_net_from_gross,
-    b2b_zus_base_and_social,
+    b2b_social_timeboxed,
     etat_taxable_income,
     gross_from_net,
     net_from_gross,
@@ -146,6 +146,12 @@ class WizardAnswers(BaseModel):
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["duzy", "maly", "ulga", "custom"] = "duzy"
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
+    b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
+    b2b_sickness: bool = False
+    # None = stare plany (tryb stały); 0 = pełny ZUS; >0 = ulga przez X mies.
+    b2b_zus_months_left: int | None = Field(default=None, ge=0, le=36)
+    # Wewnętrzny horyzont do uśrednienia ulgi; ustawiany w build_stages.
+    b2b_zus_horizon_months: int = Field(default=12, ge=1, le=1200, exclude=True)
 
     # Sabbatical / Coast FIRE / Barista FIRE (część etatu przed pełnym FIRE):
     semi_fire_enabled: bool = False
@@ -294,6 +300,9 @@ class SalaryPreviewRequest(BaseModel):
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["duzy", "maly", "ulga", "custom"] = "duzy"
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
+    b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
+    b2b_sickness: bool = False
+    b2b_zus_months_left: int | None = Field(default=None, ge=0, le=36)
     # Anonymous wizard sessions send their locally saved config here.
     base_config: TaxConfig | None = None
 
@@ -517,6 +526,9 @@ def _answers_net_monthly(a: WizardAnswers) -> float | None:
             lump_rate=a.b2b_lump_rate,
             zus_mode=a.b2b_zus_mode,
             custom_zus_base=a.b2b_custom_zus_base,
+            costs_monthly=a.b2b_costs_monthly,
+            sickness=a.b2b_sickness,
+            zus_months_left=a.b2b_zus_months_left,
         )
     return None
 
@@ -539,6 +551,9 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
             lump_rate=a.b2b_lump_rate,
             zus_mode=a.b2b_zus_mode,
             custom_zus_base=a.b2b_custom_zus_base,
+            costs_monthly=a.b2b_costs_monthly,
+            sickness=a.b2b_sickness,
+            zus_months_left=a.b2b_zus_months_left,
         )
         return a.model_copy(update={"gross_monthly": gross, "salary_mode": "gross"})
     return a.model_copy(update={"salary_mode": "gross"})
@@ -764,10 +779,16 @@ def _ikze_taxable_income(a: WizardAnswers, config: TaxConfig, gross: float) -> f
     if a.employment == "etat":
         return etat_taxable_income(gross, config)
     if a.employment == "b2b" and a.b2b_tax_form == "skala":
-        _base, social_m = b2b_zus_base_and_social(
-            a.b2b_zus_mode, config, a.b2b_custom_zus_base
+        _base, social_m = b2b_social_timeboxed(
+            a.b2b_zus_mode,
+            a.b2b_zus_months_left,
+            MONTHS_PER_YEAR,
+            config,
+            a.b2b_custom_zus_base,
+            sickness=a.b2b_sickness,
         )
-        return max(0.0, gross * MONTHS_PER_YEAR - social_m * MONTHS_PER_YEAR)
+        annual_income = max(0.0, gross - a.b2b_costs_monthly) * MONTHS_PER_YEAR
+        return max(0.0, annual_income - social_m * MONTHS_PER_YEAR)
     return 0.0
 
 
@@ -1146,8 +1167,13 @@ def _base_account(a: WizardAnswers, name: str, starting: float, roi) -> dict:
 
 
 def _b2b_zus_base(a: WizardAnswers, config: TaxConfig) -> float:
-    base, _social = b2b_zus_base_and_social(
-        a.b2b_zus_mode, config, a.b2b_custom_zus_base
+    base, _social = b2b_social_timeboxed(
+        a.b2b_zus_mode,
+        a.b2b_zus_months_left,
+        a.b2b_zus_horizon_months,
+        config,
+        a.b2b_custom_zus_base,
+        sickness=a.b2b_sickness,
     )
     return base
 
@@ -1477,6 +1503,13 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     barista_active = semi_active and a.semi_fire_mode == "barista"
     coast_active = semi_active and a.semi_fire_mode == "coast"
     accum_end = int(a.semi_fire_age) if barista_active and a.semi_fire_age is not None else re
+    a = a.model_copy(
+        update={
+            "b2b_zus_horizon_months": max(
+                1, (accum_end - a.age_now) * MONTHS_PER_YEAR
+            )
+        }
+    )
 
     has_zus_capital = (
         a.use_zus
@@ -3138,17 +3171,29 @@ def _append_b2b_warning(proj: PlanProjection, a: WizardAnswers) -> PlanProjectio
     if a.employment != "b2b":
         return proj
     if a.b2b_zus_mode == "ulga":
-        proj.warnings.append(
-            "B2B: ulga na start trwa 6 miesięcy, a model liczy 0 zł społecznych "
-            "przez cały plan. Po tym okresie pojawi się co najmniej preferencyjny, "
-            "a potem pełny ZUS. Do długoterminowego FIRE ustaw Duży ZUS."
-        )
+        if a.b2b_zus_months_left is None:
+            proj.warnings.append(
+                "B2B: ulga na start trwa 6 miesięcy, a model liczy 0 zł społecznych "
+                "przez cały plan. Ustaw liczbę pozostałych miesięcy albo duży ZUS."
+            )
+        else:
+            months = max(0, min(36, a.b2b_zus_months_left))
+            proj.warnings.append(
+                f"B2B: ulga na start działa przez pierwsze {months} mies. horyzontu, "
+                "potem model przechodzi na duży ZUS."
+            )
     elif a.b2b_zus_mode == "maly":
-        proj.warnings.append(
-            "B2B: mały/preferencyjny ZUS trwa 24 miesiące, a model liczy go przez "
-            "cały plan. Po tym okresie składka wzrośnie do pełnego ZUS. "
-            "Do długoterminowego FIRE ustaw Duży ZUS."
-        )
+        if a.b2b_zus_months_left is None:
+            proj.warnings.append(
+                "B2B: mały/preferencyjny ZUS trwa 24 miesiące, a model liczy go przez "
+                "cały plan. Ustaw liczbę pozostałych miesięcy albo duży ZUS."
+            )
+        else:
+            months = max(0, min(36, a.b2b_zus_months_left))
+            proj.warnings.append(
+                f"B2B: mały/preferencyjny ZUS działa przez pierwsze {months} mies. "
+                "horyzontu, potem model przechodzi na duży ZUS."
+            )
     return proj
 
 

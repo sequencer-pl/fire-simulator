@@ -1845,6 +1845,55 @@ def test_b2b_custom_zero_base_stays_zero():
     assert zus_acc.monthly_base == pytest.approx(0.0)
 
 
+def test_b2b_timeboxed_ulga_uses_horizon_average():
+    a = answers(
+        age_now=30,
+        retire_early_age=55,
+        employment="b2b",
+        b2b_tax_form="ryczalt",
+        b2b_zus_mode="ulga",
+        b2b_zus_months_left=6,
+    )
+    cfg = default_config()
+    data = P.build_stages(a)
+    zus_acc = data.stages[0].accounts["zus"]
+    # 6 miesięcy ulgi na 300-miesięcznym horyzoncie.
+    expected = cfg.zus.b2b_base_monthly * (300 - 6) / 300
+    assert zus_acc.monthly_base == pytest.approx(expected)
+
+
+def test_b2b_timeboxed_ulga_short_horizon():
+    a = answers(
+        age_now=54,
+        retire_early_age=55,
+        employment="b2b",
+        b2b_tax_form="ryczalt",
+        b2b_zus_mode="ulga",
+        b2b_zus_months_left=6,
+    )
+    cfg = default_config()
+    data = P.build_stages(a)
+    zus_acc = data.stages[0].accounts["zus"]
+    assert zus_acc.monthly_base == pytest.approx(cfg.zus.b2b_base_monthly / 2)
+
+
+def test_b2b_sickness_does_not_change_zus_base():
+    without = P.build_stages(
+        answers(employment="b2b", b2b_tax_form="ryczalt", b2b_zus_mode="duzy")
+    )
+    with_sick = P.build_stages(
+        answers(
+            employment="b2b",
+            b2b_tax_form="ryczalt",
+            b2b_zus_mode="duzy",
+            b2b_sickness=True,
+        )
+    )
+    assert with_sick.stages[0].accounts["zus"].monthly_base == pytest.approx(
+        without.stages[0].accounts["zus"].monthly_base
+    )
+
+
 def test_bridge_protects_retirement_accounts_before_min_age():
     # Mając wystarczający kapitał na koncie maklerskim, w wieku 50-59 lat
     # brydż nie rusza IKE, PPK ani IKZE i nie generuje fałszywych ostrzeżeń.
