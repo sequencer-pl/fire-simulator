@@ -15,6 +15,7 @@ i testach. Nie dokumentujemy tutaj pojedynczych tooltipów, ID elementów ani co
 - Jeśli pomysł użytkownika jest gorszy niż alternatywa — powiedz to wprost
   i zaproponuj lepsze rozwiązanie.
 - Większe zmiany planuj przed implementacją; plan zatwierdza użytkownik.
+- Nowy mechanizm uzasadniaj proporcjonalnością (§5), nie samą poprawnością.
 - Commit, push i deploy tylko na wyraźną prośbę.
 
 ## 2. Workflow i testy
@@ -75,7 +76,7 @@ Wymagania: `uv`, Python 3.12+.
 ## 3. Architektura
 
 - `app/simulation/` — model: `engine.py` (silnik, podatki, ZUS), `planner.py`
-  (wizard, budowa etapów, solvery), `optimizer.py` (alokacja i wiek ZUS),
+  (wizard, budowa etapów, solvery), `optimizer.py` (warianty wieku ZUS),
   `config.py` (globalny config, presety, scenariusze, limity), `cashflow.py`
   (wspólny dochód netto i budżet na życie), `summary.py` (wspólne metryki
   wyników), `schemas.py` (walidacja wejścia), `zus.py`, `constants.py`.
@@ -145,9 +146,10 @@ Nie zmieniaj ich bez uzgodnienia. Wartości liczbowe pochodzą z `config.py`,
   OKI oszcz. → broker → gotówka; **nigdy krypto**). Wcześniejszy zwrot przed 65:
   podatek skalą od całości, netto reinwestowane tą samą kolejnością, bez
   pozostawiania w IKZE.
-- **Polityki wypłat:** `defer_tier`, `early_tier`, `defer_roi`, `early_roi`,
-  `defer_tax`, `early_tax`. `auto` porównuje warianty i wybiera najwyższą
-  wartość netto (`total_withdrawn + final_wealth_net`).
+- **Polityki wypłat:** Asystent porównuje `defer_tier` z `early_tier`.
+  Silnik nadal przyjmuje `defer_roi`, `early_roi`, `defer_tax` i `early_tax`
+  dla zgodności wstecznej zapisanych planów. `auto` wybiera wariant o najwyższej
+  wartości netto (`total_withdrawn + final_wealth_net`).
 - **OKI:** podatek od aktywów od średniego stanu ponad wspólny limit (100 tys. zł,
   w tym 25 tys. zł oszczędności); wypłaty bez Belki. Sugestia alokacji respektuje
   istniejące saldo OKI.
@@ -163,7 +165,46 @@ Nie zmieniaj ich bez uzgodnienia. Wartości liczbowe pochodzą z `config.py`,
 - **Limity i stawki** pobieraj z `Limits`/`AccountRules`/`TaxConfig`, nie
   hardcoduj ich w logice ani dokumentacji.
 
-## 5. Konwencje kodu
+## 5. Proporcjonalność modelu
+
+Złożoność musi zarobić na swoje utrzymanie. Przy zmianie modelu pytaj nie tylko
+„czy to jest poprawne?”, ale też **„czy to zmienia odpowiedź bardziej niż szum
+założeń?”**. Model jest deterministyczny i stoi na zgadywanych parametrach (ROI,
+inflacja, horyzont, długowieczność), więc precyzja poniżej ich rozrzutu jest
+pozorna.
+
+- **Punkt odniesienia, nie próg.** ROI ±0,5 pp przesuwa wynik o kilka procent
+  w perspektywie 20–30 lat. Mechanizm o mniejszym wpływie zwykle nie jest wart
+  własnej gałęzi — ale to ilustracja skali, nie twarda reguła. Decyduje wpływ
+  *razem z* kosztem.
+- **Koszt to nie tylko linie.** Liczą się też stany, warianty i pełne
+  przeliczenia na żądanie oraz powierzchnia testów. Wariant strategii mnoży się
+  przez scenariusze, a drugi solver to kolejne miejsce na błędy.
+- **Kiedy mimo wszystko modelować:** gdy mechanizm (1) realnie zmienia wynik
+  powyżej szumu, (2) jest decyzją użytkownika, którą musi móc wyrazić (forma
+  zatrudnienia, rodzaj inwestycji), albo (3) jest tanim realizmem prawnym, który
+  tłumaczy, po co istnieje ten produkt. Regulacja ma pierwszeństwo przed
+  elegancją, ale nie przed rachunkiem.
+- **Marginalne modeluj generycznie albo pomiń.** Jeden parametr w configu albo
+  jedna wspólna reguła zamiast osobnej ścieżki; świadome pominięcie opisz
+  w `docs/model.md`. Nie dodawaj przełącznika „dla dokładności”, jeśli nikt nie
+  podejmie na jego podstawie decyzji.
+- **Najpierw zmierz ablację.** Na 2–3 reprezentatywnych profilach porównaj
+  włącz/wyłącz: sumę wypłat, majątek końcowy i wiek FIRE — z wrażliwością na
+  ROI ±0,5 pp, inflację ±0,5 pp i horyzont ±2 lata. Do opisu zmiany wpisz rząd
+  wielkości, nie liczbę po przecinku.
+- **Usuwaj wariant, nie dodawaj flagę.** Wariant, który nie wygrywa w pomiarze,
+  znika; martwe gałęzie (`if False`, nieużywane listy, legacy mapowania) usuwaj
+  przy okazji.
+- **Prostota to nie ubóstwo.** Uproszczenie, które odbiera użytkownikowi
+  decyzję albo zmienia wynik o kilkanaście procent, nie jest uproszczeniem.
+
+Sygnały, że model idzie w złą stronę: drugi solver nad symulatorem, N wariantów
+przeliczających cały plan, stan per instancja konta rozsiany po plikach, ta sama
+reguła w dwóch ścieżkach (generycznej i legacy), wartości z `config.py`
+powtórzone w copy UI.
+
+## 6. Konwencje kodu
 
 - Python: pełne adnotacje typów, pydantic dla DTO, walidacja w schematach,
   bez zbędnych komentarzy.
@@ -177,7 +218,7 @@ Nie zmieniaj ich bez uzgodnienia. Wartości liczbowe pochodzą z `config.py`,
 - Daty bez sekund (`fmtDateTime`), kwoty przez `fmtMoney`; normalizuj `-0`.
 - Zmienione pliki JS sprawdzaj `node --check`.
 
-## 6. UI/UX — zasady globalne
+## 7. UI/UX — zasady globalne
 
 System wizualny, tokeny i słowniczek: `DESIGN.md`. Tutaj tylko reguły dotyczące
 każdego ekranu:
@@ -207,9 +248,10 @@ każdego ekranu:
 - Loader pokazuje postęp i kontekst; bez dekoracyjnego spinnera, jeśli jest
   pasek postępu.
 
-## 7. Dokumentacja i źródła prawdy
+## 8. Dokumentacja i źródła prawdy
 
-- `AGENTS.md` — globalne zasady pracy, architektury, testów i UI.
+- `AGENTS.md` — globalne zasady pracy, architektury, testów, proporcjonalności
+  modelu i UI.
 - `DESIGN.md` — system wizualny, tokeny, komponenty, wzorce interakcji,
   dostępność, słowniczek.
 - `README.md` — wizytówka projektu dla użytkownika GitHuba: czym jest, po co
@@ -227,7 +269,7 @@ Nie duplikuj w `AGENTS.md`/`DESIGN.md` wartości, które żyją w configu/README
 Zmiana globalnej reguły → `AGENTS.md`/`DESIGN.md`; zmiana konkretnego
 zachowania → kod/testy/README.
 
-## 8. Git i deploy
+## 9. Git i deploy
 
 - Commit tylko na wyraźną prośbę; przed commitem `git status`, `git diff`,
   `git diff --check`.

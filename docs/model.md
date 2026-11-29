@@ -173,6 +173,12 @@ pasywnie z ostatnim znanym ROI (domyślnie 2%).
   za 20–30 lat.
 - Nie sprawdza 5-letniego stażu wpłat IKE/IKZE — po 60/65 r.ż. stosuje stawkę
   docelową (0%/10%) także przy późnym starcie oszczędzania.
+- Nie modeluje mechanizmów, których wpływ jest mniejszy niż rozrzut założeń
+  (ROI, inflacja, horyzont, długowieczność). Prostszy model jest świadomą
+  decyzją, nie przeoczeniem: nie liczymy np. prowizji, spreadów ani kosztów
+  transakcyjnych, bo nie zmieniają odpowiedzi na pytanie o FIRE. Jeśli
+  uproszczenie mogłoby istotnie zmienić wynik, opisujemy je w tym dokumencie,
+  zamiast dokładać szczegół.
 
 To model do myślenia „co się stanie, jeśli”, nie do wróżenia.
 
