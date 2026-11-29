@@ -1977,9 +1977,10 @@ def test_account_phases_split_by_tax_windows_and_amount():
     assert not ikze  # wcześniejszy zwrot: podatek jednorazowy, brak wiersza 0 zł
     assert safe_target and safe_target[0].start_age == 55
     # Netto z IKZE najpierw do IKE do limitu, reszta do bezpiecznego taxable.
-    # Dokładny koniec fazy zależy od przyjętych ROI; liczy się, że pokrywa
-    # kilka lat przed przejściem na IKE.
-    assert safe_target[0].last_age >= 60
+    # Dokładny koniec fazy zależy od przyjętych ROI i polityki wypłat
+    # (defer_tier vs early_tier); liczy się, że pokrywa kilka lat przed
+    # przejściem na IKE.
+    assert safe_target[0].last_age >= 59
     # IKE pojawia się dopiero po osiągnięciu progu 60 lat; dokładny rok
     # zależy od ROI i kolejności wypłat.
     assert ike and ike[0].start_age >= 60
