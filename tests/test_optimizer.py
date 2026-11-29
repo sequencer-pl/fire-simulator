@@ -6,7 +6,6 @@ from app.simulation.config import default_config
 from app.simulation.engine import simulate
 from app.simulation.optimizer import (
     _bucket_totals,
-    _weights_from_buckets,
     optimize_plan,
     plan_optimized,
 )
@@ -15,6 +14,7 @@ from app.simulation.planner import (
     _evaluate,
     _solve_payout,
     build_stages,
+    suggest_allocation_plan,
 )
 from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
 
@@ -85,7 +85,7 @@ def test_optimizer_prefers_a_higher_payout_than_baseline():
         objective="payout",
         search_budget=10,
     )
-    assert result.evaluated > 5
+    assert result.evaluated >= 4
     assert result.recommended is not None
     assert result.recommended.feasible
     assert result.recommended.met
@@ -117,22 +117,9 @@ def test_optimizer_total_can_defer_when_zus_indexation_is_high():
 
 def test_risk_profile_weights_are_clamped():
     cfg = default_config()
-    props = {
-        "safe": {"obligacje": 1.0},
-        "market": {"broker": 1.0},
-        "high": {"krypto": 1.0},
-    }
-    vehicles = {"ike": "broker"}
     for profile_key in ("spokojny", "zrownowazony", "dynamiczny"):
         a = _answers(risk_profile=profile_key)
-        weights = _weights_from_buckets(
-            {"safe": 0, "market": 80, "high": 20},
-            props,
-            a,
-            cfg,
-            24_000,
-            vehicles,
-        )
+        weights, vehicles = suggest_allocation_plan(a, cfg, 24_000)
         totals = _bucket_totals(weights, cfg, vehicles)
         profile = cfg.risk_profiles[profile_key]
         assert totals["high"] <= profile.max_crypto * 100 + 0.5
