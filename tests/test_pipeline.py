@@ -4,18 +4,6 @@ from app.simulation.schemas import SimulationInput
 from tests.conftest import acc, accumulation_stage, realization_stage
 
 
-def test_state_iter_order():
-    cfg = default_config()
-    s = SimulationState(config=cfg)
-    parts = list(s)
-    assert parts[0] is cfg
-    assert isinstance(parts[1], dict)
-    assert isinstance(parts[7], dict)
-    assert parts[1] is s.balances
-    assert parts[7] is s.computed
-    assert len(parts) == 15
-
-
 def test_state_defaults_independence():
     cfg = default_config()
     s1 = SimulationState(config=cfg)

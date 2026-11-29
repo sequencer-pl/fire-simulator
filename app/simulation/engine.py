@@ -2,7 +2,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 
 from app.core.base import resolve_base
-from app.core.inflation import cumulative_factor, deflate, fisher_nominal
+from app.core.inflation import cumulative_factor, fisher_nominal
 from app.core.roi import effective_roi, periodic_net_roi
 from app.core.tax import danina_solidarnosciowa, scale_tax
 from app.simulation.cashflow import (
@@ -62,23 +62,6 @@ class SimulationState:
     withdrawal_policy: str = "defer_tier"
     custom_names: dict[str, str] = field(default_factory=dict)
     liquidated_real_estate: set[str] = field(default_factory=set)
-
-    def __iter__(self):
-        yield self.config
-        yield self.balances
-        yield self.basis
-        yield self.basis_employee
-        yield self.account_rois
-        yield self.asset_exemptions
-        yield self.all_accounts
-        yield self.computed
-        yield self.early_returned
-        yield self.forfeited
-        yield self.zus_pensions
-        yield self.welcomed_ppk
-        yield self.start_age
-        yield self.basis_vintages
-        yield self.lokata_interest_nom
 
 
 def _compute_ikze_tax_saving(
@@ -1073,20 +1056,11 @@ def _assemble_years(
     return years, total_withdrawn_net, total_tax, total_health
 
 
+# Kolejność reinwestycji zwrotu IKZE (ulgi i wcześniejszego zwrotu). To
+# jednorazowa, duża kwota: automat nie może wpakować jej w krypto tylko
+# dlatego, że jest jedynym wolnym kontem. Najpierw bezpieczne/likwidne cele,
+# potem broker, na końcu gotówka.
 _IKZE_REINVEST_ORDER = (
-    "ike",
-    "oipe",
-    "obligacje",
-    "lokata",
-    "oki_osk",
-    "broker",
-    "gotowka",
-)
-
-# Wcześniejszy zwrot IKZE to jednorazowa, duża kwota. Automat nie może
-# wpakować jej w krypto tylko dlatego, że jest jedynym wolnym kontem.
-# Najpierw bezpieczne/likwidne cele, potem broker, na końcu gotówka.
-_EARLY_RETURN_REINVEST_ORDER = (
     "ike",
     "oipe",
     "obligacje",
@@ -1180,7 +1154,7 @@ def _reinvest_early_return(
     if setting == "auto":
         targets = (
             _ikze_refund_targets(
-                ikze_cfg, stage, order=_EARLY_RETURN_REINVEST_ORDER
+                ikze_cfg, stage, order=_IKZE_REINVEST_ORDER
             )
             if ikze_cfg
             else []
@@ -1891,11 +1865,7 @@ def _apply_tax(
                     gain_share_nom = 0.0
                 amount_nom = amount * factor_next
                 tax_nom = amount_nom * gain_share_nom * rate
-                tax[account] = (
-                    tax.get(account, 0.0) + deflate(tax_nom, inflation, 1)
-                    if False
-                    else tax_nom / factor_next
-                )
+                tax[account] = tax.get(account, 0.0) + tax_nom / factor_next
                 # FIFO reduce vintages and basis
                 principal_nom = amount_nom * (1 - gain_share_nom)
                 # reduce vintages FIFO
