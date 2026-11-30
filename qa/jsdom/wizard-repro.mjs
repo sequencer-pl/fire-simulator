@@ -625,6 +625,18 @@ const harness = `
             && segments[0].end_age === 55
             && segments[0].label === "Realizacja";
     });
+    check("wynik: hero nie dubluje liczby lat do FIRE", () => {
+        const hero = wzHeroData({
+            path: 3,
+            input: { age_now: 40 },
+            projection: { met: true, target_monthly: 6000 },
+            solved: { feasible: true, retire_early_age: 61 },
+            scenarios: {},
+        });
+        return hero.headline.includes("W wieku 61 lat")
+            && hero.headline.includes("za 21 lat")
+            && !hero.headline.includes("21 21");
+    });
     check("wynik: scenariusze są osobną sekcją pod hero", () => {
         const hero = document.getElementById("wzHeroAnswer");
         const scenarios = document.getElementById("wzScenariosSection");

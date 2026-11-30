@@ -3280,7 +3280,7 @@ function wzHeroData(data) {
         const yearsLeft = Math.max(0, re - ageNow);
         return {
             kicker: escapeHtml(kicker),
-            headline: `W wieku ${re} lat (za ${yearsLeft} ${wzFormatYears(yearsLeft)})`,
+            headline: `W wieku ${re} lat (za ${wzFormatYears(yearsLeft)})`,
             desc: `To najwcześniejszy wiek przejścia na FIRE z gwarancją budżetu na życie co najmniej <strong>${fmt(target)} zł/mies.</strong> po zobowiązaniach.`,
         };
     }

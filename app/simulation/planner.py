@@ -1285,8 +1285,14 @@ def _boost_stage_contributions(
     extra_monthly: float,
     config: TaxConfig,
     gross: float,
+    a: WizardAnswers,
 ) -> StageInput:
-    """Dodaj uwolnioną kwotę do wpłat etapu, proporcjonalnie do obecnych wpłat."""
+    """Dodaj uwolnioną kwotę do wpłat etapu, proporcjonalnie do obecnych wpłat.
+
+    Wpłaty na IKE/IKZE/OIPE nie mogą przekroczyć rocznego limitu. Nadwyżka po
+    dobiciu do limitu trafia proporcjonalnie do pozostałych kont z wolnym
+    miejscem, a dopiero na końcu do gotówki.
+    """
     boosted = stage.model_copy(deep=True)
     if extra_monthly <= 0:
         return boosted
@@ -1298,24 +1304,45 @@ def _boost_stage_contributions(
         monthly = _monthly_contribution(name, cfg, gross, config)
         if monthly > 0:
             weights[name] = monthly
-    total = sum(weights.values())
-    if total <= 0:
-        # Brak zwykłych wpłat — uwolniona kwota trafia do gotówki.
+
+    def add_to_cash(amount: float) -> None:
         cash = boosted.accounts.get("gotowka")
         if cash is None:
             boosted.accounts["gotowka"] = AccountConfig(
-                annual_contribution=round(extra_monthly * 12.0, 2),
+                annual_contribution=round(amount, 2),
                 roi=0.0,
             )
         else:
-            cash.annual_contribution = round(
-                cash.annual_contribution + extra_monthly * 12.0, 2
-            )
-        return boosted
-    for name, weight in weights.items():
-        share = extra_monthly * (weight / total)
-        cfg = boosted.accounts[name]
-        cfg.annual_contribution = round(cfg.annual_contribution + share * 12.0, 2)
+            cash.annual_contribution = round(cash.annual_contribution + amount, 2)
+
+    remaining = round(extra_monthly * 12.0, 2)
+    active = dict(weights)
+    caps = {name: _shelter_cap(a, config, name) for name in active}
+    while remaining > 0.01 and active:
+        total = sum(active.values())
+        if total <= 0:
+            break
+        budget = remaining
+        distributed = 0.0
+        for name, weight in list(active.items()):
+            cfg = boosted.accounts[name]
+            cap = caps[name]
+            free = cap - cfg.annual_contribution if cap > 0 else float("inf")
+            if free <= 0.01:
+                active.pop(name)
+                continue
+            add = min(free, budget * weight / total)
+            if add <= 0.01:
+                continue
+            cfg.annual_contribution = round(cfg.annual_contribution + add, 2)
+            distributed += add
+            remaining = round(remaining - add, 2)
+            if cap > 0 and cap - cfg.annual_contribution <= 0.01:
+                active.pop(name)
+        if distributed <= 0.01:
+            break
+    if remaining > 0.01:
+        add_to_cash(remaining)
     return boosted
 
 
@@ -1429,7 +1456,7 @@ def _apply_obligation_savings(
                 continue
             if stage.start_age == end_age:
                 result[index] = _boost_stage_contributions(
-                    stage, obligation.monthly, config, gross
+                    stage, obligation.monthly, config, gross, a
                 )
                 break
             if stage.start_age < end_age < stage.end_age:
@@ -1437,7 +1464,7 @@ def _apply_obligation_savings(
                 first.end_age = end_age
                 first.name = f"{stage.name} (z zobowiązaniem)"
                 second = _boost_stage_contributions(
-                    stage, obligation.monthly, config, gross
+                    stage, obligation.monthly, config, gross, a
                 )
                 second.start_age = end_age
                 second.name = f"{stage.name} (po zobowiązaniu: {obligation.name})"
@@ -1447,7 +1474,7 @@ def _apply_obligation_savings(
                 for following in range(index + 1, len(result)):
                     if result[following].stage_type == "akumulacja":
                         result[following] = _boost_stage_contributions(
-                            result[following], obligation.monthly, config, gross
+                            result[following], obligation.monthly, config, gross, a
                         )
                         break
                 break

@@ -470,6 +470,45 @@ def test_extend_chart_does_not_change_values_before_horizon():
         )
 
 
+def test_redirect_boost_respects_ike_limit_and_uses_oipe():
+    limits = default_config().limits
+    a = answers(
+        age_now=40,
+        gross_monthly=22_000,
+        capital={"zus": 100_000},
+        use_ppk=False,
+        use_ike=True,
+        use_oipe=True,
+        savings=2_500,
+        retire_early_age=61,
+        plan_end_age=95,
+        allocations={"ike": 94.2, "oipe": 5.8},
+        wrapper_vehicles={"ike": "broker", "oipe": "fund"},
+        obligations=[
+            TemporaryObligation(
+                name="Kredyt",
+                monthly=1_500,
+                start_age=40,
+                end_age=45,
+                redirect_to_savings=True,
+            )
+        ],
+    )
+    data = P.build_stages(a)
+    assert data.redirects_applied is True
+    boosted = next(
+        stage
+        for stage in data.stages
+        if stage.stage_type == "akumulacja" and stage.start_age == 45
+    )
+    assert boosted.accounts["ike"].annual_contribution <= limits.ike_annual + 0.01
+    assert boosted.accounts["ike"].annual_contribution == pytest.approx(
+        limits.ike_annual, abs=0.01
+    )
+    assert boosted.accounts["oipe"].annual_contribution == pytest.approx(19_740, abs=0.01)
+    assert "gotowka" not in boosted.accounts
+
+
 def test_build_stages_marks_materialized_redirects():
     a = answers(
         age_now=40,
