@@ -348,6 +348,22 @@ const harness = `
             return /Rozdziel wpłaty/.test(error.message);
         }
     });
+    check("strategia: Wylicz plan jest zablokowany podczas liczenia podziału", () => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        if (!path2) return false;
+        path2.checked = true;
+        wzCurrentStep = "strategia";
+        wzAllocationMode = "manual";
+        wzSetSuggestLoading(true);
+        const next = document.getElementById("wzNextBtn");
+        const ok = next.disabled && next.textContent.includes("Przeliczam");
+        wzSetSuggestLoading(false);
+        wzCurrentStep = "cel";
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        if (path1) path1.checked = true;
+        wzUpdateActions();
+        return ok;
+    });
     check("ROI: brak powtarzanej notatki o domyślnej wartości", () => {
         wzShowStep("kapital");
         const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');

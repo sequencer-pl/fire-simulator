@@ -833,13 +833,17 @@ function wzShowStep(stepId, focus = false) {
 function wzUpdateActions() {
     const next = wzEl("wzNextBtn");
     if (!next) return;
-    next.disabled = wzPlanLoading;
+    const planStep = wzPlanStepId();
+    const suggestBusy = wzSuggestLoading
+        && !wzIsAutoPlan()
+        && (wzCurrentStep === planStep || wzCurrentStep === "wynik");
+    next.disabled = wzPlanLoading || suggestBusy;
+    next.setAttribute("aria-disabled", String(next.disabled));
 
     let label = "Dalej";
     let planReady = false;
-    const planStep = wzPlanStepId();
     if (wzCurrentStep === planStep) {
-        label = "Wylicz plan";
+        label = suggestBusy ? "Przeliczam podział…" : "Wylicz plan";
     } else if (wzCurrentStep === "wynik") {
         planReady = Boolean(wzPlan);
         label = wzPlanLoading ? "Wyliczam..." : planReady ? "Dostosuj w symulatorze" : "Wylicz plan";
@@ -2293,11 +2297,16 @@ function wzSuggestBody() {
     return body;
 }
 
+function wzSetSuggestLoading(value) {
+    wzSuggestLoading = value;
+    wzUpdateActions();
+}
+
 function wzInvalidateSuggestion() {
     wzSuggestSeq += 1;
     wzSuggested = null;
     wzSuggestSignature = "";
-    wzSuggestLoading = false;
+    wzSetSuggestLoading(false);
     wzUpdateAllocationModeControl();
 }
 
@@ -2316,7 +2325,7 @@ function wzRefreshSuggestion() {
     }
 
     const preserveManualRows = wzAllocationMode === "manual" && Boolean(wzSuggested);
-    wzSuggestLoading = true;
+    wzSetSuggestLoading(true);
     if (preserveManualRows) {
         wzUpdateAllocationModeControl();
         const note = wzEl("wzTaxTipNote");
@@ -2329,7 +2338,7 @@ function wzRefreshSuggestion() {
     wzPostJson("/api/wizard/suggest", body, "Błąd sugestii podziału.")
         .then((data) => {
             if (seq !== wzSuggestSeq) return;
-            wzSuggestLoading = false;
+            wzSetSuggestLoading(false);
             wzSuggested = {
                 allocations: data.allocations || {},
                 wrapperVehicles: data.wrapper_vehicles || {},
@@ -2345,7 +2354,7 @@ function wzRefreshSuggestion() {
         .catch((err) => {
             if (seq !== wzSuggestSeq) return;
             wzSuggested = null;
-            wzSuggestLoading = false;
+            wzSetSuggestLoading(false);
             wzRenderSuggestionError(err.message);
         });
 }
@@ -2379,7 +2388,7 @@ function wzRenderSuggestionLoading() {
 function wzRenderSuggestionError(message) {
     const box = wzEl("wzSuggestList");
     const note = wzEl("wzTaxTipNote");
-    wzSuggestLoading = false;
+    wzSetSuggestLoading(false);
     if (box) {
         box.innerHTML = `
             <div class="banner banner-warn">
@@ -2737,7 +2746,7 @@ function wzUpdateManualAllocationInput(target) {
     );
     wzScheduleStateSave();
     if (wzCurrentPath() === 2) {
-        wzSuggestLoading = true;
+        wzSetSuggestLoading(true);
         wzUpdateAllocationModeControl();
         const note = wzEl("wzTaxTipNote");
         if (note) note.textContent = "Przeliczam wymaganą pulę dla ręcznego podziału…";
@@ -2762,7 +2771,7 @@ function wzSetAllocationMode(mode) {
     if (wzCurrentPath() === 2) {
         wzSuggestSeq += 1;
         wzSuggestSignature = "";
-        wzSuggestLoading = true;
+        wzSetSuggestLoading(true);
         wzUpdateAllocationModeControl();
         wzRenderSuggestion();
         const note = wzEl("wzTaxTipNote");
