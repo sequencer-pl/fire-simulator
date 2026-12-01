@@ -335,6 +335,10 @@ test("path 2 recalculates its required savings using manual product shares", asy
 
     await expect(page.locator(".wz-manual-alloc-row:not(.wz-manual-cash-row)")).toHaveCount(9);
     await expect(page.locator(".wz-manual-cash-row")).toBeVisible();
+    const seededTotal = await page.locator(".wz-manual-share").evaluateAll((inputs) =>
+        inputs.reduce((sum, input) => sum + (Number(input.value) || 0), 0)
+    );
+    expect(seededTotal).toBeGreaterThan(0);
     await expect(page.locator("#wzManualSum")).toContainText("Suma udziałów:", { timeout: 30_000 });
 
     const manualSuggestion = page.waitForResponse((response) => {
