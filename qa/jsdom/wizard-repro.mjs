@@ -371,6 +371,11 @@ const harness = `
             && !row.querySelector(".wz-cap-roi-note")
             && Boolean(row.querySelector(".wz-cap-roi-reset"));
     });
+    check("ROI: podpowiedź definiuje pojęcie", () => {
+        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');
+        const input = row?.querySelector(".wz-cap-roi");
+        return Boolean(input) && /średnioroczny zwrot/.test(input.title);
+    });
     check("loader: bez spinnera, z paskiem postępu", () => {
         return !document.querySelector("#wzPlanLoader .spinner")
             && Boolean(document.querySelector("#wzPlanLoader .progress"));

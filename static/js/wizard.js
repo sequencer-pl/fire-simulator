@@ -1728,7 +1728,7 @@ function wzBuildCapRow(account, { name = true, roi = true } = {}) {
                     max: "30",
                     step: "0.1",
                     fieldClass: "wz-cap-roi",
-                    attrs: `data-default-roi="${roiValue}" title="ROI jest wstępnie wypełnione wartością z Konfiguracji. Zmiana dotyczy tylko tego planu."`,
+                    attrs: `data-default-roi="${roiValue}" title="ROI to przyjęty średnioroczny zwrot inwestycji, w dzisiejszych złotych, przed podatkiem. 5% = średnio +5% rocznie. Wartość jest wstępnie wypełniona z Konfiguracji; zmiana dotyczy tylko tego planu."`,
                     aria: `Realne ROI ${defaultName}`,
                 })}
             </div>`);
