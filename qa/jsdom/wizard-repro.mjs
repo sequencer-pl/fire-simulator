@@ -776,7 +776,11 @@ const harness = `
             },
         });
         const fix = document.querySelector("#wzScenariosBox [data-scenario-fix]");
-        const ok = Boolean(fix) && fix.textContent.includes("Co poprawić?");
+        const firstName = document.querySelector("#wzScenariosBox .wz-scenario-name")?.textContent || "";
+        const ok = Boolean(fix)
+            && fix.textContent.includes("Co poprawić?")
+            && firstName.includes("Bessa")
+            && !firstName.includes("Kryzys");
         if (wzPlan) wzRenderScenarios(wzPlan);
         return ok;
     });

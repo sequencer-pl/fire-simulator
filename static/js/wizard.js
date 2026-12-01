@@ -756,6 +756,12 @@ function wzStepOrder() {
     ];
 }
 
+const WZ_SCENARIO_LABELS = {
+    konserwatywne: "Bessa",
+    realne: "Realne",
+    optymistyczne: "Hossa",
+};
+
 const WZ_STEP_LABELS = {
     cel: "Cel",
     profil: "Profil",
@@ -3256,7 +3262,9 @@ function wzHeroData(data) {
     const fmt = (value) => (value == null ? "—" : Math.round(value).toLocaleString("pl-PL"));
     const path = data.path || wzCurrentPath();
     const { projection: proj, solved, input } = wzActiveScenarioData(data);
-    const scenarioLabel = data.scenarios?.[wzSelectedScenario]?.label || "";
+    const scenarioLabel = WZ_SCENARIO_LABELS[wzSelectedScenario]
+        || data.scenarios?.[wzSelectedScenario]?.label
+        || "";
     const kicker = `${wzQuestionForPath(path)}${scenarioLabel ? ` · ${scenarioLabel}` : ""}`;
     const warn = !solved.feasible || !proj.met;
 
@@ -3356,6 +3364,7 @@ function wzRenderScenarios(data) {
     keys.forEach((key) => {
         const scenario = scenarios[key];
         const selected = key === wzSelectedScenario;
+        const scenarioLabel = WZ_SCENARIO_LABELS[key] || scenario.label;
         let mainText = "";
         let subText = `Szczyt majątku: ${fmt(scenario.peak_wealth)} zł`;
         if (path === 1) {
@@ -3380,9 +3389,9 @@ function wzRenderScenarios(data) {
             : !(scenario.feasible && scenario.retire_early_age != null);
         html += `
             <div class="wz-scenario-item">
-                <button type="button" class="wz-scenario-card${selected ? " is-selected" : ""}" data-scenario="${key}" aria-pressed="${selected}" title="Kliknij, aby wybrać scenariusz ${escapeHtml(scenario.label)}">
+                <button type="button" class="wz-scenario-card${selected ? " is-selected" : ""}" data-scenario="${key}" aria-pressed="${selected}" title="Kliknij, aby wybrać scenariusz ${escapeHtml(scenarioLabel)}">
                     <span class="wz-scenario-title">
-                        <span class="wz-scenario-name">${icons[key] || ""}<span>${escapeHtml(scenario.label)}</span></span>
+                        <span class="wz-scenario-name">${icons[key] || ""}<span>${escapeHtml(scenarioLabel)}</span></span>
                         ${selected ? `<span class="chip chip-primary">${iconSvg("check")}Wybrany</span>` : ""}
                     </span>
                     <span class="wz-scenario-main">${mainText}</span>
