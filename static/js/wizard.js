@@ -3271,7 +3271,7 @@ function wzHeroData(data) {
                     || wzSelectedScenario === "realne";
                 const sourceNote = baseScenario
                     ? "Plan jest dobrany pod najwyższą sumę wypłat."
-                    : "Podział i wiek ZUS pochodzą z wariantu Realne; ten scenariusz zmienia tylko założenia rynkowe.";
+                    : "Podział i wiek ZUS pochodzą ze scenariusza Realne; ten scenariusz zmienia tylko założenia rynkowe.";
                 return {
                     kicker: escapeHtml(kicker),
                     headline: `Budżet na życie: co najmniej ${fmt(payout)} zł/mies.`,
