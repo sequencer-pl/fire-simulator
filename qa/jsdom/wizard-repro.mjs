@@ -149,7 +149,7 @@ const harness = `
             && document.querySelectorAll("#wzProfileSeeds button.wz-path").length === 3;
     });
     check("wynagrodzenie: domyślnie brutto rocznie z limitów", () => {
-        return document.getElementById("wzEtatSalary").value === "113000"
+        return document.getElementById("wzEtatSalary").value === "120000"
             && wzRadio("wzEtatPeriod", "year") === "year"
             && wzRadio("wzEtatSalaryMode", "gross") === "gross";
     });

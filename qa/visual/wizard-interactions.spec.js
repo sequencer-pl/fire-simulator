@@ -41,7 +41,7 @@ test("/wizard opens by default with the agreed age", async ({ page }) => {
 test("salary defaults to annual gross from limits and converts modes", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     const salary = page.locator("#wzEtatSalary");
-    await expect(salary).toHaveValue("113000");
+    await expect(salary).toHaveValue("120000");
     await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/rok)");
     await page.locator("#wzNextBtn").click();
     await page.locator("#wzNextBtn").click();
@@ -54,10 +54,10 @@ test("salary defaults to annual gross from limits and converts modes", async ({ 
         .toHaveCSS("font-weight", "500");
 
     await page.locator('label:has(input[name="wzEtatPeriod"][value="month"])').click();
-    await expect(salary).toHaveValue("9417");
+    await expect(salary).toHaveValue("10000");
     await expect(resultValues.first()).toContainText("/rok");
     await page.locator('label:has(input[name="wzEtatPeriod"][value="year"])').click();
-    await expect(salary).toHaveValue("113000");
+    await expect(salary).toHaveValue("120000");
     await expect(resultValues.first()).toContainText("/mies.");
 
     await page.locator('label:has(input[name="wzEtatSalaryMode"][value="net"])').click();
@@ -67,7 +67,7 @@ test("salary defaults to annual gross from limits and converts modes", async ({ 
     expect(netAnnual).toBeLessThan(113000);
     await expect(page.locator("#wzEtatSalaryPreview .wz-salary-preview-item")).toHaveCount(2);
     await page.locator('label:has(input[name="wzEtatSalaryMode"][value="gross"])').click();
-    await expect(salary).toHaveValue("113000");
+    await expect(salary).toHaveValue("120000");
 });
 
 test("mobile layout stays within the screen throughout the employment path", async ({ page }) => {

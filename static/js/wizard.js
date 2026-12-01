@@ -692,7 +692,7 @@ function wzApplyDefaultSalary() {
     if (!input) return;
     const limit = Number(wzAccountConfig?.limits?.oipe_annual);
     const averageMonthly = Number.isFinite(limit) && limit > 0 ? limit / 3 : 9420;
-    const annual = Math.max(0, Math.round((averageMonthly * 12) / 1000) * 1000);
+    const annual = Math.max(0, Math.ceil((averageMonthly * 12) / 10000) * 10000);
     const value = wzEtatPeriod() === "year" ? annual : Math.round(annual / 12);
     input.value = String(value);
     input.dataset.monthlyValue = String(annual / 12);
