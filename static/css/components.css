@@ -1144,6 +1144,29 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     transition: width 0.35s ease;
 }
 
+/* Jednorazowa podpowiedź o tooltipach na mobile. */
+.tip-hint {
+    position: fixed;
+    left: var(--sp-4);
+    right: var(--sp-4);
+    bottom: calc(var(--sp-4) + var(--action-bar-h) + var(--sp-2));
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-pop);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+}
+
+.tip-hint strong { color: var(--primary-text); }
+
 /* --- Panel logowania ------------------------------------------------------------------ */
 
 .auth-panel {

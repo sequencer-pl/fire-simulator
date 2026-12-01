@@ -43,6 +43,28 @@ function _positionAllTips() {
     document.querySelectorAll(".tip").forEach(_positionTooltip);
 }
 
+function _maybeShowTipHint() {
+    if (navigator.webdriver) return;
+    if (typeof window.matchMedia !== "function") return;
+    if (!window.matchMedia("(max-width: 640px)").matches) return;
+    try {
+        if (sessionStorage.getItem("fire.tipHintSeen")) return;
+        sessionStorage.setItem("fire.tipHintSeen", "1");
+    } catch {
+        return;
+    }
+    const hint = document.createElement("div");
+    hint.className = "tip-hint";
+    hint.setAttribute("role", "status");
+    hint.setAttribute("aria-live", "polite");
+    hint.innerHTML = `<span>Stuknij <strong>?</strong>, aby zobaczyć wyjaśnienie.</span>
+        <button type="button" class="btn btn-ghost btn-sm" aria-label="Zamknij podpowiedź">OK</button>`;
+    document.body.appendChild(hint);
+    const remove = () => hint.remove();
+    hint.querySelector("button")?.addEventListener("click", remove);
+    setTimeout(remove, 8000);
+}
+
 // Kotwiczy tooltipy w viewporcie (JS), by nie wypadały poza ekran.
 let _tipAnchoringInit = false;
 function initTipAnchoring() {
@@ -94,6 +116,7 @@ function initTipAnchoring() {
         });
     }
     _positionAllTips();
+    _maybeShowTipHint();
 }
 
 function formatMoney(val) {
