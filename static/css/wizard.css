@@ -722,6 +722,28 @@
     gap: var(--sp-3);
 }
 
+.wz-scenario-item {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+}
+
+.wz-scenario-item .wz-scenario-card { height: 100%; }
+
+.wz-scenario-fix {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary-text);
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.wz-scenario-fix:hover { text-decoration: underline; }
+
 .wz-scenario-card {
     display: flex;
     flex-direction: column;

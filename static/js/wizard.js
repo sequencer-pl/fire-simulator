@@ -3420,15 +3420,21 @@ function wzRenderScenarios(data) {
                 ? `FIRE w wieku ${scenario.retire_early_age} lat`
                 : "Po wieku emerytalnym";
         }
+        const infeasible = path === 1 || path === 2
+            ? !scenario.feasible
+            : !(scenario.feasible && scenario.retire_early_age != null);
         html += `
-            <button type="button" class="wz-scenario-card${selected ? " is-selected" : ""}" data-scenario="${key}" aria-pressed="${selected}" title="Kliknij, aby wybrać scenariusz ${escapeHtml(scenario.label)}">
-                <span class="wz-scenario-title">
-                    <span class="wz-scenario-name">${icons[key] || ""}<span>${escapeHtml(scenario.label)}</span></span>
-                    ${selected ? `<span class="chip chip-primary">${iconSvg("check")}Wybrany</span>` : ""}
-                </span>
-                <span class="wz-scenario-main">${mainText}</span>
-                <span class="wz-scenario-sub">${subText}</span>
-            </button>`;
+            <div class="wz-scenario-item">
+                <button type="button" class="wz-scenario-card${selected ? " is-selected" : ""}" data-scenario="${key}" aria-pressed="${selected}" title="Kliknij, aby wybrać scenariusz ${escapeHtml(scenario.label)}">
+                    <span class="wz-scenario-title">
+                        <span class="wz-scenario-name">${icons[key] || ""}<span>${escapeHtml(scenario.label)}</span></span>
+                        ${selected ? `<span class="chip chip-primary">${iconSvg("check")}Wybrany</span>` : ""}
+                    </span>
+                    <span class="wz-scenario-main">${mainText}</span>
+                    <span class="wz-scenario-sub">${subText}</span>
+                </button>
+                ${infeasible ? `<button type="button" class="wz-scenario-fix" data-scenario-fix="${key}">Co poprawić?</button>` : ""}
+            </div>`;
     });
     html += "</div>";
     box.innerHTML = html;
@@ -3886,6 +3892,19 @@ function wzBindEvents() {
         const retry = event.target.closest("[data-wz-retry-suggest]");
         if (retry) {
             wzRefreshSuggestion();
+            return;
+        }
+        const scenarioFix = event.target.closest("[data-scenario-fix]");
+        if (scenarioFix) {
+            const warnings = wzEl("wzWarnings");
+            const target = warnings && warnings.textContent.trim()
+                ? warnings
+                : wzEl("wzResultBody");
+            if (target) {
+                target.setAttribute("tabindex", "-1");
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+                target.focus({ preventScroll: true });
+            }
             return;
         }
         const scenario = event.target.closest("#wzScenariosBox .wz-scenario-card");

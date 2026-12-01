@@ -743,6 +743,20 @@ const harness = `
             && warnings?.closest(".wz-result-card") === heroCard
             && Boolean(scenarios.querySelector("#wzScenariosBox"));
     });
+    check("scenariusze: nieosiągalny wariant ma link Co poprawić?", () => {
+        wzRenderScenarios({
+            path: 1,
+            scenarios: {
+                konserwatywne: { feasible: false, label: "Kryzys / bessa", peak_wealth: 0 },
+                realne: { feasible: true, label: "Realne / bazowe", peak_wealth: 1 },
+                optymistyczne: { feasible: true, label: "Hossa / optymistyczne", peak_wealth: 2 },
+            },
+        });
+        const fix = document.querySelector("#wzScenariosBox [data-scenario-fix]");
+        const ok = Boolean(fix) && fix.textContent.includes("Co poprawić?");
+        if (wzPlan) wzRenderScenarios(wzPlan);
+        return ok;
+    });
     check("wynik: tabela przepływów pod ganttem i rozwinięta", () => {
         const details = document.getElementById("wzFlowsTableDetails");
         return Boolean(details)
