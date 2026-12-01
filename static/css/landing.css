@@ -62,7 +62,14 @@
 
 .hero-acronym em { color: var(--text-2); }
 
-.hero-actions { margin-bottom: var(--sp-3); }
+.hero-actions { margin-bottom: var(--sp-2); }
+
+.hero-time {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    margin-bottom: var(--sp-2);
+}
 
 .hero-privacy {
     display: flex;
@@ -492,6 +499,55 @@
     margin-top: var(--sp-3);
     color: var(--text-3);
     font-size: var(--fs-xs);
+}
+
+.landing-glossary {
+    padding: 0;
+}
+
+.landing-glossary summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+}
+
+.landing-glossary summary::-webkit-details-marker { display: none; }
+
+.landing-glossary summary::after {
+    content: "+";
+    color: var(--text-3);
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    line-height: 1;
+}
+
+.landing-glossary[open] summary::after { content: "−"; }
+
+.landing-glossary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--sp-3);
+    margin: 0;
+    padding: 0 var(--sp-4) var(--sp-4);
+}
+
+.landing-glossary-list dt {
+    margin-bottom: 2px;
+    font-size: var(--fs-sm);
+    font-weight: 650;
+}
+
+.landing-glossary-list dd {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
 }
 
 .landing-mode {
