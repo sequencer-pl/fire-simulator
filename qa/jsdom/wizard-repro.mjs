@@ -366,6 +366,21 @@ const harness = `
             return /Rozdziel wpłaty/.test(error.message);
         }
     });
+    check("zapis: notka i reset pojawiają się po zapisie", () => {
+        wzRefreshSaveNote(true);
+        const note = document.getElementById("wzSaveNote");
+        const reset = document.getElementById("wzResetBtn");
+        const ok = /zapisany/.test(note.textContent) && !reset.classList.contains("hidden");
+        wzRefreshSaveNote(false);
+        return ok && reset.classList.contains("hidden");
+    });
+    check("zapis: reset czyści stan i cache planu", () => {
+        localStorage.setItem(WZ_STATE_KEY, "{}");
+        localStorage.setItem(WZ_PLAN_KEY, "{}");
+        wzClearSavedState();
+        return localStorage.getItem(WZ_STATE_KEY) === null
+            && localStorage.getItem(WZ_PLAN_KEY) === null;
+    });
     check("strategia: Wylicz plan jest zablokowany podczas liczenia podziału", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
         if (!path2) return false;

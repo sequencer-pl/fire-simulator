@@ -79,6 +79,26 @@
     }
 }
 
+.wz-save-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+
+.wz-save-note {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+}
+
+.wz-save-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+}
+
 .wizard-progress-track { position: relative; }
 
 /* Podziałki na 6 kroków nad wypełnieniem. */

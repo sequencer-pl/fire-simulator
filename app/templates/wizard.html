@@ -14,6 +14,22 @@
         </div>
         <ol class="wz-step-map" id="wzStepMap" aria-hidden="true"></ol>
         <p class="wz-path-chip hidden" id="wzPathChip"><span class="chip chip-primary"></span></p>
+        <div class="wz-save-row">
+            <p class="wz-save-note" id="wzSaveNote" aria-live="polite">Postęp zapisuje się w tej przeglądarce.</p>
+            <div class="wz-save-actions">
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResumeBtn">Wróć do zapisanego postępu</button>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResetBtn">Zacznij od nowa</button>
+            </div>
+        </div>
+    </div>
+    <div class="banner banner-warn hidden" id="wzResetConfirm" role="alert">
+        <div class="banner-body">
+            <p>Usunąć zapisany postęp i zacząć od nowa?</p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-danger btn-sm" id="wzResetConfirmBtn">Tak, zacznij od nowa</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="wzResetCancelBtn">Anuluj</button>
+            </div>
+        </div>
     </div>
 
     <!-- KROK: CEL -->
@@ -24,7 +40,7 @@
                 <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wybierz pytanie przewodnie. W kolejnych krokach zadamy Ci tylko te pytania, które są potrzebne do wyliczenia odpowiedzi w Twojej sytuacji życiowej.</span></span>
             </span>
         </h2>
-        <p class="subtitle">8–9 krótkich kroków, około 5–10 minut. Postęp zapisuje się w przeglądarce — możesz wrócić później.</p>
+        <p class="subtitle">8–9 krótkich kroków, około 5–10 minut. Możesz wrócić w każdej chwili.</p>
         <div class="wz-paths" id="wzPaths">
             <label class="wz-path">
                 <input type="radio" name="wzPath" value="1" checked>

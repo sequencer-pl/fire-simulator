@@ -805,6 +805,7 @@ function wzShowStep(stepId, focus = false) {
     const id = order.includes(stepId) ? stepId : order[0];
     wzCurrentStep = id;
     wzClearValidationError();
+    wzEl("wzResetConfirm")?.classList.add("hidden");
 
     document.querySelectorAll(".wz-step").forEach((el) => {
         el.classList.toggle("hidden", el.dataset.stepId !== id);
@@ -3786,6 +3787,27 @@ function wzBindEvents() {
     });
 
     wizard.addEventListener("click", (event) => {
+        const resetBtn = event.target.closest("#wzResetBtn");
+        if (resetBtn) {
+            wzEl("wzResetConfirm")?.classList.remove("hidden");
+            return;
+        }
+        const resetConfirm = event.target.closest("#wzResetConfirmBtn");
+        if (resetConfirm) {
+            wzClearSavedState();
+            window.location.assign(window.location.pathname);
+            return;
+        }
+        const resetCancel = event.target.closest("#wzResetCancelBtn");
+        if (resetCancel) {
+            wzEl("wzResetConfirm")?.classList.add("hidden");
+            return;
+        }
+        const resume = event.target.closest("#wzResumeBtn");
+        if (resume) {
+            window.location.assign(`${window.location.pathname}?restore=1`);
+            return;
+        }
         const showAll = event.target.closest("#wzStrategyShowAll");
         if (showAll) {
             wzStrategyExpanded = !wzStrategyExpanded;
@@ -3911,6 +3933,31 @@ function wzCollectCapitalState() {
     });
 }
 
+function wzRefreshSaveNote(saved, { resumable = false } = {}) {
+    const note = wzEl("wzSaveNote");
+    if (note) {
+        const text = resumable
+            ? "Masz zapisany postęp w tej przeglądarce."
+            : saved
+                ? "Postęp zapisany w tej przeglądarce."
+                : "Postęp zapisuje się w tej przeglądarce.";
+        if (note.textContent !== text) note.textContent = text;
+    }
+    wzEl("wzResumeBtn")?.classList.toggle("hidden", !resumable);
+    wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
+}
+
+function wzClearSavedState() {
+    try {
+        localStorage.removeItem(WZ_STATE_KEY);
+        localStorage.removeItem(WZ_LEGACY_STATE_KEY);
+        localStorage.removeItem(WZ_PLAN_KEY);
+        localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
+    } catch {
+        // Brak dostępu do localStorage nie może blokować resetu.
+    }
+}
+
 function wzSaveState() {
     if (!wzStateReady || wzRestoring) return;
     clearTimeout(wzStateTimer);
@@ -3938,6 +3985,7 @@ function wzSaveState() {
     try {
         localStorage.setItem(WZ_STATE_KEY, JSON.stringify(state));
         localStorage.removeItem(WZ_LEGACY_STATE_KEY);
+        wzRefreshSaveNote(true);
     } catch {
         // Brak miejsca w localStorage nie może blokować kreatora.
     }
@@ -3962,6 +4010,7 @@ function wzSavePlanCache() {
             selectedScenario: wzSelectedScenario,
         }));
         localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
+        wzRefreshSaveNote(true);
     } catch {
         // Gdy localStorage jest pełny, powrót po prostu pominie cache planu.
     }
@@ -4206,8 +4255,18 @@ function wzInit() {
     // Pierwszy podgląd pensji jest opóźniony, żeby nie konkurować z renderingiem.
     setTimeout(wzScheduleSalaryPreview, 150);
 
+    let savedState = false;
+    try {
+        savedState = Boolean(
+            localStorage.getItem(WZ_STATE_KEY)
+            || localStorage.getItem(WZ_LEGACY_STATE_KEY)
+        );
+    } catch {
+        savedState = false;
+    }
     const restored = wzRestoreIfRequested();
     wzStateReady = true;
+    wzRefreshSaveNote(savedState, { resumable: savedState && !restored });
     // Zwykłe wejście na /wizard nie może nadpisać zapisanego stanu; zapisujemy
     // dopiero po interakcji (wzTouch / zmiana kroku). Przy ?restore utrwalamy
     // odtworzony stan.
