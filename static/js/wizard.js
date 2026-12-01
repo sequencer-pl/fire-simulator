@@ -2559,7 +2559,10 @@ function wzRenderManualAllocation() {
     if (!box || !wzSuggested) return;
     wzSeedManualAllocations();
     wzSeedManualVehicles();
+    const initialTotal = Object.values(wzManualAllocations || {})
+        .reduce((sum, value) => sum + (Number(value) || 0), 0);
     box.innerHTML = `
+        <p class="field-hint wz-manual-empty-hint${initialTotal > 0 ? " hidden" : ""}">Na start wszystko idzie do gotówki — wybierz profil albo ustaw udziały.</p>
         <div class="wz-manual-alloc-grid" role="table" aria-label="Ręczny podział oszczędności">
             <div class="wz-manual-alloc-head" role="row">
                 <span role="columnheader">Produkt</span>
@@ -2622,6 +2625,9 @@ function wzUpdateManualAllocationAmounts() {
         (sum, share) => sum + (Number(share) || 0),
         0
     );
+
+    const emptyHint = document.querySelector(".wz-manual-empty-hint");
+    if (emptyHint) emptyHint.classList.toggle("hidden", totalShare > 0);
 
     const freeShare = Math.max(0, 100 - totalShare);
     const allocations = WZ_ALLOCATABLE_ACCOUNTS.map((account) => {
@@ -2777,6 +2783,13 @@ function wzUpdateManualAllocationInput(target) {
     wzPlan = null;
     wzPlanSignature = "";
     wzPlanBodyCache = null;
+    const emptyHint = document.querySelector(".wz-manual-empty-hint");
+    if (emptyHint) {
+        emptyHint.classList.toggle(
+            "hidden",
+            Object.values(wzManualAllocations || {}).some((value) => Number(value) > 0)
+        );
+    }
     wzUpdateManualAllocationAmounts();
     wzRenderIkzeRefundNote(
         Object.entries(wzManualAllocations || {}).filter(

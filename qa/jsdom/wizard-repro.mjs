@@ -310,6 +310,24 @@ const harness = `
         wzSeedManualAllocations();
         return Object.values(wzManualAllocationShares()).every((value) => value === 0);
     });
+    check("podział ręczny: hint o starcie w gotówce znika po ustawieniu udziału", () => {
+        wzSuggested = {
+            allocations: { ikze: 40, ike: 20, broker: 40 },
+            wrapperVehicles: {},
+            pool_monthly: 2_000,
+        };
+        wzAllocationMode = "manual";
+        wzManualAllocations = null;
+        wzRenderManualAllocation();
+        const hint = document.querySelector(".wz-manual-empty-hint");
+        const shown = Boolean(hint) && !hint.classList.contains("hidden");
+        wzSetManualShare("ikze", 40);
+        wzUpdateManualAllocationAmounts();
+        const hidden = Boolean(hint) && hint.classList.contains("hidden");
+        WZ_ALLOCATABLE_ACCOUNTS.forEach((account) => wzSetManualShare(account, 0));
+        wzManualAllocations = null;
+        return shown && hidden;
+    });
     check("podział ręczny: ścieżka 2 przejmuje propozycję bez klikania kafla", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
         if (!path2) return false;
