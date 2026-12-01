@@ -120,6 +120,14 @@ const harness = `
         wzShowStep("cel", false);
         return ok;
     });
+    check("nagłówek: przypomina wybrane pytanie poza krokiem 1", () => {
+        wzShowStep("profil", false);
+        const chip = document.getElementById("wzPathChip");
+        const ok = !chip.classList.contains("hidden")
+            && chip.textContent.includes("Jaki budżet na życie?");
+        wzShowStep("cel", false);
+        return ok && chip.classList.contains("hidden");
+    });
     check("tryb auto vs manual przełącza panele planowania", () => {
         const autoRadio = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
         const manualRadio = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');

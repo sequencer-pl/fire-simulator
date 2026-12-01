@@ -827,6 +827,16 @@ function wzShowStep(stepId, focus = false) {
     if (count) count.textContent = `Krok ${index + 1} / ${order.length}`;
     wzRenderStepMap(order, index);
 
+    const pathChip = wzEl("wzPathChip");
+    if (pathChip) {
+        const showChip = id !== "cel" && id !== "wynik";
+        pathChip.classList.toggle("hidden", !showChip);
+        const chipText = pathChip.querySelector(".chip");
+        if (showChip && chipText) {
+            chipText.textContent = `Pytanie: ${wzQuestionForPath()}`;
+        }
+    }
+
     const back = wzEl("wzBackBtn");
     if (back) back.classList.toggle("hidden", index === 0);
 
