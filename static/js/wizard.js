@@ -3003,13 +3003,22 @@ function wzShowLoader(showLoader) {
     if (showLoader && result) result.classList.add("hidden");
 }
 
+const WZ_PLAN_LOADER_OPENING_TIPS = [
+    "Za chwilę zobaczysz trzy scenariusze. Żaden nie jest przepowiednią.",
+    "Symulacja trwa sekundy. Oszczędzanie — lata.",
+    "Ten symulator działa znacznie szybciej niż procent składany.",
+];
+
 function wzShuffleLoaderTips() {
-    const tips = [...WZ_PLAN_LOADER_TIPS];
+    const tips = WZ_PLAN_LOADER_TIPS.filter(
+        (tip) => !WZ_PLAN_LOADER_OPENING_TIPS.includes(tip)
+    );
     for (let i = tips.length - 1; i > 0; i -= 1) {
         const j = Math.floor(Math.random() * (i + 1));
         [tips[i], tips[j]] = [tips[j], tips[i]];
     }
-    return tips;
+    // Kolejka jest opróżniana od końca, więc neutralne tipy trafiają na start.
+    return [...tips, ...WZ_PLAN_LOADER_OPENING_TIPS];
 }
 
 function wzNextLoaderTip() {

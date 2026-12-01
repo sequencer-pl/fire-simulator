@@ -413,6 +413,11 @@ const harness = `
         return !document.querySelector("#wzPlanLoader .spinner")
             && Boolean(document.querySelector("#wzPlanLoader .progress"));
     });
+    check("loader: pierwszy tip jest neutralny", () => {
+        wzLoaderTipBag = [];
+        const first = wzNextLoaderTip();
+        return WZ_PLAN_LOADER_OPENING_TIPS.includes(first);
+    });
     check("wynik: odpowiedź, plan i szczegóły renderują się", () => {
         wzPlan = {
             path: 1,
