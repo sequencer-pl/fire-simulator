@@ -1321,7 +1321,7 @@ function wzUpdateSalaryLabels() {
     const b2bLabel = wzEl("wzB2bSalaryLabel");
     if (b2bLabel) {
         b2bLabel.textContent = wzRadio("wzB2bSalaryMode", "gross") === "net"
-            ? "Kwota na czysto po ZUS i podatku (zł/mies.)"
+            ? "Kwota na rękę po ZUS i podatku (zł/mies.)"
             : "Przychód z faktur brutto (zł/mies.)";
     }
     if (employment !== "etat") wzHideSalaryPreview(wzEl("wzEtatSalaryPreview"));
@@ -1557,7 +1557,7 @@ async function wzRunSalaryPreview() {
 
 function wzSalaryLabel(mode, employment) {
     if (employment === "b2b") {
-        return mode === "gross" ? "Przychód" : "Na czysto";
+        return mode === "gross" ? "Przychód" : "Na rękę";
     }
     return mode === "gross" ? "Brutto" : "Netto";
 }

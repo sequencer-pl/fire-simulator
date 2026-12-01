@@ -166,4 +166,6 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **ZUS / wiek ZUS** — publiczna emerytura i wiek, od którego ją pobierasz.
 - **ROI** — średnioroczny zwrot przyjęty w symulacji; założenie scenariuszowe,
   nie prognoza.
+- **Netto / „na rękę”** — kwota po podatkach i składkach. W UI mówimy „na rękę”,
+  w metrykach „netto”; nie używamy „na czysto”.
 - **Bufor / spadek** — minimalny majątek netto na koniec horyzontu (0 = wydać wszystko).
