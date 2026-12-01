@@ -47,10 +47,20 @@
     color: var(--text-2);
     font-size: var(--fs-lg);
     line-height: 1.5;
-    margin-bottom: var(--sp-5);
+    margin-bottom: var(--sp-3);
     max-width: 58ch;
     text-wrap: pretty;
 }
+
+.hero-acronym {
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    margin-bottom: var(--sp-5);
+    max-width: 58ch;
+}
+
+.hero-acronym em { color: var(--text-2); }
 
 .hero-actions { margin-bottom: var(--sp-3); }
 
@@ -400,6 +410,89 @@
 }
 
 .landing-modes .card + .card { margin-top: 0; }
+
+.landing-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--sp-3);
+    align-items: stretch;
+}
+
+.landing-guide-grid .card + .card,
+.landing-flow .card + .card {
+    margin-top: 0;
+}
+
+.landing-guide-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+}
+
+.landing-guide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+}
+
+.landing-guide-head strong {
+    font-size: var(--fs-sm);
+    font-weight: 650;
+}
+
+.landing-guide-text {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+
+.landing-flow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.landing-flow-step {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+}
+
+.landing-flow-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary-text);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+}
+
+.landing-flow-body h4 {
+    margin-bottom: 2px;
+    font-size: var(--fs-sm);
+    font-weight: 650;
+}
+
+.landing-flow-body p {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+
+.landing-flow-note {
+    margin-top: var(--sp-3);
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+}
 
 .landing-mode {
     display: flex;
