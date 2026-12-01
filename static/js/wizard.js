@@ -763,6 +763,32 @@ function wzStepOrder() {
     ];
 }
 
+const WZ_STEP_LABELS = {
+    cel: "Cel",
+    profil: "Profil",
+    etat: "Etat",
+    b2b: "B2B",
+    zus: "ZUS i OFE",
+    oszczednosci: "Oszczędności",
+    kapital: "Kapitał",
+    sabbatical: "Przejście na FIRE",
+    strategia: "Podział wpłat",
+    wynik: "Wynik",
+};
+
+function wzRenderStepMap(order, index) {
+    const map = wzEl("wzStepMap");
+    if (!map) return;
+    map.innerHTML = order.map((step, i) => {
+        const label = WZ_STEP_LABELS[step] || step;
+        const state = i < index ? "is-done" : i === index ? "is-current" : "is-upcoming";
+        return `<li class="${state}" title="Krok ${i + 1}: ${escapeHtml(label)}">
+            <span class="wz-step-map-bar"></span>
+            <span class="wz-step-map-label">${escapeHtml(label)}</span>
+        </li>`;
+    }).join("");
+}
+
 function wzPlanStepId() {
     const order = wzStepOrder();
     return order.length > 1 ? order[order.length - 2] : "wynik";
@@ -794,10 +820,12 @@ function wzShowStep(stepId, focus = false) {
         progress.style.width = `${((index + 1) / order.length) * 100}%`;
         progress.setAttribute("aria-valuenow", String(index + 1));
         progress.setAttribute("aria-valuemax", String(order.length));
+        progress.setAttribute("aria-valuetext", `${WZ_STEP_LABELS[id] || id} — krok ${index + 1} z ${order.length}`);
     }
 
     const count = wzEl("wzStepCount");
     if (count) count.textContent = `Krok ${index + 1} / ${order.length}`;
+    wzRenderStepMap(order, index);
 
     const back = wzEl("wzBackBtn");
     if (back) back.classList.toggle("hidden", index === 0);

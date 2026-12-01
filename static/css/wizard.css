@@ -2,10 +2,81 @@
 
 .wizard { margin-top: 0; }
 
-.wizard-progress { margin-bottom: var(--sp-5); }
+.wizard-progress {
+    margin-bottom: var(--sp-5);
+    display: grid;
+    gap: var(--sp-2);
+}
 
 .wizard-progress-bar {
     background: linear-gradient(90deg, var(--primary), var(--stage-real));
+}
+
+/* Mapa kroków: nazwy na desktopie, same segmenty na mniejszych ekranach. */
+.wz-step-map {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+}
+
+.wz-step-map li {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.wz-step-map-bar {
+    height: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+}
+
+.wz-step-map-label {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wz-step-map li.is-done .wz-step-map-bar {
+    background: var(--success);
+    border-color: var(--success);
+    opacity: 0.55;
+}
+
+.wz-step-map li.is-done .wz-step-map-label {
+    color: var(--text-2);
+}
+
+.wz-step-map li.is-current .wz-step-map-bar {
+    background: linear-gradient(90deg, var(--primary), var(--stage-real));
+    border-color: transparent;
+}
+
+.wz-step-map li.is-current .wz-step-map-label {
+    color: var(--text);
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .wz-step-map {
+        gap: 4px;
+    }
+
+    .wz-step-map-bar {
+        height: 6px;
+    }
+
+    .wz-step-map-label {
+        display: none;
+    }
 }
 
 .wizard-progress-track { position: relative; }

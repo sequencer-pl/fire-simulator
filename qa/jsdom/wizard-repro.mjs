@@ -110,6 +110,16 @@ const harness = `
             && document.getElementById("wzStepCount").textContent === "Krok 1 / 9"
             && document.getElementById("wzBackBtn").classList.contains("hidden");
     });
+    check("postęp: mapa kroków pokazuje aktualny krok", () => {
+        wzShowStep("profil", false);
+        const items = [...document.querySelectorAll("#wzStepMap li")];
+        const ok = items.length === 9
+            && items[0].classList.contains("is-done")
+            && items[1].classList.contains("is-current")
+            && document.getElementById("wzProgressBar").getAttribute("aria-valuemax") === "9";
+        wzShowStep("cel", false);
+        return ok;
+    });
     check("tryb auto vs manual przełącza panele planowania", () => {
         const autoRadio = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
         const manualRadio = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
