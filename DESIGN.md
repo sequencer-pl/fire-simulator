@@ -47,8 +47,9 @@ własnych kolorów, rozmiarów ani promieni.
 | Tekst | `--text` | `#e7e9f0` | treść |
 | | `--text-2` | `#a3a8bb` | tekst pomocniczy |
 | | `--text-3` | `#8b93ab` | etykiety, podpisy, ikony nieaktywne |
-| Interakcja | `--primary` | `#7b6cf0` | akcja, zaznaczenie, fokus |
-| | `--primary-hover` | `#8b7df5` | hover akcji głównej |
+| Interakcja | `--primary` | `#7b6cf0` | zaznaczenie, fokus, akcenty |
+| | `--primary-btn` | `#6f60e5` | tło akcji głównej (≥ 4,5:1 z `--on-primary`) |
+| | `--primary-btn-hover` | `#6253d8` | hover akcji głównej |
 | | `--primary-text` | `#9a8cf7` | tekst/linki marki (≥ 4,5:1) |
 | | `--on-primary` | `#ffffff` | tekst na fioletowym tle |
 | Etapy | `--stage-accum` | `#e8845c` | akumulacja |
@@ -64,6 +65,7 @@ w obu wykresach, a nie stan ani interakcję. Wypełnienia area używają gradien
 Przezroczystości robimy przez `color-mix()`, nie `rgba()`. Kontrast `--text`,
 `--text-2`, `--text-3`, `--primary-text` ≥ 4,5:1 na `--surface-2`;
 `--primary` służy do wypełnień, obramowań i fokusu, nie do tekstu.
+Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 
 ## 3. Komponenty
 

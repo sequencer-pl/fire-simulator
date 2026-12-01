@@ -39,11 +39,11 @@
 .btn .icon { width: 18px; height: 18px; }
 
 .btn-primary {
-    background: var(--primary);
+    background: var(--primary-btn);
     color: var(--on-primary);
 }
 
-.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:hover { background: var(--primary-btn-hover); }
 
 .btn-secondary {
     background: var(--surface-2);

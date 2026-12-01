@@ -85,3 +85,16 @@ test("kontrast tekstu ≥ 4,5:1 na --surface-2", async ({ request }) => {
         expect(ratio, `--${name} na --surface-2 = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
     }
 });
+
+test("kontrast tekstu na akcji głównej ≥ 4,5:1", async ({ request }) => {
+    const css = await (await request.get("/static/css/tokens.css")).text();
+    const token = (name) => {
+        const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+        expect(match, `brak tokenu --${name}`).not.toBeNull();
+        return match[1];
+    };
+    for (const name of ["primary-btn", "primary-btn-hover"]) {
+        const ratio = contrast(token("on-primary"), token(name));
+        expect(ratio, `--on-primary na --${name} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+});
