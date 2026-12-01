@@ -1606,7 +1606,7 @@ function wzRenderSalaryHint() {
     const inputPeriod = wzSalaryInputPeriod();
     box.innerHTML = `
         ${wzSalaryPreviewBlock(activeMonthly, wzSalaryLabel(mode, employment), false, inputPeriod)}
-        <span class="wz-salary-preview-arrow" aria-hidden="true">↔</span>
+        <span class="wz-salary-preview-arrow" aria-hidden="true">${iconSvg("arrows")}</span>
         ${wzSalaryPreviewBlock(otherMonthly, wzSalaryLabel(otherMode, employment), true, inputPeriod)}`;
     box.hidden = false;
 }

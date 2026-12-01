@@ -1514,7 +1514,11 @@
 .wz-salary-preview-arrow {
     align-self: center;
     color: var(--text-3);
-    font-weight: 700;
+}
+
+.wz-salary-preview-arrow .icon {
+    width: 16px;
+    height: 16px;
 }
 
 @media (max-width: 640px) {
