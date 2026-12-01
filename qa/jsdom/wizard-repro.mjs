@@ -292,6 +292,47 @@ const harness = `
         wzSeedManualAllocations();
         return Object.values(wzManualAllocationShares()).every((value) => value === 0);
     });
+    check("podział ręczny: ścieżka 2 przejmuje propozycję bez klikania kafla", () => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        if (!path2) return false;
+        path2.checked = true;
+        wzAllocationMode = "manual";
+        wzManualTouched = false;
+        wzManualAllocations = null;
+        const seeded = wzMaybeSeedManualFromSuggestion({
+            allocations: { ikze: 40, ike: 20, broker: 40 },
+            wrapper_vehicles: { ike: "savings", ikze: "savings", oipe: "fund" },
+        });
+        const ok = seeded
+            && wzManualAllocations.ikze === 40
+            && wzManualAllocations.ike === 20
+            && wzManualAllocations.broker === 40;
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        if (path1) path1.checked = true;
+        WZ_ALLOCATABLE_ACCOUNTS.forEach((account) => wzSetManualShare(account, 0));
+        wzManualAllocations = null;
+        wzManualTouched = false;
+        return ok;
+    });
+    check("podział ręczny: ręczne udziały nie są nadpisywane sugestią", () => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        if (!path2) return false;
+        path2.checked = true;
+        wzAllocationMode = "manual";
+        wzManualTouched = true;
+        wzManualAllocations = { ikze: 100, ike: 0, broker: 0 };
+        const seeded = wzMaybeSeedManualFromSuggestion({
+            allocations: { ikze: 40, ike: 20, broker: 40 },
+            wrapper_vehicles: {},
+        });
+        const ok = !seeded && wzManualAllocations.ikze === 100;
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        if (path1) path1.checked = true;
+        WZ_ALLOCATABLE_ACCOUNTS.forEach((account) => wzSetManualShare(account, 0));
+        wzManualAllocations = null;
+        wzManualTouched = false;
+        return ok;
+    });
     check("podział ręczny: plan zablokowany przy 0% udziałów", () => {
         const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
         if (!manual) return false;

@@ -260,6 +260,8 @@ let wzAccountConfig = null;
 let wzAllocationMode = "auto";
 let wzManualAllocations = null;
 let wzManualVehicles = {};
+let wzManualTouched = false;
+let wzLastSeedProfile = "zrownowazony";
 let wzLoaderTimer = null;
 let wzLoaderTipBag = [];
 let wzLoaderLastTip = "";
@@ -2218,6 +2220,35 @@ function wzValidateForPlan() {
 
 // --- Propozycja podziału ----------------------------------------------------
 
+function wzSeedManualFromSuggestion(data) {
+    const seeded = Object.fromEntries(
+        WZ_ALLOCATABLE_ACCOUNTS.map((account) => [
+            account,
+            Number(data.allocations?.[account]) || 0,
+        ])
+    );
+    const profile = wzRiskProfile();
+    wzManualVehicles = {};
+    WZ_WRAPPER_ACCOUNTS.forEach((wrapper) => {
+        const allowed = wzAllowedVehicles(wrapper);
+        const vehicle = data.wrapper_vehicles?.[wrapper];
+        const chosen = allowed.includes(vehicle)
+            ? vehicle
+            : wzDefaultVehicleFor(wrapper, profile);
+        if (chosen) wzManualVehicles[wrapper] = chosen;
+    });
+    wzManualAllocations = wzNormalizeManualShares(seeded, { exact: true });
+    wzApplyVehiclesToCapitalRows();
+}
+
+function wzMaybeSeedManualFromSuggestion(data) {
+    if (wzCurrentPath() === 1) return false;
+    if (wzAllocationMode !== "manual") return false;
+    if (wzManualTouched) return false;
+    wzSeedManualFromSuggestion(data);
+    return true;
+}
+
 async function wzApplyProfileSeed(profile) {
     const path = wzCurrentPath();
     const answers = wzCollectAnswers({ withAllocations: false });
@@ -2226,6 +2257,7 @@ async function wzApplyProfileSeed(profile) {
     const body = { answers, path };
     if (path !== 1) body.target_monthly = wzNum("wzTarget", 0);
     const seq = ++wzSuggestSeq;
+    wzLastSeedProfile = profile;
     try {
         const data = await wzPostJson(
             "/api/wizard/suggest",
@@ -2240,28 +2272,14 @@ async function wzApplyProfileSeed(profile) {
             assetMix: data.asset_mix || {},
             pool_monthly: data.pool_monthly,
         };
-        const seeded = Object.fromEntries(
-            WZ_ALLOCATABLE_ACCOUNTS.map((account) => [
-                account,
-                Number(data.allocations?.[account]) || 0,
-            ])
-        );
-        wzManualVehicles = {};
-        WZ_WRAPPER_ACCOUNTS.forEach((wrapper) => {
-            const allowed = wzAllowedVehicles(wrapper);
-            const vehicle = data.wrapper_vehicles?.[wrapper];
-            const chosen = allowed.includes(vehicle)
-                ? vehicle
-                : wzDefaultVehicleFor(wrapper, profile);
-            if (chosen) wzManualVehicles[wrapper] = chosen;
-        });
-        wzManualAllocations = wzNormalizeManualShares(seeded, { exact: true });
+        wzSeedManualFromSuggestion(data);
+        wzManualTouched = false;
         wzAllocationMode = "manual";
-        wzApplyVehiclesToCapitalRows();
         wzSuggestSignature = wzCanonicalJson(body);
         wzRenderManualAllocation();
     } catch (err) {
-        alert(err?.message || "Nie udało się wypełnić podziału propozycją.");
+        if (seq !== wzSuggestSeq) return;
+        wzRenderSeedError(err?.message || "Nie udało się wypełnić podziału propozycją.");
     }
 }
 
@@ -2321,6 +2339,7 @@ function wzRefreshSuggestion() {
                 strategyPriorities: data.strategy_priorities || {},
             };
             wzSuggestSignature = signature;
+            wzMaybeSeedManualFromSuggestion(data);
             wzRenderSuggestion();
         })
         .catch((err) => {
@@ -2386,6 +2405,22 @@ function wzRenderSuggestionError(message) {
         strategyHint.innerHTML = "";
     }
     wzUpdateAllocationModeControl();
+}
+
+function wzRenderSeedError(message) {
+    const box = wzEl("wzSuggestList");
+    const note = wzEl("wzTaxTipNote");
+    if (box) {
+        box.innerHTML = `
+            <div class="banner banner-warn">
+                ${iconSvg("warning")}
+                <div class="banner-body">
+                    ${escapeHtml(message || "Nie udało się wypełnić podziału propozycją.")}
+                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-seed>Ponów</button>
+                </div>
+            </div>`;
+    }
+    if (note) note.textContent = "Możesz spróbować ponownie — albo ustawić udziały ręcznie.";
 }
 
 function wzUpdateAllocationModeControl() {
@@ -2637,6 +2672,7 @@ function wzUpdateManualAllocationAmounts() {
 function wzOnVehicleChange(select) {
     const wrapper = select?.dataset?.account;
     if (!WZ_WRAPPER_ACCOUNTS.includes(wrapper)) return;
+    wzManualTouched = true;
     wzManualVehicles[wrapper] = select.value;
     const capitalRoi = wzWrapperCapitalRoiInput(wrapper);
     if (capitalRoi && capitalRoi.dataset.roiEdited !== "true") {
@@ -2663,6 +2699,7 @@ function wzOnVehicleChange(select) {
 }
 
 function wzUpdateManualAllocationInput(target) {
+    wzManualTouched = true;
     const range = target?.matches?.(".wz-manual-share-range") ? target : null;
     const account = range?.dataset.account || target?.dataset.account;
     const input = range
@@ -3772,6 +3809,11 @@ function wzBindEvents() {
             wzRunPlan({ validated: true });
             return;
         }
+        const retrySeed = event.target.closest("[data-wz-retry-seed]");
+        if (retrySeed) {
+            wzApplyProfileSeed(wzLastSeedProfile);
+            return;
+        }
         const retry = event.target.closest("[data-wz-retry-suggest]");
         if (retry) {
             wzRefreshSuggestion();
@@ -3834,6 +3876,7 @@ function wzSaveState() {
         allocationMode: wzAllocationMode,
         manualAllocations: wzManualAllocations,
         manualVehicles: wzManualVehicles,
+        manualTouched: wzManualTouched,
         suggested: wzSuggested,
         suggestSignature: wzSuggestSignature,
         selectedScenario: wzSelectedScenario,
@@ -4016,6 +4059,9 @@ function wzRestoreIfRequested() {
             wzAllocationMode = state.allocationMode === "manual" ? "manual" : "auto";
             wzManualAllocations = state.manualAllocations || null;
             wzManualVehicles = state.manualVehicles || {};
+            wzManualTouched = state.manualTouched == null
+                ? Boolean(state.manualAllocations)
+                : Boolean(state.manualTouched);
             wzSuggested = state.suggested || null;
             wzSuggestSignature = state.suggestSignature || "";
             wzSelectedScenario = state.selectedScenario || "realne";
