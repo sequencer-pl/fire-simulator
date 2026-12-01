@@ -250,7 +250,6 @@ let wzRetirementTouched = false;
 let wzPlanEndTouched = false;
 let wzSalaryTouched = false;
 let wzPayrollRatesTouched = false;
-let wzStrategyExpanded = false;
 let wzLongevityGrowth = 1.5;
 let wzEtatPeriodPrev = "year";
 let wzB2bZusModePrev = null;
@@ -725,12 +724,6 @@ const WZ_RISK_STRATEGY = {
     zrownowazony: "zbilansowana",
     dynamiczny: "agresywna",
 };
-const WZ_RISK_LABELS = {
-    spokojny: "Spokojny",
-    zrownowazony: "Rynkowy",
-    dynamiczny: "Dynamiczny",
-};
-
 function wzRiskProfile() {
     return wzRadio("wzRiskProfile", "zrownowazony");
 }
@@ -2407,12 +2400,6 @@ function wzRenderSuggestionLoading() {
         sumBox.classList.add("hidden");
         sumBox.innerHTML = "";
     }
-    const strategyHint = wzEl("wzStrategyHint");
-    if (strategyHint) {
-        strategyHint.hidden = true;
-        strategyHint.classList.add("hidden");
-        strategyHint.innerHTML = "";
-    }
     wzUpdateAllocationModeControl();
     if (box) {
         box.innerHTML = `
@@ -2445,12 +2432,6 @@ function wzRenderSuggestionError(message) {
         sumBox.hidden = true;
         sumBox.classList.add("hidden");
         sumBox.innerHTML = "";
-    }
-    const strategyHint = wzEl("wzStrategyHint");
-    if (strategyHint) {
-        strategyHint.hidden = true;
-        strategyHint.classList.add("hidden");
-        strategyHint.innerHTML = "";
     }
     wzUpdateAllocationModeControl();
 }
@@ -2835,72 +2816,6 @@ function wzSetAllocationMode(mode) {
     wzRenderSuggestion();
 }
 
-function wzStrategyPriorityHtml(accounts) {
-    const priority = (accounts || []).filter(Boolean);
-    if (!priority.length) {
-        return '<span class="wz-strategy-empty">Brak nowych wpłat</span>';
-    }
-    const visible = priority.slice(0, 5);
-    const rest = priority.slice(5);
-    const rows = visible.map((account, index) => `
-        <span class="wz-strategy-rank-row">
-            <span class="wz-strategy-rank-num">${index + 1}</span>
-            <span class="wz-strategy-rank-icon">${wzAccountIcon(account)}</span>
-            <span class="wz-strategy-rank-name">${escapeHtml(wzAccountLabel(account))}</span>
-        </span>`);
-    if (rest.length) {
-        const full = priority.map((account) => wzAccountLabel(account)).join(" → ");
-        rows.push(`
-            <span class="wz-strategy-more">
-                <span>…i ${rest.length} dalsze</span>${tipHtml(full)}
-            </span>`);
-    }
-    return rows.join("");
-}
-
-function wzStrategyPreviewsAllSame() {
-    const previews = wzSuggested?.strategyPreviews || {};
-    const keys = ["konserwatywna", "zbilansowana", "agresywna"];
-    if (!keys.every((key) => previews[key])) return false;
-    const first = wzCanonicalJson(previews[keys[0]]);
-    return keys.every((key) => wzCanonicalJson(previews[key]) === first);
-}
-
-function wzRenderStrategyPreviews() {
-    const priorities = wzSuggested?.strategyPriorities || {};
-    const previews = wzSuggested?.strategyPreviews || {};
-    document.querySelectorAll("[data-strategy-rank]").forEach((el) => {
-        const key = el.dataset.strategyRank;
-        const accounts = priorities[key] || Object.keys(previews[key] || {});
-        el.innerHTML = wzStrategyPriorityHtml(accounts);
-    });
-    const allSame = wzStrategyPreviewsAllSame();
-    const selected = wzRadio("wzStrategy", "zbilansowana");
-    const expanded = wzStrategyExpanded || !allSame;
-    document.querySelectorAll("[data-strategy-card]").forEach((card) => {
-        const key = card.dataset.strategyCard;
-        card.hidden = !expanded && key !== selected;
-    });
-    const showAll = wzEl("wzStrategyShowAll");
-    if (showAll) {
-        showAll.classList.toggle("hidden", !allSame);
-        showAll.textContent = expanded ? "Ukryj inne strategie" : "Pokaż inne strategie";
-    }
-
-    const hint = wzEl("wzStrategyHint");
-    if (!hint) return;
-    const pool = Number(wzSuggested?.pool_monthly) || 0;
-    if (allSame && pool > 0 && wzAllocationMode !== "manual") {
-        hint.hidden = false;
-        hint.classList.remove("hidden");
-        hint.innerHTML = `<div class="banner banner-info">${iconSvg("info")}<div class="banner-body">Przy tej puli wszystkie strategie dają ten sam podział — cała kwota mieści się w limitach IKE i IKZE.</div></div>`;
-    } else {
-        hint.hidden = true;
-        hint.classList.add("hidden");
-        hint.innerHTML = "";
-    }
-}
-
 function wzRenderIkzeRefundNote(entries) {
     const note = wzEl("wzIkzeRefundNote");
     if (!note) return;
@@ -2935,7 +2850,6 @@ function wzRenderSuggestion() {
         return;
     }
 
-    wzRenderStrategyPreviews();
     wzUpdateAllocationModeControl();
     if (wzAllocationMode === "manual") {
         wzRenderManualAllocation();
@@ -3853,12 +3767,6 @@ function wzBindEvents() {
         const resume = event.target.closest("#wzResumeBtn");
         if (resume) {
             window.location.assign(`${window.location.pathname}?restore=1`);
-            return;
-        }
-        const showAll = event.target.closest("#wzStrategyShowAll");
-        if (showAll) {
-            wzStrategyExpanded = !wzStrategyExpanded;
-            wzRenderStrategyPreviews();
             return;
         }
         const editName = event.target.closest(".wz-cap-name-edit-btn");
