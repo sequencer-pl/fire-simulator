@@ -77,7 +77,7 @@
                             <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Ustawowy wiek emerytalny w Polsce to 60 lat dla kobiet i 65 lat dla mężczyzn. Od tego wieku do Twojego planu dołącza dożywotnie świadczenie z ZUS.</span></span>
                         </span>
                     </label>
-                    <div class="segmented gender-options">
+                    <div class="segmented">
                         <label class="seg-option gender-option"><input type="radio" name="wzGender" value="k" /> Kobieta</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzGender" value="m" checked /> Mężczyzna</label>
                     </div>
@@ -147,11 +147,11 @@
                 <div class="field wz-inline-field">
                     <label class="field-label-lg">Jaką kwotę wolisz podać?</label>
                     <div class="wz-choice-row">
-                        <div class="segmented is-auto gender-options">
+                        <div class="segmented is-auto">
                             <label class="seg-option gender-option"><input type="radio" name="wzEtatSalaryMode" value="gross" checked /> Brutto</label>
                             <label class="seg-option gender-option"><input type="radio" name="wzEtatSalaryMode" value="net" /> Netto (na rękę)</label>
                         </div>
-                        <div class="segmented is-auto gender-options">
+                        <div class="segmented is-auto">
                             <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="year" checked /> Rocznie</label>
                             <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="month" /> Miesięcznie</label>
                         </div>
@@ -183,7 +183,7 @@
             </h3>
             <div class="wz-payroll-program">
                 <span class="field-label-lg">PPK</span>
-                <div class="segmented segmented-stack gender-options">
+                <div class="segmented segmented-stack">
                     <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Obecnie wpłacam</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, ale obecnie nie wpłacam</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Brak PPK</label>
@@ -202,7 +202,7 @@
 
             <div class="wz-payroll-program">
                 <span class="field-label-lg">PPE</span>
-                <div class="segmented segmented-stack gender-options">
+                <div class="segmented segmented-stack">
                     <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Obecnie wpłacam</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, ale obecnie nie wpłacam</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Brak PPE</label>
@@ -233,7 +233,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Forma opodatkowania wpływa na wyliczenie kwoty „na rękę” oraz na zwrot podatku z wpłat na IKZE (limit dla B2B: <span id="wzB2bIkzeLimit">zgodnie z Konfiguracją</span>). Na liniowym odliczasz 19%, na ryczałcie — swoją stawkę ryczałtu, a na skali — 12% lub 32%.</span></span>
                 </span>
             </h3>
-            <div class="segmented segmented-stack gender-options">
+            <div class="segmented segmented-stack">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="ryczalt" checked /> Ryczałt ewidencjonowany</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="skala" /> Skala podatkowa (12% / 32%)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="liniowy" /> Podatek liniowy (19%)</label>
@@ -246,7 +246,7 @@
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Najczęstsze stawki: 5,5% (wytwórczość / budowlanka), 8,5% (usługi / analiza), 12% (IT / programowanie), 14% (architekci / inżynierowie / medycy), 15% (doradztwo / zarządzanie).</span></span>
                     </span>
                 </label>
-                <div class="segmented is-auto gender-options">
+                <div class="segmented is-auto">
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.055" /> 5,5%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.085" /> 8,5%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.12" checked /> 12%</label>
@@ -263,7 +263,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Na B2B składka emerytalna ZUS liczona jest od zadeklarowanej podstawy, a nie od całego przychodu. Przy „Dużym ZUS” podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Do kapitału emerytalnego ZUS trafia z tego ok. <span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie, a łącznie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego) — dlatego prywatny portfel FIRE jest na B2B szczególnie ważny! Ulga na start obejmuje pierwsze 24 miesiące działalności; po tym okresie wraca duży ZUS.</span></span>
                 </span>
             </h3>
-            <div class="segmented segmented-stack gender-options">
+            <div class="segmented segmented-stack">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="duzy" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="maly" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="ulga" /> Ulga na start (0 zł społecznych)</label>
@@ -313,7 +313,7 @@
             <div class="wz-grid wz-grid-choice wz-grid-single">
                 <div class="field wz-inline-field">
                     <label class="field-label-lg">Sposób podania kwoty</label>
-                    <div class="segmented is-auto gender-options segmented-stack">
+                    <div class="segmented is-auto segmented-stack">
                         <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="gross" checked /> Przychód z faktur (brutto)</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="net" /> Na rękę (po ZUS i podatku)</label>
                     </div>
@@ -360,7 +360,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, zostaw 0 zł — silnik naliczy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto gender-options">
+            <div class="segmented is-auto">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam kwoty / Zaczynam od zera</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę kapitał ZUS</label>
             </div>
@@ -388,7 +388,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Członkostwo w OFE oznacza, że część Twojej przyszłej składki emerytalnej (2,92 pkt proc.) trafia do OFE, a reszta jest waloryzowana w ZUS. Saldo znajdziesz w serwisie swojego OFE.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto gender-options">
+            <div class="segmented is-auto">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie należę do OFE</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak, należę do OFE</label>
             </div>
@@ -448,7 +448,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kredyt, alimenty, czynsz, czesne. To dodatkowy koszt poza budżetem na życie. Przed FIRE finansuje go pensja, ale nie zmienia zadeklarowanej wpłaty — ogranicza budżet konsumpcyjny. Po FIRE portfel wypłaca budżet plus zobowiązanie, a po jego zakończeniu wypłata wraca do samego budżetu. Jeśli zobowiązanie kończy się przed FIRE i zaznaczysz przekierowanie, planner doda etap akumulacji z uwolnioną kwotą.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto gender-options segmented-stack" id="wzObligationsSwitch">
+            <div class="segmented is-auto segmented-stack" id="wzObligationsSwitch">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="no" checked /> Nie mam żadnych zobowiązań</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="yes" /> Mam zobowiązania</label>
             </div>
@@ -527,7 +527,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Uwzględnij wyłącznie nieruchomość „nadmiarową” (inwestycyjną). Mieszkanie, w którym sam mieszkasz, obniża Twoje koszty życia, ale nie wypłaca co miesiąc gotówki. Nieruchomość na wynajem generuje czynsz (opodatkowany ryczałtem 8,5%/12,5%), a opcjonalnie może zostać sprzedana w wybranym wieku z 0% PIT</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto gender-options">
+            <div class="segmented is-auto">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="no" checked /> Nie mam nieruchomości inwestycyjnej</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="yes" /> Tak, mam nieruchomość inwestycyjną</label>
             </div>

@@ -138,7 +138,7 @@ function createAccountCard(stageType, accountKey, accountData) {
             fieldsHtml += `
                 <div class="field" ${visibleWhen}>
                     <label>${fieldLabelHtml(fieldDef)}</label>
-                    <div class="segmented gender-options">
+                    <div class="segmented">
                         <label class="seg-option gender-option"><input type="radio" name="${uid}" value="k" /> Kobieta</label>
                         <label class="seg-option gender-option"><input type="radio" name="${uid}" value="m" checked /> Mężczyzna</label>
                     </div>
