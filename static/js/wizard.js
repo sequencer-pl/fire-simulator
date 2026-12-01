@@ -3272,7 +3272,26 @@ function wzRenderResult(data) {
 
 function wzPlanWhyHtml(data) {
     const optimization = data.optimization;
-    if (!optimization?.recommended) return "";
+    if (!optimization?.recommended) {
+        const path = data.path || wzCurrentPath();
+        if (path === 1) return "";
+        const entries = Object.entries(wzCurrentAllocations())
+            .filter(([, pct]) => Number(pct) > 0)
+            .sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
+        if (!entries.length) return "";
+        const mix = entries
+            .map(([account, pct]) => `${wzAccountLabel(account)} ${wzFormatPercent(pct)}`)
+            .join(" · ");
+        const source = wzManualTouched ? "Twój ręczny podział" : "Propozycja Asystenta";
+        const reason = path === 2
+            ? "Tyle odkładamy, aby sfinansować docelowy budżet."
+            : "Ten wiek wynika z przyjętych wpłat i horyzontu.";
+        const tip = tipHtml(
+            "Podział wpłat pochodzi z propozycji Asystenta albo z Twoich udziałów. "
+            + "Silnik pilnuje rocznych limitów IKE, IKZE i OIPE; nadwyżka trafia do kolejnych kont, a reszta do gotówki."
+        );
+        return `<span class="wz-why-label">Dlaczego ten plan?</span> ${escapeHtml(reason)} ${escapeHtml(source)}: ${escapeHtml(mix)}.${tip}`;
+    }
     const rec = optimization.recommended;
     const baseline = optimization.baseline;
     const totalObjective = optimization.objective === "total";

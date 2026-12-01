@@ -973,6 +973,26 @@ const harness = `
             && box.textContent.includes("ZUS od 67")
             && box.textContent.includes("Dlaczego ten plan?");
     });
+    check("wynik: dlaczego ten plan? także na ścieżce 2", () => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        if (!path2) return false;
+        path2.checked = true;
+        wzAllocationMode = "manual";
+        wzManualTouched = false;
+        wzManualAllocations = { ikze: 40, ike: 20, broker: 40 };
+        ["ikze", "ike", "broker"].forEach((account) => {
+            wzSetManualShare(account, wzManualAllocations[account]);
+        });
+        const html = wzPlanWhyHtml({ path: 2 });
+        const ok = html.includes("Dlaczego ten plan?")
+            && html.includes("IKZE")
+            && html.includes("Propozycja Asystenta");
+        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
+        WZ_ALLOCATABLE_ACCOUNTS.forEach((account) => wzSetManualShare(account, 0));
+        wzManualAllocations = null;
+        wzManualTouched = false;
+        return ok;
+    });
     check("cel: UI odrzuca 499 zł i akceptuje 500 zł", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
         const target = document.getElementById("wzTarget");
