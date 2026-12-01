@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Regresja wizualna (dev-only) — screenshoty stron FIRE",
   "scripts": {
-    "shots": "playwright test --update-snapshots",
+    "shots": "playwright test --update-snapshots=all",
     "check": "playwright test"
   },
   "devDependencies": {
