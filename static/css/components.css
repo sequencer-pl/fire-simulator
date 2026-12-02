@@ -1167,6 +1167,15 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
 
 .tip-hint strong { color: var(--primary-text); }
 
+@media (max-width: 640px) {
+    .tip-hint {
+        bottom: calc(
+            var(--tabbar-h) + var(--action-bar-h) + 2 * var(--sp-2)
+            + env(safe-area-inset-bottom)
+        );
+    }
+}
+
 /* --- Panel logowania ------------------------------------------------------------------ */
 
 .auth-panel {

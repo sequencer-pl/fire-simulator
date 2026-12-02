@@ -757,6 +757,8 @@ function wzStepOrder() {
     ];
 }
 
+// Nazwy ze słowniczka (DESIGN §7) są kanoniczne — UI normalizuje etykiety
+// z odpowiedzi API, żeby nie wracały warianty „kryzysowy/bazowy/optymistyczny”.
 const WZ_SCENARIO_LABELS = {
     konserwatywne: "Bessa",
     realne: "Realne",
@@ -1759,7 +1761,7 @@ function wzBuildCapRow(account, { name = true, roi = true } = {}) {
                     max: "30",
                     step: "0.1",
                     fieldClass: "wz-cap-roi",
-                    attrs: `data-default-roi="${roiValue}" title="ROI to przyjęty średnioroczny zwrot inwestycji, w dzisiejszych złotych, przed podatkiem. 5% = średnio +5% rocznie. Wartość jest wstępnie wypełniona z Konfiguracji; zmiana dotyczy tylko tego planu."`,
+                    attrs: `data-default-roi="${roiValue}" title="ROI to przyjęty średnioroczny zwrot inwestycji, w dzisiejszej sile nabywczej, przed podatkiem. 5% = średnio +5% rocznie. Wartość jest wstępnie wypełniona z Konfiguracji; zmiana dotyczy tylko tego planu."`,
                     aria: `Realne ROI ${defaultName}`,
                 })}
             </div>`);
@@ -2299,7 +2301,7 @@ function wzSetSeedLoading(value, profile = null) {
     }
     const status = wzEl("wzSeedStatus");
     if (status) {
-        status.classList.toggle("hidden", !value);
+        // Kontener live region pozostaje w DOM — inaczej czytnik nie ogłosi zmiany.
         status.innerHTML = value
             ? '<span class="spinner" aria-hidden="true"></span><span>Przeliczam propozycję podziału…</span>'
             : "";
@@ -3265,7 +3267,7 @@ function wzPlanWhyHtml(data) {
         : "najwyższy budżet na życie";
     const mix = wzOptimizerMixLabel(rec);
     const deltaText = delta > 1
-        ? ` o ${Math.round(delta).toLocaleString("pl-PL")} zł więcej niż wariant bazowy`
+        ? ` o ${Math.round(delta).toLocaleString("pl-PL")} zł więcej niż scenariusz Realne`
         : "";
     const summary = delta > 1
         ? `ZUS od ${rec.zus_start_age} r.ż., ${mix} — ${objectiveText}${deltaText}.`
@@ -3379,7 +3381,7 @@ function wzRenderScenarios(data) {
     };
     const path = data.path || wzCurrentPath();
 
-    let html = `<h3 class="wz-section-title">${tipLabelHtml("Scenariusze rynkowe", "Kryzys / bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. Kliknij kartę, aby ustawić scenariusz główny.")}</h3>
+    let html = `<h3 class="wz-section-title">${tipLabelHtml("Scenariusze rynkowe", "Bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. Kliknij kartę, aby ustawić scenariusz główny.")}</h3>
         <div class="wz-scenarios-grid">`;
     keys.forEach((key) => {
         const scenario = scenarios[key];
@@ -3417,7 +3419,7 @@ function wzRenderScenarios(data) {
                     <span class="wz-scenario-main">${mainText}</span>
                     <span class="wz-scenario-sub">${subText}</span>
                 </button>
-                ${infeasible ? `<button type="button" class="wz-scenario-fix" data-scenario-fix="${key}">Co poprawić?</button>` : ""}
+                ${infeasible ? `<button type="button" class="wz-scenario-fix" data-scenario-fix="${key}" aria-label="Co poprawić w scenariuszu ${escapeHtml(scenarioLabel)}?">Co poprawić?</button>` : ""}
             </div>`;
     });
     html += "</div>";
@@ -4191,9 +4193,16 @@ function wzRestoreIfRequested() {
     return false;
 }
 
+function wzInitActionIcons() {
+    document.querySelectorAll("#wzFooter [data-icon]").forEach((el) => {
+        el.innerHTML = iconSvg(el.dataset.icon);
+    });
+}
+
 function wzInit() {
     if (wzInitialized) return;
     wzInitialized = true;
+    wzInitActionIcons();
 
     const scope = document.querySelector(".wizard") || document;
     if (typeof initTipAnchoring === "function") initTipAnchoring();

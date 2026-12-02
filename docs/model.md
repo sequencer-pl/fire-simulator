@@ -3,9 +3,9 @@
 Ten dokument opisuje, co symulator modeluje, a czego nie. README trzyma tylko
 skrót; tutaj są pełne założenia, wyjątki i ograniczenia.
 
-## 1. Wszystko w dzisiejszych złotych
+## 1. Wszystko w dzisiejszej sile nabywczej
 
-Silnik przechowuje i pokazuje wyniki w sile nabywczej (realnie). `ROI` podajesz
+Silnik przechowuje i pokazuje wyniki w dzisiejszej sile nabywczej (realnie). `ROI` podajesz
 **realne (ponad inflacją), brutto — przed podatkiem**. Inflacja nie jest
 doliczana do wzrostu kont; wchodzi tylko w:
 

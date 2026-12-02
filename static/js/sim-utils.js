@@ -57,11 +57,20 @@ function _maybeShowTipHint() {
     hint.className = "tip-hint";
     hint.setAttribute("role", "status");
     hint.setAttribute("aria-live", "polite");
-    hint.innerHTML = `<span>Stuknij <strong>?</strong>, aby zobaczyć wyjaśnienie.</span>
-        <button type="button" class="btn btn-ghost btn-sm" aria-label="Zamknij podpowiedź">OK</button>`;
     document.body.appendChild(hint);
     const remove = () => hint.remove();
-    hint.querySelector("button")?.addEventListener("click", remove);
+    // Live region najpierw jest pusta w DOM — treść wpisaną w kolejnej klatce
+    // czytnik ogłosi jako komunikat, a nie jako statyczny tekst przy montażu.
+    const show = () => {
+        hint.innerHTML = `<span>Stuknij <strong>?</strong>, aby zobaczyć wyjaśnienie.</span>
+            <button type="button" class="btn btn-ghost btn-sm" aria-label="Zamknij podpowiedź">OK</button>`;
+        hint.querySelector("button")?.addEventListener("click", remove);
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(show);
+    } else {
+        show();
+    }
     setTimeout(remove, 8000);
 }
 

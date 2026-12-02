@@ -230,7 +230,8 @@ każdego ekranu:
   dotyczy definicji kolumn, opisów wierszy i zakresu danych w wynikach — nie
   dodawaj ich jako widocznych komentarzy pod tabelą ani na stronie głównej.
   Tooltip wyjaśnia **szczegółowo** działanie sekcji, przycisku lub mechanizmu;
-  nie powtarza listy opcji, które są pod spodem.
+  nie powtarza listy opcji, które są pod spodem. Wyjątek: landing ma warstwę
+  onboardingową — krótkie, widoczne definicje i przepływ korzystania z apki.
 - Duży kafel `.wz-path` dla decyzji wymagającej wyjaśnienia; `.segmented` dla
   wyboru oczywistego. Domyślnie zaznaczaj najbardziej prawdopodobną opcję;
   kolejność opcji od najczęstszej, chyba że naturalna kolejność jest inna

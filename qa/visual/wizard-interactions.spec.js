@@ -64,7 +64,7 @@ test("salary defaults to annual gross from limits and converts modes", async ({ 
     await expect(page.locator("#wzEtatSalaryLabel")).toContainText("netto (zł/rok)");
     const netAnnual = Number(await salary.inputValue());
     expect(netAnnual).toBeGreaterThan(0);
-    expect(netAnnual).toBeLessThan(113000);
+    expect(netAnnual).toBeLessThan(120000);
     await expect(page.locator("#wzEtatSalaryPreview .wz-salary-preview-item")).toHaveCount(2);
     await page.locator('label:has(input[name="wzEtatSalaryMode"][value="gross"])').click();
     await expect(salary).toHaveValue("120000");

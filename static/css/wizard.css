@@ -19,7 +19,7 @@
     padding: 0;
     display: grid;
     grid-template-columns: repeat(var(--wz-steps, 9), minmax(0, 1fr));
-    gap: 6px;
+    gap: var(--sp-1);
 }
 
 .wz-step-labels li { min-width: 0; }
@@ -2000,6 +2000,23 @@
 
 .wz-footer-left { justify-content: flex-start; }
 
+/* „Wstecz” jest osobną akcją — reszta narzędzi ma własną, odseparowaną grupę. */
+.wz-footer-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding-left: var(--sp-3);
+    border-left: 1px solid var(--border-strong);
+}
+
+.wz-footer-tools:not(:has(button:not(.hidden))) { display: none; }
+
+/* Bez „Wstecz” (krok 1) nie ma czego separować. */
+.wz-footer-left:has(#wzBackBtn.hidden) .wz-footer-tools {
+    border-left: 0;
+    padding-left: 0;
+}
+
 .wz-footer-right { justify-content: flex-end; }
 
 @container (max-width: 560px) {
@@ -2043,13 +2060,13 @@
 @media (max-width: 640px) {
     .wz-footer.has-export .wz-step-count { display: none; }
 
+    #wzBackBtn,
+    #wzResetBtn,
     #wzExportBtn {
         width: var(--control-h-sm);
         padding: 0;
         justify-content: center;
     }
-
-    #wzExportBtn .btn-label-long { display: none; }
 }
 
 /* --- Krok 9: wykresy wypłat i kapitału ------------------------------------ */
@@ -2906,6 +2923,10 @@
     transform: translateX(-50%);
     z-index: 60;
     width: min(var(--content-width), 100% - 2 * clamp(var(--sp-4), 4vw, var(--sp-8)));
+    /* Banner stoi nad treścią — tło musi być nieprzezroczyste, nie --warning-soft. */
+    background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--warning) 45%, var(--border-strong));
+    box-shadow: var(--shadow-pop);
 }
 
 @media (max-width: 640px) {

@@ -31,7 +31,7 @@ Ten projekt modeluje właśnie tę układankę:
 
 ## Główne założenia
 
-- **Wszystko w dzisiejszych złotych.** Wyniki są realne i netto; `ROI` podajesz
+- **Wszystko w dzisiejszej sile nabywczej.** Wyniki są realne i netto; `ROI` podajesz
   realne, brutto, przed podatkiem.
 - **Model deterministyczny.** Stałe ROI, bez Monte Carlo i zmienności rynku.
   „6% średnio” nie znaczy „6% co roku”.

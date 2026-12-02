@@ -40,7 +40,7 @@
                 <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wybierz pytanie przewodnie. W kolejnych krokach zadamy Ci tylko te pytania, które są potrzebne do wyliczenia odpowiedzi w Twojej sytuacji życiowej.</span></span>
             </span>
         </h2>
-        <p class="subtitle">8–9 krótkich kroków, około 5–10 minut. Możesz wrócić w każdej chwili.</p>
+        <p class="subtitle">Kilka minut i kilka kroków. Możesz wrócić w każdej chwili.</p>
         <div class="wz-paths" id="wzPaths">
             <label class="wz-path">
                 <input type="radio" name="wzPath" value="1" checked>
@@ -862,7 +862,7 @@
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni edytor startowym podziałem. To tylko punkt wyjścia — możesz zmienić każdy udział.</span></span>
                     </span>
                 </h3>
-                <p class="field-hint wz-seed-status hidden" id="wzSeedStatus" aria-live="polite"></p>
+                <p class="field-hint wz-seed-status" id="wzSeedStatus" aria-live="polite"></p>
                 <div class="wz-paths wz-choice-cards" id="wzProfileSeeds">
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="spokojny">
                         <span class="wz-path-title">Spokojny</span>
@@ -940,15 +940,11 @@
 
     <nav class="action-bar wz-footer" id="wzFooter" aria-label="Nawigacja asystenta">
         <div class="action-bar-left wz-footer-left">
-            <button type="button" class="btn btn-ghost" id="wzBackBtn">Wstecz</button>
-            <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResetBtn" title="Usuwa zapisany postęp i wraca do kroku 1" aria-label="Zacznij od nowa">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1V6M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>
-                <span class="btn-label-long">Zacznij od nowa</span>
-            </button>
-            <button type="button" class="btn btn-secondary hidden" id="wzExportBtn" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku.">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-                <span class="btn-label-long">Zapisz plan (.sim.json)</span>
-            </button>
+            <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
+            <span class="wz-footer-tools" id="wzFooterTools">
+                <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>
+                <button type="button" class="btn btn-secondary btn-icon hidden" id="wzExportBtn" data-icon="download" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku."></button>
+            </span>
         </div>
         <span class="action-bar-center wz-step-count" id="wzStepCount">Krok 1 / 9</span>
         <div class="action-bar-right wz-footer-right">

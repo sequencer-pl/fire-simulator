@@ -304,14 +304,16 @@ def test_landing_orders_hero_about_modes_footer(client):
     hero = text.index("Zaplanuj swoją drogę")
     about = text.index("Zanim zaczniesz planować")
     modes = text.index("Wybierz tryb")
+    glossary = text.index("Mini-słowniczek")
     footer = text.index("Projekt open source")
-    assert hero < about < modes < footer
+    assert hero < about < modes < glossary < footer
+    assert '<details class="card landing-glossary">' in text
     assert "Zbuduj plan z Asystentem" in text
     assert "Barista FIRE" in text
     assert "Pełne FIRE" in text
     example_note = (
-        "Przykład dla 40-latka · Asystent: około 10 minut · 8–9 kroków "
-        "· bez rejestracji."
+        "Przykład dla 40-latka · Kilka minut, kilka kroków, "
+        "mnóstwo wniosków z symulacji."
     )
     assert example_note in text
     assert "Dane zostają w Twojej przeglądarce" in text

@@ -395,6 +395,19 @@ const harness = `
         return localStorage.getItem(WZ_STATE_KEY) === null
             && localStorage.getItem(WZ_PLAN_KEY) === null;
     });
+    check("pasek akcji: wtórne przyciski są ikonami z etykietą dla czytnika", () => {
+        const ids = ["wzBackBtn", "wzResetBtn", "wzExportBtn"];
+        const tools = document.getElementById("wzFooterTools");
+        return Boolean(tools)
+            && ["wzResetBtn", "wzExportBtn"].every((id) => tools.contains(document.getElementById(id)))
+            && !tools.contains(document.getElementById("wzBackBtn"))
+            && ids.every((id) => {
+                const btn = document.getElementById(id);
+                return btn?.classList.contains("btn-icon")
+                    && Boolean(btn.getAttribute("aria-label"))
+                    && Boolean(btn.querySelector("svg.icon"));
+            });
+    });
     check("propozycja: spinner blokuje kafle i Wylicz plan", () => {
         const path1 = document.querySelector('input[name="wzPath"][value="1"]');
         const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
@@ -405,16 +418,17 @@ const harness = `
         const status = document.getElementById("wzSeedStatus");
         const seed = document.querySelector('[data-profile-seed="zrownowazony"]');
         const next = document.getElementById("wzNextBtn");
-        const ok = !status.classList.contains("hidden")
+        const ok = status.getAttribute("aria-live") === "polite"
             && status.textContent.includes("Przeliczam")
             && seed.disabled
             && next.disabled;
         wzSetSeedLoading(false);
+        const cleared = status.textContent === "";
         wzCurrentStep = "cel";
         const auto = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
         auto.checked = true;
         wzUpdateActions();
-        return ok;
+        return ok && cleared;
     });
     check("strategia: Wylicz plan jest zablokowany podczas liczenia podziału", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
@@ -796,6 +810,7 @@ const harness = `
         const firstName = document.querySelector("#wzScenariosBox .wz-scenario-name")?.textContent || "";
         const ok = Boolean(fix)
             && fix.textContent.includes("Co poprawić?")
+            && fix.getAttribute("aria-label") === "Co poprawić w scenariuszu Bessa?"
             && firstName.includes("Bessa")
             && !firstName.includes("Kryzys");
         if (wzPlan) wzRenderScenarios(wzPlan);

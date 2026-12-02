@@ -109,7 +109,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   widocznych pod spodem. Definicje kolumn, opisy wierszy, zakres danych i
   uzasadnienia liczb to wyjaśnienia — zawsze lądują w `.tip` przy nagłówku
   sekcji, nigdy jako widoczny komentarz pod tabelą/wykresem ani jako akapit
-  na stronie głównej. Widoczny zostaje krótki tytuł i same dane.
+  na stronie głównej. Widoczny zostaje krótki tytuł i same dane. Wyjątek:
+  landing ma warstwę onboardingową — krótkie, widoczne kafle z definicjami
+  i przepływem korzystania z apki, zawsze zgodne ze słowniczkiem §7.
 - **Domyślne wartości.** Najbardziej prawdopodobna opcja jest zaznaczona; opcje
   szeregujemy od najczęstszej, chyba że naturalna kolejność jest inna.
 - **Suwaki.** Suwak = typowy zakres; pole liczbowe = wyższy limit manualny.
@@ -166,6 +168,8 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **ZUS / wiek ZUS** — publiczna emerytura i wiek, od którego ją pobierasz.
 - **ROI** — średnioroczny zwrot przyjęty w symulacji; założenie scenariuszowe,
   nie prognoza.
+- **Siła nabywcza** — wartość pieniądza w dzisiejszych cenach. Kwoty w planie
+  są realne, bez przyszłej inflacji.
 - **Netto / „na rękę”** — kwota po podatkach i składkach. W UI mówimy „na rękę”,
   w metrykach „netto”; nie używamy „na czysto”.
 - **Bufor / spadek** — minimalny majątek netto na koniec horyzontu (0 = wydać wszystko).
