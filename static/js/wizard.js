@@ -240,6 +240,7 @@ let wzSuggestSignature = "";
 let wzSuggestSeq = 0;
 let wzSuggestTimer = null;
 let wzSuggestLoading = false;
+let wzSeedLoading = false;
 let wzSalaryPreview = null;
 let wzSalaryPreviewCache = Object.create(null);
 let wzSalarySeq = 0;
@@ -775,16 +776,14 @@ const WZ_STEP_LABELS = {
     wynik: "Wynik",
 };
 
-function wzRenderStepMap(order, index) {
-    const map = wzEl("wzStepMap");
+function wzRenderStepLabels(order, index) {
+    const map = wzEl("wzStepLabels");
     if (!map) return;
+    map.style.setProperty("--wz-steps", String(order.length));
     map.innerHTML = order.map((step, i) => {
         const label = WZ_STEP_LABELS[step] || step;
         const state = i < index ? "is-done" : i === index ? "is-current" : "is-upcoming";
-        return `<li class="${state}" title="Krok ${i + 1}: ${escapeHtml(label)}">
-            <span class="wz-step-map-bar"></span>
-            <span class="wz-step-map-label">${escapeHtml(label)}</span>
-        </li>`;
+        return `<li class="${state}"><span class="wz-step-label">${escapeHtml(label)}</span></li>`;
     }).join("");
 }
 
@@ -825,17 +824,7 @@ function wzShowStep(stepId, focus = false) {
 
     const count = wzEl("wzStepCount");
     if (count) count.textContent = `Krok ${index + 1} / ${order.length}`;
-    wzRenderStepMap(order, index);
-
-    const pathChip = wzEl("wzPathChip");
-    if (pathChip) {
-        const showChip = id !== "cel" && id !== "wynik";
-        pathChip.classList.toggle("hidden", !showChip);
-        const chipText = pathChip.querySelector(".chip");
-        if (showChip && chipText) {
-            chipText.textContent = `Pytanie: ${wzQuestionForPath()}`;
-        }
-    }
+    wzRenderStepLabels(order, index);
 
     const back = wzEl("wzBackBtn");
     if (back) back.classList.toggle("hidden", index === 0);
@@ -886,7 +875,11 @@ function wzUpdateActions() {
         planReady = Boolean(wzPlan);
         label = wzPlanLoading ? "Wyliczam..." : planReady ? "Dostosuj w symulatorze" : "Wylicz plan";
     }
-    next.textContent = wzPlanLoading && wzCurrentStep === "wynik" ? "Wyliczam..." : label;
+    if (label === "Dostosuj w symulatorze") {
+        next.innerHTML = '<span class="btn-label-long">Dostosuj w symulatorze</span><span class="btn-label-short">Symulator</span>';
+    } else {
+        next.textContent = wzPlanLoading && wzCurrentStep === "wynik" ? "Wyliczam..." : label;
+    }
     next.classList.toggle("btn-real", planReady && !wzPlanLoading);
     next.classList.toggle("btn-primary", !(planReady && !wzPlanLoading));
     const exportBtn = wzEl("wzExportBtn");
@@ -965,7 +958,7 @@ function wzSyncModeUI() {
     if (title) title.textContent = path === 1 ? "Jak zaplanować wpłaty?" : "Podział wpłat";
     if (subtitle) {
         subtitle.textContent = path === 1
-            ? "Możesz sam ustawić podział i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka."
+            ? "Możesz ustawić podział ręcznie i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka."
             : "Ustaw, jaka część miesięcznej puli trafia na poszczególne konta.";
     }
 }
@@ -1097,7 +1090,7 @@ function wzCreateObligationRow(data = {}) {
             </div>
             <p class="field-hint obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</p>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie kończy się na FIRE lub później. Po zakończeniu budżet zależy od ustawionych wypłat; w Asystencie planner utrzymuje cel, w Symulatorze zmieniasz wypłaty ręcznie.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa również podczas FIRE. Po jego zakończeniu budżet zależy od ustawionych wypłat; w Asystencie planner utrzymuje cel, w Symulatorze zmieniasz wypłaty ręcznie.</p>`;
     row.querySelector(".obligation-remove").addEventListener("click", () => {
         row.remove();
         wzTouch();
@@ -2291,7 +2284,31 @@ function wzMaybeSeedManualFromSuggestion(data) {
     return true;
 }
 
+function wzSetSeedLoading(value, profile = null) {
+    wzSeedLoading = value;
+    const box = wzEl("wzProfileSeeds");
+    if (box) {
+        box.setAttribute("aria-busy", String(value));
+        box.querySelectorAll("[data-profile-seed]").forEach((button) => {
+            button.disabled = value;
+            button.classList.toggle(
+                "is-loading",
+                value && button.dataset.profileSeed === profile
+            );
+        });
+    }
+    const status = wzEl("wzSeedStatus");
+    if (status) {
+        status.classList.toggle("hidden", !value);
+        status.innerHTML = value
+            ? '<span class="spinner" aria-hidden="true"></span><span>Przeliczam propozycję podziału…</span>'
+            : "";
+    }
+    wzSetSuggestLoading(value);
+}
+
 async function wzApplyProfileSeed(profile) {
+    if (wzSeedLoading) return;
     const path = wzCurrentPath();
     const answers = wzCollectAnswers({ withAllocations: false });
     answers.strategy = WZ_RISK_STRATEGY[profile] || "zbilansowana";
@@ -2300,6 +2317,7 @@ async function wzApplyProfileSeed(profile) {
     if (path !== 1) body.target_monthly = wzNum("wzTarget", 0);
     const seq = ++wzSuggestSeq;
     wzLastSeedProfile = profile;
+    wzSetSeedLoading(true, profile);
     try {
         const data = await wzPostJson(
             "/api/wizard/suggest",
@@ -2307,6 +2325,7 @@ async function wzApplyProfileSeed(profile) {
             "Nie udało się wypełnić podziału propozycją."
         );
         if (seq !== wzSuggestSeq) return;
+        wzSetSeedLoading(false);
         wzSuggested = {
             ...(wzSuggested || {}),
             allocations: data.allocations,
@@ -2321,6 +2340,7 @@ async function wzApplyProfileSeed(profile) {
         wzRenderManualAllocation();
     } catch (err) {
         if (seq !== wzSuggestSeq) return;
+        wzSetSeedLoading(false);
         wzRenderSeedError(err?.message || "Nie udało się wypełnić podziału propozycją.");
     }
 }
@@ -2570,7 +2590,7 @@ function wzRenderManualAllocation() {
                             ${wzAccountIcon(account)}${escapeHtml(wzAccountLabel(account))}
                             ${WZ_WRAPPER_ACCOUNTS.includes(account) ? `
                                 <span class="wz-manual-vehicle">
-                                    <select class="wz-vehicle-select" data-account="${account}" aria-label="Rodzaj inwestycji w ${escapeHtml(wzAccountLabel(account))}">
+                                    <select class="select wz-vehicle-select" data-account="${account}" aria-label="Rodzaj inwestycji w ${escapeHtml(wzAccountLabel(account))}">
                                         ${wzVehicleOptionsHtml(account)}
                                     </select>
                                     <span class="wz-vehicle-roi">${escapeHtml(wzVehicleRoiNote(account))}</span>
@@ -3910,18 +3930,9 @@ function wzCollectCapitalState() {
     });
 }
 
-function wzRefreshSaveNote(saved, { resumable = false } = {}) {
-    const note = wzEl("wzSaveNote");
-    if (note) {
-        const text = resumable
-            ? "Masz zapisany postęp w tej przeglądarce."
-            : saved
-                ? "Postęp zapisany w tej przeglądarce."
-                : "Postęp zapisuje się w tej przeglądarce.";
-        if (note.textContent !== text) note.textContent = text;
-    }
-    wzEl("wzResumeBtn")?.classList.toggle("hidden", !resumable);
+function wzRefreshSaveControls(saved, { resumable = false } = {}) {
     wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
+    wzEl("wzResumeBanner")?.classList.toggle("hidden", !resumable);
 }
 
 function wzClearSavedState() {
@@ -3962,7 +3973,7 @@ function wzSaveState() {
     try {
         localStorage.setItem(WZ_STATE_KEY, JSON.stringify(state));
         localStorage.removeItem(WZ_LEGACY_STATE_KEY);
-        wzRefreshSaveNote(true);
+        wzRefreshSaveControls(true);
     } catch {
         // Brak miejsca w localStorage nie może blokować kreatora.
     }
@@ -3987,7 +3998,7 @@ function wzSavePlanCache() {
             selectedScenario: wzSelectedScenario,
         }));
         localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
-        wzRefreshSaveNote(true);
+        wzRefreshSaveControls(true);
     } catch {
         // Gdy localStorage jest pełny, powrót po prostu pominie cache planu.
     }
@@ -4243,7 +4254,7 @@ function wzInit() {
     }
     const restored = wzRestoreIfRequested();
     wzStateReady = true;
-    wzRefreshSaveNote(savedState, { resumable: savedState && !restored });
+    wzRefreshSaveControls(savedState, { resumable: savedState && !restored });
     // Zwykłe wejście na /wizard nie może nadpisać zapisanego stanu; zapisujemy
     // dopiero po interakcji (wzTouch / zmiana kroku). Przy ?restore utrwalamy
     // odtworzony stan.

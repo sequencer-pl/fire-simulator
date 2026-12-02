@@ -12,17 +12,17 @@
             <div class="progress-bar wizard-progress-bar" id="wzProgressBar" role="progressbar"
                  aria-label="Postęp asystenta" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1"></div>
         </div>
-        <ol class="wz-step-map" id="wzStepMap" aria-hidden="true"></ol>
-        <p class="wz-path-chip hidden" id="wzPathChip"><span class="chip chip-primary"></span></p>
-        <div class="wz-save-row">
-            <p class="wz-save-note" id="wzSaveNote" aria-live="polite">Postęp zapisuje się w tej przeglądarce.</p>
-            <div class="wz-save-actions">
-                <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResumeBtn">Wróć do zapisanego postępu</button>
-                <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResetBtn">Zacznij od nowa</button>
+        <ol class="wz-step-labels" id="wzStepLabels" aria-hidden="true"></ol>
+    </div>
+    <div class="banner banner-info hidden" id="wzResumeBanner" role="status">
+        <div class="banner-body">
+            <p>Masz zapisany postęp z poprzedniej wizyty.</p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="wzResumeBtn">Wróć do postępu</button>
             </div>
         </div>
     </div>
-    <div class="banner banner-warn hidden" id="wzResetConfirm" role="alert">
+    <div class="banner banner-warn hidden wz-reset-confirm" id="wzResetConfirm" role="alert">
         <div class="banner-body">
             <p>Usunąć zapisany postęp i zacząć od nowa?</p>
             <div class="btn-row">
@@ -134,7 +134,7 @@
     <!-- KROK: GAŁĄŹ ETAT -->
     <section class="card wz-step hidden" data-step-id="etat">
         <h2>Twoja praca na etacie</h2>
-        <p class="subtitle">Podaj swoje wynagrodzenie oraz sprawdź, czy uczestniczysz w programach emerytalnych w miejscu pracy.</p>
+        <p class="subtitle">Podaj swoje wynagrodzenie i zaznacz, w których programach emerytalnych w miejscu pracy uczestniczysz.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
@@ -351,13 +351,12 @@
     <!-- KROK: ZUS I OFE — DOTYCHCZASOWY KAPITAŁ -->
     <section class="card wz-step hidden" data-step-id="zus">
         <h2>Dotychczasowy kapitał w ZUS i OFE</h2>
-        <p class="subtitle">Nie znasz kwot? Zostaw 0 — doliczymy składki od dziś.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">ZUS</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, zostaw 0 zł — silnik naliczy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, wybierz „Nie znam kwoty” — silnik naliczy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
                 </span>
             </h3>
             <div class="segmented is-auto">
@@ -472,7 +471,7 @@
     <!-- KROK: ZGROMADZONY KAPITAŁ I NIERUCHOMOŚCI -->
     <section class="card wz-step hidden" data-step-id="kapital">
         <h2>Zgromadzony kapitał i aktywa</h2>
-        <p class="subtitle">Zaznacz kategorie aktywów, które już posiadasz. Możesz dodać kilka lokat lub kilka rachunków maklerskich o różnym oprocentowaniu i nadać im własne nazwy.</p>
+        <p class="subtitle">Zaznacz kategorie aktywów, które już posiadasz.</p>
 
         <!-- 1. Konta emerytalne z ulgą -->
         <div class="card-inset wz-panel">
@@ -782,7 +781,7 @@
     <!-- KROK: PODZIAŁ WPŁAT (RĘCZNY / AUTO) -->
     <section class="card wz-step hidden" data-step-id="strategia">
         <h2 id="wzPlanningTitle">Jak zaplanować wpłaty?</h2>
-        <p class="subtitle" id="wzPlanningSubtitle">Możesz sam ustawić podział i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka.</p>
+        <p class="subtitle" id="wzPlanningSubtitle">Możesz ustawić podział ręcznie i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka.</p>
 
         <div class="card-inset wz-panel" id="wzPlanningModePanel">
             <div class="wz-paths wz-choice-cards" id="wzPlanningModeCards">
@@ -795,7 +794,7 @@
                 <label class="wz-path">
                     <input type="radio" name="wzOptimizeMode" value="manual">
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Sam ustawię podział</span>
+                    <span class="wz-path-title">Podział ręczny</span>
                     <span class="wz-path-desc">Sam ustawisz wiek ZUS i udziały kont. Profil może podpowiedzieć start.</span>
                 </label>
             </div>
@@ -814,7 +813,7 @@
                         <input type="radio" name="wzRiskProfile" value="spokojny">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Spokojny</span>
-                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero rynku i krypto.</span>
+                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero aktywów rynkowych i krypto.</span>
                     </label>
                     <label class="wz-path">
                         <input type="radio" name="wzRiskProfile" value="zrownowazony" checked>
@@ -826,7 +825,7 @@
                         <input type="radio" name="wzRiskProfile" value="dynamiczny">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Dynamiczny</span>
-                        <span class="wz-path-desc">70% rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
+                        <span class="wz-path-desc">70% aktywów rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
                     </label>
                 </div>
             </div>
@@ -863,10 +862,11 @@
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni edytor startowym podziałem. To tylko punkt wyjścia — możesz zmienić każdy udział.</span></span>
                     </span>
                 </h3>
+                <p class="field-hint wz-seed-status hidden" id="wzSeedStatus" aria-live="polite"></p>
                 <div class="wz-paths wz-choice-cards" id="wzProfileSeeds">
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="spokojny">
                         <span class="wz-path-title">Spokojny</span>
-                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero rynku i krypto.</span>
+                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero aktywów rynkowych i krypto.</span>
                     </button>
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="zrownowazony">
                         <span class="wz-path-title">Rynkowy</span>
@@ -874,7 +874,7 @@
                     </button>
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamiczny">
                         <span class="wz-path-title">Dynamiczny</span>
-                        <span class="wz-path-desc">70% rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
+                        <span class="wz-path-desc">70% aktywów rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
                     </button>
                 </div>
             </div>
@@ -941,6 +941,10 @@
     <nav class="action-bar wz-footer" id="wzFooter" aria-label="Nawigacja asystenta">
         <div class="action-bar-left wz-footer-left">
             <button type="button" class="btn btn-ghost" id="wzBackBtn">Wstecz</button>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="wzResetBtn" title="Usuwa zapisany postęp i wraca do kroku 1" aria-label="Zacznij od nowa">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1V6M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>
+                <span class="btn-label-long">Zacznij od nowa</span>
+            </button>
             <button type="button" class="btn btn-secondary hidden" id="wzExportBtn" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku.">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
                 <span class="btn-label-long">Zapisz plan (.sim.json)</span>

@@ -112,21 +112,13 @@ const harness = `
     });
     check("postęp: mapa kroków pokazuje aktualny krok", () => {
         wzShowStep("profil", false);
-        const items = [...document.querySelectorAll("#wzStepMap li")];
+        const items = [...document.querySelectorAll("#wzStepLabels li")];
         const ok = items.length === 9
             && items[0].classList.contains("is-done")
             && items[1].classList.contains("is-current")
             && document.getElementById("wzProgressBar").getAttribute("aria-valuemax") === "9";
         wzShowStep("cel", false);
         return ok;
-    });
-    check("nagłówek: przypomina wybrane pytanie poza krokiem 1", () => {
-        wzShowStep("profil", false);
-        const chip = document.getElementById("wzPathChip");
-        const ok = !chip.classList.contains("hidden")
-            && chip.textContent.includes("Jaki budżet na życie?");
-        wzShowStep("cel", false);
-        return ok && chip.classList.contains("hidden");
     });
     check("tryb auto vs manual przełącza panele planowania", () => {
         const autoRadio = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
@@ -384,13 +376,17 @@ const harness = `
             return /Rozdziel wpłaty/.test(error.message);
         }
     });
-    check("zapis: notka i reset pojawiają się po zapisie", () => {
-        wzRefreshSaveNote(true);
-        const note = document.getElementById("wzSaveNote");
+    check("zapis: reset i banner powrotu pojawiają się po zapisie", () => {
+        wzRefreshSaveControls(true);
         const reset = document.getElementById("wzResetBtn");
-        const ok = /zapisany/.test(note.textContent) && !reset.classList.contains("hidden");
-        wzRefreshSaveNote(false);
-        return ok && reset.classList.contains("hidden");
+        const okReset = !reset.classList.contains("hidden");
+        wzRefreshSaveControls(true, { resumable: true });
+        const banner = document.getElementById("wzResumeBanner");
+        const okBanner = !banner.classList.contains("hidden");
+        wzRefreshSaveControls(false);
+        return okReset && okBanner
+            && reset.classList.contains("hidden")
+            && banner.classList.contains("hidden");
     });
     check("zapis: reset czyści stan i cache planu", () => {
         localStorage.setItem(WZ_STATE_KEY, "{}");
@@ -398,6 +394,27 @@ const harness = `
         wzClearSavedState();
         return localStorage.getItem(WZ_STATE_KEY) === null
             && localStorage.getItem(WZ_PLAN_KEY) === null;
+    });
+    check("propozycja: spinner blokuje kafle i Wylicz plan", () => {
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
+        path1.checked = true;
+        manual.checked = true;
+        wzCurrentStep = "strategia";
+        wzSetSeedLoading(true, "zrownowazony");
+        const status = document.getElementById("wzSeedStatus");
+        const seed = document.querySelector('[data-profile-seed="zrownowazony"]');
+        const next = document.getElementById("wzNextBtn");
+        const ok = !status.classList.contains("hidden")
+            && status.textContent.includes("Przeliczam")
+            && seed.disabled
+            && next.disabled;
+        wzSetSeedLoading(false);
+        wzCurrentStep = "cel";
+        const auto = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
+        auto.checked = true;
+        wzUpdateActions();
+        return ok;
     });
     check("strategia: Wylicz plan jest zablokowany podczas liczenia podziału", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
