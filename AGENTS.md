@@ -16,7 +16,8 @@ i testach. Nie dokumentujemy tutaj pojedynczych tooltipów, ID elementów ani co
   i zaproponuj lepsze rozwiązanie.
 - Większe zmiany planuj przed implementacją; plan zatwierdza użytkownik.
 - Nowy mechanizm uzasadniaj proporcjonalnością (§5), nie samą poprawnością.
-- Commit, push i deploy tylko na wyraźną prośbę.
+- Commituj po każdym zamkniętym ficzerze (zmianie z własnym sensem i przechodzącym
+  gate'em); push i deploy tylko na wyraźną prośbę.
 
 ## 2. Workflow i testy
 
@@ -272,8 +273,8 @@ zachowania → kod/testy/README.
 
 ## 9. Git i deploy
 
-- Commit tylko na wyraźną prośbę; przed commitem `git status`, `git diff`,
-  `git diff --check`.
+- Commit po każdym zamkniętym ficzerze; przed commitem `git status`, `git diff`,
+  `git diff --check`. Push i deploy tylko na wyraźną prośbę.
 - Conventional commits po polsku: `feat(scope):`, `fix(scope):`,
   `refactor(scope):`, `docs(scope):`.
 - Praca na branchach; merge do `main` fast-forward.
