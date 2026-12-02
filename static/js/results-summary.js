@@ -225,7 +225,7 @@
         const detail = Number.isFinite(min)
             ? ` Minimalny budżet: ${money(min)}/mies., średni: ${money(avg)}/mies.`
             : ` Średni budżet: ${money(avg)}/mies.`;
-        return `<span class="chip wz-fact">Budżet na życie: ${label}${tip(`Dochód netto z planu (portfel + ZUS + praca) po odjęciu aktywnych zobowiązań czasowych. To kwota na życie, a nie wypłata z portfela.${detail} Spadek wypłaty po zakończeniu zobowiązania zobaczysz w tabeli rok po roku.`)}</span>`;
+        return `<span class="chip wz-fact">Budżet na życie: ${label}${tip(`Budżet na życie to kwota do wydania po opłaceniu zobowiązań. Pochodzi z portfela, ZUS i pracy; nie jest samą wypłatą z portfela.${detail} Spadek wypłaty po zakończeniu zobowiązania zobaczysz w tabeli rok po roku.`)}</span>`;
     }
 
     function factsForSimulator(input, projection, summary) {

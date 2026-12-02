@@ -185,7 +185,7 @@
         },
         minMonthly: {
             label: "Minimalny budżet na życie",
-            tip: "Najniższy miesięczny budżet na życie netto po zobowiązaniach: dochód z portfela, ZUS i pracy minus aktywne zobowiązania czasowe. To realna gwarancja, a nie średnia.",
+            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań. To najniższy budżet netto w horyzoncie: dochód z portfela, ZUS i pracy minus aktywne zobowiązania. Realna gwarancja, nie średnia.",
             kind: "money",
             suffix: "/mies.",
         },
@@ -232,7 +232,7 @@
         },
         avgMonthly: {
             label: "Średni budżet na życie",
-            tip: "Średni miesięczny budżet na życie netto po zobowiązaniach: portfel i ZUS plus praca na część etatu, minus aktywne zobowiązania czasowe.",
+            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań. To średni budżet netto: portfel i ZUS plus praca na część etatu, minus aktywne zobowiązania.",
             kind: "money",
             suffix: "/mies.",
         },
