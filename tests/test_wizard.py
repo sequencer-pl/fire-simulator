@@ -309,7 +309,11 @@ def test_landing_orders_hero_about_modes_footer(client):
     assert "Zbuduj plan z Asystentem" in text
     assert "Barista FIRE" in text
     assert "Pełne FIRE" in text
-    assert "Przykład dla 40-latka · Twój indywidualny plan dopasuje Asystent" in text
+    example_note = (
+        "Przykład dla 40-latka · Asystent: około 10 minut · 8–9 kroków "
+        "· bez rejestracji."
+    )
+    assert example_note in text
     assert "Dane zostają w Twojej przeglądarce" in text
     assert "Porównywarka" in text
     assert "Moje symulacje" not in text
