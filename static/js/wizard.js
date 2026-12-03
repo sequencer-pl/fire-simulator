@@ -628,6 +628,19 @@ function wzMigratePayrollState(state) {
     }
 }
 
+// ?cel=1|2|3 z landingu zaznacza pytanie przewodnie bez zapisu stanu —
+// stary zapis zostaje do przywrócenia, dopóki użytkownik czegoś nie zmieni.
+function wzApplyGoalFromUrl() {
+    const goal = new URLSearchParams(window.location.search || "").get("cel");
+    if (!["1", "2", "3"].includes(goal)) return;
+    const radio = document.querySelector(`input[name="wzPath"][value="${goal}"]`);
+    if (!radio) return;
+    radio.checked = true;
+    wzSyncPathUI();
+    wzSyncSemiBounds();
+    wzShowStep(wzCurrentStep, false);
+}
+
 function wzRestoreIfRequested() {
     const params = new URLSearchParams(window.location.search || "");
     if (!params.get("restore")) return false;
@@ -775,6 +788,7 @@ function wzInit() {
         savedState = false;
     }
     const restored = wzRestoreIfRequested();
+    if (!restored) wzApplyGoalFromUrl();
     wzStateReady = true;
     wzRefreshSaveControls(savedState, { resumable: savedState && !restored });
     // Zwykłe wejście na /wizard nie może nadpisać zapisanego stanu; zapisujemy

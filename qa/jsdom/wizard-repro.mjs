@@ -267,6 +267,19 @@ const harness = `
         const restored = wzRestoreIfRequested();
         return restored && document.getElementById("wzAge").value === "47";
     });
+    check("landing: ?cel=3 zaznacza pytanie o wiek FIRE, zły cel nic nie zmienia", () => {
+        const before = document.querySelector('input[name="wzPath"]:checked')?.value;
+        window.history.replaceState({}, "", "/wizard?cel=9");
+        wzApplyGoalFromUrl();
+        const unchanged = document.querySelector('input[name="wzPath"]:checked')?.value === before;
+        window.history.replaceState({}, "", "/wizard?cel=3");
+        wzApplyGoalFromUrl();
+        const picked = document.querySelector('input[name="wzPath"]:checked')?.value === "3";
+        document.querySelector('input[name="wzPath"][value="' + (before || "1") + '"]').checked = true;
+        wzSyncPathUI();
+        window.history.replaceState({}, "", "/wizard");
+        return unchanged && picked;
+    });
     check("kapitał: pastylki IKE/IKZE/OIPE i wiersz z saldem", () => {
         document.querySelector('.wz-step[data-step-id="kapital"]');
         wzShowStep("kapital");

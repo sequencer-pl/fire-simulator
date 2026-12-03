@@ -318,3 +318,11 @@ def test_landing_orders_hero_about_modes_footer(client):
     assert "Dane zostają w Twojej przeglądarce" in text
     assert "Porównywarka" in text
     assert "Moje symulacje" not in text
+
+
+def test_new_landing_links_questions_to_wizard_goals(client):
+    resp = client.get("/new-landing")
+    assert resp.status_code == 200
+    for goal in ("1", "2", "3"):
+        assert f'href="/wizard?cel={goal}"' in resp.text
+    assert "Mini-słowniczek" in resp.text
