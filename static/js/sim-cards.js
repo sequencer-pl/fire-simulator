@@ -57,7 +57,11 @@ const FIELD_DEFAULTS = {
         liquidation_age: 0,
         roi: () => CONFIG?.accounts?.nieruchomosc?.default_roi ?? 0.015,
     },
+    ike: {
+        vehicle: "broker",
+    },
     ikze: {
+        vehicle: "broker",
         ikze_refund_target: "",
         ikze_tax_regime: "scale",
         ikze_lump_sum_rate: 0.12,

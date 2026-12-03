@@ -25,11 +25,16 @@
                 <div id="simConfigSection" class="sim-config-section">
                     <div class="card-inset sim-obligations-panel" id="simObligationsPanel">
                         <div class="sim-obligations-head">
-                            <h3 class="eyebrow">Zobowiązania czasowe</h3>
-                            <button type="button" class="btn btn-secondary btn-sm" id="addObligationBtn">Dodaj zobowiązanie</button>
+                            <h3 class="eyebrow"><span class="tip-label-row"><span class="tip-label-text">Zdarzenia</span> <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Zmiana rynku przeszacowuje akcje i fundusze na początku roku (krach albo hossa), a potem rynek odrabia zmianę przez podaną liczbę lat. Wydatek lub wpływ to jednorazowa kwota z portfela albo do niego. Koszt miesięczny przez okres (zobowiązanie: kredyt, alimenty, czynsz) obniża budżet na życie: w Asystencie planner dolicza go do wypłaty, w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.</span></span></span></h3>
+                            <button type="button" class="btn btn-secondary btn-sm" id="addEventBtn" aria-expanded="false" aria-controls="eventKindPicker">Dodaj zdarzenie</button>
                         </div>
-                        <p class="field-hint">Zobowiązania są dodatkowym kosztem poza budżetem. W Asystencie planner dolicza je do wypłaty; w Symulatorze obniżają faktyczny budżet, dopóki sam nie podniesiesz wypłat. Po zakończeniu zobowiązania uwolniona kwota zostaje w budżecie; jeśli chcesz zwiększyć wpłaty, zmień je ręcznie.</p>
+                        <div id="eventKindPicker" class="btn-row event-kind-picker" hidden>
+                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="market">Zmiana rynku</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="cash">Wydatek lub wpływ</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="obligation" id="addObligationBtn">Koszt miesięczny przez okres</button>
+                        </div>
                         <p id="simRedirectsBakedHint" class="field-hint hidden">Ten plan pochodzi z Asystenta i ma już doliczone przekierowania zobowiązań. Zmiany przekierowań wymagają ponownego przeliczenia planu w Asystencie.</p>
+                        <div id="eventsList" class="obligations-list"></div>
                         <div id="obligationsList" class="obligations-list"></div>
                     </div>
                     <p id="simHorizonHint" class="field-hint sim-horizon-hint" hidden></p>
@@ -106,5 +111,6 @@
     <script src="/static/js/sim-metadata.js?v={{ version }}"></script>
     <script src="/static/js/sim-cards.js?v={{ version }}"></script>
     <script src="/static/js/sim-stages.js?v={{ version }}"></script>
+    <script src="/static/js/sim-events.js?v={{ version }}"></script>
     <script src="/static/js/simulator.js?v={{ version }}"></script>
 {% endblock %}

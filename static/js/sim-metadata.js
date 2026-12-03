@@ -80,6 +80,7 @@ const FIELD_ORDER = [
     "employee_pct",
     "employer_pct",
     "state_topups",
+    "vehicle",
     "roi",
     "lokata_term_months",
     "liquidation_age",

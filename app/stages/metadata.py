@@ -274,6 +274,20 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "percent": True,
                         "hint": ROI_HINTS["ike"],
                     },
+                    "vehicle": {
+                        "label": "Rodzaj inwestycji",
+                        "type": "select",
+                        "options": [
+                            {"value": "broker", "label": "Maklerskie"},
+                            {"value": "fund", "label": "Funduszowe"},
+                            {"value": "savings", "label": "Oszczędnościowe"},
+                        ],
+                        "hint": (
+                            "Co jest w środku opakowania. Maklerskie i funduszowe "
+                            "zmieniają wartość w zdarzeniach rynkowych (krach), "
+                            "oszczędnościowe (lokaty, obligacje) nie. ROI ustawiasz osobno."
+                        ),
+                    },
                 },
             },
             "ikze": {
@@ -358,6 +372,20 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1,
                         "percent": True,
                         "hint": ROI_HINTS["ikze"],
+                    },
+                    "vehicle": {
+                        "label": "Rodzaj inwestycji",
+                        "type": "select",
+                        "options": [
+                            {"value": "broker", "label": "Maklerskie"},
+                            {"value": "fund", "label": "Funduszowe"},
+                            {"value": "savings", "label": "Oszczędnościowe"},
+                        ],
+                        "hint": (
+                            "Co jest w środku opakowania. Maklerskie i funduszowe "
+                            "zmieniają wartość w zdarzeniach rynkowych (krach), "
+                            "oszczędnościowe (lokaty, obligacje) nie. ROI ustawiasz osobno."
+                        ),
                     },
                 },
             },

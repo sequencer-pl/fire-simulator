@@ -51,9 +51,13 @@ for (const [name, input] of Object.entries(INPUTS)) {
                     "ikze_income_annual",
                     "buffer",
                     "roi",
+                    "vehicle",
                 ]) {
                     if (fields[key] === undefined || fields[key] === null) continue;
                     if (acc !== "ikze" && key.startsWith("ikze_")) continue;
+                    if (key === "vehicle" && !["ike", "ikze"].includes(acc)) continue;
+                    // Rodzaj inwestycji ma znaczenie od pierwszego etapu konta.
+                    if (key === "vehicle" && i > 0) continue;
                     // ROI gotówki to zawsze −inflacja, a ZUS rośnie waloryzacją.
                     if ((acc === "gotowka" || acc === "zus") && key === "roi") continue;
                     const got = sent.stages[i]?.accounts?.[acc]?.[key] ?? DEFAULTS[key];
@@ -65,5 +69,6 @@ for (const [name, input] of Object.entries(INPUTS)) {
             }
         });
         expect(lost).toEqual([]);
+        expect(sent.events).toEqual(input.events);
     });
 }

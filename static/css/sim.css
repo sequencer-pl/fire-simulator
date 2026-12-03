@@ -488,3 +488,7 @@
 .config-checkbox input {
     accent-color: var(--primary);
 }
+
+/* Wybór rodzaju zdarzenia pod „Dodaj zdarzenie”. */
+.event-kind-picker { margin-top: var(--sp-2); }
+.event-kind-picker[hidden] { display: none; }

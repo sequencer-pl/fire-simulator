@@ -97,6 +97,7 @@ function gatherFormData() {
     return {
         stages: adjustedStages,
         obligations,
+        events: simGatherEvents(),
         redirects_applied: loadedRedirectsApplied || redirectsApplicable,
         max_age: derivedMaxAgeInfo(adjustedStages).maxAge,
         gender: currentGender(),
@@ -367,6 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("addObligationBtn")?.addEventListener("click", () => {
         addObligationRow({});
     });
+    simInitEvents();
 
     const draftApplied = applyWizardDraftIfPresent();
     updateStageButtons(container);
@@ -730,7 +732,7 @@ function renderConfigView() {
     ]));
 
     root.appendChild(configSection("Test krachu", [
-        configPercentField("crash.depth", "Spadek rynku w roku FIRE", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE w teście krachu Asystenta. Krypto traci więcej (mnożnik z konfiguracji), lokaty, obligacje i ZUS nie spadają."),
+        configPercentField("crash.depth", "Głębokość krachu", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE, gdy w wynikach Asystenta włączysz test krachu. Krypto traci więcej (mnożnik z konfiguracji), lokaty, obligacje i ZUS się nie zmieniają."),
         configNumberField("crash.recovery_years", "Lata odrabiania straty", USER_CONFIG.crash.recovery_years, "Przez tyle lat po krachu rynek odrabia stratę, aż saldo bez wypłat wróci na ścieżkę bez krachu. Dłużej = trudniej dla planu, bo wypłaty dłużej sprzedają tanio."),
     ]));
 
@@ -1443,7 +1445,7 @@ function createObligationRow(data = {}) {
     row.innerHTML = `
         <div class="obligation-head">
             <label class="field obligation-name-field">
-                <span class="obligation-label">Nazwa</span>
+                <span class="obligation-label">${tipLabelHtml("Koszt miesięczny przez okres", "Zobowiązanie (kredyt, alimenty, czynsz) to koszt poza budżetem na życie. W Asystencie planner dolicza je do wypłaty; w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.")}</span>
                 <input type="text" class="input obligation-name" maxlength="200"
                        value="${escapeHtml(data.name || "Zobowiązanie")}"
                        aria-label="Nazwa zobowiązania">
@@ -1646,6 +1648,7 @@ function populateStages(inputData) {
         !loadedRedirectsApplied
     );
     applyObligationsFromInput(inputData);
+    simRenderEvents(Array.isArray(inputData.events) ? inputData.events : []);
     if (inputData.config) CONFIG = backfillConfig(inputData.config);
     if (inputData.gender) setGender(inputData.gender);
     resetStartingBalanceValues();

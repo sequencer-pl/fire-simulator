@@ -154,12 +154,28 @@
             return `<td class="${classes.join(" ")}" data-col="${window.escapeHtml(column.key)}"${title}>${value}</td>`;
         };
 
+        // Zdarzenia z wejścia (zmiana rynku, wydatek, wpływ) w roku ich wieku.
+        const events = Array.isArray(input?.events) ? input.events : [];
+        const eventLabel = (year) => events
+            .filter((event) => Number(event.age) === Number(year.age))
+            .map((event) => {
+                if (event.kind === "cash") {
+                    const flow = Number(year.event_flow);
+                    const amount = Number.isFinite(flow) && Math.abs(flow) > 0.5 ? flow : Number(event.amount);
+                    return `${event.name} ${amount > 0 ? "+" : "−"}${window.fmtMoney(Math.abs(amount))}`;
+                }
+                const pct = Math.round(Number(event.change) * 100);
+                return `${event.name} ${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;
+            })
+            .join(", ");
+
         const rowHtml = (year, index, isPost = false) => {
             const cells = columns.map((column) => cellFor(column, year, isPost)).join("");
+            const eventText = isPost ? "" : eventLabel(year);
             const rowClass = isPost
                 ? "highlight post-horizon"
                 : (year.monthly_withdrawal > 0 ? "highlight" : "stage-accum");
-            const keep = isPost || index === years.length - 1;
+            const keep = isPost || index === years.length - 1 || Boolean(eventText);
             const title = isPost
                 ? ` title="${window.escapeHtml(postHorizon.title || "")}"`
                 : "";
@@ -169,7 +185,7 @@
                     typeof window.logicalStageName === "function"
                         ? window.logicalStageName(year.stage_name || "")
                         : (year.stage_name || "")
-                )}</td>
+                )}${eventText ? `<span class="dim"> · ${window.escapeHtml(eventText)}</span>` : ""}</td>
                 ${cells}
             </tr>`;
         };
