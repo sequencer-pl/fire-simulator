@@ -289,13 +289,13 @@ tbody tr:hover td.col-name { background: var(--surface-hover); }
 
 .cmp-gantt-segment.accum {
     background: var(--stage-accum-soft);
-    border: 1px solid color-mix(in srgb, var(--stage-accum) 50%, transparent);
+    border: 1px solid var(--stage-accum-line);
     color: var(--stage-accum);
 }
 
 .cmp-gantt-segment.real {
     background: var(--stage-real-soft);
-    border: 1px solid color-mix(in srgb, var(--stage-real) 50%, transparent);
+    border: 1px solid var(--stage-real-line);
     color: var(--stage-real);
 }
 

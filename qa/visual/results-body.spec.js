@@ -151,7 +151,7 @@ test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) =>
     await page.locator("#simulateBtn").click();
     await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
-    await expect(page.locator("#wzMetrics .metric")).toHaveCount(7);
+    await expect(page.locator("#wzMetrics tbody tr")).toHaveCount(7);
     await expect(page.locator("[data-results-plan-time] .wz-gantt-row")).not.toHaveCount(0);
     await expect(page.locator("[data-results-plan-time] .stage-line")).not.toHaveCount(0);
     await expect(page.locator("#wzAccountFlows tbody tr")).not.toHaveCount(0);

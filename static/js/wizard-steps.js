@@ -243,7 +243,7 @@ function wzSyncModeUI() {
     if (title) title.textContent = path === 1 ? "Jak zaplanować wpłaty?" : "Podział wpłat";
     if (subtitle) {
         subtitle.textContent = path === 1
-            ? "Możesz ustawić podział ręcznie i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka."
+            ? "Oddaj dobór asystentowi albo ustaw podział sam."
             : "Ustaw, jaka część miesięcznej puli trafia na poszczególne konta.";
     }
 }

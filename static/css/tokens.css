@@ -38,16 +38,29 @@
        --primary jest za ciemny jako tekst na --surface-2 (3,31–3,91:1). */
     --primary-text: #9a8cf7;
     --on-primary: #ffffff;
+    /* Drabinka odcieni każdej barwy: -tint (tło sekcji), -soft (tło zaznaczenia,
+       chipa), -line (obramowanie z kolorem). Innych domieszek nie dopisujemy. */
+    --primary-tint: color-mix(in srgb, var(--primary) 7%, transparent);
     --primary-soft: color-mix(in srgb, var(--primary) 14%, transparent);
+    --primary-line: color-mix(in srgb, var(--primary) 40%, transparent);
     --primary-ring: color-mix(in srgb, var(--primary) 45%, transparent);
+    /* Koniec gradientu akcji: niebieskawy fiolet, biały tekst nadal ≥ 4,5:1. */
+    --primary-btn-2: #4a6cd8;
+    --primary-btn-2-hover: #3f5fc9;
 
     /* --- Etapy --- */
     --stage-accum: #e8845c;
     --stage-real: #27c4bb;
     --stage-event: #3fa7f5;
+    --stage-accum-tint: color-mix(in srgb, var(--stage-accum) 7%, transparent);
     --stage-accum-soft: color-mix(in srgb, var(--stage-accum) 14%, transparent);
+    --stage-accum-line: color-mix(in srgb, var(--stage-accum) 40%, transparent);
+    --stage-real-tint: color-mix(in srgb, var(--stage-real) 7%, transparent);
     --stage-real-soft: color-mix(in srgb, var(--stage-real) 14%, transparent);
+    --stage-real-line: color-mix(in srgb, var(--stage-real) 40%, transparent);
+    --stage-event-tint: color-mix(in srgb, var(--stage-event) 7%, transparent);
     --stage-event-soft: color-mix(in srgb, var(--stage-event) 14%, transparent);
+    --stage-event-line: color-mix(in srgb, var(--stage-event) 40%, transparent);
 
     /* --- Ambient / gradient marki --- */
     --glow-primary: color-mix(in srgb, var(--primary) 16%, transparent);
@@ -59,14 +72,36 @@
         color-mix(in srgb, var(--stage-real) 50%, transparent) 45%,
         transparent 85%
     );
+    /* Gradienty: akcja (przycisk główny, zaznaczony segment), marka (pasek
+       postępu, linie akcentu, ikony) i tło zaznaczonego kafla. */
+    --grad-action: linear-gradient(135deg, var(--primary-btn), var(--primary-btn-2));
+    --grad-action-hover: linear-gradient(135deg, var(--primary-btn-hover), var(--primary-btn-2-hover));
+    --grad-brand: linear-gradient(90deg, var(--primary), var(--stage-real));
+    --grad-selected: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--primary) 22%, transparent),
+        color-mix(in srgb, var(--stage-real) 8%, transparent)
+    );
+    --grad-hero: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--primary) 18%, transparent),
+        color-mix(in srgb, var(--stage-real) 10%, transparent) 60%,
+        transparent
+    );
 
     /* --- Stan --- */
     --success: #3ccf91;
     --warning: #f0b64b;
     --danger: #f26d6d;
+    --success-tint: color-mix(in srgb, var(--success) 7%, transparent);
     --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+    --success-line: color-mix(in srgb, var(--success) 40%, transparent);
+    --warning-tint: color-mix(in srgb, var(--warning) 7%, transparent);
     --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+    --warning-line: color-mix(in srgb, var(--warning) 40%, transparent);
+    --danger-tint: color-mix(in srgb, var(--danger) 7%, transparent);
     --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+    --danger-line: color-mix(in srgb, var(--danger) 40%, transparent);
 
     /* --- Marka (tylko logo) --- */
     --brand-flame-1: #ffbe76;

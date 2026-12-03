@@ -61,11 +61,19 @@ promieni.
 | | `--warning` | `#f0b64b` | ostrzeżenie |
 | | `--danger` | `#f26d6d` | błąd |
 | Marka | `--brand-flame-*`, `--brand-tile-*` | gradient płomienia i ramki | tylko logo |
+| Odcienie | `--{barwa}-tint` / `-soft` / `-line` | 7% / 12–14% / 40% | tło sekcji / tło zaznaczenia i chipa / krawędź z kolorem |
+| Gradient | `--grad-action` | `--primary-btn` → `--primary-btn-2` | przycisk główny, zaznaczony segment, znak zaznaczenia |
+| | `--grad-brand` | fiolet → turkus | pasek postępu, pasek akcentu kart |
+| | `--grad-selected` | miękki fiolet → turkus | tło zaznaczonego kafla i pigułki |
+| | `--grad-hero` | jak wyżej, wygasa | odpowiedź planu, karta powrotu |
 
 Serie kont na wykresach mają stałe tokeny `--acct-*`: kolor identyfikuje konto
 w obu wykresach, a nie stan ani interakcję. Wypełnienia area używają gradientu
 64% → 12% krycia z cienką krawędzią; próbki legendy są mocniejsze (82% → 32%).
-Przezroczystości robimy przez `color-mix()`, nie `rgba()`. Kontrast `--text`,
+Przezroczystości robimy przez `color-mix()`, nie `rgba()`. Odcień barwy bierzemy
+z drabinki `-tint`/`-soft`/`-line`; nowych procentów domieszki nie dopisujemy.
+Zaznaczenie wygląda wszędzie tak samo: kafel i pigułka mają krawędź `--primary`
+i tło `--grad-selected`, segment i przycisk główny — `--grad-action`. Kontrast `--text`,
 `--text-2`, `--text-3`, `--primary-text` ≥ 4,5:1 na `--surface-2`;
 `--primary` służy do wypełnień, obramowań i fokusu, nie do tekstu.
 Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
@@ -79,11 +87,17 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - `.segmented`, `.seg-option`, `.segmented-stack`; `.wz-paths`, `.wz-path`,
   `.wz-choice-cards`.
 - `.pill-toggle`, `.pill-grid`, `.chip` (+ `-accum | -real | -warn | -primary`).
+- `.segmented.is-yesno` — odpowiedź tak/nie z krótkimi etykietami („Nie”, „Tak”);
+  treść niesie pytanie panelu, nie etykieta opcji.
+- `.wz-cap-pill` — kafel konta w kroku kapitału: „+” dodaje, ptaszek znaczy
+  „dodane”, licznik ×N przy kontach wielokrotnych.
+- `.wz-resume`, `.wz-hero-answer` — karty z akcentem `--grad-hero` i paskiem
+  `--grad-brand`; nie zastępujemy ich `.banner`, który jest tylko dla stanu.
 - `.num-control`, `.range`, `.field`, `.field-label`, `.field-hint`.
 - `.action-bar` (+ `-left | -center | -right`).
 - `.table-wrap` + `table`; `.tip` + `.tooltip`; `.stage-dot`, `.stage-label`,
   `.progress`.
-- Wspólne klocki wyników: `ResultsMetrics` (`.metric-grid`), `ResultsBanners`
+- Wspólne klocki wyników: `ResultsMetrics` (`.metric-grid`, tabela `compareHtml`), `ResultsBanners`
   (`.banner`), `ResultsSection` (`.res-section-head`), `ResultsPlanTime`
   (timeline + Etapy + Gantt), `ResultsTable` (rok po roku). Ekrany komponują
   je w swoich układach.
@@ -119,6 +133,13 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   na stronie głównej. Widoczny zostaje krótki tytuł i same dane. Wyjątek:
   landing ma warstwę onboardingową — krótkie, widoczne kafle z definicjami
   i przepływem korzystania z apki, zawsze zgodne ze słowniczkiem §7.
+- **Pytania Asystenta.** Panel kroku zaczyna się pytaniem pisanym zdaniem
+  (`.wz-panel-title`, bez wersalików); etykiety pól pod nim są podrzędne. Każdy
+  krok ma krótki podtytuł mówiący, po co o to pytamy. Opis kafla to jedno–dwa
+  krótkie zdania w pierwszej osobie użytkownika; liczby i mechanika idą do `.tip`.
+- **Kluczowe liczby.** Asystent i Symulator pokazują je tą samą tabelą
+  (`ResultsMetrics.compareHtml`) z jedną kolumną wybranego wariantu; pierwszy
+  wiersz odpowiada nagłówkowi odpowiedzi.
 - **Domyślne wartości.** Najbardziej prawdopodobna opcja jest zaznaczona; opcje
   szeregujemy od najczęstszej, chyba że naturalna kolejność jest inna.
 - **Suwaki.** Suwak = typowy zakres; pole liczbowe = wyższy limit manualny.

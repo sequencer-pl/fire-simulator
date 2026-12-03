@@ -39,9 +39,10 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await expect(page.locator("#wzFacts")).toContainText("Zobowiązania");
     await expect(page.locator("#wzFacts")).toContainText("Alimenty");
     await expect(page.locator("#wzStageSummary .stage-line")).toHaveCount(5);
-    await expect(page.locator("#wzMetrics .metric-label").first()).toContainText(
-        "Suma wypłat z portfela"
+    await expect(page.locator("#wzMetrics tbody tr").first()).toContainText(
+        "Średni budżet na życie"
     );
+    await expect(page.locator("#wzMetrics")).toContainText("Suma wypłat z portfela");
     await expect(page.locator("#wzMetrics")).toContainText("Średni budżet na życie");
     await expect(page.locator("#wzMetrics")).toContainText("Minimalny budżet na życie");
 });
@@ -229,7 +230,7 @@ test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", as
     await expect(page.locator('.wz-step[data-step-id="oszczednosci"]')).toBeVisible();
     await expect(page.locator("#wzObligationsPanel")).toBeVisible();
     await expect(page.locator("#wzObligationsBox")).toBeHidden();
-    await page.locator("label.seg-option", { hasText: "Mam zobowiązania" }).click();
+    await page.locator('label.seg-option:has(input[name="wzHasObligations"][value="yes"])').click();
     await expect(page.locator("#wzObligationsBox")).toBeVisible();
     await page.locator('[data-obligation-type="alimenty"]').click();
     const row = page.locator("#wzObligationsList .obligation-row").first();

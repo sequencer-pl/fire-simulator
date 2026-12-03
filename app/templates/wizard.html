@@ -14,13 +14,13 @@
         </div>
         <ol class="wz-step-labels" id="wzStepLabels" aria-hidden="true"></ol>
     </div>
-    <div class="banner banner-info hidden" id="wzResumeBanner" role="status">
-        <div class="banner-body">
-            <p>Masz zapisany postęp z poprzedniej wizyty.</p>
-            <div class="btn-row">
-                <button type="button" class="btn btn-secondary btn-sm" id="wzResumeBtn">Wróć do postępu</button>
-            </div>
+    <div class="wz-resume hidden" id="wzResumeBanner" role="status">
+        <span class="wz-resume-icon" data-icon="restore" aria-hidden="true"></span>
+        <div class="wz-resume-body">
+            <p class="wz-resume-title" id="wzResumeTitle">Dokończ swój plan</p>
+            <p class="wz-resume-text" id="wzResumeText">Odpowiedzi z poprzedniej wizyty są zapisane.</p>
         </div>
+        <button type="button" class="btn btn-primary" id="wzResumeBtn">Kontynuuj</button>
     </div>
     <div class="banner banner-warn hidden wz-reset-confirm" id="wzResetConfirm" role="alert">
         <div class="banner-body">
@@ -46,19 +46,19 @@
                 <input type="radio" name="wzPath" value="1" checked>
                 <span class="wz-path-check" aria-hidden="true"></span>
                 <span class="wz-path-title">Ile będę mieć miesięcznie, gdy przestanę pracować?</span>
-                <span class="wz-path-desc">Wiem, ile dziś odkładam i kiedy chcę zwolnić tempo lub przestać pracować. Policz, jaki bezpieczny budżet na życie zapewni mój kapitał.</span>
+                <span class="wz-path-desc">Znam swoje oszczędności i wiek FIRE. Policz budżet na życie.</span>
             </label>
             <label class="wz-path">
                 <input type="radio" name="wzPath" value="2">
                 <span class="wz-path-check" aria-hidden="true"></span>
                 <span class="wz-path-title">Ile muszę dziś odkładać co miesiąc?</span>
-                <span class="wz-path-desc">Mam wymarzony miesięczny budżet na życie i docelowy wiek FIRE. Policz, ile muszę odkładać, aby ten plan się spiął.</span>
+                <span class="wz-path-desc">Znam budżet na życie i wiek FIRE. Policz miesięczną wpłatę.</span>
             </label>
             <label class="wz-path">
                 <input type="radio" name="wzPath" value="3">
                 <span class="wz-path-check" aria-hidden="true"></span>
                 <span class="wz-path-title">W jakim wieku mogę przestać pracować?</span>
-                <span class="wz-path-desc">Wiem, ile odkładam co miesiąc i jakiego budżetu potrzebuję na życie. Sprawdź najwcześniejszy wiek, w którym osiągnę niezależność.</span>
+                <span class="wz-path-desc">Znam oszczędności i budżet na życie. Policz najwcześniejszy wiek FIRE.</span>
             </label>
         </div>
     </section>
@@ -66,7 +66,7 @@
     <!-- KROK: PROFIL I ZATRUDNIENIE -->
     <section class="card wz-step hidden" data-step-id="profil">
         <h2>Kilka słów o Tobie</h2>
-        <p class="subtitle">Wiek i płeć określają Twój horyzont życia według tablic GUS oraz wiek emerytalny ZUS, a forma aktywności zawodowej decyduje o kolejnych pytaniach.</p>
+        <p class="subtitle">Wiek i płeć wyznaczają horyzont planu i wiek emerytalny ZUS. Praca decyduje o kolejnych pytaniach.</p>
 
         <div class="card-inset wz-panel">
             <div class="wz-grid">
@@ -104,7 +104,7 @@
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">Czy obecnie pracujesz zarobkowo?</span>
+                    <span class="tip-label-text">Jak dziś zarabiasz?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">W zależności od wyboru zapytamy Cię w następnym kroku o pensję i PPK (dla etatu), o formę opodatkowania i składkę ZUS (dla B2B) albo przejdziemy od razu do posiadanego kapitału.</span></span>
                 </span>
             </h3>
@@ -112,20 +112,20 @@
                 <label class="wz-path">
                     <input type="radio" name="wzEmployment" value="etat" checked>
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Tak — pracuję na etacie (umowa o pracę)</span>
-                    <span class="wz-path-desc">Składki ZUS i podatki odprowadza pracodawca; możesz korzystać z PPK lub PPE.</span>
+                    <span class="wz-path-title">Pracuję na etacie</span>
+                    <span class="wz-path-desc">Umowa o pracę. Zapytamy o pensję oraz PPK i PPE.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzEmployment" value="b2b">
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Tak — prowadzę działalność (B2B / JDG)</span>
-                    <span class="wz-path-desc">Rozliczasz się ryczałtem, liniowo (19%) lub na skali, opłacasz ZUS i masz wyższy limit wpłat na IKZE.</span>
+                    <span class="wz-path-title">Prowadzę działalność (B2B)</span>
+                    <span class="wz-path-desc">Zapytamy o formę opodatkowania, składkę ZUS i przychód.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzEmployment" value="niepracujacy">
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Nie pracuję zarobkowo, ale mam inne źródło utrzymania</span>
-                    <span class="wz-path-desc">Renta, najem, partner albo oszczędności poza portfelem. Wpłaty pochodzą spoza modelowanego portfela; kapitał rośnie.</span>
+                    <span class="wz-path-title">Nie pracuję zarobkowo</span>
+                    <span class="wz-path-desc">Mam inne źródło utrzymania: rentę, najem, partnera. Wpłaty pochodzą spoza portfela.</span>
                 </label>
             </div>
         </div>
@@ -134,7 +134,7 @@
     <!-- KROK: GAŁĄŹ ETAT -->
     <section class="card wz-step hidden" data-step-id="etat">
         <h2>Twoja praca na etacie</h2>
-        <p class="subtitle">Podaj swoje wynagrodzenie i zaznacz, w których programach emerytalnych w miejscu pracy uczestniczysz.</p>
+        <p class="subtitle">Pensja wyznacza składki ZUS, a programy w pracy dokładają do Twojego kapitału.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
@@ -183,10 +183,10 @@
             </h3>
             <div class="wz-payroll-program">
                 <span class="field-label-lg">PPK</span>
-                <div class="segmented segmented-stack">
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Obecnie wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, ale obecnie nie wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Brak PPK</label>
+                <div class="segmented is-auto segmented-stack">
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Nie mam</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Wpłacam</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, nie wpłacam</label>
                 </div>
                 <details class="wz-payroll-rates" id="wzPpkRates" hidden>
                     <summary>
@@ -202,10 +202,10 @@
 
             <div class="wz-payroll-program">
                 <span class="field-label-lg">PPE</span>
-                <div class="segmented segmented-stack">
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Obecnie wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, ale obecnie nie wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Brak PPE</label>
+                <div class="segmented is-auto segmented-stack">
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Nie mam</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Wpłacam</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, nie wpłacam</label>
                 </div>
                 <details class="wz-payroll-rates" id="wzPpeRates" hidden>
                     <summary>
@@ -223,7 +223,7 @@
     <!-- KROK: GAŁĄŹ B2B -->
     <section class="card wz-step hidden" data-step-id="b2b">
         <h2>Twoja działalność B2B</h2>
-        <p class="subtitle">Na B2B o Twojej emeryturze ZUS, kwocie „na rękę” oraz opłacalności ulgi IKZE decydują forma opodatkowania i wysokość składki ZUS.</p>
+        <p class="subtitle">Forma opodatkowania i składka ZUS decydują o kwocie na rękę i przyszłej emeryturze.</p>
         <p class="subtitle" id="wzB2bProjectionNote" hidden>Kwoty składki zdrowotnej na 2027 są projekcją — GUS ogłosi oficjalną podstawę dopiero w styczniu.</p>
 
         <div class="card-inset wz-panel">
@@ -351,17 +351,18 @@
     <!-- KROK: ZUS I OFE — DOTYCHCZASOWY KAPITAŁ -->
     <section class="card wz-step hidden" data-step-id="zus">
         <h2>Dotychczasowy kapitał w ZUS i OFE</h2>
+        <p class="subtitle">Jeśli nie znasz kwot, pomiń je: składki od dziś do końca pracy policzymy sami.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">ZUS</span>
+                    <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, wybierz „Nie znam kwoty” — silnik naliczy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam kwoty / Zaczynam od zera</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę kapitał ZUS</label>
+            <div class="segmented is-auto is-yesno">
+                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę</label>
             </div>
             <div id="wzZusCapBox" class="wz-subpanel hidden">
                 <div class="wz-grid wz-zus-cap-grid">
@@ -383,13 +384,13 @@
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">OFE</span>
+                    <span class="tip-label-text">Czy należysz do OFE?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Członkostwo w OFE oznacza, że część Twojej przyszłej składki emerytalnej (2,92 pkt proc.) trafia do OFE, a reszta jest waloryzowana w ZUS. Saldo znajdziesz w serwisie swojego OFE.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie należę do OFE</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak, należę do OFE</label>
+            <div class="segmented is-auto is-yesno">
+                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak</label>
             </div>
             <div id="wzOfeCapBox" class="wz-subpanel hidden">
                 <div class="wz-grid">
@@ -412,7 +413,7 @@
     <!-- KROK: MIESIĘCZNE OSZCZĘDNOŚCI I ZOBOWIĄZANIA -->
     <section class="card wz-step hidden" data-step-id="oszczednosci">
         <h2>Oszczędności i zobowiązania</h2>
-        <p class="subtitle">Określ, ile odkładasz co miesiąc oraz jakie masz czasowe zobowiązania — kredyt, alimenty, czynsz. Po ich zakończeniu możesz uwolnić dodatkowe środki w budżecie.</p>
+        <p class="subtitle">Ile odkładasz dziś i co jeszcze spłacasz. Spłacone zobowiązanie uwalnia budżet.</p>
 
         <div class="card-inset wz-panel" id="wzSavingsPanel">
             <h3 class="eyebrow wz-panel-title">
@@ -443,13 +444,13 @@
         <div class="card-inset wz-panel" id="wzObligationsPanel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">Zobowiązania czasowe</span>
+                    <span class="tip-label-text">Czy spłacasz coś przez określony czas?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kredyt, alimenty, czynsz, czesne. To dodatkowy koszt poza budżetem na życie. Przed FIRE finansuje go pensja, ale nie zmienia zadeklarowanej wpłaty — ogranicza budżet konsumpcyjny. Po FIRE portfel wypłaca budżet plus zobowiązanie, a po jego zakończeniu wypłata wraca do samego budżetu. Jeśli zobowiązanie kończy się przed FIRE i zaznaczysz przekierowanie, planner doda etap akumulacji z uwolnioną kwotą.</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto segmented-stack" id="wzObligationsSwitch">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="no" checked /> Nie mam żadnych zobowiązań</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="yes" /> Mam zobowiązania</label>
+            <div class="segmented is-auto is-yesno" id="wzObligationsSwitch">
+                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="yes" /> Tak</label>
             </div>
             <div id="wzObligationsBox" class="wz-subpanel hidden">
                 <p class="field-hint">Zobowiązania są dodatkowym kosztem poza budżetem: przed FIRE finansuje je pensja, ale nie zmieniają zadeklarowanej wpłaty. Powyższa kwota to zadeklarowana wpłata; zobowiązania zmniejszają jedynie budżet konsumpcyjny.</p>
@@ -471,7 +472,7 @@
     <!-- KROK: ZGROMADZONY KAPITAŁ I NIERUCHOMOŚCI -->
     <section class="card wz-step hidden" data-step-id="kapital">
         <h2>Zgromadzony kapitał i aktywa</h2>
-        <p class="subtitle">Zaznacz kategorie aktywów, które już posiadasz.</p>
+        <p class="subtitle">Dodaj konta, na których już coś masz. Puste pomiń — plan zacznie od zera.</p>
 
         <!-- 1. Konta emerytalne z ulgą -->
         <div class="card-inset wz-panel">
@@ -522,13 +523,13 @@
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">Nieruchomość inwestycyjna</span>
+                    <span class="tip-label-text">Czy masz nieruchomość inwestycyjną?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Uwzględnij wyłącznie nieruchomość „nadmiarową” (inwestycyjną). Mieszkanie, w którym sam mieszkasz, obniża Twoje koszty życia, ale nie wypłaca co miesiąc gotówki. Nieruchomość na wynajem generuje czynsz (opodatkowany ryczałtem 8,5%/12,5%), a opcjonalnie może zostać sprzedana w wybranym wieku z 0% PIT</span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="no" checked /> Nie mam nieruchomości inwestycyjnej</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="yes" /> Tak, mam nieruchomość inwestycyjną</label>
+            <div class="segmented is-auto is-yesno">
+                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="yes" /> Tak</label>
             </div>
 
             <div id="wzRealEstateBox" class="wz-subpanel hidden">
@@ -623,7 +624,7 @@
     <!-- KROK: PRZEJŚCIE NA FIRE: PEŁNE / COAST / BARISTA -->
     <section class="card wz-step hidden" data-step-id="sabbatical">
         <h2>Jak chcesz przejść na FIRE?</h2>
-        <p class="subtitle">Nie każdy chce kończyć pracę z dnia na dzień. Możesz zaplanować pełne FIRE od razu albo okres przejściowy na części etatu (Coast FIRE lub Barista FIRE).</p>
+        <p class="subtitle">Nie musisz kończyć pracy z dnia na dzień.</p>
 
         <div class="card-inset wz-panel" id="wzTargetPanel">
             <div class="field wz-field-block">
@@ -650,19 +651,19 @@
                     <input type="radio" name="wzFireStyle" value="full" checked>
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Pełne FIRE od razu</span>
-                    <span class="wz-path-desc">Pracuję w obecnym wymiarze do wieku FIRE, a potem całkowicie kończę pracę i żyję z portfela oraz przyszłej emerytury ZUS.</span>
+                    <span class="wz-path-desc">Pracuję jak dziś do wieku FIRE, potem żyję z portfela i ZUS.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzFireStyle" value="coast">
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Coast FIRE — praca na spokojniejszym biegu</span>
-                    <span class="wz-path-desc">Od wybranego wieku przechodzę na część etatu, konsumuję bieżącą pensję i nie dokładam już do portfela (lub dokładam mniej), pozwalając mu rosnąć do pełnego FIRE.</span>
+                    <span class="wz-path-title">Coast FIRE — spokojniejszy bieg</span>
+                    <span class="wz-path-desc">Pracuję mniej i żyję z pensji, a portfel sam rośnie do pełnego FIRE.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzFireStyle" value="barista">
                     <span class="wz-path-check" aria-hidden="true"></span>
-                    <span class="wz-path-title">Barista FIRE / Pół etatu + dopłata z inwestycji</span>
-                    <span class="wz-path-desc">Od wybranego wieku przechodzę na lżejszą pracę, a brakującą kwotę do pełnego utrzymania dopłacam sobie co miesiąc z portfela FIRE.</span>
+                    <span class="wz-path-title">Barista FIRE — praca i dopłata</span>
+                    <span class="wz-path-desc">Pracuję lżej, a brakującą część budżetu co miesiąc dopłaca portfel.</span>
                 </label>
             </div>
 
@@ -781,21 +782,22 @@
     <!-- KROK: PODZIAŁ WPŁAT (RĘCZNY / AUTO) -->
     <section class="card wz-step hidden" data-step-id="strategia">
         <h2 id="wzPlanningTitle">Jak zaplanować wpłaty?</h2>
-        <p class="subtitle" id="wzPlanningSubtitle">Możesz ustawić podział ręcznie i wiek ZUS albo oddać dobór asystentowi. W trybie automatycznym silnik działa w granicach profilu ryzyka.</p>
+        <p class="subtitle" id="wzPlanningSubtitle">Oddaj dobór asystentowi albo ustaw podział sam.</p>
 
         <div class="card-inset wz-panel" id="wzPlanningModePanel">
+            <h3 class="eyebrow wz-panel-title">Kto ustala podział wpłat?</h3>
             <div class="wz-paths wz-choice-cards" id="wzPlanningModeCards">
                 <label class="wz-path">
                     <input type="radio" name="wzOptimizeMode" value="auto" checked>
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Asystent dobierze</span>
-                    <span class="wz-path-desc">Silnik wybierze wiek ZUS i podział wpłat w granicach profilu ryzyka.</span>
+                    <span class="wz-path-desc">Wiek ZUS i podział wpłat w granicach Twojego profilu ryzyka.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzOptimizeMode" value="manual">
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Podział ręczny</span>
-                    <span class="wz-path-desc">Sam ustawisz wiek ZUS i udziały kont. Profil może podpowiedzieć start.</span>
+                    <span class="wz-path-desc">Sam ustawiasz wiek ZUS i udziały kont.</span>
                 </label>
             </div>
         </div>
@@ -804,8 +806,8 @@
             <div class="card-inset wz-panel">
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
-                        <span class="tip-label-text">Profil ryzyka nowych wpłat</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil określa docelowy udział bezpiecznych, rynkowych i krypto w nowych wpłatach — także wewnątrz IKE/IKZE/OIPE. Nie zmienia istniejącego portfela. Rodzaj inwestycji w wrapperze dobieramy do profilu.</span></span>
+                        <span class="tip-label-text">Jak inwestować nowe wpłaty?</span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil określa docelowy udział bezpiecznych, rynkowych i krypto w nowych wpłatach — także wewnątrz IKE/IKZE/OIPE. Nie zmienia istniejącego portfela. Rodzaj inwestycji w wrapperze dobieramy do profilu. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span></span>
                     </span>
                 </h3>
                 <div class="wz-paths wz-choice-cards" id="wzRiskProfileCards">
@@ -813,19 +815,19 @@
                         <input type="radio" name="wzRiskProfile" value="spokojny">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Spokojny</span>
-                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero aktywów rynkowych i krypto.</span>
+                        <span class="wz-path-desc">Obligacje, lokaty i bezpieczne konta. Bez giełdy i krypto.</span>
                     </label>
                     <label class="wz-path">
                         <input type="radio" name="wzRiskProfile" value="zrownowazony" checked>
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Rynkowy</span>
-                        <span class="wz-path-desc">100% aktywów rynkowych: akcje/ETF, fundusze i ich warianty w IKE/IKZE/OIPE. Zero krypto i zero bezpiecznego bufora. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span>
+                        <span class="wz-path-desc">Akcje i ETF-y, także w IKE, IKZE i OIPE. Bez krypto.</span>
                     </label>
                     <label class="wz-path">
                         <input type="radio" name="wzRiskProfile" value="dynamiczny">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Dynamiczny</span>
-                        <span class="wz-path-desc">70% aktywów rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
+                        <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
                     </label>
                 </div>
             </div>
@@ -842,13 +844,13 @@
                         <input type="radio" name="wzPriority" value="payout" checked>
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Stały budżet</span>
-                        <span class="wz-path-desc">Silnik maksymalizuje najniższy miesięczny budżet na życie. Plan jest bardziej równy i bezpieczny; część kapitału może zostać na koniec horyzontu.</span>
+                        <span class="wz-path-desc">Najwyższa kwota, która starcza na cały plan. Część kapitału może zostać.</span>
                     </label>
                     <label class="wz-path">
                         <input type="radio" name="wzPriority" value="total">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Wyższa suma</span>
-                        <span class="wz-path-desc">Silnik wybiera wariant alokacji i wieku ZUS z największą sumą wypłat w horyzoncie. Miesięczna kwota pozostaje stałym celem — zmienia się głównie struktura portfela i moment startu ZUS.</span>
+                        <span class="wz-path-desc">Wariant z największą sumą wypłat w całym planie.</span>
                     </label>
                 </div>
             </div>
@@ -866,15 +868,15 @@
                 <div class="wz-paths wz-choice-cards" id="wzProfileSeeds">
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="spokojny">
                         <span class="wz-path-title">Spokojny</span>
-                        <span class="wz-path-desc">100% bezpiecznych aktywów: obligacje, lokaty, OKI oszczędnościowe i bezpieczne warianty IKE/IKZE. Zero aktywów rynkowych i krypto.</span>
+                        <span class="wz-path-desc">Obligacje, lokaty i bezpieczne konta. Bez giełdy i krypto.</span>
                     </button>
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="zrownowazony">
                         <span class="wz-path-title">Rynkowy</span>
-                        <span class="wz-path-desc">100% aktywów rynkowych: akcje/ETF, fundusze i ich warianty w IKE/IKZE/OIPE. Zero krypto i zero bezpiecznego bufora. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span>
+                        <span class="wz-path-desc">Akcje i ETF-y, także w IKE, IKZE i OIPE. Bez krypto.</span>
                     </button>
                     <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamiczny">
                         <span class="wz-path-title">Dynamiczny</span>
-                        <span class="wz-path-desc">70% aktywów rynkowych i 30% krypto. Bez bezpiecznego bufora.</span>
+                        <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
                     </button>
                 </div>
             </div>

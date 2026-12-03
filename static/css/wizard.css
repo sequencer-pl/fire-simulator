@@ -9,7 +9,7 @@
 }
 
 .wizard-progress-bar {
-    background: linear-gradient(90deg, var(--primary), var(--stage-real));
+    background: var(--grad-brand);
 }
 
 /* Etykiety kroków pod jedną belką postępu. */
@@ -66,6 +66,63 @@
 
 .wz-step { min-width: 0; }
 
+/* Karta powrotu: ta sama powierzchnia co krok, akcent gradientem marki. */
+.wz-resume {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-4);
+    padding: var(--sp-4) var(--sp-5);
+    background: var(--grad-hero), var(--surface);
+    border: 1px solid var(--primary-line);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+}
+
+.wz-resume.hidden { display: none; }
+
+.wz-resume::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--grad-brand);
+}
+
+.wz-resume-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-md);
+    background: var(--grad-action);
+    color: var(--on-primary);
+}
+
+.wz-resume-body { flex: 1; min-width: 0; }
+
+.wz-resume-title {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 650;
+}
+
+.wz-resume-text {
+    margin: 2px 0 0;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+}
+
+@media (max-width: 640px) {
+    .wz-resume { flex-wrap: wrap; padding: var(--sp-4); }
+    .wz-resume .btn { width: 100%; }
+}
+
+.wz-payroll-program > .segmented.is-auto { align-self: flex-start; }
+
 /* Krok wyniku nie jest kartą: sekcje wewnątrz mają własne powierzchnie,
    a brak paddingu oddaje szerokość wykresom i tabelom. */
 .wz-step.wz-result-step { padding: 0; }
@@ -86,6 +143,28 @@
 .wz-step .wz-alloc-panel + .loader { margin-top: var(--sp-3); }
 
 .wz-panel-title { margin-bottom: var(--sp-3); }
+
+/* Pod pytaniem panelu etykiety pól są podrzędne: mniejsze i przygaszone. */
+.wz-panel-title ~ * .field-label-lg,
+.wz-panel-title ~ .field-label-lg,
+.wz-panel-title ~ * .wz-field-head .field-label-lg {
+    font-size: var(--fs-sm);
+    color: var(--text-2);
+}
+
+#wzPlanningModePanel:not(.hidden) + #wzAutoPlanningPanel:not(.hidden),
+#wzPlanningModePanel:not(.hidden) ~ #wzManualPlanningPanel:not(.hidden) {
+    margin-top: var(--sp-3);
+}
+
+/* Pytanie kroku czyta się jak zdanie, nie jak etykieta: bez wersalików. */
+.eyebrow.wz-panel-title {
+    font-size: var(--fs-md);
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+}
 
 /* --- Krok 1: ścieżki -------------------------------------------------------------- */
 
@@ -129,12 +208,25 @@
 
 .wz-path:has(input:checked) {
     border-color: var(--primary);
-    background: var(--primary-soft);
+    background: var(--grad-selected), var(--surface-2);
 }
 
 .wz-path:has(input:checked) .wz-path-check {
-    border-color: var(--primary);
-    background: radial-gradient(circle, var(--primary) 45%, transparent 50%);
+    border-color: transparent;
+    background: var(--grad-action);
+}
+
+/* Ptaszek zamiast kropki radia: ten sam znak zaznaczenia co w kaflach wyboru. */
+.wz-path:has(input:checked) .wz-path-check::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--on-primary);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 .wz-path:has(input:focus-visible) { outline: 2px solid var(--primary-ring); }
@@ -516,27 +608,6 @@
 .wz-section-head .wz-panel-title,
 .wz-section-head .wz-section-title { margin-bottom: 0; }
 
-.wz-summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow: visible;
-}
-
-.wz-summary .metric:first-child {
-    border-top-left-radius: calc(var(--r-md) - 1px);
-    border-bottom-left-radius: calc(var(--r-md) - 1px);
-}
-
-.wz-summary .metric:last-child {
-    border-top-right-radius: calc(var(--r-md) - 1px);
-    border-bottom-right-radius: calc(var(--r-md) - 1px);
-}
-
-.wz-summary .metric-label {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-}
-
 .wz-plan-block { display: grid; gap: var(--sp-2); }
 
 .wz-plan-subhead,
@@ -620,21 +691,28 @@
     font-size: var(--fs-xs);
 }
 
+/* Odpowiedź planu: ten sam akcent co karta powrotu — gradient i pasek marki. */
 .wz-hero-answer {
-    padding: var(--sp-5);
-    border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+    position: relative;
+    overflow: hidden;
+    padding: var(--sp-5) var(--sp-5) var(--sp-5) calc(var(--sp-5) + 3px);
+    border: 1px solid var(--primary-line);
     border-radius: var(--r-md);
-    background:
-        radial-gradient(
-            ellipse at 100% 0%,
-            var(--glow-real),
-            transparent 58%
-        ),
-        var(--primary-soft);
+    background: var(--grad-hero), var(--surface-2);
 }
 
+.wz-hero-answer::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--grad-brand);
+}
+
+.wz-hero-answer.is-warn::before { background: var(--warning); }
+
 .wz-hero-answer.is-warn {
-    border-color: color-mix(in srgb, var(--warning) 50%, transparent);
+    border-color: var(--warning-line);
     background: var(--warning-soft);
 }
 
@@ -718,11 +796,8 @@
 
 .wz-pick.is-selected {
     border-color: var(--primary);
-    box-shadow: inset 0 0 0 1px var(--primary);
     color: var(--text);
-    background:
-        radial-gradient(ellipse at 50% 0%, var(--glow-primary), transparent 70%),
-        var(--surface-2);
+    background: var(--grad-selected), var(--surface-2);
 }
 
 .wz-pick.is-selected .icon { color: var(--primary); }
@@ -847,16 +922,6 @@
 /* --- Responsywność ------------------------------------------------------------------------------ */
 
 @media (max-width: 640px) {
-    .wz-summary { grid-template-columns: 1fr; }
-
-    .wz-summary .metric:first-child {
-        border-radius: calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0 0;
-    }
-
-    .wz-summary .metric:last-child {
-        border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
-    }
-
     .wz-step { padding: var(--sp-4); }
 
     .wz-salary-title { width: 100%; justify-content: space-between; }
@@ -1008,7 +1073,7 @@
     gap: 2px;
     overflow: hidden;
     padding: 0 4px;
-    border: 1px solid color-mix(in srgb, var(--stage-real) 50%, transparent);
+    border: 1px solid var(--stage-real-line);
     border-radius: var(--r-pill);
     background: var(--stage-real-soft);
     color: var(--text);
@@ -1194,7 +1259,7 @@
     min-width: 20px;
     height: 20px;
     padding: 0 4px;
-    border: 1px solid color-mix(in srgb, var(--stage-real) 50%, transparent);
+    border: 1px solid var(--stage-real-line);
     border-radius: var(--r-pill);
     background: var(--stage-real-soft);
     color: var(--text);
@@ -1346,16 +1411,70 @@
 
 .wz-add-buttons { margin-bottom: var(--sp-3); }
 
-.wz-add-plus,
-.wz-add-count {
-    display: none;
+/* Kafle kont w kroku kapitału: równa siatka, znak „+”/ptaszek na końcu. */
+#wzSheltersPicker,
+.wz-add-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: var(--sp-2);
 }
 
-.wz-add-multi.has-items .wz-add-plus {
+.wz-cap-pill {
+    height: var(--control-h);
+    padding: 0 var(--sp-2) 0 var(--sp-3);
+    border-radius: var(--r-md);
+    min-width: 0;
+}
+
+.wz-cap-pill > span:not([class]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wz-pill-mark {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+    border: 1px dashed var(--border-strong);
+    border-radius: 50%;
+    color: var(--text-3);
+    transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+
+.wz-pill-mark .icon { width: 14px; height: 14px; color: inherit; }
+.wz-pill-mark .icon-check { display: none; }
+
+.wz-cap-pill:hover .wz-pill-mark {
+    border-color: var(--primary);
     color: var(--primary-text);
 }
+
+.wz-cap-pill.is-active .wz-pill-mark,
+.wz-add-multi.has-items .wz-pill-mark {
+    border: 0;
+    background: var(--grad-action);
+    color: var(--on-primary);
+}
+
+.wz-cap-pill.is-active .wz-pill-mark .icon-plus { display: none; }
+.wz-cap-pill.is-active .wz-pill-mark .icon-check { display: block; stroke-width: 2.4; }
+
+.wz-cap-pill.is-active .wz-pill-mark .icon { color: var(--on-primary); }
+
+.wz-add-multi.has-items {
+    border-color: var(--primary);
+    background: var(--grad-selected), var(--surface-2);
+    color: var(--text);
+}
+
+.wz-add-multi.has-items > .icon:first-child { color: var(--primary); }
+
+.wz-add-count { display: none; }
 
 .wz-add-multi.has-items .wz-add-count.is-visible {
     display: inline-flex;
@@ -1370,11 +1489,6 @@
     font-size: var(--fs-xs);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-}
-
-.wz-add-plus .icon {
-    width: 14px;
-    height: 14px;
 }
 
 .wz-cap-list {
@@ -1520,8 +1634,12 @@
     padding: 0 var(--sp-3) var(--sp-3);
 }
 
-.wz-payroll-program .segmented-stack .seg-option {
-    justify-content: flex-start;
+/* Odpowiedzi tak/nie: równe, krótkie przyciski zamiast segmentu na całą szerokość. */
+.wizard .segmented.is-yesno .seg-option { min-width: 112px; }
+
+@media (max-width: 640px) {
+    .wizard .segmented.is-yesno { width: 100%; }
+    .wizard .segmented.is-yesno .seg-option { min-width: 0; flex: 1 1 0; }
 }
 
 @media (max-width: 640px) {
@@ -1919,12 +2037,12 @@
 }
 
 .wz-manual-cash-row.is-clear {
-    background: color-mix(in srgb, var(--success) 10%, transparent);
+    background: var(--success-tint);
     border-left: 3px solid var(--success);
 }
 
 .wz-manual-cash-row.is-warning {
-    background: color-mix(in srgb, var(--warning) 10%, transparent);
+    background: var(--warning-tint);
     border-left: 3px solid var(--warning);
 }
 
@@ -1972,12 +2090,6 @@
 }
 
 .wz-retry-suggest { margin-left: var(--sp-2); }
-
-.wz-add-single.is-active {
-    border-color: var(--primary);
-    background: var(--primary-soft);
-    color: var(--text);
-}
 
 .wz-warnings { display: grid; gap: var(--sp-2); }
 

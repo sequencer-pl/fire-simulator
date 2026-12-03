@@ -24,8 +24,8 @@
 
     function metricsFor(planView) {
         const metrics = [
-            window.ResultsModel.metric(planView, "totalWithdrawnPrivate"),
             window.ResultsModel.metric(planView, "avgMonthly"),
+            window.ResultsModel.metric(planView, "totalWithdrawnPrivate"),
             window.ResultsModel.metric(planView, "minMonthly"),
             window.ResultsModel.metric(planView, "portfolioMinMonthly", {
                 label: "Minimalna wypłata z portfela",
@@ -62,9 +62,19 @@
         });
     }
 
+    // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze: tabela
+    // z kolumną wariantu (tu jeden plan, w Asystencie wybrany scenariusz).
     function renderMetrics(container, metrics) {
         if (!container) return;
-        window.ResultsMetrics.render(container, metrics || []);
+        const rows = (metrics || []).map((metric) => ({
+            label: metric.label,
+            tip: metric.tip,
+            values: { plan: { formatted: metric.formatted, tone: metric.tone } },
+        }));
+        container.innerHTML = window.ResultsMetrics.compareHtml(
+            [{ key: "plan", label: "Twój plan", icon: window.iconSvg("target") }],
+            rows,
+        );
     }
 
     function renderFacts(container, facts) {

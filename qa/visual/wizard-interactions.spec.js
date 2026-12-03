@@ -191,10 +191,10 @@ test("capital pills add repeatable accounts with editable names and configured R
     const addDeposit = page.locator('.wz-add-multi[data-base="lokata"]');
     await expect(addDeposit).toContainText("Lokata");
     await expect(addDeposit).not.toContainText("Dodaj");
-    await expect(addDeposit.locator(".wz-add-plus")).toBeHidden();
+    await expect(addDeposit).not.toHaveClass(/has-items/);
     await expect(addDeposit.locator(".wz-add-count")).toBeHidden();
     await addDeposit.click();
-    await expect(addDeposit.locator(".wz-add-plus")).toBeVisible();
+    await expect(addDeposit).toHaveClass(/has-items/);
     await expect(addDeposit.locator(".wz-add-count")).toBeHidden();
     const first = page.locator('#wzSafeList .wz-cap-row[data-account="lokata"]');
     await expect(first.locator(".wz-cap-name-display")).toHaveText("Lokata");
@@ -223,9 +223,9 @@ test("capital pills add repeatable accounts with editable names and configured R
 
     await second.locator(".wz-cap-remove").click();
     await expect(addDeposit.locator(".wz-add-count")).toBeHidden();
-    await expect(addDeposit.locator(".wz-add-plus")).toBeVisible();
+    await expect(addDeposit).toHaveClass(/has-items/);
     await first.locator(".wz-cap-remove").click();
-    await expect(addDeposit.locator(".wz-add-plus")).toBeHidden();
+    await expect(addDeposit).not.toHaveClass(/has-items/);
 
     const roiState = await page.evaluate(() => {
         const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');

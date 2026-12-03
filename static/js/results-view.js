@@ -44,7 +44,7 @@
             : "";
         const numbersHtml = scenarios
             ? '<div id="wzMetrics" class="wz-compare" data-results-compare></div>'
-            : '<div id="wzMetrics" class="metric-grid wz-summary" data-results-metrics></div>';
+            : '<div id="wzMetrics" class="wz-compare" data-results-metrics></div>';
         return `<div class="wz-result" data-results-root>
             ${scenariosHtml}
             <section class="wz-result-card" data-results-section="hero">

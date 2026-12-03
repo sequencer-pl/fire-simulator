@@ -10,9 +10,9 @@ function wzBuildShelterPicker() {
     WZ_SHELTERS.forEach(({ account, label }) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "pill-toggle wz-pill";
+        btn.className = "pill-toggle wz-pill wz-cap-pill";
         btn.dataset.account = account;
-        btn.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>`;
+        btn.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>${wzPillMarkHtml()}`;
         btn.addEventListener("click", () => wzToggleShelter(account));
         picker.appendChild(btn);
     });
@@ -176,19 +176,25 @@ function wzSyncMultiAddButtons() {
     });
 }
 
+// Znak na końcu kafla konta: „+” (dodaj), a po dodaniu ptaszek. Kafle
+// wielokrotne zostają z plusem i licznikiem, bo kolejne kliknięcie dodaje.
+function wzPillMarkHtml() {
+    return `<span class="wz-pill-mark" aria-hidden="true">${iconSvg("plus")}${iconSvg("check")}</span>`;
+}
+
 function wzInitCapitalAddButtons() {
     document.querySelectorAll(".wz-add-multi").forEach((button) => {
         const base = button.dataset.base;
         const label = button.dataset.label || wzAccountLabel(base);
-        button.classList.add("pill-toggle");
-        button.innerHTML = `${wzAccountIcon(base)}<span>${escapeHtml(label)}</span><span class="wz-add-count" aria-hidden="true"></span><span class="wz-add-plus" aria-hidden="true">${iconSvg("plus")}</span>`;
+        button.classList.add("pill-toggle", "wz-cap-pill");
+        button.innerHTML = `${wzAccountIcon(base)}<span>${escapeHtml(label)}</span><span class="wz-add-count" aria-hidden="true"></span>${wzPillMarkHtml()}`;
     });
     document.querySelectorAll(".wz-add-single").forEach((button) => {
         const account = button.dataset.account;
         const label = button.dataset.label || wzAccountLabel(account);
-        button.classList.add("pill-toggle");
+        button.classList.add("pill-toggle", "wz-cap-pill");
         button.setAttribute("aria-pressed", "false");
-        button.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>`;
+        button.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>${wzPillMarkHtml()}`;
     });
 }
 
@@ -434,7 +440,7 @@ function wzValidateStep(stepId) {
             )];
             if (!rows.length) {
                 return wzValidationError(
-                    "Dodaj przynajmniej jedno zobowiązanie albo wybierz „Nie mam żadnych zobowiązań”."
+                    "Dodaj przynajmniej jedno zobowiązanie albo zaznacz „Nie”."
                 );
             }
             const invalid = rows.find((row) => {

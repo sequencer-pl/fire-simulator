@@ -340,7 +340,7 @@
     height: 20px;
     padding: 0 6px;
     border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    background: var(--primary-soft);
     color: var(--primary-text);
     font-size: var(--fs-xs);
     font-weight: 700;

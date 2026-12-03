@@ -400,6 +400,51 @@ function wzCollectCapitalState() {
 function wzRefreshSaveControls(saved, { resumable = false } = {}) {
     wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
     wzEl("wzResumeBanner")?.classList.toggle("hidden", !resumable);
+    if (resumable) wzRenderResumeCard();
+}
+
+// Karta powrotu mówi, dokąd wrócisz: do gotowego planu albo do ostatniego kroku.
+function wzResumeSummary() {
+    let state = null;
+    let hasPlan = false;
+    try {
+        state = JSON.parse(
+            localStorage.getItem(WZ_STATE_KEY)
+            || localStorage.getItem(WZ_LEGACY_STATE_KEY)
+            || "null"
+        );
+        hasPlan = Boolean(
+            localStorage.getItem(WZ_PLAN_KEY) || localStorage.getItem(WZ_LEGACY_PLAN_KEY)
+        );
+    } catch {
+        state = null;
+    }
+    if (hasPlan && state?.step === "wynik") {
+        return {
+            title: "Twój plan czeka",
+            text: "Odpowiedzi i wynik z poprzedniej wizyty są zapisane.",
+            action: "Pokaż plan",
+        };
+    }
+    const step = state?.step === "wynik" ? "strategia" : state?.step;
+    const label = WZ_STEP_LABELS[step];
+    return {
+        title: "Dokończ swój plan",
+        text: label
+            ? `Odpowiedzi są zapisane. Ostatni krok: ${label}.`
+            : "Odpowiedzi z poprzedniej wizyty są zapisane.",
+        action: "Kontynuuj",
+    };
+}
+
+function wzRenderResumeCard() {
+    const summary = wzResumeSummary();
+    const title = wzEl("wzResumeTitle");
+    const text = wzEl("wzResumeText");
+    const button = wzEl("wzResumeBtn");
+    if (title) title.textContent = summary.title;
+    if (text) text.textContent = summary.text;
+    if (button) button.textContent = summary.action;
 }
 
 function wzClearSavedState() {
@@ -665,7 +710,7 @@ function wzRestoreIfRequested() {
 }
 
 function wzInitActionIcons() {
-    document.querySelectorAll("#wzFooter [data-icon]").forEach((el) => {
+    document.querySelectorAll("#wzFooter [data-icon], #wzResumeBanner [data-icon]").forEach((el) => {
         el.innerHTML = iconSvg(el.dataset.icon);
     });
 }

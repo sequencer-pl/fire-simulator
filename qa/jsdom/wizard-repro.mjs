@@ -194,8 +194,7 @@ const harness = `
         const card = radio?.closest(".wz-path");
         const text = (card?.textContent || "").replace(/\\s+/g, " ");
         return text.includes("inne źródło utrzymania")
-            && text.includes("Wpłaty pochodzą spoza modelowanego portfela")
-            && text.includes("kapitał rośnie");
+            && text.includes("Wpłaty pochodzą spoza portfela");
     });
     check("PPK/PPE: etat pozwala zaznaczyć oba i wpisać salda", () => {
         const etat = document.querySelector('input[name="wzEmployment"][value="etat"]');
