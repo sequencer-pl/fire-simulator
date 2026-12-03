@@ -68,25 +68,8 @@ jobs:
       - name: Install Chromium
         run: cd qa/visual && npx playwright install --with-deps chromium
 
-      - name: Start app and run visual regression
-        run: |
-          uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 &
-          SERVER_PID=$!
-          for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/healthz >/dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          if ! curl -fsS http://127.0.0.1:8000/healthz >/dev/null; then
-            echo "Serwer nie wstał" >&2
-            kill "$SERVER_PID" || true
-            exit 1
-          fi
-          npm --prefix qa/visual run check
-          STATUS=$?
-          kill "$SERVER_PID" || true
-          exit $STATUS
+      - name: Run visual regression
+        run: npm --prefix qa/visual run check
 
       - name: Upload Playwright results
         if: failure()

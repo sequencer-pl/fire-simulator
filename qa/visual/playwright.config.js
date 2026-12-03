@@ -1,10 +1,17 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
 
 // Harness regresji wizualnej — urlopy screenshota porównują z baseline.
-// Backend musi działać na http://localhost:8000 (uv run uvicorn app.main:app).
+// Playwright sam startuje backend (uv run uvicorn) na osobnym porcie, żeby nigdy
+// nie podpiąć się pod cudzy serwer. Port: PLAYWRIGHT_PORT (domyślnie 8010).
+// Istniejący serwer wskazujemy przez PLAYWRIGHT_BASE_URL — wtedy nie startujemy własnego.
 //
 // Workers: lokalnie 4, w CI 2. Można nadpisać przez PLAYWRIGHT_WORKERS.
 const workers = Number(process.env.PLAYWRIGHT_WORKERS) || (process.env.CI ? 2 : 4);
+const port = Number(process.env.PLAYWRIGHT_PORT) || 8010;
+const external = process.env.PLAYWRIGHT_BASE_URL;
+const baseURL = external || `http://127.0.0.1:${port}`;
+const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export default defineConfig({
   testDir: ".",
@@ -20,8 +27,17 @@ export default defineConfig({
       animations: "disabled",
     },
   },
+  webServer: external
+    ? undefined
+    : {
+        command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
+        cwd: repoRoot,
+        url: `${baseURL}/healthz`,
+        reuseExistingServer: false,
+        timeout: 60_000,
+      },
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:8000",
+    baseURL,
     viewport: { width: 1280, height: 900 },
   },
   projects: [
