@@ -312,8 +312,7 @@ def test_landing_orders_hero_about_modes_footer(client):
     assert "Barista FIRE" in text
     assert "Pełne FIRE" in text
     example_note = (
-        "Przykład dla 40-latka · Kilka minut, kilka kroków, "
-        "mnóstwo wniosków z symulacji."
+        "Kilka minut, kilka kroków, mnóstwo wniosków z symulacji."
     )
     assert example_note in text
     assert "Dane zostają w Twojej przeglądarce" in text
