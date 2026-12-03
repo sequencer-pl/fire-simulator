@@ -56,7 +56,7 @@ test("rozmiary fontu tylko z tokenów (min 12 px)", async ({ request }) => {
     for (const f of files) {
         const css = await (await request.get(`/static/css/${f}`)).text();
         const sizes = [...css.matchAll(/font-size:\s*([0-9.]+)(rem|px)/g)].map((m) => (m[2] === "px" ? Number(m[1]) : Number(m[1]) * 16));
-        for (const px of sizes) expect(px, `${f}: font-size ${px}px poniżej 12 px`).toBeGreaterThanOrEqual(11);
+        for (const px of sizes) expect(px, `${f}: font-size ${px}px poniżej 12 px`).toBeGreaterThanOrEqual(12);
     }
 });
 

@@ -356,7 +356,7 @@ body[data-section="konfiguracja"] .nav-item[data-nav="konfiguracja"] {
         justify-content: center;
         gap: 3px;
         color: var(--text-3);
-        font-size: 0.6875rem;
+        font-size: var(--fs-xs);
         font-weight: 600;
         text-decoration: none;
     }

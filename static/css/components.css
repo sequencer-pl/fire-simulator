@@ -1026,7 +1026,7 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     border-radius: 50%;
     border: 1px solid var(--border-strong);
     color: var(--text-3);
-    font-size: 0.6875rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     line-height: 1;
     cursor: help;
