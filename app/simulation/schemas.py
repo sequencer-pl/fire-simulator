@@ -53,6 +53,9 @@ class AccountConfig(BaseModel):
     monthly_base: float = Field(default=0.0, ge=0.0, le=1e9)
     ofe_member: bool = False
     starting_balance_ofe: float = Field(default=0.0, ge=0.0, le=1e12)
+    # Udział konta w krachu (0 = bezpieczne, 1 = rynek). None = z klasy ryzyka
+    # konta; planner ustawia 0 dla wrapperów z wariantem oszczędnościowym.
+    crash_exposure: float | None = Field(default=None, ge=0.0, le=3.0)
     waloryzacja_skladek: float | None = Field(default=None, ge=-0.99, le=2.0)
     waloryzacja_swiadczenia: float | None = Field(default=None, ge=-0.99, le=2.0)
     employee_pct: float = Field(default=0.02, ge=0.0, le=1.0)
@@ -166,6 +169,8 @@ class SimulationInput(BaseModel):
         ),
     )
     gender: Literal["k", "m"] = "m"
+    # Wiek krachu rynkowego (TaxConfig.crash); None = bez krachu.
+    crash_age: int | None = Field(default=None, ge=0, le=120)
     monthly_gross: float = Field(default=0.0, ge=0.0, le=1e9)
     start_year: int | None = Field(
         default=None,

@@ -1,6 +1,6 @@
 """Budowa etapów symulacji z odpowiedzi Asystenta (``build_stages``)."""
 
-from app.simulation.config import TaxConfig, base_account_key
+from app.simulation.config import WRAPPER_ACCOUNTS, TaxConfig, base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.planner.allocation import (
     TINY_CASH_ANNUAL,
@@ -13,7 +13,9 @@ from app.simulation.planner.allocation import (
     _roi,
     _savings_monthly,
     _shelter_cap,
+    _vehicle_risk_class,
     _with_basis,
+    _wrapper_vehicle,
 )
 from app.simulation.planner.models import SAVINGS_ACCOUNTS, WizardAnswers
 from app.simulation.salary import b2b_gross_from_net, b2b_social_timeboxed, gross_from_net
@@ -636,6 +638,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         stages, obligations, a, config, gross, retirement_age=re
     )
     stages = _split_realization_for_obligations(stages, obligations)
+    _set_wrapper_crash_exposure(stages, a, config)
     return SimulationInput(
         stages=stages,
         obligations=obligations,
@@ -645,6 +648,19 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         monthly_gross=gross,
         config=config,
     )
+
+
+def _set_wrapper_crash_exposure(
+    stages: list[StageInput], a: WizardAnswers, config: TaxConfig
+) -> None:
+    """IKE/IKZE/OIPE z wariantem oszczędnościowym nie biorą udziału w krachu."""
+    for stage in stages:
+        for name, cfg in stage.accounts.items():
+            base = base_account_key(name)
+            if base not in WRAPPER_ACCOUNTS:
+                continue
+            vehicle = _wrapper_vehicle(a, base, config)
+            cfg.crash_exposure = 0.0 if _vehicle_risk_class(config, vehicle) == "safe" else 1.0
 
 
 def _tl(target: float) -> float:

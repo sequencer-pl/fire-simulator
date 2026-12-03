@@ -284,6 +284,20 @@ class LongevityConfig(BaseModel):
     plan_survival_probability: float = Field(default=0.25, ge=0.05, le=0.5)
 
 
+class CrashConfig(BaseModel):
+    """Test krachu na starcie FIRE (ryzyko sekwencji zwrotów).
+
+    W roku krachu aktywa rynkowe tracą ``depth`` (wysokiego ryzyka:
+    ``depth * high_risk_multiplier``), a przez kolejne ``recovery_years`` lat
+    odrabiają stratę tak, że bez wypłat saldo wraca na ścieżkę bez krachu.
+    Średni zwrot się nie zmienia — zmienia się tylko kolejność.
+    """
+
+    depth: float = Field(default=0.30, ge=0.0, le=0.9)
+    recovery_years: int = Field(default=5, ge=1, le=20)
+    high_risk_multiplier: float = Field(default=2.0, ge=0.0, le=3.0)
+
+
 class RiskProfile(BaseModel):
     """Limity koncentracji nowych wpłat dla profilu ryzyka.
 
@@ -452,6 +466,7 @@ class TaxConfig(BaseModel):
     zus: ZusConfig = Field(default_factory=ZusConfig)
     b2b: B2bConfig = Field(default_factory=B2bConfig)
     longevity: LongevityConfig = Field(default_factory=LongevityConfig)
+    crash: CrashConfig = Field(default_factory=CrashConfig)
     ppk: PpkConfig = Field(default_factory=PpkConfig)
     ppe: PpeConfig = Field(default_factory=PpeConfig)
     # OKI (ustawa o OKI): 0,85% ustawowo w 2027; od 2028 19% stopy referencyjnej

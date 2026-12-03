@@ -64,6 +64,8 @@ class SimulationState:
     withdrawal_policy: str = "defer_tier"
     custom_names: dict[str, str] = field(default_factory=dict)
     liquidated_real_estate: set[str] = field(default_factory=set)
+    crash_age: int | None = None
+    crash_exposure: dict[str, float] = field(default_factory=dict)
 
 
 def _compute_ikze_tax_saving(
@@ -1271,6 +1273,61 @@ def _apply_ikze_savings(
                 state.ikze_refund_unallocated += remaining
 
 
+# Domyślny udział w krachu wg klasy ryzyka konta (AccountRules.risk_class).
+# Wrappery (IKE/IKZE/OIPE/PPK/PPE) traktujemy jak rynek, chyba że planner poda
+# crash_exposure (np. 0 dla wariantu oszczędnościowego).
+_CRASH_EXPOSURE_BY_RISK = {"safe": 0.0, "illiquid": 0.0, "market": 1.0, "wrapper": 1.0}
+
+
+def _crash_exposures(data: SimulationInput, config: TaxConfig) -> dict[str, float]:
+    exposures: dict[str, float] = {}
+    for stage in sorted(data.stages, key=lambda s: s.start_age):
+        for name, cfg in stage.accounts.items():
+            if name in exposures:
+                continue
+            if cfg.crash_exposure is not None:
+                exposures[name] = cfg.crash_exposure
+                continue
+            if name == "zus":
+                exposures[name] = 0.0
+                continue
+            rules = config.get_account_rules(name)
+            risk = rules.risk_class if rules else "market"
+            exposures[name] = (
+                config.crash.high_risk_multiplier
+                if risk == "high"
+                else _CRASH_EXPOSURE_BY_RISK.get(risk, 1.0)
+            )
+    if "zus" in exposures:
+        exposures["zus:ofe"] = 1.0
+    return exposures
+
+
+def _apply_return_shock(state: SimulationState, age: int) -> None:
+    """Przeszacowanie sald na początku roku: krach, potem odrabianie straty.
+
+    Rok krachu: saldo × (1 − d·e). Każdy z ``recovery_years`` kolejnych lat:
+    saldo × (1 − d·e)^(−1/K), na dodatek do zwykłego ROI. Bez wypłat saldo po
+    K+1 latach równa się ścieżce bez krachu. Koszt nabycia się nie zmienia,
+    więc podatki od zysku i od aktywów same reagują na spadek.
+    """
+    if state.crash_age is None:
+        return
+    offset = age - state.crash_age
+    crash = state.config.crash
+    if offset < 0 or offset > crash.recovery_years:
+        return
+    for name, balance in state.balances.items():
+        exposure = state.crash_exposure.get(name, 0.0)
+        drop = min(0.99, crash.depth * exposure)
+        if balance <= 0 or drop <= 0:
+            continue
+        if offset == 0:
+            state.balances[name] = balance * (1.0 - drop)
+        else:
+            state.balances[name] = balance * (1.0 - drop) ** (-1.0 / crash.recovery_years)
+
+
 def _run_year(
     state: SimulationState,
     age: int,
@@ -1278,6 +1335,7 @@ def _run_year(
     all_stages: list[StageInput],
     target: float | None = None,
 ) -> None:
+    _apply_return_shock(state, age)
     active_stages = [si for si in all_stages if si.start_age <= age < si.end_age]
     year_start_balances = dict(state.balances)
     if not active_stages:
@@ -1562,6 +1620,9 @@ def simulate(data: SimulationInput, target: float | None = None) -> SimulationRe
     _validate_roi(data)
 
     state = _init_state(data)
+    if data.crash_age is not None:
+        state.crash_age = data.crash_age
+        state.crash_exposure = _crash_exposures(data, state.config)
 
     min_age = min(si.start_age for si in data.stages)
     # Etapy mogą wystawać poza horyzont planu (np. ZUS do 100 r.ż. w Asystencie).
