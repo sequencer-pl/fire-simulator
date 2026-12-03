@@ -66,62 +66,27 @@
 
 .wz-step { min-width: 0; }
 
-/* Karta powrotu: ta sama powierzchnia co krok, akcent gradientem marki. */
-.wz-resume {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-4);
-    margin-bottom: var(--sp-4);
-    padding: var(--sp-4) var(--sp-5);
-    background: var(--grad-hero), var(--surface);
-    border: 1px solid var(--primary-line);
-    border-radius: var(--r-lg);
-    overflow: hidden;
-}
+/* Ikona powrotu do zapisu: akcent marki, żeby nie ginęła obok kosza. */
+.wz-resume-btn { color: var(--primary-text); }
 
-.wz-resume.hidden { display: none; }
+/* Segment „is-auto” nie rozciąga się w kolumnie flex — ma szerokość treści. */
+.wz-step .segmented.is-auto { align-self: flex-start; max-width: 100%; }
 
-.wz-resume::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    background: var(--grad-brand);
-}
-
-.wz-resume-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-md);
-    background: var(--grad-action);
-    color: var(--on-primary);
-}
-
-.wz-resume-body { flex: 1; min-width: 0; }
-
-.wz-resume-title {
-    margin: 0;
-    font-size: var(--fs-md);
-    font-weight: 650;
-}
-
-.wz-resume-text {
-    margin: 2px 0 0;
-    color: var(--text-2);
-    font-size: var(--fs-sm);
-}
-
+/* Na telefonie segment ułożony w pion wypełnia szerokość jak każda inna kontrolka. */
 @media (max-width: 640px) {
-    .wz-resume { flex-wrap: wrap; padding: var(--sp-4); }
-    .wz-resume .btn { width: 100%; }
+    .wz-step .segmented.is-auto.segmented-stack { align-self: stretch; width: 100%; }
 }
 
-.wz-payroll-program > .segmented.is-auto { align-self: flex-start; }
+/* PPK i PPE obok siebie: panel stawek pojawia się pod wybranym programem. */
+.wz-payroll-grid {
+    display: grid;
+    gap: var(--sp-4) var(--sp-6);
+}
+
+@media (min-width: 900px) {
+    .wz-payroll-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wz-payroll-grid .wz-payroll-program + .wz-payroll-program { margin-top: 0; }
+}
 
 /* Krok wyniku nie jest kartą: sekcje wewnątrz mają własne powierzchnie,
    a brak paddingu oddaje szerokość wykresom i tabelom. */
@@ -255,6 +220,7 @@
 }
 
 .wz-grid .segmented { width: 100%; }
+.wz-grid.wz-grid-single .segmented.is-auto { width: auto; }
 
 .wz-choice-row {
     display: flex;
@@ -1411,25 +1377,12 @@
 
 .wz-add-buttons { margin-bottom: var(--sp-3); }
 
-/* Kafle kont w kroku kapitału: równa siatka, znak „+”/ptaszek na końcu. */
+/* Pigułki kont w kroku kapitału: zwarte, z małym znakiem „+”/ptaszkiem. */
 #wzSheltersPicker,
 .wz-add-buttons {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-2);
-}
-
-.wz-cap-pill {
-    height: var(--control-h);
-    padding: 0 var(--sp-2) 0 var(--sp-3);
-    border-radius: var(--r-md);
-    min-width: 0;
-}
-
-.wz-cap-pill > span:not([class]) {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .wz-pill-mark {
@@ -1437,16 +1390,16 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 24px;
-    height: 24px;
-    margin-left: auto;
+    width: 18px;
+    height: 18px;
+    margin-right: calc(var(--sp-1) * -1);
     border: 1px dashed var(--border-strong);
     border-radius: 50%;
     color: var(--text-3);
     transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
 }
 
-.wz-pill-mark .icon { width: 14px; height: 14px; color: inherit; }
+.wz-pill-mark .icon { width: 12px; height: 12px; color: inherit; }
 .wz-pill-mark .icon-check { display: none; }
 
 .wz-cap-pill:hover .wz-pill-mark {

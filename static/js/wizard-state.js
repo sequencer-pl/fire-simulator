@@ -68,7 +68,6 @@ const WZ_SALARY_IDS = new Set([
     "wzB2bCostsRange",
     "wzB2bCustomZus",
     "wzB2bCustomZusRange",
-    "wzB2bSickness",
     "wzB2bZusMonths",
     "wzPpkEmployeePct",
     "wzPpkEmployerPct",
@@ -76,6 +75,7 @@ const WZ_SALARY_IDS = new Set([
 ]);
 
 const WZ_SALARY_NAMES = new Set([
+    "wzB2bSickness",
     "wzEtatSalaryMode",
     "wzEtatPeriod",
     "wzPpkState",
@@ -228,6 +228,8 @@ let wzManualVehicles = {};
 let wzManualTouched = false;
 let wzLastSeedProfile = "zrownowazony";
 let wzStateReady = false;
+// Zapis z poprzedniej wizyty, do którego można wrócić z kroku 1.
+let wzResumable = false;
 let wzRestoring = false;
 let wzStateTimer = null;
 const wzFullResults = new Map();

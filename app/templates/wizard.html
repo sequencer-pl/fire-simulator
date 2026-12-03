@@ -14,14 +14,6 @@
         </div>
         <ol class="wz-step-labels" id="wzStepLabels" aria-hidden="true"></ol>
     </div>
-    <div class="wz-resume hidden" id="wzResumeBanner" role="status">
-        <span class="wz-resume-icon" data-icon="restore" aria-hidden="true"></span>
-        <div class="wz-resume-body">
-            <p class="wz-resume-title" id="wzResumeTitle">Dokończ swój plan</p>
-            <p class="wz-resume-text" id="wzResumeText">Odpowiedzi z poprzedniej wizyty są zapisane.</p>
-        </div>
-        <button type="button" class="btn btn-primary" id="wzResumeBtn">Kontynuuj</button>
-    </div>
     <div class="banner banner-warn hidden wz-reset-confirm" id="wzResetConfirm" role="alert">
         <div class="banner-body">
             <p>Usunąć zapisany postęp i zacząć od nowa?</p>
@@ -181,41 +173,43 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">PPK i PPE to niezależne programy. Możesz mieć PPK lub PPE także z byłej pracy — kapitał zostaje, a nowe wpłaty zwykle się kończą. Wybierz stan dla każdego programu; salda z obecnej i byłej pracy wpiszesz w kroku „Zgromadzony kapitał”. Stawki pokazujemy z konfiguracji i możesz je zmienić pod ołówkiem. W PPK domyślnie pracownik odkłada 2%, pracodawca 1,5%, a państwo dopłaca 250 zł + 240 zł/rok. W PPE domyślnie przyjmujemy 3,5% od pracodawcy (max 7%).</span></span>
                 </span>
             </h3>
-            <div class="wz-payroll-program">
-                <span class="field-label-lg">PPK</span>
-                <div class="segmented is-auto segmented-stack">
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Nie mam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, nie wpłacam</label>
-                </div>
-                <details class="wz-payroll-rates" id="wzPpkRates" hidden>
-                    <summary>
-                        <span id="wzPpkRateSummary">2,0% pracownika · 1,5% pracodawcy</span>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                    </summary>
-                    <div class="wz-payroll-rate-grid">
-                        <div class="field"><span class="wz-field-label">Pracownik (%)</span><div id="wzPpkEmployeePctControl"></div></div>
-                        <div class="field"><span class="wz-field-label">Pracodawca (%)</span><div id="wzPpkEmployerPctControl"></div></div>
+            <div class="wz-payroll-grid">
+                <div class="wz-payroll-program">
+                    <span class="field-label-lg">PPK</span>
+                    <div class="segmented is-auto segmented-stack">
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Nie mam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, nie wpłacam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Wpłacam</label>
                     </div>
-                </details>
-            </div>
+                    <details class="wz-payroll-rates" id="wzPpkRates" hidden>
+                        <summary>
+                            <span id="wzPpkRateSummary">2,0% pracownika · 1,5% pracodawcy</span>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                        </summary>
+                        <div class="wz-payroll-rate-grid">
+                            <div class="field"><span class="wz-field-label">Pracownik (%)</span><div id="wzPpkEmployeePctControl"></div></div>
+                            <div class="field"><span class="wz-field-label">Pracodawca (%)</span><div id="wzPpkEmployerPctControl"></div></div>
+                        </div>
+                    </details>
+                </div>
 
-            <div class="wz-payroll-program">
-                <span class="field-label-lg">PPE</span>
-                <div class="segmented is-auto segmented-stack">
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Nie mam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Wpłacam</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, nie wpłacam</label>
-                </div>
-                <details class="wz-payroll-rates" id="wzPpeRates" hidden>
-                    <summary>
-                        <span id="wzPpeRateSummary">3,5% pracodawcy</span>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                    </summary>
-                    <div class="wz-payroll-rate-grid">
-                        <div class="field"><span class="wz-field-label">Pracodawca (%)</span><div id="wzPpeEmployerPctControl"></div></div>
+                <div class="wz-payroll-program">
+                    <span class="field-label-lg">PPE</span>
+                    <div class="segmented is-auto segmented-stack">
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Nie mam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, nie wpłacam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Wpłacam</label>
                     </div>
-                </details>
+                    <details class="wz-payroll-rates" id="wzPpeRates" hidden>
+                        <summary>
+                            <span id="wzPpeRateSummary">3,5% pracodawcy</span>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                        </summary>
+                        <div class="wz-payroll-rate-grid">
+                            <div class="field"><span class="wz-field-label">Pracodawca (%)</span><div id="wzPpeEmployerPctControl"></div></div>
+                        </div>
+                    </details>
+                </div>
             </div>
         </div>
     </section>
@@ -229,11 +223,11 @@
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">1. Jak rozliczasz podatek dochodowy?</span>
+                    <span class="tip-label-text">Jak rozliczasz podatek dochodowy?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Forma opodatkowania wpływa na wyliczenie kwoty „na rękę” oraz na zwrot podatku z wpłat na IKZE (limit dla B2B: <span id="wzB2bIkzeLimit">zgodnie z Konfiguracją</span>). Na liniowym odliczasz 19%, na ryczałcie — swoją stawkę ryczałtu, a na skali — 12% lub 32%.</span></span>
                 </span>
             </h3>
-            <div class="segmented segmented-stack">
+            <div class="segmented is-auto segmented-stack">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="ryczalt" checked /> Ryczałt ewidencjonowany</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="skala" /> Skala podatkowa (12% / 32%)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="liniowy" /> Podatek liniowy (19%)</label>
@@ -259,11 +253,11 @@
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">2. Jaką składkę ZUS obecnie płacisz?</span>
+                    <span class="tip-label-text">Jaką składkę ZUS obecnie płacisz?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Na B2B składka emerytalna ZUS liczona jest od zadeklarowanej podstawy, a nie od całego przychodu. Przy „Dużym ZUS” podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Do kapitału emerytalnego ZUS trafia z tego ok. <span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie, a łącznie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego) — dlatego prywatny portfel FIRE jest na B2B szczególnie ważny! Ulga na start obejmuje pierwsze 24 miesiące działalności; po tym okresie wraca duży ZUS.</span></span>
                 </span>
             </h3>
-            <div class="segmented segmented-stack">
+            <div class="segmented is-auto segmented-stack">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="duzy" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="maly" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="ulga" /> Ulga na start (0 zł społecznych)</label>
@@ -297,16 +291,24 @@
                 </div>
             </div>
 
-            <label class="wz-checkbox-row">
-                <input type="checkbox" id="wzB2bSickness" class="checkbox" />
-                <span>Płacę dobrowolne chorobowe (2,45%) — nie zwiększa emerytury ZUS</span>
-            </label>
+            <div class="field wz-subpanel">
+                <span class="field-label-lg">
+                    <span class="tip-label-row">
+                        <span class="tip-label-text">Czy płacisz dobrowolne chorobowe?</span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Składka chorobowa zmniejsza kwotę na rękę, ale nie zwiększa emerytury ZUS.</span></span>
+                    </span>
+                </span>
+                <div class="segmented is-auto is-yesno">
+                    <label class="seg-option gender-option"><input type="radio" name="wzB2bSickness" value="no" checked /> Nie</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzB2bSickness" value="yes" /> Tak</label>
+                </div>
+            </div>
         </div>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">3. Ile zarabiasz miesięcznie na B2B?</span>
+                    <span class="tip-label-text">Ile zarabiasz miesięcznie na B2B?</span>
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj przychód z faktur (brutto) i osobno koszty firmowe. Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę. Na liniowym i skali koszty zmniejszają dochód. Możesz też podać kwotę „na rękę” po ZUS i podatku.</span></span>
                 </span>
             </h3>
@@ -453,7 +455,6 @@
                 <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="yes" /> Tak</label>
             </div>
             <div id="wzObligationsBox" class="wz-subpanel hidden">
-                <p class="field-hint">Zobowiązania są dodatkowym kosztem poza budżetem: przed FIRE finansuje je pensja, ale nie zmieniają zadeklarowanej wpłaty. Powyższa kwota to zadeklarowana wpłata; zobowiązania zmniejszają jedynie budżet konsumpcyjny.</p>
                 <div class="wz-obligation-add">
                     <span class="wz-obligation-add-label">Dodaj zobowiązanie</span>
                     <div class="pill-grid" id="wzObligationTypes" role="group" aria-label="Rodzaj zobowiązania">
@@ -944,6 +945,7 @@
         <div class="action-bar-left wz-footer-left">
             <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
             <span class="wz-footer-tools" id="wzFooterTools">
+                <button type="button" class="btn btn-ghost btn-icon wz-resume-btn hidden" id="wzResumeBtn" data-icon="restore" aria-label="Wróć do zapisanego planu" title="Wróć do zapisanego planu"></button>
                 <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>
                 <button type="button" class="btn btn-secondary btn-icon hidden" id="wzExportBtn" data-icon="download" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku."></button>
             </span>

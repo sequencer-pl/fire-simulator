@@ -183,6 +183,12 @@ function wzPillMarkHtml() {
 }
 
 function wzInitCapitalAddButtons() {
+    // Rodzaje zobowiązań też dodają wiersz — ten sam znak „+” co konta.
+    document.querySelectorAll("#wzObligationTypes [data-obligation-type]").forEach((button) => {
+        if (button.querySelector(".wz-pill-mark")) return;
+        button.classList.add("wz-cap-pill");
+        button.insertAdjacentHTML("beforeend", wzPillMarkHtml());
+    });
     document.querySelectorAll(".wz-add-multi").forEach((button) => {
         const base = button.dataset.base;
         const label = button.dataset.label || wzAccountLabel(base);

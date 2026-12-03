@@ -403,13 +403,19 @@ const harness = `
         wzRefreshSaveControls(true);
         const reset = document.getElementById("wzResetBtn");
         const okReset = !reset.classList.contains("hidden");
+        const step = wzCurrentStep;
+        wzCurrentStep = "cel";
         wzRefreshSaveControls(true, { resumable: true });
-        const banner = document.getElementById("wzResumeBanner");
-        const okBanner = !banner.classList.contains("hidden");
+        const resume = document.getElementById("wzResumeBtn");
+        const okResume = !resume.classList.contains("hidden");
+        wzCurrentStep = "profil";
+        wzSyncResumeBtn();
+        const hiddenLater = resume.classList.contains("hidden");
+        wzCurrentStep = step;
         wzRefreshSaveControls(false);
-        return okReset && okBanner
+        return okReset && okResume && hiddenLater
             && reset.classList.contains("hidden")
-            && banner.classList.contains("hidden");
+            && resume.classList.contains("hidden");
     });
     check("zapis: reset czyści stan i cache planu", () => {
         localStorage.setItem(WZ_STATE_KEY, "{}");

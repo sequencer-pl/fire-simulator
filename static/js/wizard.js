@@ -399,12 +399,25 @@ function wzCollectCapitalState() {
 
 function wzRefreshSaveControls(saved, { resumable = false } = {}) {
     wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
-    wzEl("wzResumeBanner")?.classList.toggle("hidden", !resumable);
-    if (resumable) wzRenderResumeCard();
+    wzResumable = resumable;
+    wzSyncResumeBtn();
 }
 
-// Karta powrotu mówi, dokąd wrócisz: do gotowego planu albo do ostatniego kroku.
-function wzResumeSummary() {
+// Ikona powrotu stoi obok kosza tylko na pierwszym kroku i tylko dopóki
+// stary zapis nie został nadpisany nową odpowiedzią.
+function wzSyncResumeBtn() {
+    const button = wzEl("wzResumeBtn");
+    if (!button) return;
+    const visible = wzResumable && wzCurrentStep === "cel";
+    button.classList.toggle("hidden", !visible);
+    if (visible) {
+        const label = wzResumeLabel();
+        button.title = label;
+        button.setAttribute("aria-label", label);
+    }
+}
+
+function wzResumeLabel() {
     let state = null;
     let hasPlan = false;
     try {
@@ -419,32 +432,12 @@ function wzResumeSummary() {
     } catch {
         state = null;
     }
-    if (hasPlan && state?.step === "wynik") {
-        return {
-            title: "Twój plan czeka",
-            text: "Odpowiedzi i wynik z poprzedniej wizyty są zapisane.",
-            action: "Pokaż plan",
-        };
-    }
+    if (hasPlan && state?.step === "wynik") return "Wróć do zapisanego planu";
     const step = state?.step === "wynik" ? "strategia" : state?.step;
     const label = WZ_STEP_LABELS[step];
-    return {
-        title: "Dokończ swój plan",
-        text: label
-            ? `Odpowiedzi są zapisane. Ostatni krok: ${label}.`
-            : "Odpowiedzi z poprzedniej wizyty są zapisane.",
-        action: "Kontynuuj",
-    };
-}
-
-function wzRenderResumeCard() {
-    const summary = wzResumeSummary();
-    const title = wzEl("wzResumeTitle");
-    const text = wzEl("wzResumeText");
-    const button = wzEl("wzResumeBtn");
-    if (title) title.textContent = summary.title;
-    if (text) text.textContent = summary.text;
-    if (button) button.textContent = summary.action;
+    return label && step !== "cel"
+        ? `Wróć do zapisanych odpowiedzi (krok: ${label})`
+        : "Wróć do zapisanych odpowiedzi";
 }
 
 function wzClearSavedState() {
@@ -460,6 +453,10 @@ function wzClearSavedState() {
 
 function wzSaveState() {
     if (!wzStateReady || wzRestoring) return;
+    if (wzResumable) {
+        wzResumable = false;
+        wzSyncResumeBtn();
+    }
     clearTimeout(wzStateTimer);
     const state = {
         version: WZ_STATE_VERSION,
@@ -710,7 +707,7 @@ function wzRestoreIfRequested() {
 }
 
 function wzInitActionIcons() {
-    document.querySelectorAll("#wzFooter [data-icon], #wzResumeBanner [data-icon]").forEach((el) => {
+    document.querySelectorAll("#wzFooter [data-icon]").forEach((el) => {
         el.innerHTML = iconSvg(el.dataset.icon);
     });
 }

@@ -91,8 +91,10 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   treść niesie pytanie panelu, nie etykieta opcji.
 - `.wz-cap-pill` — kafel konta w kroku kapitału: „+” dodaje, ptaszek znaczy
   „dodane”, licznik ×N przy kontach wielokrotnych.
-- `.wz-resume`, `.wz-hero-answer` — karty z akcentem `--grad-hero` i paskiem
-  `--grad-brand`; nie zastępujemy ich `.banner`, który jest tylko dla stanu.
+- `.wz-hero-answer` — odpowiedź planu z akcentem `--grad-hero` i paskiem
+  `--grad-brand`; `.banner` jest tylko dla stanu.
+- Akcje kroku (wstecz, powrót do zapisu, kosz, eksport) to ikony w `.action-bar`,
+  nie banery nad treścią.
 - `.num-control`, `.range`, `.field`, `.field-label`, `.field-hint`.
 - `.action-bar` (+ `-left | -center | -right`).
 - `.table-wrap` + `table`; `.tip` + `.tooltip`; `.stage-dot`, `.stage-label`,

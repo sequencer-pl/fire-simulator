@@ -113,6 +113,7 @@ function wzShowStep(stepId, focus = false) {
 
     const back = wzEl("wzBackBtn");
     if (back) back.classList.toggle("hidden", index === 0);
+    if (typeof wzSyncResumeBtn === "function") wzSyncResumeBtn();
 
     if (id === "kapital" && wzAllocationMode === "manual") {
         wzSeedManualVehicles();
@@ -706,7 +707,7 @@ function wzB2bCostsValue() {
 }
 
 function wzB2bSicknessValue() {
-    return Boolean(wzEl("wzB2bSickness")?.checked);
+    return wzRadio("wzB2bSickness", "no") === "yes";
 }
 
 function wzB2bZusMonthsLeft() {
