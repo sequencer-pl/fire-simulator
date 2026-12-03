@@ -1730,14 +1730,8 @@ def _apply_asset_tax(
             for a in members
             if _asset_class_of(config.get_account_rules(a)) != "oszczednosciowe"
         ]
-        # Stawka jest własnością roku (i scenariusza), nie konta — inaczej
-        # stary asset_tax_rate z configu wygrywałby ze stawką ustawową 2028.
-        rate = config.oki_rate_at(calendar_year) if calendar_year is not None else max(
-            (
-                (config.get_account_rules(a).asset_tax_rate if config.get_account_rules(a) else 0.0)  # type: ignore[union-attr]
-                for a in members
-            ),
-            default=0.0,
+        rate = config.oki_rate_at(
+            calendar_year if calendar_year is not None else config.year
         )
 
         def _avg(account: str) -> float:

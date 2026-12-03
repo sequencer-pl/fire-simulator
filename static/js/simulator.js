@@ -664,6 +664,8 @@ function renderConfigView() {
         configNumberField("kup_50_limit", "Limit 50% KUP", USER_CONFIG.kup_50_limit, "Limit przychodów dla 50% kosztów autorskich (projekt 2027: powiązany z progiem 130k)."),
         configPercentField("danina_rate", "Danina solidarnościowa", USER_CONFIG.danina_rate, "Stawka daniny od nadwyżki ponad 1 mln zł (2026: 4%; projekt 2027: 5%)."),
         configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Roczna inflacja — jedyne źródło dla całej symulacji. Używana do wyliczenia nominalnego podatku Belki/OKI z realnego ROI oraz realnej erozji gotówki (wyniki zawsze w dzisiejszych zł)."),
+        configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
+        configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to 19% stopy referencyjnej NBP z 31 października roku poprzedniego (nie mniej niż 0,1%). Model przyjmuje tę stopę jako stałą na cały horyzont."),
         configNullablePercentField("prog_indexation", "Indeksacja progów PIT", USER_CONFIG.prog_indexation, "Roczna nominalna waloryzacja kwoty wolnej, progów, KUP i progu daniny. Puste = równa inflacji (progi stałe realnie). 0% = progi zamrożone nominalnie, czyli realnie maleją co roku o inflację.", { zeroIsNull: false }),
     ]));
 
@@ -1009,7 +1011,6 @@ function renderAccountRulesCard(key, rules) {
     body.appendChild(configNumberField("accounts." + key + ".min_withdrawal_age", "Wiek zmiany reżimu", rules.min_withdrawal_age, "Wiek, od którego wypłaty nie są już objęte reżimem „przed wiekiem” (np. 60 dla IKE, 65 dla IKZE)."));
     body.appendChild(configSelect("accounts." + key + ".early_tax_model", "Model przed wiekiem", rules.early_tax_model, TAX_MODEL_LABELS, "Opodatkowanie wypłat przed osiągnięciem docelowego wieku (np. skala PIT dla IKZE)."));
     body.appendChild(configPercentField("accounts." + key + ".early_tax_rate", "Stawka przed wiekiem", rules.early_tax_rate, "Stawka podatku obowiązująca przed osiągnięciem docelowego wieku."));
-    body.appendChild(configPercentField("accounts." + key + ".asset_tax_rate", "Podatek od wartości aktywów", rules.asset_tax_rate, "Stawka bazowa. Dla OKI: 0,85% w 2027, od 2028 19% stopy referencyjnej NBP (bez górnego limitu)."));
     body.appendChild(configNumberField("accounts." + key + ".asset_exemption", "Próg zwolnienia aktywów", rules.asset_exemption, "Kwota, poniżej której aktywa nie podlegają corocznemu podatkowi od wartości."));
 
     return card;

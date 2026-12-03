@@ -598,18 +598,6 @@ def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> T
         min(2.0, data["zus"]["waloryzacja_swiadczenia"] + modifier.zus_swiadczenie_delta),
     )
 
-    if modifier.oki_rate_delta:
-        data["oki_rate_2027"] = max(
-            0.0, data["oki_rate_2027"] + modifier.oki_rate_delta
-        )
-        from_2028 = data["oki_rate_from_2028"]
-        if from_2028 is None:
-            from_2028 = max(
-                data["oki_rate_floor"],
-                data["oki_nbp_tax_rate"] * data["oki_nbp_reference_rate"],
-            )
-        data["oki_rate_from_2028"] = max(0.0, from_2028 + modifier.oki_rate_delta)
-
     for name, delta in modifier.account_roi_deltas.items():
         if name in data["accounts"]:
             data["accounts"][name]["default_roi"] = max(

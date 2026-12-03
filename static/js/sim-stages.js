@@ -633,14 +633,18 @@ function updateStageHints(container) {
                     const rules = CONFIG.accounts && CONFIG.accounts[acc];
                     if (rules && rules.tax_model === "assets") {
                         const exemption = rules.asset_exemption || 0;
-                        const rate = (rules.asset_tax_rate * 100).toFixed(2);
+                        const pct = (v) => (v * 100).toFixed(2).replace(".", ",");
+                        const later = Math.max(CONFIG.oki_rate_floor || 0, (CONFIG.oki_nbp_tax_rate || 0) * (CONFIG.oki_nbp_reference_rate || 0));
+                        const rate = `${pct(CONFIG.oki_rate_2027 || 0)}% w 2027, potem ${pct(later)}%`;
+                        const groupLimit = (CONFIG.accounts.oki_inw && CONFIG.accounts.oki_inw.asset_exemption) || exemption;
+                        const groupLimitText = groupLimit.toLocaleString("pl-PL");
                         const contrib = parseFloat(card.querySelector('[data-key="annual_contribution"]')?.value) || 0;
                         const bal = parseFloat(card.querySelector('[data-key="starting_balance"]')?.value) || 0;
                         const label = ACCOUNT_LABELS[acc] || acc;
                         const text =
                             acc === "oki_osk"
-                                ? `${label}: w ramach wspólnego limitu OKI (100 000 zł) zwolnione do ${exemption.toLocaleString("pl-PL")} zł; nadwyżka — podatek od wartości aktywów ${rate}%/rok od nadwyżki średniego stanu (niezależnie od zysku).`
-                                : `${label}: bez Belki do wspólnego limitu OKI (100 000 zł); powyżej — podatek od wartości aktywów ${rate}%/rok od nadwyżki średniego stanu (niezależnie od zysku).`;
+                                ? `${label}: w ramach wspólnego limitu OKI (${groupLimitText} zł) zwolnione do ${exemption.toLocaleString("pl-PL")} zł; nadwyżka — podatek od wartości aktywów (${rate}) rocznie od nadwyżki średniego stanu (niezależnie od zysku).`
+                                : `${label}: bez Belki do wspólnego limitu OKI (${groupLimitText} zł); powyżej — podatek od wartości aktywów (${rate}) rocznie od nadwyżki średniego stanu (niezależnie od zysku).`;
                         const over = bal > exemption ? ` Obecne saldo przekracza próg ${exemption.toLocaleString("pl-PL")} zł.` : "";
                         hints.push({ level: "info", text: text + over });
                         if (contrib > exemption) {

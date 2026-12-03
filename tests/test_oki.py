@@ -9,7 +9,7 @@ CFG_NOINFL = TaxConfig(
     year=2027,
     inflation=0.0,
     prog_indexation=None,
-    oki_rate_from_2028=0.0085,
+    oki_nbp_reference_rate=0.0085 / 0.19,
 )
 
 # --- OKI: osobne konta inwestycyjne i oszczędnościowe (2027), brak Belki w limicie ---
@@ -19,13 +19,11 @@ def test_oki_default_rules():
     cfg = default_config()
     inw = cfg.accounts["oki_inw"]
     assert inw.tax_model == "assets"
-    assert inw.asset_tax_rate == pytest.approx(0.0085)
     assert inw.asset_exemption == 100_000
     assert inw.asset_group == "oki"
     assert inw.asset_class == "inwestycyjne"
     osk = cfg.accounts["oki_osk"]
     assert osk.tax_model == "assets"
-    assert osk.asset_tax_rate == pytest.approx(0.0085)
     assert osk.asset_exemption == 25_000
     assert osk.asset_class == "oszczednosciowe"
 
@@ -202,41 +200,15 @@ def test_oki_rate_from_2028_uses_nbp_formula():
         inflation=0.0,
         prog_indexation=None,
         oki_nbp_reference_rate=0.05,
-        oki_rate_from_2028=None,
     )
     assert cfg.oki_rate_at(2026) == 0.0
     assert cfg.oki_rate_at(2027) == pytest.approx(0.0085)
     assert cfg.oki_rate_at(2028) == pytest.approx(0.0095)
 
 
-def test_oki_year_rate_wins_over_account_asset_tax_rate():
-    """Stawka OKI jest własnością roku — stare asset_tax_rate nie może jej nadpisać."""
-    cfg = default_config(2027)
-    cfg.inflation = 0.0
-    cfg.prog_indexation = None
-    cfg.oki_rate_2027 = 0.02
-    cfg.accounts["oki_inw"].asset_tax_rate = 0.0085
-    stages = [
-        accumulation_stage(
-            {"oki_inw": acc(starting_balance=200_000, roi=0.0)},
-            start=40,
-            end=42,
-        )
-    ]
-    result = simulate(SimulationInput(stages=stages, max_age=40, config=cfg))
-    assert result.years[0].tax_paid == pytest.approx(100_000 * 0.02, abs=0.01)
-
-
-def test_oki_scenario_modifier_shifts_both_rates():
-    from app.simulation.config import ScenarioModifier
-    from app.simulation.planner import _apply_scenario_modifier
-
-    cfg = default_config(2027)
-    scenario = _apply_scenario_modifier(
-        cfg, ScenarioModifier(oki_rate_delta=0.002)
-    )
-    assert scenario.oki_rate_at(2027) == pytest.approx(cfg.oki_rate_at(2027) + 0.002)
-    assert scenario.oki_rate_at(2028) == pytest.approx(cfg.oki_rate_at(2028) + 0.002)
+def test_oki_rate_floor():
+    cfg = TaxConfig(oki_nbp_reference_rate=0.0)
+    assert cfg.oki_rate_at(2030) == pytest.approx(cfg.oki_rate_floor)
 
 
 def test_oki_full_simulation_2026_2027_2028():
@@ -244,7 +216,7 @@ def test_oki_full_simulation_2026_2027_2028():
         year=2026,
         inflation=0.0,
         prog_indexation=None,
-        oki_rate_from_2028=0.0095,
+        oki_nbp_reference_rate=0.05,
     )
     stages = [
         accumulation_stage(

@@ -57,8 +57,9 @@ class AccountRules(BaseModel):
       - "none": no tax
       - "flat": flat-rate tax (tax_rate) on the tax_basis base
       - "scale": income taxed on PIT scale (on the full amount)
-      - "assets": annual asset value tax (OKI) — asset_tax_rate
-        on average balance above asset_exemption; withdrawals exempt from Belka.
+      - "assets": annual asset value tax (OKI) — stawka z
+        ``TaxConfig.oki_rate_at`` od średniego stanu ponad asset_exemption;
+        wypłaty bez Belki.
 
     Before min_withdrawal_age the account withdraws under the "early_*"
     regime (e.g. IKZE before 65 — scale; IKE before 60 — Belka on gains).
@@ -72,7 +73,6 @@ class AccountRules(BaseModel):
     early_tax_model: str = "none"
     early_tax_rate: float = 0.0
     early_tax_basis: str = "full"  # "gains" | "full" (tylko dla "flat")
-    asset_tax_rate: float = 0.0
     asset_exemption: float = 0.0
     asset_group: str | None = None  # accounts with the same asset_group share a common limit
     asset_class: str | None = None  # "inwestycyjne" | "oszczednosciowe" w ramach grupy
@@ -162,7 +162,6 @@ def default_account_rules() -> dict[str, AccountRules]:
         ),
         "oki_inw": AccountRules(
             tax_model="assets",
-            asset_tax_rate=0.0085,
             asset_exemption=100_000,
             asset_group="oki",
             asset_class="inwestycyjne",
@@ -171,7 +170,6 @@ def default_account_rules() -> dict[str, AccountRules]:
         ),
         "oki_osk": AccountRules(
             tax_model="assets",
-            asset_tax_rate=0.0085,
             asset_exemption=25_000,
             asset_group="oki",
             asset_class="oszczednosciowe",
@@ -380,7 +378,6 @@ class ScenarioModifier(BaseModel):
     prog_indexation_full: bool = False
     zus_skladki_delta: float = 0.0
     zus_swiadczenie_delta: float = 0.0
-    oki_rate_delta: float = 0.0
     account_roi_deltas: dict[str, float] = Field(default_factory=dict)
     wrapper_roi_deltas: dict[str, float] = Field(default_factory=dict)
 
@@ -452,11 +449,11 @@ class TaxConfig(BaseModel):
     longevity: LongevityConfig = Field(default_factory=LongevityConfig)
     ppk: PpkConfig = Field(default_factory=PpkConfig)
     ppe: PpeConfig = Field(default_factory=PpeConfig)
-    # OKI: 0,85% tylko w 2027; od 2028 19% stopy referencyjnej NBP (min. 0,1%).
-    # ``oki_rate_from_2028`` pozwala nadpisać formułę bez zmiany kodu.
+    # OKI (ustawa o OKI): 0,85% ustawowo w 2027; od 2028 19% stopy referencyjnej
+    # NBP z 31 października roku poprzedniego, nie mniej niż 0,1%. Stopa NBP to
+    # założenie stałe na cały horyzont — aktualizuj po obwieszczeniu MF.
     oki_rate_2027: float = 0.0085
-    oki_rate_from_2028: float | None = None
-    oki_nbp_reference_rate: float = 0.05
+    oki_nbp_reference_rate: float = 0.045
     oki_nbp_tax_rate: float = 0.19
     oki_rate_floor: float = 0.001
     risk_profiles: dict[str, RiskProfile] = Field(default_factory=default_risk_profiles)
@@ -478,8 +475,6 @@ class TaxConfig(BaseModel):
             return 0.0
         if year == 2027:
             return self.oki_rate_2027
-        if self.oki_rate_from_2028 is not None:
-            return self.oki_rate_from_2028
         return max(
             self.oki_rate_floor,
             self.oki_nbp_tax_rate * self.oki_nbp_reference_rate,
