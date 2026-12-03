@@ -1,0 +1,687 @@
+// Asystent — Propozycja podziału puli wpłat.
+// Część wizard-*.js; wspólny stan w wizard-state.js, start w wizard.js.
+
+// --- Propozycja podziału ----------------------------------------------------
+
+function wzSeedManualFromSuggestion(data) {
+    const seeded = Object.fromEntries(
+        WZ_ALLOCATABLE_ACCOUNTS.map((account) => [
+            account,
+            Number(data.allocations?.[account]) || 0,
+        ])
+    );
+    const profile = wzRiskProfile();
+    wzManualVehicles = {};
+    WZ_WRAPPER_ACCOUNTS.forEach((wrapper) => {
+        const allowed = wzAllowedVehicles(wrapper);
+        const vehicle = data.wrapper_vehicles?.[wrapper];
+        const chosen = allowed.includes(vehicle)
+            ? vehicle
+            : wzDefaultVehicleFor(wrapper, profile);
+        if (chosen) wzManualVehicles[wrapper] = chosen;
+    });
+    wzManualAllocations = wzNormalizeManualShares(seeded, { exact: true });
+    wzApplyVehiclesToCapitalRows();
+}
+
+function wzMaybeSeedManualFromSuggestion(data) {
+    if (wzCurrentPath() === 1) return false;
+    if (wzAllocationMode !== "manual") return false;
+    if (wzManualTouched) return false;
+    wzSeedManualFromSuggestion(data);
+    return true;
+}
+
+function wzSetSeedLoading(value, profile = null) {
+    wzSeedLoading = value;
+    const box = wzEl("wzProfileSeeds");
+    if (box) {
+        box.setAttribute("aria-busy", String(value));
+        box.querySelectorAll("[data-profile-seed]").forEach((button) => {
+            button.disabled = value;
+            button.classList.toggle(
+                "is-loading",
+                value && button.dataset.profileSeed === profile
+            );
+        });
+    }
+    const status = wzEl("wzSeedStatus");
+    if (status) {
+        // Kontener live region pozostaje w DOM — inaczej czytnik nie ogłosi zmiany.
+        status.innerHTML = value
+            ? '<span class="spinner" aria-hidden="true"></span><span>Przeliczam propozycję podziału…</span>'
+            : "";
+    }
+    wzSetSuggestLoading(value);
+}
+
+async function wzApplyProfileSeed(profile) {
+    if (wzSeedLoading) return;
+    const path = wzCurrentPath();
+    const answers = wzCollectAnswers({ withAllocations: false });
+    answers.strategy = WZ_RISK_STRATEGY[profile] || "zbilansowana";
+    answers.risk_profile = profile;
+    const body = { answers, path };
+    if (path !== 1) body.target_monthly = wzNum("wzTarget", 0);
+    const seq = ++wzSuggestSeq;
+    wzLastSeedProfile = profile;
+    wzSetSeedLoading(true, profile);
+    try {
+        const data = await wzPostJson(
+            "/api/wizard/suggest",
+            body,
+            "Nie udało się wypełnić podziału propozycją."
+        );
+        if (seq !== wzSuggestSeq) return;
+        wzSetSeedLoading(false);
+        wzSuggested = {
+            ...(wzSuggested || {}),
+            allocations: data.allocations,
+            wrapperVehicles: data.wrapper_vehicles || {},
+            assetMix: data.asset_mix || {},
+            pool_monthly: data.pool_monthly,
+        };
+        wzSeedManualFromSuggestion(data);
+        wzManualTouched = false;
+        wzAllocationMode = "manual";
+        wzSuggestSignature = wzCanonicalJson(body);
+        wzRenderManualAllocation();
+    } catch (err) {
+        if (seq !== wzSuggestSeq) return;
+        wzSetSeedLoading(false);
+        wzRenderSeedError(err?.message || "Nie udało się wypełnić podziału propozycją.");
+    }
+}
+
+function wzSuggestBody() {
+    const path = wzCurrentPath();
+    const body = {
+        answers: wzCollectAnswers({ withAllocations: wzAllocationMode === "manual" && path === 2 }),
+        path,
+        target_monthly: path !== 1 ? wzNum("wzTarget", 0) : null,
+    };
+    return body;
+}
+
+function wzSetSuggestLoading(value) {
+    wzSuggestLoading = value;
+    wzUpdateActions();
+}
+
+function wzInvalidateSuggestion() {
+    wzSuggestSeq += 1;
+    wzSuggested = null;
+    wzSuggestSignature = "";
+    wzSetSuggestLoading(false);
+    wzUpdateAllocationModeControl();
+}
+
+function wzScheduleSuggestion() {
+    clearTimeout(wzSuggestTimer);
+    wzSuggestTimer = setTimeout(() => wzRefreshSuggestion(), 250);
+}
+
+function wzRefreshSuggestion() {
+    clearTimeout(wzSuggestTimer);
+    const body = wzSuggestBody();
+    const signature = wzCanonicalJson(body);
+    if (wzSuggested && signature === wzSuggestSignature) {
+        wzRenderSuggestion();
+        return;
+    }
+
+    const preserveManualRows = wzAllocationMode === "manual" && Boolean(wzSuggested);
+    wzSetSuggestLoading(true);
+    if (preserveManualRows) {
+        wzUpdateAllocationModeControl();
+        const note = wzEl("wzTaxTipNote");
+        if (note) note.textContent = "Przeliczam pulę oszczędności dla ręcznego podziału…";
+    } else {
+        wzSuggested = null;
+        wzRenderSuggestionLoading();
+    }
+    const seq = ++wzSuggestSeq;
+    wzPostJson("/api/wizard/suggest", body, "Błąd sugestii podziału.")
+        .then((data) => {
+            if (seq !== wzSuggestSeq) return;
+            wzSetSuggestLoading(false);
+            wzSuggested = {
+                allocations: data.allocations || {},
+                wrapperVehicles: data.wrapper_vehicles || {},
+                assetMix: data.asset_mix || {},
+                pool_monthly: Number(data.pool_monthly) || 0,
+                strategyPreviews: data.strategy_previews || {},
+                strategyPriorities: data.strategy_priorities || {},
+            };
+            wzSuggestSignature = signature;
+            wzMaybeSeedManualFromSuggestion(data);
+            wzRenderSuggestion();
+        })
+        .catch((err) => {
+            if (seq !== wzSuggestSeq) return;
+            wzSuggested = null;
+            wzSetSuggestLoading(false);
+            wzRenderSuggestionError(err.message);
+        });
+}
+
+function wzRenderSuggestionLoading() {
+    const box = wzEl("wzSuggestList");
+    const note = wzEl("wzTaxTipNote");
+    const sumBox = wzEl("wzManualSum");
+    if (sumBox) {
+        sumBox.hidden = true;
+        sumBox.classList.add("hidden");
+        sumBox.innerHTML = "";
+    }
+    wzUpdateAllocationModeControl();
+    if (box) {
+        box.innerHTML = `
+            <div class="wz-suggest-empty">
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Wyliczam propozycję podziału oszczędności…</span>
+            </div>`;
+    }
+    if (note) note.textContent = "";
+}
+
+function wzRenderSuggestionError(message) {
+    const box = wzEl("wzSuggestList");
+    const note = wzEl("wzTaxTipNote");
+    wzSetSuggestLoading(false);
+    if (box) {
+        box.innerHTML = `
+            <div class="banner banner-warn">
+                ${iconSvg("warning")}
+                <div class="banner-body">
+                    ${escapeHtml(message || "Nie udało się wyliczyć podziału.")}
+                    <button type="button" class="btn btn-secondary btn-sm wz-retry-suggest" data-wz-retry-suggest>Ponów</button>
+                </div>
+            </div>`;
+    }
+    if (note) note.textContent = "Możesz spróbować ponownie — bez propozycji podziału nie wyliczymy planu.";
+    if (wzAllocationMode === "manual") wzAllocationMode = "auto";
+    const sumBox = wzEl("wzManualSum");
+    if (sumBox) {
+        sumBox.hidden = true;
+        sumBox.classList.add("hidden");
+        sumBox.innerHTML = "";
+    }
+    wzUpdateAllocationModeControl();
+}
+
+function wzRenderSeedError(message) {
+    const box = wzEl("wzSuggestList");
+    const note = wzEl("wzTaxTipNote");
+    if (box) {
+        box.innerHTML = `
+            <div class="banner banner-warn">
+                ${iconSvg("warning")}
+                <div class="banner-body">
+                    ${escapeHtml(message || "Nie udało się wypełnić podziału propozycją.")}
+                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-seed>Ponów</button>
+                </div>
+            </div>`;
+    }
+    if (note) note.textContent = "Możesz spróbować ponownie — albo ustawić udziały ręcznie.";
+}
+
+function wzUpdateAllocationModeControl() {
+    const auto = document.querySelector('input[name="wzAllocationMode"][value="auto"]');
+    const manual = document.querySelector('input[name="wzAllocationMode"][value="manual"]');
+    const title = wzEl("wzSuggestTitle");
+    const manualMode = wzAllocationMode === "manual";
+
+    if (auto) auto.checked = !manualMode;
+    if (manual) {
+        manual.checked = manualMode;
+        manual.disabled = !wzSuggested || wzSuggestLoading;
+    }
+    if (title) title.textContent = manualMode
+        ? "Ręczny podział miesięcznych wpłat"
+        : "Proponowany podział oszczędności";
+}
+
+function wzFormatAllocationShare(value) {
+    return Number(value).toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+}
+
+function wzManualShareAttr(value) {
+    const clamped = Math.max(0, Math.min(100, Number(value) || 0));
+    return String(Math.round(clamped * 10) / 10);
+}
+
+function wzManualShareInput(account) {
+    return document.querySelector(`.wz-manual-share[data-account="${account}"]`);
+}
+
+function wzManualShareRange(account) {
+    return document.querySelector(`.wz-manual-share-range[data-account="${account}"]`);
+}
+
+function wzSetManualShare(account, value) {
+    const input = wzManualShareInput(account);
+    const range = wzManualShareRange(account);
+    const formatted = wzManualShareAttr(value);
+    if (input) input.value = formatted;
+    if (range) range.value = formatted;
+}
+
+function wzNormalizeManualShares(shares, { exact = false } = {}) {
+    const units = WZ_ALLOCATABLE_ACCOUNTS.map((account) => ({
+        account,
+        units: Math.max(0, Math.round((Number(shares[account]) || 0) * 10)),
+    }));
+    const total = units.reduce((sum, item) => sum + item.units, 0);
+    if (total === 0) return Object.fromEntries(
+        WZ_ALLOCATABLE_ACCOUNTS.map((account) => [account, 0])
+    );
+    const needsNormalize = total > 1000 || exact;
+    if (!needsNormalize) {
+        return Object.fromEntries(units.map(({ account, units: value }) => [account, value / 10]));
+    }
+    const scaled = units.map(({ account, units: value }) => ({
+        account,
+        units: Math.floor(value * 1000 / total),
+    }));
+    let residual = 1000 - scaled.reduce((sum, item) => sum + item.units, 0);
+    while (residual > 0) {
+        const largest = scaled.reduce(
+            (best, item) => (item.units > best.units ? item : best),
+            scaled[0]
+        );
+        largest.units += 1;
+        residual -= 1;
+    }
+    const normalized = Object.fromEntries(
+        scaled.map(({ account, units: value }) => {
+            wzSetManualShare(account, value / 10);
+            return [account, value / 10];
+        })
+    );
+    return normalized;
+}
+
+function wzManualAllocationMaxShare(account, poolAnnual) {
+    const cap = wzManualAllocationCap(account);
+    if (cap <= 0 || poolAnnual <= 0) return 100;
+    const share = (cap / poolAnnual) * 100;
+    return Math.max(0, Math.min(100, Math.ceil((share - 1e-9) * 10) / 10));
+}
+
+function wzRenderManualAllocation() {
+    const box = wzEl("wzSuggestList");
+    if (!box || !wzSuggested) return;
+    wzSeedManualAllocations();
+    wzSeedManualVehicles();
+    const initialTotal = Object.values(wzManualAllocations || {})
+        .reduce((sum, value) => sum + (Number(value) || 0), 0);
+    box.innerHTML = `
+        <p class="field-hint wz-manual-empty-hint${initialTotal > 0 ? " hidden" : ""}">Na start wszystko idzie do gotówki — wybierz profil albo ustaw udziały.</p>
+        <div class="wz-manual-alloc-grid" role="table" aria-label="Ręczny podział oszczędności">
+            <div class="wz-manual-alloc-head" role="row">
+                <span role="columnheader">Produkt</span>
+                <span role="columnheader">Udział</span>
+                <span role="columnheader">Miesięcznie</span>
+                <span role="columnheader">Rocznie</span>
+            </div>
+            <div class="wz-manual-alloc-list" role="rowgroup">
+                <div class="wz-manual-alloc-row wz-manual-cash-row" role="row" data-account="gotowka">
+                    <span class="wz-manual-alloc-name" role="rowheader">${wzAccountIcon("gotowka")}Gotówka (reszta)<span class="wz-manual-cash-state" aria-hidden="true"></span></span>
+                    <span class="wz-manual-share-readonly" role="cell" data-label="Udział">—</span>
+                    <span class="wz-manual-monthly" role="cell" data-label="Miesięcznie">0 zł/mies.</span>
+                    <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
+                </div>
+                ${WZ_ALLOCATABLE_ACCOUNTS.map((account) => `
+                    <div class="wz-manual-alloc-row" role="row" data-account="${account}">
+                        <span class="wz-manual-alloc-name" role="rowheader">
+                            ${wzAccountIcon(account)}${escapeHtml(wzAccountLabel(account))}
+                            ${WZ_WRAPPER_ACCOUNTS.includes(account) ? `
+                                <span class="wz-manual-vehicle">
+                                    <select class="select wz-vehicle-select" data-account="${account}" aria-label="Rodzaj inwestycji w ${escapeHtml(wzAccountLabel(account))}">
+                                        ${wzVehicleOptionsHtml(account)}
+                                    </select>
+                                    <span class="wz-vehicle-roi">${escapeHtml(wzVehicleRoiNote(account))}</span>
+                                </span>` : ""}
+                        </span>
+                        <div class="wz-manual-share-field" role="cell">
+                            <span class="wz-field-label wz-manual-share-mobile-label">Udział (%)</span>
+                            ${numControlsHtml({
+                                value: wzManualShareAttr(wzManualAllocations[account] || 0),
+                                min: "0",
+                                max: "100",
+                                step: "0.1",
+                                fieldClass: "wz-manual-share",
+                                attrs: `data-account="${account}"`,
+                                aria: `Udział ${wzAccountLabel(account)} procent`,
+                            })}
+                            <input type="range" class="range wz-manual-share-range"
+                                   data-account="${account}" min="0" max="100" step="0.1"
+                                   value="${wzManualShareAttr(wzManualAllocations[account] || 0)}"
+                                   aria-label="Udział ${escapeHtml(wzAccountLabel(account))} suwak">
+                        </div>
+                        <span class="wz-manual-monthly" role="cell" data-label="Miesięcznie">0 zł/mies.</span>
+                        <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
+                        <span class="wz-manual-cap-note" hidden></span>
+                    </div>`).join("")}
+            </div>
+        </div>`;
+    wzUpdateManualAllocationAmounts();
+}
+
+function wzUpdateManualAllocationAmounts() {
+    if (wzAllocationMode !== "manual") return;
+    if (!document.querySelector(".wz-manual-share")) return;
+    let shares = wzManualAllocationShares();
+    wzManualAllocations = { ...shares };
+    const pool = wzManualAllocationPoolMonthly();
+    const poolAnnual = pool * 12;
+    const totalShare = Object.values(shares).reduce(
+        (sum, share) => sum + (Number(share) || 0),
+        0
+    );
+
+    const emptyHint = document.querySelector(".wz-manual-empty-hint");
+    if (emptyHint) emptyHint.classList.toggle("hidden", totalShare > 0);
+
+    const freeShare = Math.max(0, 100 - totalShare);
+    const allocations = WZ_ALLOCATABLE_ACCOUNTS.map((account) => {
+        const share = Math.max(0, Number(shares[account]) || 0);
+        const accountCap = wzManualAllocationMaxShare(account, poolAnnual);
+        const max = Math.min(accountCap, share + freeShare);
+        const input = wzManualShareInput(account);
+        const range = wzManualShareRange(account);
+        if (input) input.max = wzManualShareAttr(max);
+        if (range) {
+            range.max = wzManualShareAttr(max);
+            if (input) range.value = input.value;
+        }
+        const requestedAnnual = poolAnnual * share / 100;
+        const cap = wzManualAllocationCap(account);
+        const allocated = cap > 0 ? Math.min(requestedAnnual, cap) : requestedAnnual;
+        return {
+            account,
+            requestedAnnual,
+            cap,
+            allocated,
+            atMax: cap > 0 && share >= max - 0.05,
+            overCap: cap > 0 && share > max + 0.05,
+            maxShare: max,
+        };
+    });
+
+    let allocatedAnnual = allocations.reduce((sum, item) => sum + item.allocated, 0);
+    let cashAnnual = Math.max(0, poolAnnual - allocatedAnnual);
+    const overCapAny = allocations.some((item) => item.atMax);
+
+    // Ten sam próg co backend (_resolve_allocation): drobna reszta po
+    // zaokrągleniach/limitach nie ma udawać gotówki.
+    if (cashAnnual > 0 && cashAnnual <= WZ_TINY_CASH_ANNUAL) {
+        const uncapped = allocations.filter((item) => item.cap <= 0 && item.allocated > 0);
+        if (uncapped.length) {
+            const biggest = uncapped.reduce(
+                (best, item) => (item.allocated > best.allocated ? item : best)
+            );
+            biggest.allocated += cashAnnual;
+            allocatedAnnual += cashAnnual;
+            cashAnnual = 0;
+        }
+    }
+
+    allocations.forEach(({ account, cap, allocated, atMax, overCap }) => {
+        const row = document.querySelector(`.wz-manual-alloc-row[data-account="${account}"]`);
+        if (!row) return;
+        row.querySelector(".wz-manual-monthly").textContent = `${fmtMoney(allocated / 12)}/mies.`;
+        row.querySelector(".wz-manual-annual").textContent = `${fmtMoney(allocated)}/rok`;
+        const capNote = row.querySelector(".wz-manual-cap-note");
+        capNote.hidden = cap <= 0;
+        capNote.classList.toggle("is-warning", overCap || (atMax && cashAnnual > 0.5));
+        if (cap > 0) {
+            capNote.textContent = `Limit roczny: ${fmtMoney(cap)}`;
+            if (overCap || (atMax && cashAnnual > 0.5)) {
+                capNote.textContent += " — nadwyżka w gotówce";
+            }
+        } else {
+            capNote.textContent = "";
+        }
+    });
+
+    const cashMonthly = cashAnnual / 12;
+    const cashShare = poolAnnual > 0 ? (cashAnnual / poolAnnual) * 100 : 0;
+    const cashPositive = cashAnnual > 0.5;
+    const cashRow = document.querySelector('.wz-manual-alloc-row[data-account="gotowka"]');
+    if (cashRow) {
+        cashRow.classList.toggle("is-clear", !cashPositive);
+        cashRow.classList.toggle("is-warning", cashPositive);
+        cashRow.querySelector(".wz-manual-share-readonly").textContent = `${wzFormatAllocationShare(cashShare)}%`;
+        cashRow.querySelector(".wz-manual-monthly").textContent = `${fmtMoney(cashMonthly)}/mies.`;
+        cashRow.querySelector(".wz-manual-annual").textContent = `${fmtMoney(cashAnnual)}/rok`;
+        const state = cashRow.querySelector(".wz-manual-cash-state");
+        if (state) state.innerHTML = cashPositive ? iconSvg("warning") : iconSvg("check");
+    }
+
+    const sumBox = wzEl("wzManualSum");
+    if (sumBox) {
+        const complete = Math.abs(totalShare - 100) <= 0.05;
+        const extra = complete && cashPositive
+            ? (overCapAny ? " · nadwyżka z limitów w gotówce" : " · nadwyżka w gotówce")
+            : "";
+        const chipClass = complete
+            ? (cashPositive ? "chip-warn" : "chip-success")
+            : "";
+        sumBox.hidden = false;
+        sumBox.classList.remove("hidden");
+        const mix = wzAssetMixLabel(wzAssetMixForShares(shares));
+        sumBox.innerHTML = `<span class="chip ${chipClass}">${complete && !cashPositive ? iconSvg("check") : ""}Suma udziałów: ${wzFormatAllocationShare(totalShare)}%${extra}</span>${mix ? `<span class="chip">${escapeHtml(mix)}</span>` : ""}`;
+    }
+    const note = wzEl("wzTaxTipNote");
+    if (note) note.textContent = "";
+}
+
+function wzOnVehicleChange(select) {
+    const wrapper = select?.dataset?.account;
+    if (!WZ_WRAPPER_ACCOUNTS.includes(wrapper)) return;
+    wzManualTouched = true;
+    wzManualVehicles[wrapper] = select.value;
+    const capitalRoi = wzWrapperCapitalRoiInput(wrapper);
+    if (capitalRoi && capitalRoi.dataset.roiEdited !== "true") {
+        const roi = wzVehicleRoi(select.value);
+        if (roi != null) {
+            capitalRoi.value = (roi * 100).toFixed(1);
+            capitalRoi.dataset.defaultRoi = capitalRoi.value;
+            wzSyncRoiReset(capitalRoi);
+        }
+    }
+    const note = select.closest(".wz-manual-vehicle")?.querySelector(".wz-vehicle-roi");
+    if (note) note.textContent = wzVehicleRoiNote(wrapper);
+    wzTouch();
+    wzFormVersion += 1;
+    wzPlan = null;
+    wzPlanSignature = "";
+    wzPlanBodyCache = null;
+    wzScheduleStateSave();
+    if (wzCurrentPath() === 2) {
+        wzScheduleSuggestion();
+    } else {
+        wzUpdateManualAllocationAmounts();
+    }
+}
+
+function wzUpdateManualAllocationInput(target) {
+    wzManualTouched = true;
+    const range = target?.matches?.(".wz-manual-share-range") ? target : null;
+    const account = range?.dataset.account || target?.dataset.account;
+    const input = range
+        ? wzManualShareInput(account)
+        : (target?.matches?.(".wz-manual-share") ? target : null);
+    if (input && range) input.value = range.value;
+    if (input && account) {
+        const shares = wzManualAllocationShares();
+        const othersTotal = Object.entries(shares)
+            .filter(([key]) => key !== account)
+            .reduce((sum, [, value]) => sum + (Number(value) || 0), 0);
+        const free = Math.max(0, 100 - othersTotal);
+        const capShare = wzManualAllocationMaxShare(
+            account,
+            wzManualAllocationPoolMonthly() * 12
+        );
+        const max = Math.min(capShare, free);
+        const current = Math.max(0, Math.min(max, parseFloat(input.value) || 0));
+        input.value = wzManualShareAttr(current);
+        const pairedRange = wzManualShareRange(account);
+        if (pairedRange) pairedRange.value = input.value;
+        wzManualAllocations = { ...shares, [account]: current };
+    } else {
+        wzManualAllocations = wzManualAllocationShares();
+    }
+    wzFormVersion += 1;
+    wzPlan = null;
+    wzPlanSignature = "";
+    wzPlanBodyCache = null;
+    const emptyHint = document.querySelector(".wz-manual-empty-hint");
+    if (emptyHint) {
+        emptyHint.classList.toggle(
+            "hidden",
+            Object.values(wzManualAllocations || {}).some((value) => Number(value) > 0)
+        );
+    }
+    wzUpdateManualAllocationAmounts();
+    wzRenderIkzeRefundNote(
+        Object.entries(wzManualAllocations || {}).filter(
+            ([, share]) => Number(share) > 0
+        )
+    );
+    wzScheduleStateSave();
+    if (wzCurrentPath() === 2) {
+        wzSetSuggestLoading(true);
+        wzUpdateAllocationModeControl();
+        const note = wzEl("wzTaxTipNote");
+        if (note) note.textContent = "Przeliczam wymaganą pulę dla ręcznego podziału…";
+        wzScheduleSuggestion();
+    }
+}
+
+function wzSetAllocationMode(mode) {
+    if (mode === "manual" && !wzSuggested) {
+        wzUpdateAllocationModeControl();
+        return;
+    }
+    const nextMode = mode === "manual" ? "manual" : "auto";
+    if (nextMode === wzAllocationMode) return;
+    wzAllocationMode = nextMode;
+    if (wzAllocationMode === "manual") wzSeedManualAllocations();
+    wzFormVersion += 1;
+    wzPlan = null;
+    wzPlanSignature = "";
+    wzPlanBodyCache = null;
+    wzScheduleStateSave();
+    if (wzCurrentPath() === 2) {
+        wzSuggestSeq += 1;
+        wzSuggestSignature = "";
+        wzSetSuggestLoading(true);
+        wzUpdateAllocationModeControl();
+        wzRenderSuggestion();
+        const note = wzEl("wzTaxTipNote");
+        if (note) note.textContent = "Przeliczam pulę oszczędności dla tego podziału…";
+        wzScheduleSuggestion();
+        return;
+    }
+    wzUpdateAllocationModeControl();
+    wzRenderSuggestion();
+}
+
+function wzRenderIkzeRefundNote(entries) {
+    const note = wzEl("wzIkzeRefundNote");
+    if (!note) return;
+    const hasIkze = (entries || []).some(
+        ([account]) => wzBaseKey(account) === "ikze"
+    );
+    note.classList.toggle("hidden", !hasIkze);
+    note.hidden = !hasIkze;
+    if (!hasIkze) {
+        note.innerHTML = "";
+        return;
+    }
+    const order = [
+        "IKE",
+        "OIPE",
+        "Obligacje",
+        "Lokata",
+        "OKI oszczędnościowe",
+        "Broker",
+        "Gotówka",
+    ].join(" → ");
+    note.innerHTML = `${iconSvg("info")}<span>Ulga IKZE wraca co roku i jest reinwestowana.${tipHtml(
+        `Kolejność: ${order}. IKE i OIPE tylko do rocznego limitu. Zwrot trafia na konto docelowe, jeśli jest w planie; inaczej tylko obniża podatek. To dodatkowy kapitał poza miesięczną pulą.`
+    )}</span>`;
+}
+
+function wzRenderSuggestion() {
+    const box = wzEl("wzSuggestList");
+    const note = wzEl("wzTaxTipNote");
+    if (!box || !wzSuggested) {
+        wzRenderIkzeRefundNote([]);
+        return;
+    }
+
+    wzUpdateAllocationModeControl();
+    if (wzAllocationMode === "manual") {
+        wzRenderManualAllocation();
+        wzRenderIkzeRefundNote(
+            Object.entries(wzManualAllocations || {}).filter(
+                ([, share]) => Number(share) > 0
+            )
+        );
+        return;
+    }
+    const sumBox = wzEl("wzManualSum");
+    if (sumBox) {
+        sumBox.hidden = true;
+        sumBox.classList.add("hidden");
+        sumBox.innerHTML = "";
+    }
+
+    const pool = Number(wzSuggested.pool_monthly) || 0;
+    const entries = Object.entries(wzSuggested.allocations || {})
+        .filter(([, pct]) => pct > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+    if (!entries.length) {
+        box.innerHTML = `
+            <div class="wz-suggest-empty">
+                <span>Brak nowych wpłat do podziału — plan obejmie tylko posiadany kapitał.</span>
+            </div>`;
+        wzRenderIkzeRefundNote([]);
+        if (note) note.textContent = "Możesz zwiększyć miesięczne oszczędności, aby zobaczyć propozycję podziału.";
+        return;
+    }
+
+    wzRenderIkzeRefundNote(entries);
+
+    box.innerHTML = entries.map(([account, pct]) => {
+        const monthly = (pool * pct) / 100;
+        const base = wzBaseKey(account);
+        const vehicle = wzSuggested.wrapperVehicles?.[base];
+        const suffix = vehicle ? ` · ${wzVehicleLabel(vehicle)}` : "";
+        return `
+            <div class="wz-suggest-row">
+                <span class="wz-suggest-icon">${wzAccountIcon(account)}</span>
+                <span class="wz-suggest-name">${escapeHtml(wzAccountLabel(account))}${escapeHtml(suffix)}</span>
+                <span class="wz-suggest-pct">${escapeHtml(wzFormatPercent(pct))}</span>
+                <span class="wz-suggest-amount">${fmtMoney(monthly)}<span class="wz-suggest-unit">/mies.</span></span>
+            </div>`;
+    }).join("");
+
+    if (note) {
+        const parts = [];
+        if (pool > 0) parts.push(`Pula: ${fmtMoney(pool)}/mies.`);
+        if (wzEmployment() === "b2b") {
+            parts.push("Na B2B limit IKZE jest wyższy niż na etacie.");
+        } else if (entries.some(([account]) => account === "ikze")) {
+            parts.push("Wpłaty na IKZE odliczasz od podatku dochodowego.");
+        }
+        parts.push("Możesz przełączyć się na tryb Ręczny i zmienić udziały produktów.");
+        note.textContent = parts.join(" ");
+    }
+}
+

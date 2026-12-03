@@ -65,6 +65,11 @@ const scripts = [
     "static/js/results-charts.js",
     "static/js/results-table.js",
     "static/js/controls.js",
+    "static/js/wizard-state.js",
+    "static/js/wizard-steps.js",
+    "static/js/wizard-answers.js",
+    "static/js/wizard-allocation.js",
+    "static/js/wizard-plan.js",
     "static/js/wizard.js",
 ]
     .map(readRel)

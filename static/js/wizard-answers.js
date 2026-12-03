@@ -1,0 +1,577 @@
+// Asystent — Kapitał, zbieranie odpowiedzi i walidacja.
+// Część wizard-*.js; wspólny stan w wizard-state.js, start w wizard.js.
+
+// --- Kapitał: pastylki i dynamiczne wiersze ---------------------------------
+
+function wzBuildShelterPicker() {
+    const picker = wzEl("wzSheltersPicker");
+    if (!picker) return;
+    picker.innerHTML = "";
+    WZ_SHELTERS.forEach(({ account, label }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill-toggle wz-pill";
+        btn.dataset.account = account;
+        btn.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>`;
+        btn.addEventListener("click", () => wzToggleShelter(account));
+        picker.appendChild(btn);
+    });
+    wzRefreshShelterPicker();
+}
+
+function wzRefreshShelterPicker() {
+    const selected = new Set(
+        [...document.querySelectorAll("#wzSheltersList .wz-cap-row")].map((row) => row.dataset.account)
+    );
+    document.querySelectorAll("#wzSheltersPicker .wz-pill").forEach((btn) => {
+        const active = selected.has(btn.dataset.account);
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+    });
+}
+
+function wzToggleShelter(account) {
+    const existing = document.querySelector(
+        `#wzSheltersList .wz-cap-row[data-account="${account}"]`
+    );
+    if (existing) {
+        existing.remove();
+    } else {
+        wzEl("wzSheltersList")?.appendChild(wzBuildCapRow(account, { name: false, roi: true }));
+    }
+    wzRefreshShelterPicker();
+    wzTouch();
+}
+
+function wzBuildCapRow(account, { name = true, roi = true } = {}) {
+    const base = wzBaseKey(account);
+    const defaultName = wzAccountLabel(account);
+    const wrap = document.createElement("div");
+    wrap.className = "wz-capital-item wz-cap-row";
+    wrap.dataset.account = account;
+    wrap.dataset.base = base;
+    wrap.dataset.defaultName = defaultName;
+
+    const fields = [];
+    fields.push(`
+        <div class="wz-field">
+            <span class="wz-field-label">Saldo (zł)</span>
+            ${numControlsHtml({
+                value: "0",
+                min: "0",
+                step: "1000",
+                fieldClass: "wz-cap-amount",
+                aria: `Saldo ${wzAccountLabel(account)}`,
+            })}
+        </div>`);
+    if (roi && base !== "gotowka") {
+        const defaultRoi = wzDefaultAccountRoi(account);
+        const roiValue = defaultRoi == null ? "" : wzFormatRoiInput(defaultRoi);
+        fields.push(`
+            <div class="wz-field">
+                <div class="wz-field-label-row">
+                    <span class="wz-field-label">Realne ROI (%/rok)</span>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm wz-cap-roi-reset hidden"
+                            title="Przywróć domyślne ROI z Konfiguracji"
+                            aria-label="Przywróć domyślne ROI dla ${escapeHtml(defaultName)}">${iconSvg("restore")}</button>
+                </div>
+                ${numControlsHtml({
+                    value: roiValue,
+                    min: "0",
+                    max: "30",
+                    step: "0.1",
+                    fieldClass: "wz-cap-roi",
+                    attrs: `data-default-roi="${roiValue}" title="ROI to przyjęty średnioroczny zwrot inwestycji, w dzisiejszej sile nabywczej, przed podatkiem. 5% = średnio +5% rocznie. Wartość jest wstępnie wypełniona z Konfiguracji; zmiana dotyczy tylko tego planu."`,
+                    aria: `Realne ROI ${defaultName}`,
+                })}
+            </div>`);
+    }
+
+    wrap.innerHTML = `
+        <div class="wz-capital-item-head">
+            <span class="wz-instrument-name">${wzAccountIcon(account)}<span class="wz-cap-name-display">${escapeHtml(defaultName)}</span></span>
+            ${name ? `<div class="wz-cap-name-edit hidden"><input type="text" class="acc-field wz-cap-name" maxlength="80" value="${escapeHtml(defaultName)}" aria-label="Nazwa własna ${escapeHtml(defaultName)}"><button type="button" class="btn btn-ghost btn-icon btn-sm wz-cap-name-save" aria-label="Zapisz nazwę">${iconSvg("check")}</button></div>` : ""}
+            <div class="btn-row wz-cap-actions">
+                ${name ? `<button type="button" class="btn btn-ghost btn-icon btn-sm wz-cap-name-edit-btn" aria-label="Zmień nazwę ${escapeHtml(defaultName)}" title="Zmień nazwę">${iconSvg("pencil")}</button>` : ""}
+                <button type="button" class="btn btn-ghost btn-icon btn-sm wz-cap-remove" aria-label="Usuń ${escapeHtml(defaultName)}" title="Usuń">${iconSvg("x")}</button>
+            </div>
+        </div>
+        <div class="wz-cap-fields">${fields.join("")}</div>`;
+    return wrap;
+}
+
+function wzNextInstance(base, list) {
+    const rows = [...list.querySelectorAll(".wz-cap-row")].filter(
+        (row) => wzBaseKey(row.dataset.account) === base
+    );
+    if (!rows.length) return base;
+    let max = 0;
+    rows.forEach((row) => {
+        if (row.dataset.account === base) {
+            max = Math.max(max, 1);
+            return;
+        }
+        const suffix = parseInt(String(row.dataset.account).split(":")[1], 10);
+        if (Number.isFinite(suffix)) max = Math.max(max, suffix);
+    });
+    return `${base}:${max + 1}`;
+}
+
+function wzAddMulti(base) {
+    const list = WZ_SAFE_BASES.includes(base)
+        ? wzEl("wzSafeList")
+        : wzEl("wzMarketList");
+    if (!list) return;
+    const account = wzNextInstance(base, list);
+    const row = wzBuildCapRow(account, { name: true, roi: true });
+    list.appendChild(row);
+    wzSyncMultiAddButtons();
+    const input = row.querySelector(".wz-cap-amount");
+    if (input && typeof input.focus === "function") input.focus();
+    wzTouch();
+}
+
+function wzToggleSingle(account) {
+    const list = wzEl("wzMarketList");
+    if (!list) return;
+    const existing = list.querySelector(`.wz-cap-row[data-account="${account}"]`);
+    if (existing) {
+        existing.remove();
+    } else {
+        list.appendChild(wzBuildCapRow(account, { name: false, roi: true }));
+    }
+    wzSyncSingleButtons();
+    wzTouch();
+}
+
+function wzSyncSingleButtons() {
+    const list = wzEl("wzMarketList");
+    document.querySelectorAll(".wz-add-single").forEach((btn) => {
+        const account = btn.dataset.account;
+        const label = btn.dataset.label || wzAccountLabel(account);
+        const active = Boolean(list?.querySelector(`.wz-cap-row[data-account="${account}"]`));
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", `${active ? "Usuń" : "Dodaj"} ${label}`);
+    });
+}
+
+function wzCountBaseRows(base) {
+    return [
+        ...document.querySelectorAll(
+            "#wzSafeList .wz-cap-row, #wzMarketList .wz-cap-row"
+        ),
+    ].filter((row) => wzBaseKey(row.dataset.account) === base).length;
+}
+
+function wzSyncMultiAddButtons() {
+    document.querySelectorAll(".wz-add-multi").forEach((btn) => {
+        const count = wzCountBaseRows(btn.dataset.base);
+        const countEl = btn.querySelector(".wz-add-count");
+        btn.classList.toggle("has-items", count > 0);
+        if (countEl) {
+            countEl.textContent = `×${count}`;
+            countEl.classList.toggle("is-visible", count > 1);
+        }
+    });
+}
+
+function wzInitCapitalAddButtons() {
+    document.querySelectorAll(".wz-add-multi").forEach((button) => {
+        const base = button.dataset.base;
+        const label = button.dataset.label || wzAccountLabel(base);
+        button.classList.add("pill-toggle");
+        button.innerHTML = `${wzAccountIcon(base)}<span>${escapeHtml(label)}</span><span class="wz-add-count" aria-hidden="true"></span><span class="wz-add-plus" aria-hidden="true">${iconSvg("plus")}</span>`;
+    });
+    document.querySelectorAll(".wz-add-single").forEach((button) => {
+        const account = button.dataset.account;
+        const label = button.dataset.label || wzAccountLabel(account);
+        button.classList.add("pill-toggle");
+        button.setAttribute("aria-pressed", "false");
+        button.innerHTML = `${wzAccountIcon(account)}<span>${escapeHtml(label)}</span>`;
+    });
+}
+
+// --- Zbieranie odpowiedzi ---------------------------------------------------
+
+function wzCollectCapital() {
+    const capital = {};
+    const customNames = {};
+    const roiOverrides = {};
+    const rows = document.querySelectorAll(
+        "#wzSheltersList .wz-cap-row, #wzSafeList .wz-cap-row, #wzMarketList .wz-cap-row"
+    );
+    rows.forEach((row) => {
+        const account = row.dataset.account;
+        const amount = parseFloat(row.querySelector(".wz-cap-amount")?.value) || 0;
+        if (amount > 0) capital[account] = amount;
+        const name = row.querySelector(".wz-cap-name")?.value.trim();
+        if (name && name !== row.dataset.defaultName) customNames[account] = name;
+        const roiInput = row.querySelector(".wz-cap-roi");
+        const roi = parseFloat(roiInput?.value);
+        const defaultRoi = parseFloat(roiInput?.dataset.defaultRoi);
+        const differsFromDefault = !Number.isFinite(defaultRoi)
+            || Math.abs(roi - defaultRoi) > 1e-9;
+        if (roiInput?.dataset.roiEdited === "true" && Number.isFinite(roi) && differsFromDefault) {
+            roiOverrides[account] = roi / 100;
+        }
+    });
+    return { capital, customNames, roiOverrides };
+}
+
+function wzCollectAnswers({ withAllocations = true } = {}) {
+    const employment = wzEmployment();
+    const path = wzCurrentPath();
+    const { capital, customNames, roiOverrides } = wzCollectCapital();
+
+    const rows = [...document.querySelectorAll(
+        "#wzSheltersList .wz-cap-row, #wzSafeList .wz-cap-row, #wzMarketList .wz-cap-row"
+    )];
+    const activeBases = new Set(rows.map((row) => wzBaseKey(row.dataset.account)));
+
+    const etat = employment === "etat";
+    // Stan programu czytamy niezależnie od zatrudnienia: „nigdy" zawsze zeruje
+    // saldo, a zmiana gałęzi nie przenosi starych kwot bez wiedzy użytkownika.
+    const ppkStateRaw = wzPayrollState("wzPpkState");
+    const ppeStateRaw = wzPayrollState("wzPpeState");
+    const ppkState = etat ? ppkStateRaw : "paused";
+    const ppeState = etat ? ppeStateRaw : "paused";
+    const ppkBalance = ppkStateRaw === "never" ? 0 : wzNum("wzPpkBalance", 0);
+    const ppeBalance = ppeStateRaw === "never" ? 0 : wzNum("wzPpeBalance", 0);
+    if (ppkBalance > 0) capital.ppk = ppkBalance;
+    if (ppeBalance > 0) capital.ppe = ppeBalance;
+
+    const ppkContributions = etat && ppkState === "active";
+    const ppeContributions = etat && ppeState === "active";
+    const usePpk = ppkContributions || ppkBalance > 0;
+    const usePpe = ppeContributions || ppeBalance > 0;
+    const ppkEmployeePct = wzPayrollRateValue("wzPpkEmployeePct", 2.0) / 100;
+    const ppkEmployerPct = wzPayrollRateValue("wzPpkEmployerPct", 1.5) / 100;
+    const ppeEmployerPct = wzPayrollRateValue("wzPpeEmployerPct", 3.5) / 100;
+
+    if (wzRadio("wzHasZusCap", "no") === "yes") {
+        const zus = wzNum("wzZusBalance", 0);
+        if (zus > 0) capital.zus = zus;
+    }
+    const ofeMember = wzRadio("wzHasOfe", "no") === "yes";
+    if (ofeMember) {
+        const ofe = wzNum("wzOfeBalance", 0);
+        if (ofe > 0) capital["zus:ofe"] = ofe;
+    }
+
+    const hasRealEstate = wzRadio("wzHasRealEstate", "no") === "yes";
+    if (hasRealEstate) {
+        const value = wzNum("wzReValue", 0);
+        if (value > 0) capital.nieruchomosc = value;
+    }
+
+    const fireStyle = wzRadio("wzFireStyle", "full");
+    const semiEnabled = fireStyle === "coast" || fireStyle === "barista";
+
+    const answers = {
+        gender: wzRadio("wzGender", "m"),
+        age_now: wzInt("wzAge", 40),
+        life_expectancy_growth_months_per_year: wzLongevityGrowth,
+        employment,
+        gross_monthly: wzMonthlySalaryValue(),
+        salary_mode: employment === "niepracujacy" ? "gross" : wzSalaryMode(),
+        capital,
+        custom_names: customNames,
+        roi_overrides: roiOverrides,
+        use_zus: true,
+        ofe_member: ofeMember,
+        use_ppk: usePpk,
+        use_ppe: usePpe,
+        ppk_contributions: ppkContributions,
+        ppe_contributions: ppeContributions,
+        ppk_employee_pct: ppkEmployeePct,
+        ppk_employer_pct: ppkEmployerPct,
+        ppe_employer_pct: ppeEmployerPct,
+        use_ikze: activeBases.has("ikze"),
+        use_ike: activeBases.has("ike"),
+        use_oipe: activeBases.has("oipe"),
+        use_oki_inw: activeBases.has("oki_inw"),
+        use_oki_osk: activeBases.has("oki_osk"),
+        use_krypto: activeBases.has("krypto"),
+        use_lokata: activeBases.has("lokata"),
+        use_obligacje: activeBases.has("obligacje"),
+        use_broker: activeBases.has("broker"),
+        use_nieruchomosc: hasRealEstate,
+        real_estate_rental_monthly: hasRealEstate ? wzNum("wzReRent", 0) : 0,
+        real_estate_liquidation_age: hasRealEstate
+            ? (wzInt("wzReLiqAge", 0) || null)
+            : null,
+        obligations: wzGatherObligations(),
+        mortgage_monthly: 0,
+        mortgage_end_age: null,
+        redirect_mortgage_to_savings: false,
+        semi_fire_enabled: semiEnabled,
+        semi_fire_mode: fireStyle === "barista" ? "barista" : "coast",
+        semi_fire_age: semiEnabled ? wzInt("wzSemiAge", 48) : null,
+        semi_fire_net_monthly: semiEnabled ? wzNum("wzSemiNet", 0) : 0,
+        semi_fire_savings_monthly: semiEnabled && fireStyle === "coast"
+            ? wzNum("wzSemiSavings", 0)
+            : 0,
+        retire_early_age: path === 3 ? null : wzInt("wzRe", 55),
+        retirement_age: wzIsAutoPlan() ? null : wzInt("wzRetirement", 65),
+        plan_end_age: wzInt("wzPlanEnd", 85),
+        bequest_target: wzNum("wzBequest", 0),
+        optimization_objective: wzRadio("wzPriority", "payout"),
+        risk_profile: wzRiskProfile(),
+        savings: path === 2 ? 0 : wzNum("wzSavings", 0),
+        strategy: wzStrategyForRisk(),
+        assumptions: "realne",
+    };
+
+    if (employment === "b2b") {
+        answers.b2b_tax_form = wzRadio("wzB2bTaxForm", "ryczalt");
+        answers.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate", "0.12"));
+        answers.b2b_zus_mode = wzRadio("wzB2bZusMode", "duzy");
+        answers.b2b_custom_zus_base = wzNum(
+            "wzB2bCustomZus",
+            Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
+        );
+        answers.b2b_costs_monthly = wzB2bCostsValue();
+        answers.b2b_sickness = wzB2bSicknessValue();
+        answers.b2b_zus_months_left = wzB2bZusMonthsLeft();
+    }
+
+    const config = wzAnonymousConfig();
+    if (config) answers.base_config = config;
+    if (withAllocations && wzSuggested && !wzIsAutoPlan()) {
+        answers.allocations = Object.fromEntries(
+            Object.entries(wzCurrentAllocations())
+                .filter(([, share]) => Number(share) > 0)
+                .map(([account, share]) => [account, Number(share)])
+        );
+    }
+    if (!wzIsAutoPlan()) {
+        const vehicles = {};
+        WZ_WRAPPER_ACCOUNTS.forEach((wrapper) => {
+            const vehicle = wzManualVehicleFor(wrapper);
+            if (vehicle) vehicles[wrapper] = vehicle;
+        });
+        answers.wrapper_vehicles = vehicles;
+    }
+    return answers;
+}
+
+function wzPlanBody() {
+    const path = wzCurrentPath();
+    const body = { path, answers: wzCollectAnswers() };
+    if (path !== 1) body.target_monthly = wzNum("wzTarget", 0);
+    if (path === 1) {
+        body.optimize = wzIsAutoPlan();
+    }
+    return body;
+}
+
+// --- Walidacja --------------------------------------------------------------
+
+function wzClearValidationError() {
+    const box = wzEl("wzValidationError");
+    if (box) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+    }
+    document.querySelectorAll('[aria-invalid="true"]').forEach((el) => {
+        el.removeAttribute("aria-invalid");
+    });
+}
+
+function wzValidationError(message, fieldId = null) {
+    const field = fieldId ? wzEl(fieldId) : null;
+    // Pole może być w ukrytym kroku (np. walidacja całego planu z „strategii”).
+    // Najpierw pokaż właściwy krok, dopiero potem banner i fokus.
+    if (field) {
+        const stepId = field.closest(".wz-step")?.dataset.stepId;
+        if (stepId && stepId !== wzCurrentStep) wzShowStep(stepId, true);
+    }
+    const box = wzEl("wzValidationError");
+    if (box) {
+        box.innerHTML = `${iconSvg("danger")}<div class="banner-body">${escapeHtml(message)}</div>`;
+        box.classList.remove("hidden");
+    }
+    if (field) {
+        field.setAttribute("aria-invalid", "true");
+        field.focus({ preventScroll: false });
+        field.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    } else if (box) {
+        box.setAttribute("tabindex", "-1");
+        box.focus({ preventScroll: true });
+    }
+    return false;
+}
+
+function wzValidateStep(stepId) {
+    const age = wzInt("wzAge", 40);
+    const path = wzCurrentPath();
+
+    if (stepId === "profil") {
+        if (age < 16 || age > 90) {
+            return wzValidationError("Podaj wiek z zakresu 16–90 lat.", "wzAge");
+        }
+    }
+
+    if (stepId === "etat" && wzMonthlySalaryValue() <= 0) {
+        return wzValidationError("Podaj kwotę pensji większą od zera.", "wzEtatSalary");
+    }
+
+    if (stepId === "b2b" && wzMonthlySalaryValue() <= 0) {
+        return wzValidationError(
+            "Podaj miesięczny przychód z działalności większy od zera.",
+            "wzB2bSalary"
+        );
+    }
+
+    if (stepId === "oszczednosci") {
+        if (path !== 2 && wzNum("wzSavings", 0) < 0) {
+            return wzValidationError("Kwota oszczędności nie może być ujemna.", "wzSavings");
+        }
+        if (wzRadio("wzHasObligations", "no") === "yes") {
+            const rows = [...document.querySelectorAll(
+                "#wzObligationsList .obligation-row"
+            )];
+            if (!rows.length) {
+                return wzValidationError(
+                    "Dodaj przynajmniej jedno zobowiązanie albo wybierz „Nie mam żadnych zobowiązań”."
+                );
+            }
+            const invalid = rows.find((row) => {
+                const monthly = parseFloat(row.querySelector(".obligation-monthly")?.value) || 0;
+                const start = parseInt(row.querySelector(".obligation-start")?.value, 10);
+                const end = parseInt(row.querySelector(".obligation-end")?.value, 10);
+                return monthly > 0 && (
+                    !Number.isFinite(start)
+                    || !Number.isFinite(end)
+                    || end <= start
+                    || end <= age
+                );
+            });
+            if (invalid) {
+                return wzValidationError(
+                    "Uzupełnij zobowiązania: wiek końca musi być późniejszy niż wiek start i obecny wiek.",
+                    null
+                );
+            }
+        }
+    }
+
+    if (stepId === "kapital" && wzRadio("wzHasRealEstate", "no") === "yes") {
+        if (wzNum("wzReValue", 0) <= 0) {
+            return wzValidationError(
+                "Podaj wartość rynkową nieruchomości inwestycyjnej.",
+                "wzReValue"
+            );
+        }
+        const liq = wzInt("wzReLiqAge", 0);
+        if (liq > 0 && liq <= age) {
+            return wzValidationError(
+                "Wiek sprzedaży nieruchomości musi być późniejszy niż obecny wiek (albo 0 = nie sprzedawaj).",
+                "wzReLiqAge"
+            );
+        }
+    }
+
+    if (stepId === "sabbatical") {
+        if (path !== 1 && wzNum("wzTarget", 0) < WZ_MIN_TARGET_MONTHLY) {
+            return wzValidationError(
+                `Cel budżetu musi wynosić co najmniej ${WZ_MIN_TARGET_MONTHLY} zł/mies.`,
+                "wzTarget"
+            );
+        }
+
+        const retirement = wzInt("wzRetirement", 65);
+        const planEnd = wzInt("wzPlanEnd", 85);
+        const auto = wzIsAutoPlan();
+        if (!auto && planEnd <= retirement) {
+            return wzValidationError(
+                "Horyzont planu musi być późniejszy niż wiek rozpoczęcia emerytury ZUS.",
+                "wzPlanEnd"
+            );
+        }
+
+        if (path !== 3) {
+            const re = wzInt("wzRe", 55);
+            if (re <= age) {
+                return wzValidationError(
+                    `Wiek FIRE musi być większy niż obecny wiek (${age}).`,
+                    "wzRe"
+                );
+            }
+            if (!auto && retirement < re) {
+                return wzValidationError(
+                    "Wiek emerytury ZUS nie może być wcześniejszy niż wiek pełnego FIRE. Zwiększ wiek emerytury albo obniż wiek FIRE.",
+                    "wzRetirement"
+                );
+            }
+            if (planEnd <= re) {
+                return wzValidationError(
+                    "Horyzont planu musi być późniejszy niż wiek FIRE.",
+                    "wzPlanEnd"
+                );
+            }
+        }
+
+        const style = wzRadio("wzFireStyle", "full");
+        if (style === "coast" || style === "barista") {
+            const semiAge = wzInt("wzSemiAge", 48);
+            if (semiAge <= age) {
+                return wzValidationError(
+                    "Wiek przejścia na część etatu musi być późniejszy niż obecny wiek.",
+                    "wzSemiAge"
+                );
+            }
+            const semiUpper = path === 3 ? retirement : wzInt("wzRe", 55);
+            if (semiAge >= semiUpper) {
+                return wzValidationError(
+                    path === 3
+                        ? "Wiek przejścia na część etatu musi być wcześniejszy niż wiek emerytury ZUS."
+                        : "Wiek przejścia na część etatu musi być wcześniejszy niż wiek pełnego FIRE.",
+                    "wzSemiAge"
+                );
+            }
+            if (wzNum("wzSemiNet", 0) <= 0) {
+                return wzValidationError(
+                    "Podaj miesięczne zarobki netto na części etatu.",
+                    "wzSemiNet"
+                );
+            }
+        }
+    }
+
+    if (stepId === "strategia") {
+        if (wzIsAutoPlan()) return true;
+        if (!wzSuggested || wzSuggestLoading) {
+            return wzValidationError(
+                "Poczekaj na wyliczenie propozycji podziału oszczędności, a potem przejdź dalej."
+            );
+        }
+        const allocations = wzCurrentAllocations();
+        const total = Object.values(allocations).reduce((sum, value) => sum + (value || 0), 0);
+        if (total > 100 + 1e-6) {
+            return wzValidationError(
+                "Suma udziałów nie może przekraczać 100%. Zmniejsz wybrane wartości."
+            );
+        }
+        if (total <= 0 && wzManualAllocationPoolMonthly() > 0) {
+            return wzValidationError(
+                "Rozdziel wpłaty: użyj kafla „Zacznij od propozycji” albo ustaw udziały. Inaczej cała pula trafi do gotówki."
+            );
+        }
+    }
+
+    return true;
+}
+
+function wzValidateForPlan() {
+    // Walidujemy wszystkie kroki przed wynikiem, nie tylko dwa ostatnie:
+    // użytkownik może wrócić i zmienić wcześniejsze pola, a „Wylicz plan”
+    // nie może wtedy pominąć błędów.
+    for (const step of wzStepOrder()) {
+        if (step === "wynik") break;
+        if (!wzValidateStep(step)) return false;
+    }
+    return true;
+}
+
