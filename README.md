@@ -79,7 +79,7 @@ make setup
 make dev
 ```
 
-Otwórz [http://localhost:8000/wizard](http://localhost:8000/wizard).
+Otwórz [http://localhost:8000](http://localhost:8000) — landing prowadzi do Asystenta (`/wizard`).
 Produkcja: `make prod` albo `PORT=... make prod-port`.
 Szczegóły pracy z kodem, testów i deployu: [`AGENTS.md`](AGENTS.md).
 
