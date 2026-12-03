@@ -76,7 +76,6 @@ ALLOCATABLE_ACCOUNTS = (
 )
 
 DEFAULT_PLAN_END = 96  # exclusive — plan covers ages up to 95
-DEFAULT_ZUS_ROI = 0.05
 
 
 class WizardAnswers(BaseModel):

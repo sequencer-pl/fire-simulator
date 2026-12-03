@@ -41,7 +41,6 @@ from app.simulation.planner.allocation import (  # noqa: F401
 from app.simulation.planner.models import (  # noqa: F401
     ALLOCATABLE_ACCOUNTS,
     DEFAULT_PLAN_END,
-    DEFAULT_ZUS_ROI,
     IKZE_BREAKEVEN_RATE,
     MIN_TARGET_MONTHLY,
     MIX_MIN_ANNUAL,
