@@ -90,6 +90,7 @@ async function wzRunPlan({ validated = false } = {}) {
         wzPlanSignature = wzCanonicalJson(body);
         wzPlanBodyCache = body;
         wzSelectedScenario = "realne";
+        wzCrashMode = false;
         if (version !== wzFormVersion) {
             // Odpowiedź dotyczy starszych odpowiedzi — nie pokazujemy jej.
             wzPlan = null;
@@ -246,13 +247,15 @@ function wzLoadFullResult(input, scenarioKey) {
         });
 }
 
-function wzRenderResult(data) {
+function wzRenderResult(base) {
     const result = wzEl("wzResult");
-    if (!result || !data) return;
+    if (!result || !base) return;
     result.classList.remove("hidden");
     wzEl("wzResultError")?.classList.add("hidden");
     const root = wzMountResults();
     if (!root) return;
+    if (wzCrashMode) wzLoadCrashPlan(base, wzSelectedScenario);
+    const data = wzResultView(base);
     const active = wzActiveScenarioData(data);
     const planView = window.ResultsModel.fromWizard(data, wzSelectedScenario);
     const warnings = (active.projection?.warnings || []).filter(
@@ -293,7 +296,7 @@ function wzRenderResult(data) {
         summary,
         mode: "wizard",
     });
-    wzLoadFullResult(active.input, wzSelectedScenario);
+    wzLoadFullResult(active.input, `${wzSelectedScenario}${data.crash_mode ? ":krach" : ""}`);
 }
 
 function wzPlanWhyHtml(data) {
@@ -343,6 +346,44 @@ function wzPlanWhyHtml(data) {
 }
 
 function wzHeroData(data) {
+    const hero = wzBaseHeroData(data);
+    if (!data.crash_mode) return hero;
+    const note = wzCrashHeroNote(data);
+    return {
+        ...hero,
+        kicker: `${hero.kicker} · z krachem`,
+        desc: note ? `${hero.desc} ${note}` : hero.desc,
+    };
+}
+
+// Różnica względem planu bez krachu, w jednostce pytania ścieżki.
+function wzCrashHeroNote(data) {
+    const base = wzActiveScenarioData(data.crash_base);
+    const crash = wzActiveScenarioData(data);
+    const path = data.path || wzCurrentPath();
+    const fmt = (value) => Math.round(value).toLocaleString("pl-PL");
+    const signed = (value) => `${value > 0 ? "+" : "−"}${fmt(Math.abs(value))}`;
+    if (path === 1) {
+        const before = base.projection?.min_monthly;
+        const after = crash.projection?.min_monthly;
+        if (!(before > 0) || !(after > 0)) return "";
+        return `Bez krachu: ${fmt(before)} zł/mies. (${signed(after - before)} zł).`;
+    }
+    if (path === 2) {
+        const before = base.solved?.savings_monthly;
+        const after = crash.solved?.savings_monthly;
+        if (before == null || after == null) return "";
+        return `Bez krachu: ${fmt(before)} zł/mies. (${signed(after - before)} zł).`;
+    }
+    const before = base.solved?.retire_early_age;
+    const after = crash.solved?.retire_early_age;
+    if (before == null || after == null) return "";
+    if (after === before) return `Bez krachu: też ${before} lat — krach kosztuje mniej niż rok pracy.`;
+    const diff = after - before;
+    return `Bez krachu: ${before} lat (${signed(diff)} ${wzFormatYears(Math.abs(diff)).replace(/^\d+ /, "")}).`;
+}
+
+function wzBaseHeroData(data) {
     const fmt = (value) => (value == null ? "—" : Math.round(value).toLocaleString("pl-PL"));
     const path = data.path || wzCurrentPath();
     const { projection: proj, solved, input } = wzActiveScenarioData(data);
@@ -486,47 +527,135 @@ function wzRenderScenarios(data) {
     });
     html += "</div>";
     box.innerHTML = html;
-    wzRenderCrashTest(box, scenarios[wzSelectedScenario]?.crash_test || data.crash_test);
+    wzRenderCrashTest(box, data.crash_base || data);
 }
 
+// Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.
 function wzCrashTestMessage(test) {
-    const pct = (value) => `${Math.round(value * 100)}%`;
-    const shock = `Krach −${pct(test.depth)} w roku FIRE (${test.crash_age} lat)`;
     if (test.holds) {
         return {
             variant: "success",
-            text: `${shock}: plan wytrzymuje — budżet nie spada poniżej ${fmtMoney(test.min_budget_monthly)}/mies.`,
+            text: `Plan bez zmian ma zapas na krach — budżet nie spada poniżej ${fmtMoney(test.min_budget_monthly)}/mies.`,
         };
     }
     if (test.depletion_age != null) {
         const after = test.budget_after_depletion_monthly != null
-            ? ` Potem budżet ok. ${fmtMoney(test.budget_after_depletion_monthly)}/mies.`
-            : "";
+            ? `, potem budżet ok. ${fmtMoney(test.budget_after_depletion_monthly)}/mies.`
+            : ".";
         return {
             variant: "warn",
-            text: `${shock}: portfel skończy się w wieku ${test.depletion_age} lat zamiast wystarczyć do końca planu.${after}`,
+            text: `Gdyby nic nie zmieniać w planie, portfel skończy się w wieku ${test.depletion_age} lat${after}`,
         };
     }
     return {
         variant: "warn",
-        text: `${shock}: budżet spada miejscami do ${fmtMoney(test.min_budget_monthly)}/mies. (plan: ${fmtMoney(test.target_monthly)}).`,
+        text: `Gdyby nic nie zmieniać w planie, budżet spada miejscami do ${fmtMoney(test.min_budget_monthly)}/mies.`,
     };
 }
 
-function wzRenderCrashTest(box, test) {
-    if (!box || !test) return;
-    const pct = (value) => `${Math.round(value * 100)}%`;
-    const tip = `Ten sam plan i te same wypłaty, ale w pierwszym roku FIRE akcje i fundusze tracą ${pct(test.depth)} `
-        + `(krypto więcej), a przez kolejne ${test.recovery_years} lat odrabiają stratę do ścieżki bez krachu. `
+// Widok wyniku: plan bazowy albo plan z krachem dla wybranego scenariusza.
+// Karty scenariuszy zawsze pochodzą z planu bazowego.
+function wzResultView(base) {
+    if (!wzCrashMode || wzCrashPlansSignature !== wzPlanSignature) return base;
+    const crash = wzCrashPlans.get(wzSelectedScenario);
+    if (!crash) return base;
+    return {
+        ...crash,
+        scenarios: base.scenarios,
+        optimization: base.optimization,
+        crash_test: base.scenarios?.[wzSelectedScenario]?.crash_test || base.crash_test,
+        crash_base: base,
+        crash_mode: true,
+    };
+}
+
+function wzActiveInput() {
+    if (!wzPlan) return null;
+    const view = wzResultView(wzPlan);
+    return wzActiveScenarioData(view).input;
+}
+
+function wzCrashPlanBody(base, key) {
+    const body = JSON.parse(JSON.stringify(wzPlanBodyCache || wzPlanBody()));
+    body.answers.assumptions = key;
+    body.answers.crash_at_fire = true;
+    body.scenarios = false;
+    // Plan z optymalizatora: krach liczymy na jego rekomendacji, bez ponownego szukania.
+    const rec = base.optimization?.recommended;
+    if (body.optimize && rec) {
+        body.answers.zus_start_age = rec.zus_start_age;
+        body.answers.allocations = rec.allocations;
+        body.answers.wrapper_vehicles = rec.vehicles;
+    }
+    body.optimize = false;
+    return body;
+}
+
+async function wzLoadCrashPlan(base, key) {
+    if (wzCrashPlansSignature !== wzPlanSignature) {
+        wzCrashPlans.clear();
+        wzCrashPlansSignature = wzPlanSignature;
+    }
+    if (wzCrashPlans.has(key) || wzCrashPending === key) return;
+    const seq = ++wzCrashSeq;
+    wzCrashPending = key;
+    wzCrashError = "";
+    try {
+        const data = await wzPostJson("/api/wizard/plan", wzCrashPlanBody(base, key), "Błąd planowania.");
+        if (seq !== wzCrashSeq || wzCrashPlansSignature !== wzPlanSignature) return;
+        wzCrashPlans.set(key, data);
+    } catch (err) {
+        if (seq !== wzCrashSeq) return;
+        wzCrashError = err?.status === 429
+            ? "Zbyt wiele zapytań do planera. Spróbuj za chwilę."
+            : (err?.message || "Nie udało się przeliczyć planu z krachem.");
+    } finally {
+        if (seq === wzCrashSeq) {
+            wzCrashPending = null;
+            if (wzPlan === base && wzSelectedScenario === key) wzRenderResult(base);
+        }
+    }
+}
+
+function wzSetCrashMode(on) {
+    if (wzCrashMode === on || !wzPlan) return;
+    wzCrashMode = on;
+    wzCrashError = "";
+    wzRenderResult(wzPlan);
+}
+
+function wzRenderCrashTest(box, base) {
+    if (!box) return;
+    const crash = base.input?.config?.crash || {};
+    const depth = `${Math.round((crash.depth ?? 0) * 100)}%`;
+    const tip = `Ten sam plan policzony od nowa, gdy w pierwszym roku FIRE akcje i fundusze tracą ${depth} `
+        + `(krypto więcej), a przez kolejne ${crash.recovery_years ?? "—"} lat odrabiają stratę. `
         + "Średni zwrot się nie zmienia — zmienia się kolejność: wypłaty w dołku sprzedają tanio. "
         + "Lokaty, obligacje, warianty oszczędnościowe i ZUS nie spadają. "
-        + "Zapas na krach dają: bezpieczna część portfela, niższy budżet albo późniejsze FIRE. "
+        + "Wynik odpowiada na to samo pytanie co plan, ale z zapasem na taki krach. "
         + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
     const wrap = document.createElement("div");
     wrap.className = "wz-crash-test";
-    wrap.innerHTML = `<h3 class="wz-section-title">${tipLabelHtml("Test krachu", tip)}</h3>`;
-    const message = wzCrashTestMessage(test);
-    wrap.appendChild(window.ResultsBanners.bannerElement([message.text], message.variant));
+    wrap.innerHTML = `
+        <h3 class="wz-section-title">${tipLabelHtml("Test krachu", tip)}</h3>
+        <div class="segmented is-auto" role="radiogroup" aria-label="Test krachu">
+            <label class="seg-option"><input type="radio" name="wzCrashMode" value="off" ${wzCrashMode ? "" : "checked"} /> Bez krachu</label>
+            <label class="seg-option"><input type="radio" name="wzCrashMode" value="on" ${wzCrashMode ? "checked" : ""} /> Krach −${depth} na starcie FIRE</label>
+        </div>`;
+    wrap.querySelectorAll('input[name="wzCrashMode"]').forEach((input) => {
+        input.addEventListener("change", () => wzSetCrashMode(input.value === "on" && input.checked));
+    });
+    if (wzCrashMode) {
+        const view = wzResultView(base);
+        if (wzCrashError) {
+            wrap.appendChild(window.ResultsBanners.bannerElement([wzCrashError], "danger"));
+        } else if (!view.crash_mode) {
+            wrap.insertAdjacentHTML("beforeend", '<p class="field-hint">Przeliczam plan z krachem…</p>');
+        } else if (view.crash_test) {
+            const message = wzCrashTestMessage(view.crash_test);
+            wrap.appendChild(window.ResultsBanners.bannerElement([message.text], message.variant));
+        }
+    }
     box.appendChild(wrap);
 }
 
@@ -560,7 +689,7 @@ function wzSimulationFileName(name) {
 
 function wzExportPlan() {
     if (!wzPlan) return;
-    const activeInput = wzPlan.scenario_inputs?.[wzSelectedScenario] || wzPlan.input;
+    const activeInput = wzActiveInput();
     if (!activeInput) return;
     const target = wzCurrentPath() !== 1 ? wzNum("wzTarget", 0) : 0;
     const name = target > 0
@@ -622,8 +751,7 @@ function wzFinish() {
     if (!wzPlan) return;
     wzSaveState();
     wzSavePlanCache();
-    const activeInput = wzPlan.scenario_inputs?.[wzSelectedScenario] || wzPlan.input;
-    const draft = wzBuildDraft(activeInput);
+    const draft = wzBuildDraft(wzActiveInput());
     try {
         localStorage.setItem("fire.wizardDraft", JSON.stringify(draft));
     } catch {

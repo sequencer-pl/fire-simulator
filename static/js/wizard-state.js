@@ -236,6 +236,14 @@ let wzStateTimer = null;
 const wzFullResults = new Map();
 let wzFullResultsSignature = "";
 let wzFullResultSeq = 0;
+// Przełącznik „Test krachu”: plan wybranego scenariusza przeliczony z krachem
+// na starcie FIRE, na żądanie i z pamięcią per scenariusz.
+let wzCrashMode = false;
+const wzCrashPlans = new Map();
+let wzCrashPlansSignature = "";
+let wzCrashSeq = 0;
+let wzCrashPending = null;
+let wzCrashError = "";
 
 // --- Małe helpery -----------------------------------------------------------
 

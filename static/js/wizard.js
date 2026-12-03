@@ -63,6 +63,8 @@ function wzBindEvents() {
         const target = event.target;
         if (!target) return;
         if (target.name === "wzAllocationMode") return;
+        // Przełącznik krachu to widok wyniku, nie odpowiedź kreatora.
+        if (target.name === "wzCrashMode") return;
         if (target.matches?.(".wz-manual-share, .wz-manual-share-range")) {
             wzUpdateManualAllocationInput(target);
             return;
@@ -163,6 +165,7 @@ function wzBindEvents() {
     wizard.addEventListener("change", (event) => {
         const target = event.target;
         if (!target) return;
+        if (target.name === "wzCrashMode") return;
         if (target.name === "wzAllocationMode") {
             wzSetAllocationMode(target.value);
             return;
@@ -372,7 +375,7 @@ function wzBindEvents() {
 function wzCollectFormState() {
     const fields = [];
     document.querySelectorAll(".wizard input, .wizard select, .wizard textarea").forEach((el) => {
-        if (el.closest(".wz-cap-row")) return;
+        if (el.closest(".wz-cap-row") || el.name === "wzCrashMode") return;
         if (el.type === "radio") {
             if (el.checked && el.name) {
                 fields.push({ kind: "radio", name: el.name, value: el.value });

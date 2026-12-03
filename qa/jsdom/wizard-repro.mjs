@@ -602,6 +602,38 @@ const harness = `
             && document.querySelectorAll("#wzFacts .wz-fact").length >= 1
             && document.getElementById("wzPolicyTipText").textContent.includes("Najpierw");
     });
+    check("test krachu: przełącznik przelicza wybrany scenariusz, nie unieważnia planu", () => {
+        const basePlan = wzPlan;
+        const scenario = { label: "Realne", feasible: true, payout_monthly: 5000, peak_wealth: 1, crash_test: null };
+        wzPlan = { ...basePlan, scenarios: { realne: scenario } };
+        wzPlanSignature = "sig";
+        wzPlanBodyCache = { path: 1, optimize: false, answers: { age_now: 35 } };
+        wzRenderResult(wzPlan);
+        const calls = [];
+        const originalFetch = window.fetch;
+        window.fetch = (url, options) => {
+            calls.push({ url: String(url), body: options?.body ? JSON.parse(options.body) : null });
+            return new Promise(() => {});
+        };
+        try {
+            const on = document.querySelector('.wz-crash-test input[value="on"]');
+            on.checked = true;
+            on.dispatchEvent(new window.Event("change", { bubbles: true }));
+        } finally {
+            window.fetch = originalFetch;
+        }
+        const request = calls.find((call) => call.url.includes("/api/wizard/plan"));
+        const ok = Boolean(wzPlan) && wzCrashMode
+            && request?.body?.answers?.crash_at_fire === true
+            && request.body.answers.assumptions === "realne"
+            && request.body.scenarios === false
+            && document.querySelector(".wz-crash-test").textContent.includes("Przeliczam");
+        wzCrashMode = false;
+        wzCrashPending = null;
+        wzCrashSeq += 1;
+        wzPlan = basePlan;
+        return ok;
+    });
     check("metryki: min/średnia to budżet na życie, portfel osobno z summary", () => {
         const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics .metric")]
             .find((node) => node.textContent.includes(label));
