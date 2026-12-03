@@ -161,9 +161,13 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   bezpieczne); działa na całą pulę, także we wrapperach, nie zmienia istniejącego portfela.
 - **Scenariusz rynkowy** — bessa, realne lub hossa; globalny config plus delty.
   Nie jest prognozą.
-- **Test krachu** — ten sam plan z krachem rynku w pierwszym roku FIRE
-  i odrobieniem straty w kolejnych latach. Pokazuje, czy budżet się utrzyma.
-  Nie jest scenariuszem ani prognozą.
+- **Test krachu** — przełącznik w wynikach Asystenta: ten sam plan
+  przeliczony z krachem w pierwszym roku FIRE i odrobieniem straty w
+  kolejnych latach. Nie jest scenariuszem ani prognozą.
+- **Zdarzenie** — wpis w Symulatorze w jednym z trzech rodzajów: *zmiana
+  rynku* (krach, hossa; w %), *wydatek lub wpływ* (jednorazowa kwota) albo
+  *koszt miesięczny przez okres* (zobowiązanie). O rynku mówimy „zmiana cen”
+  i „krach”, nie „spadek” — spadek to kwota na koniec planu.
 - **Pula wpłat** — miesięczna kwota dzielona między konta i gotówkę.
 - **Udział konta** — część puli przypisana do konta; suma ≤ 100%.
 - **IKE / IKZE / OIPE** — opakowania podatkowe z limitem wpłat; nie są klasą

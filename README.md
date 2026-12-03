@@ -30,8 +30,9 @@ Ten projekt modeluje właśnie tę układankę:
   liczby;
 - **horyzont z przeżycia** — domyślnie plan sięga wieku, którego dożywa co
   czwarta osoba, a nie średniej długości życia;
-- **test krachu** — co się stanie z Twoim planem, jeśli rynek spadnie w
-  pierwszym roku FIRE.
+- **test krachu i zdarzenia** — Asystent jednym przełącznikiem przelicza plan
+  z krachem w pierwszym roku FIRE, a w Symulatorze dodasz własne zdarzenia:
+  krach, hossę, jednorazowy wydatek albo wpływ.
 
 ## Główne założenia
 
@@ -39,7 +40,7 @@ Ten projekt modeluje właśnie tę układankę:
   realne, brutto, przed podatkiem.
 - **Model deterministyczny.** Stałe ROI, bez Monte Carlo i zmienności rynku.
   W rzeczywistości „6% średnio” nie znaczy „6% co roku”; zły start wczesnej
-  emerytury pokazuje osobny test krachu.
+  emerytury pokazuje test krachu na żądanie.
 - **Podatki per konto.** Belka, ryczałt IKZE, skala PIT i podatek od aktywów OKI
   są liczone według zasad konta, a nie ukryte w jednej stopie zwrotu.
 - **ZUS to kapitał ÷ ŚDTŻ.** Wiek emerytalny jest sugestią, nie twardą granicą;

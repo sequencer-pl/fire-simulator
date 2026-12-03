@@ -104,7 +104,7 @@ Front:
   `wizard-state.js`; kolejność skryptów w `wizard.html` i w harnessie jsdom
   musi się zgadzać.
 - Symulator: `simulator.js`, `sim-stages.js`, `sim-cards.js`,
-  `sim-metadata.js`. Porównywarka: `compare.js`.
+  `sim-metadata.js`, `sim-events.js` (zdarzenia). Porównywarka: `compare.js`.
 - Wyniki są wspólne dla Asystenta i Symulatora: `results-*.js` i
   `results.css`. Nie duplikuj ich renderowania w widokach.
 - Wspólne helpery przez `window.*`: `helpers.js`, `icons.js`, `controls.js`,

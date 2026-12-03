@@ -209,8 +209,9 @@ pasywnie z ostatnim znanym ROI (domyślnie `DEFAULT_ROI`).
 
 ## 14. Czego model nie robi
 
-- **Ryzyko sekwencji pokazuje tylko test krachu (§19).** Solver nadal liczy
-  plan przy stałym ROI.
+- **Ryzyko sekwencji jest na żądanie (§19).** Domyślnie plan liczy się przy
+  stałym ROI; krach na starcie FIRE włącza przełącznik w wynikach Asystenta,
+  a dowolne zdarzenia — lista zdarzeń w Symulatorze.
 - Nie przewiduje rynku, inflacji, stóp procentowych ani zmian prawa.
 - Nie jest Monte Carlo.
 - Nie modeluje psychiki, nieprzewidzianych wydatków ani decyzji życiowych.
@@ -282,31 +283,51 @@ IKE/IKZE/OIPE to opakowanie podatkowe; **rodzaj inwestycji** w środku
 domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
 istniejący portfel.
 
-## 19. Test krachu (ryzyko sekwencji)
+## 19. Zdarzenia i test krachu
 
 Stałe ROI pomija najważniejsze ryzyko wczesnej emerytury: zły rynek w
 pierwszych latach wypłat. Asystent celuje w wydanie portfela dokładnie do
-spadku na koniec horyzontu, więc plan nie ma zapasu na zły start. Test krachu
-pokazuje, co się wtedy stanie.
+spadku na koniec horyzontu, więc plan nie ma zapasu na zły start. Do tego
+dochodzą jednorazowe kwoty (leczenie, remont, dziedziczenie), których nie da
+się wyrazić etapem ani zobowiązaniem.
 
-**Mechanika** (`TaxConfig.crash`, silnik: `_apply_return_shock`). Na początku
-roku krachu salda aktywów rynkowych spadają o `depth` (krypto:
-`depth × high_risk_multiplier`). Przez kolejne `recovery_years` lat salda
-rosną dodatkowo, aż bez wypłat wrócą na ścieżkę bez krachu. Średni zwrot się
-nie zmienia, zmienia się tylko kolejność — kto w tym czasie wypłaca, sprzedaje
-tanio. Lokaty, obligacje, gotówka, warianty oszczędnościowe wrapperów, ZUS
-i nieruchomość nie spadają. Koszt nabycia się nie zmienia, więc Belka i podatek
-OKI same reagują na spadek.
+**Zdarzenia** (`SimulationInput.events`, do 20). Pod spodem są tylko dwa
+mechanizmy; przyczyna (krach, choroba, dziedziczenie) to nazwa wpisana przez
+użytkownika, nie osobny typ.
 
-**Test planu** (`planner/crash.py`). Dla każdego scenariusza bierzemy gotowy
-plan z rozwiązanymi celami brutto, ustawiamy krach w pierwszym roku
-realizacji (start FIRE, przy Bariście — start częściowego FIRE) i puszczamy
-jedną symulację. Wynik: czy budżet się utrzymuje, a jeśli nie — w jakim wieku
-kończy się portfel i ile zostaje potem (zwykle sama emerytura ZUS).
+- **Zmiana rynku** (`MarketEvent`, silnik: `_apply_market_events`). Na
+  początku roku salda aktywów rynkowych mnożą się przez `1 + change`
+  (krypto: `change × high_risk_multiplier`). Przez kolejne `recovery_years`
+  lat zmiana się odwraca, aż bez wypłat saldo wróci na ścieżkę bez zdarzenia;
+  średni zwrot się nie zmienia, zmienia się kolejność. `recovery_years = 0` to
+  zmiana trwała. Lokaty, obligacje, gotówka, ZUS, nieruchomość i wrappery
+  z `vehicle = savings` się nie zmieniają. Koszt nabycia zostaje, więc Belka
+  i podatek OKI same reagują na zmianę cen.
+- **Wydatek lub wpływ** (`CashEvent`, `_apply_cash_events`). Kwota w
+  dzisiejszych złotych na początku roku. Wydatek jest netto: pokrywają go
+  najpierw konta z najniższym krańcowym podatkiem od wypłaty, przy remisie
+  zwykłe przed IKE/OIPE/OKI; podatek liczy `_apply_tax` (także koszt
+  nabycia i Belka od nominalnego zysku). Wydatku nie pokrywają ZUS,
+  nieruchomość, IKZE, PPK i PPE — częściowa wypłata ma tam własne reguły.
+  Wpływ trafia na pierwsze płynne konto etapu (albo gotówkę) jako koszt
+  nabycia. Przepływ i jego podatek są w `YearResult.event_flow`/`event_tax`,
+  poza budżetem na życie.
+- **Koszt miesięczny przez okres** to dotychczasowe zobowiązanie czasowe
+  (§16). W Symulatorze jest na tej samej liście zdarzeń, w danych
+  zostaje osobnym polem `obligations`, bo ma logikę plannera (podział etapów,
+  przekierowanie na oszczędności).
 
-**Dlaczego tylko test, bez trybu „planuj z zapasem na krach”.** Ablacja
-(grudzień 2026, 3 profile: FIRE 45 z akcjami, FIRE 55 z buforem obligacji,
-Barista 48→58; ścieżka 1):
+**Test krachu w Asystencie** (`WizardAnswers.crash_at_fire`,
+`TaxConfig.crash`). Przełącznik w wynikach przelicza wybrany scenariusz
+z krachem w pierwszym roku realizacji (start FIRE, przy Bariście — start
+częściowego FIRE). Krach wchodzi przed solverem, więc odpowiedź jest na to
+samo pytanie: niższa wypłata (ścieżka 1), wyższe oszczędności (2) albo
+późniejszy wiek FIRE (3). Osobno, dla każdego scenariusza, liczymy jedną
+symulację gotowego planu z krachem (`planner/crash.py`): co się stanie, jeśli
+nic w planie nie zmienisz.
+
+**Ablacja** (grudzień 2026, 3 profile: FIRE 45 z akcjami, FIRE 55 z buforem
+obligacji, Barista 48→58; ścieżka 1):
 
 | Zmiana | Maks. wypłata | Plan bez zmian po szoku |
 | --- | --- | --- |
@@ -316,8 +337,11 @@ Barista 48→58; ścieżka 1):
 | ROI −0,5 pp | −6…−7% | 6–15 lat przed horyzontem |
 
 Wpływ krachu na wypłatę jest rzędu ROI ±0,5 pp, czyli szumu założeń (AGENTS
-§5), więc osobny tryb solvera się nie broni. Test planu zostaje, bo pokazuje
-coś, czego nie widać w scenariuszach: plan „na styk” po złym starcie kończy
-się przed horyzontem, a potem budżet spada mniej więcej o połowę. Najbardziej
-wrażliwe jest wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela
-i częściowe FIRE wyraźnie łagodzą efekt.
+§5), dlatego krach nie jest domyślnym trybem ani nie mnoży scenariuszy —
+liczy się tylko na żądanie, dla jednego scenariusza. Widoczny efekt jest
+gdzie indziej: plan „na styk” po złym starcie kończy się przed horyzontem,
+a potem budżet spada mniej więcej o połowę. Najbardziej wrażliwe jest
+wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela i częściowe
+FIRE wyraźnie łagodzą efekt. Jednorazowe wydatki i wpływy modelujemy, bo są
+decyzją użytkownika (AGENTS §5, p. 2), a 100 tys. zł przy portfelu rzędu
+1 mln zł zmienia wypłatę bardziej niż szum założeń.
