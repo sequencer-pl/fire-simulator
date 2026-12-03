@@ -1,4 +1,4 @@
-// landing-next.js — ikony i przełącznik scenariusza w przykładowym planie.
+// landing.js — ikony i przełącznik scenariusza w przykładowym planie.
 
 (function () {
     function fillIcons(root) {

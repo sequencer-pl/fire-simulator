@@ -137,8 +137,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   uzasadnienia liczb to wyjaśnienia — zawsze lądują w `.tip` przy nagłówku
   sekcji, nigdy jako widoczny komentarz pod tabelą/wykresem ani jako akapit
   na stronie głównej. Widoczny zostaje krótki tytuł i same dane. Wyjątek:
-  landing ma warstwę onboardingową — krótkie, widoczne kafle z definicjami
-  i przepływem korzystania z apki, zawsze zgodne ze słowniczkiem §7.
+  landing opowiada drogę od pytania do planu — przykładowa odpowiedź, trzy
+  pytania przewodnie (linki `/wizard?cel=1|2|3`), kroki, zasady i tryby jako
+  krótkie kafle bez akapitów, zawsze zgodne ze słowniczkiem §7.
 - **Pytania Asystenta.** Panel kroku zaczyna się pytaniem pisanym zdaniem
   (`.wz-panel-title`, bez wersalików); etykiety pól pod nim są podrzędne. Każdy
   krok ma krótki podtytuł mówiący, po co o to pytamy. Opis kafla to jedno–dwa

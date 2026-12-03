@@ -58,7 +58,6 @@ def _asset_version_uncached() -> str:
             "css/components.css",
             "css/results.css",
             "css/landing.css",
-            "css/landing-next.css",
             "css/wizard.css",
             "css/library.css",
             "css/sim.css",
@@ -77,7 +76,7 @@ def _asset_version_uncached() -> str:
             "js/simulator.js",
             "js/wizard.js",
             "js/compare.js",
-            "js/landing-next.js",
+            "js/landing.js",
         )
         if (STATIC_DIR / rel).exists()
     ]
@@ -188,18 +187,6 @@ async def landing(request: Request):
     return templates.TemplateResponse(
         request,
         "landing.html",
-        {
-            "version": _asset_version(),
-        },
-    )
-
-
-@router.get("/new-landing", response_class=HTMLResponse)
-async def landing_next(request: Request):
-    """Propozycja nowego landingu do porównania z obecnym."""
-    return templates.TemplateResponse(
-        request,
-        "landing-next.html",
         {
             "version": _asset_version(),
         },

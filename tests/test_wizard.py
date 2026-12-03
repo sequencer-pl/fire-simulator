@@ -297,32 +297,20 @@ def test_mortgage_redirect_splits_accumulation_at_payoff_age():
     assert stages[1].end_age == 55
 
 
-def test_landing_orders_hero_about_modes_footer(client):
+def test_landing_orders_sections_and_links_goals(client):
     resp = client.get("/")
     assert resp.status_code == 200
     text = resp.text
-    hero = text.index("Zaplanuj swoją drogę")
-    about = text.index("Zanim zaczniesz planować")
-    modes = text.index("Wybierz tryb")
-    glossary = text.index("Mini-słowniczek")
-    footer = text.index("Projekt open source")
-    assert hero < about < modes < glossary < footer
-    assert '<details class="card landing-glossary">' in text
-    assert "Zbuduj plan z Asystentem" in text
-    assert "Barista FIRE" in text
-    assert "Pełne FIRE" in text
-    example_note = (
-        "Kilka minut, kilka kroków, mnóstwo wniosków z symulacji."
-    )
-    assert example_note in text
-    assert "Dane zostają w Twojej przeglądarce" in text
-    assert "Porównywarka" in text
-    assert "Moje symulacje" not in text
-
-
-def test_new_landing_links_questions_to_wizard_goals(client):
-    resp = client.get("/new-landing")
-    assert resp.status_code == 200
+    order = [
+        "Kiedy możesz przestać pracować",
+        "Które z nich zadajesz sobie dziś?",
+        "Model, nie wróżba",
+        "Wybierz, jak chcesz pracować",
+        "Mini-słowniczek",
+        "Projekt open source",
+    ]
+    positions = [text.index(marker) for marker in order]
+    assert positions == sorted(positions)
     for goal in ("1", "2", "3"):
-        assert f'href="/wizard?cel={goal}"' in resp.text
-    assert "Mini-słowniczek" in resp.text
+        assert f'href="/wizard?cel={goal}"' in text
+    assert "Moje symulacje" not in text

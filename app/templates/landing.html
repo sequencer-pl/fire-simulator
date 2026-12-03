@@ -4,316 +4,271 @@
 {% block section %}start{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="/static/css/landing.css?v={{ version }}">{% endblock %}
 {% block content %}
-        <section class="hero">
-            <div class="hero-copy">
-                <div class="hero-copy-head hero-preview-head">
-                    <p class="eyebrow">Polski planer FIRE</p>
-                    <button type="button" class="tip" aria-label="Czym jest FIRE?">?<span class="tooltip">FIRE (ang. Financial Independence, Retire Early) — niezależność finansowa i możliwość wcześniejszego zakończenia pracy.</span></button>
-                </div>
-                <h2>Zaplanuj swoją drogę do niezależności finansowej</h2>
-                <p class="hero-lead">ZUS, PPK, IKE, IKZE, OKI i zwykły rachunek maklerski w jednym modelu. Wszystko w dzisiejszej sile nabywczej, z polskimi podatkami i limitami, bez obietnic.</p>
-                <div class="btn-row hero-actions">
-                    <a href="/wizard" class="btn btn-primary">Zbuduj plan z Asystentem</a>
-                    <a href="/sim" class="btn btn-secondary">Otwórz symulator</a>
-                </div>
-                <p class="hero-privacy">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6z"/></svg>
-                    <span>Bez konta i logowania. Dane zostają w Twojej przeglądarce.</span>
-                </p>
+<div class="ln">
+    <!-- HERO: obietnica po lewej, przykładowa odpowiedź po prawej -->
+    <section class="ln-hero" aria-labelledby="ln-title">
+        <div class="ln-hero-copy">
+            <p class="ln-kicker"><span class="ln-kicker-dot" aria-hidden="true"></span>Planer FIRE na polskich zasadach</p>
+            <h2 id="ln-title" class="ln-title">Kiedy możesz przestać pracować — <span class="ln-grad-text">i za ile</span>.</h2>
+            <p class="ln-lead">ZUS, PIT, Belka, IKE, IKZE, PPK i OKI w jednym planie. Kwoty w dzisiejszych złotówkach, sprawdzone w trzech scenariuszach rynku.</p>
+            <div class="btn-row ln-actions">
+                <a href="/wizard" class="btn btn-primary ln-cta">Zbuduj swój plan<span data-icon="arrow" aria-hidden="true"></span></a>
+                <a href="/sim" class="btn btn-ghost">Otwórz Symulator</a>
             </div>
-            <aside class="card hero-preview" aria-label="Przykładowy plan FIRE">
-                <div class="hero-preview-head">
-                    <span class="eyebrow">Przykładowy plan</span>
-                    <button type="button" class="tip" aria-label="Założenia przykładowego planu" aria-describedby="tip-preview">?<span class="tooltip" role="tooltip" id="tip-preview">Przykład poglądowy dla 40-latka: 16 000 zł brutto miesięcznie, 500 000 zł na start, 8 000 zł wpłat miesięcznie, Barista FIRE od 45 r.ż. z pensją 3 000 zł netto, pełne FIRE od 55 r.ż., ZUS od 65 r.ż., horyzont do 85 r.ż. i scenariusz Realne. Min. wypłata to najniższa miesięczna kwota netto w horyzoncie — w scenariuszach: Bessa 3 000 zł, Realne 5 000 zł, Hossa 7 600 zł. Szczyt majątku to ok. 1,6 mln zł. Po 65 r.ż. portfel FIRE dopłaca do emerytury ZUS, a ZUS w modelu liczy się do 100 r.ż. Kwoty są zaokrąglone; Twój plan policzy Asystent.</span></button>
-                </div>
-                <div class="hero-plan" role="group" aria-label="Etapy przykładowego planu">
-                    <p class="hero-plan-summary">Barista FIRE <strong>45 lat</strong> · pełne FIRE <strong>55 lat</strong> · min. wypłata <strong>5 000 zł/mies.</strong></p>
-                    <div class="hero-plan-timeline" aria-hidden="true">
-                        <span class="hero-plan-seg is-accum"></span>
-                        <span class="hero-plan-seg is-partial"></span>
-                        <span class="hero-plan-seg is-full"></span>
-                        <span class="hero-plan-seg is-retire"></span>
-                    </div>
-                    <div class="hero-plan-axis" aria-hidden="true">
-                        <span>40</span>
-                        <span>45</span>
-                        <span>55</span>
-                        <span>65</span>
-                        <span>85</span>
-                    </div>
-                    <div class="hero-plan-grid">
-                        <div class="hero-plan-stage is-accum">
-                            <div class="hero-plan-stage-head">
-                                <span class="hero-plan-stage-title">Akumulacja</span>
-                                <span class="hero-plan-stage-age">40–45 lat</span>
-                            </div>
-                            <span class="hero-plan-stage-value">+8 000 zł/mies.</span>
-                            <span class="hero-plan-stage-note">wpłaty</span>
-                        </div>
-                        <div class="hero-plan-stage is-partial">
-                            <div class="hero-plan-stage-head">
-                                <span class="hero-plan-stage-title">Barista FIRE</span>
-                                <span class="hero-plan-stage-age">45–55 lat</span>
-                            </div>
-                            <span class="hero-plan-stage-value">3 000 + 2 200 zł</span>
-                            <span class="hero-plan-stage-note">praca + portfel FIRE</span>
-                        </div>
-                        <div class="hero-plan-stage is-full">
-                            <div class="hero-plan-stage-head">
-                                <span class="hero-plan-stage-title">Pełne FIRE</span>
-                                <span class="hero-plan-stage-age">55–65 lat</span>
-                            </div>
-                            <span class="hero-plan-stage-value">5 400 zł/mies.</span>
-                            <span class="hero-plan-stage-note">portfel FIRE</span>
-                        </div>
-                        <div class="hero-plan-stage is-retire">
-                            <div class="hero-plan-stage-head">
-                                <span class="hero-plan-stage-title">Emerytura</span>
-                                <span class="hero-plan-stage-age">65–85 lat</span>
-                            </div>
-                            <span class="hero-plan-stage-value">1 600 + 3 900 zł</span>
-                            <span class="hero-plan-stage-note">ZUS + portfel FIRE</span>
-                        </div>
-                    </div>
-                </div>
-                <p class="hero-preview-meta">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                    <span>Kilka minut, kilka kroków, mnóstwo wniosków z symulacji.</span>
-                </p>
-            </aside>
-        </section>
+            <ul class="ln-trust" aria-label="Prywatność">
+                <li><span data-icon="user" aria-hidden="true"></span>Bez konta</li>
+                <li><span data-icon="shield" aria-hidden="true"></span>Dane w Twojej przeglądarce</li>
+                <li><span data-icon="copy" aria-hidden="true"></span>Open source</li>
+            </ul>
+        </div>
 
-        <section class="landing-about" aria-labelledby="about-title">
-            <h3 id="about-title" class="section-title">Zanim zaczniesz planować</h3>
-            <div class="about-grid">
-                <div class="card about-group">
-                    <div class="about-group-head">
-                        <span class="chip chip-real">Mechanika modelu</span>
-                        <h4 class="about-group-title">Czy wiesz, że…</h4>
-                    </div>
-                    <ul class="fact-list">
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Podajesz konkretne liczby, a silnik liczy każdy rok Twojego planu</strong>
-                                    <span class="fact-note">od dziś aż do końca emerytury.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wpisujesz swój wiek, płeć, obecne zarobki (na etacie lub B2B), kwotę odkładaną co miesiąc, stan posiadanych kont (ZUS, PPK, IKE, IKZE, lokaty, obligacje, broker, nieruchomość) oraz cel: kiedy chcesz zwolnić tempo lub jakiej wypłaty oczekujesz.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Wszystkie kwoty są realne</strong>
-                                    <span class="fact-note">czyli w dzisiejszej sile nabywczej.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wypłata 6 000 zł/mies. za 25 lat oznacza dokładnie tyle, ile dziś możesz kupić za 6 000 zł. Inflacja pracuje jednak w tle tam, gdzie podatki liczy się od kwot nominalnych: przy podatku Belki na lokacie i u brokera, utracie wartości gotówki oraz waloryzacji ZUS.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Polskie podatki, limity i ulgi są zaszyte w silniku</strong>
-                                    <span class="fact-note">nie musisz liczyć ich ręcznie.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Model pilnuje rocznych limitów wpłat na IKE, IKZE i OIPE, wylicza zwrot podatku z ulgi IKZE i reinwestuje go, nalicza 19% Belki tylko od zysku ponad koszt zakupu, uwzględnia podatek od aktywów OKI oraz zasady wypłat przed 60. i 65. r.ż. Aktualne limity i stawki znajdziesz w Konfiguracji.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Twój prywatny portfel współpracuje z emeryturą z ZUS</strong>
-                                    <span class="fact-note">przed i po wieku emerytalnym.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Przed osiągnięciem wieku emerytalnego (60 lat kobiety / 65 lat mężczyźni) wypłaty finansuje tzw. „brydż” z prywatnych kont. Gdy wchodzi dożywotnie świadczenie z ZUS (wyliczone z Twoich składek i tablic GUS, po odliczeniu PIT i 9% składki zdrowotnej), portfel dopłaca już tylko brakującą różnicę do Twojego celu.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Nie musisz kończyć pracy z dnia na dzień</strong>
-                                    <span class="fact-note">zamodelujesz też pół etatu, Coast FIRE i Barista FIRE.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Zamiast nagłego końca kariery możesz zaplanować okres przejściowy (sabbatical / lżejsza praca): przejście na część etatu, w której pensja pokrywa bieżące wydatki (Coast FIRE) albo jest uzupełniana dopłatą z portfela inwestycyjnego (Barista FIRE).</span></span>
-                            </span>
-                        </li>
-                    </ul>
-                </div>
+        <aside class="ln-answer" aria-label="Przykładowy plan">
+            <div class="ln-answer-head">
+                <span class="ln-answer-kicker">Przykładowy plan · <span id="lnScenarioName">Realne</span></span>
+                <span class="tip" tabindex="0" aria-label="Założenia przykładu">?<span class="tooltip">Przykład poglądowy dla 40-latka: 16 000 zł brutto miesięcznie, 500 000 zł na start, 8 000 zł wpłat miesięcznie, Barista FIRE od 45 r.ż. z pensją 3 000 zł netto, pełne FIRE od 55 r.ż., ZUS od 65 r.ż., horyzont do 85 r.ż. Budżet to najniższa miesięczna kwota netto w horyzoncie. Kwoty są zaokrąglone; Twój plan policzy Asystent.</span></span>
+            </div>
+            <p class="ln-answer-headline">Budżet na życie: <strong><span id="lnBudget">5 000 zł</span>/mies.</strong></p>
+            <p class="ln-answer-desc">Od 55. roku życia do końca planu — z portfela, ZUS i pracy na część etatu.</p>
 
-                <div class="card about-group">
-                    <div class="about-group-head">
-                        <span class="chip chip-warn">Założenia i ograniczenia</span>
-                        <h4 class="about-group-title">Pamiętaj, że…</h4>
-                    </div>
-                    <ul class="fact-list">
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>To jest model matematyczny, nie wróżba</strong>
-                                    <span class="fact-note">ani rekomendacja inwestycyjna.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Symulator pokazuje długoterminowe konsekwencje Twoich decyzji finansowych, stopy oszczędności i podatków. Nie podpowiada, jakie konkretne akcje czy fundusze kupić. Ma pomóc zrozumieć mechanikę i świadomie zaplanować drogę do niezależności.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Stała stopa zwrotu ukrywa zmienność giełdy</strong>
-                                    <span class="fact-note">dlatego plan sprawdzasz w trzech scenariuszach.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">W rzeczywistości rynki nie rosną o stały procent co roku. Zdarzają się kilkuletnie spadki (ryzyko sekwencji stóp zwrotu). Dlatego Asystent od razu zestawia Twój plan w scenariuszach Bessa, Realne i Hossa.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Mieszkanie, w którym mieszkasz, obniża wydatki</strong>
-                                    <span class="fact-note">ale nie wypłaca co miesiąc gotówki.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Własne mieszkanie sprawia, że potrzebujesz niższej miesięcznej kwoty na życie (odpada koszt najmu), a po spłacie kredytu hipotecznego Twoje koszty spadają skokowo. Jako aktywo w portfelu dodawaj tylko nieruchomości inwestycyjne (na wynajem lub przeznaczone na sprzedaż).</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Konto w symulatorze to „opakowanie podatkowe”</strong>
-                                    <span class="fact-note">możesz mieć kilka lokat lub brokerów.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">IKE, IKZE czy OIPE można mieć tylko jedno (limit ustawowy), a ETF-y lub akcje kupujesz wewnątrz nich albo na zwykłym koncie maklerskim (Broker). Jeśli masz kilka lokat w różnych bankach lub kilku brokerów o różnym ROI (np. XTB na ETF-y i IBKR na akcje), możesz dodać je osobno i nadać im własne nazwy.</span></span>
-                            </span>
-                        </li>
-                        <li class="card-inset fact-item">
-                            <span class="tip-label-row">
-                                <span class="tip-label-text">
-                                    <strong>Przepisy podatkowe i parametry ZUS mogą się zmienić</strong>
-                                    <span class="fact-note">każde założenie możesz dostosować.</span>
-                                </span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślna konfiguracja opiera się na przepisach 2026 r. oraz projekcie zmian na 2027 r. W zakładce Konfiguracja możesz samodzielnie zmienić progi podatkowe, limity wpłat, inflację, stopy zwrotu i prognozę długowieczności.</span></span>
-                            </span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <section class="landing-section" aria-labelledby="read-title">
-            <div class="section-head">
-                <div class="section-head-copy">
-                    <h3 id="read-title" class="section-title">Jak czytać wyniki</h3>
-                    <p class="section-lead">Cztery pojęcia, które zmieniają sens liczb.</p>
-                </div>
-            </div>
-            <div class="landing-guide-grid">
-                <article class="card landing-guide-card">
-                    <div class="landing-guide-head">
-                        <strong>Dzisiejsza siła nabywcza</strong>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kwoty w planie są realne — 6 000 zł za 25 lat ma dziś wartość 6 000 zł. Inflacja nie zasila wzrostu kont; wchodzi tylko tam, gdzie podatki liczymy od kwot nominalnych: w podatku Belki, gotówce i waloryzacji ZUS.</span></span>
-                    </div>
-                    <p class="landing-guide-text">Kwoty są realne, nie w przyszłych złotówkach.</p>
-                </article>
-                <article class="card landing-guide-card">
-                    <div class="landing-guide-head">
-                        <strong>Trzy scenariusze, nie prognozy</strong>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Scenariusze nie są prognozą — pokazują rozrzut wyników przy tych samych założeniach i różnych warunkach rynkowych.</span></span>
-                    </div>
-                    <p class="landing-guide-text">Bessa, Realne i Hossa to te same założenia z różnymi warunkami rynkowymi.</p>
-                </article>
-                <article class="card landing-guide-card">
-                    <div class="landing-guide-head">
-                        <strong>Brydż do emerytury</strong>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">To lata między zakończeniem pracy a emeryturą ZUS, które finansujesz z portfela. W planie widać je jako etap realizacji; portfel wypłaca budżet, a ZUS dołącza w wybranym wieku. Na osiach i Gancie Coast oraz Barista są pokazane razem jako „Częściowe FIRE”.</span></span>
-                    </div>
-                    <p class="landing-guide-text">Okres po zakończeniu pracy, przed emeryturą ZUS — finansujesz go z portfela.</p>
-                </article>
-                <article class="card landing-guide-card">
-                    <div class="landing-guide-head">
-                        <strong>Horyzont i ZUS</strong>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślny horyzont wynika z tablic GUS i może się wydłużyć. Emeryturę ZUS modelujemy do 100 r.ż.</span></span>
-                    </div>
-                    <p class="landing-guide-text">Plan kończy się w wybranym wieku; ZUS liczymy do 100 r.ż.</p>
-                </article>
-            </div>
-        </section>
-
-        <section class="landing-section" aria-labelledby="flow-title">
-            <div class="section-head">
-                <div class="section-head-copy">
-                    <h3 id="flow-title" class="section-title">Jak pracować z apką</h3>
-                    <p class="section-lead">Trzy kroki od pytania do porównania planów.</p>
-                </div>
-            </div>
-            <ol class="landing-flow">
-                <li class="card landing-flow-step">
-                    <span class="landing-flow-num" aria-hidden="true">1</span>
-                    <div class="landing-flow-body">
-                        <h4>Asystent</h4>
-                        <p>Przechodzisz przez kilka kroków. Dostajesz plan w trzech scenariuszach.</p>
-                    </div>
-                </li>
-                <li class="card landing-flow-step">
-                    <span class="landing-flow-num" aria-hidden="true">2</span>
-                    <div class="landing-flow-body">
-                        <h4>Zapisujesz plan</h4>
-                        <p>Plik .sim.json zostaje na Twoim dysku; możesz go dopracować w Symulatorze.</p>
-                    </div>
-                </li>
-                <li class="card landing-flow-step">
-                    <span class="landing-flow-num" aria-hidden="true">3</span>
-                    <div class="landing-flow-body">
-                        <h4>Porównujesz</h4>
-                        <p>Wczytujesz do czterech plików w Porównywarce, np. FIRE w 50 i FIRE w 55.</p>
-                    </div>
-                </li>
+            <ol class="ln-ribbon" aria-label="Etapy przykładowego planu">
+                <li class="ln-ribbon-seg is-accum" style="--span: 5"><span class="ln-ribbon-name">Akumulacja</span><span class="ln-ribbon-age">40–45</span></li>
+                <li class="ln-ribbon-seg is-bridge" style="--span: 10"><span class="ln-ribbon-name">Barista FIRE</span><span class="ln-ribbon-age">45–55</span></li>
+                <li class="ln-ribbon-seg is-fire" style="--span: 10"><span class="ln-ribbon-name">Pełne FIRE</span><span class="ln-ribbon-age">55–65</span></li>
+                <li class="ln-ribbon-seg is-zus" style="--span: 20"><span class="ln-ribbon-name">ZUS + portfel</span><span class="ln-ribbon-age">65–85</span></li>
             </ol>
-            <p class="landing-flow-note">Bez konta — dane zostają w Twojej przeglądarce, a plan zapisujesz jako plik .sim.json.</p>
+
+            <div class="ln-scenarios" role="radiogroup" aria-label="Scenariusz rynkowy przykładu">
+                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Bessa" data-ln-budget="3 000 zł"><span data-icon="cloud" aria-hidden="true"></span><span class="wz-pick-label">Bessa</span></button>
+                <button type="button" class="wz-pick is-selected" role="radio" aria-checked="true" data-ln-scenario="Realne" data-ln-budget="5 000 zł"><span data-icon="cloudSun" aria-hidden="true"></span><span class="wz-pick-label">Realne</span></button>
+                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Hossa" data-ln-budget="7 600 zł"><span data-icon="sun" aria-hidden="true"></span><span class="wz-pick-label">Hossa</span></button>
+            </div>
+        </aside>
+    </section>
+
+    <!-- PYTANIA: te same trzy wejścia co w kroku 1 Asystenta -->
+    <section class="ln-section" aria-labelledby="ln-questions-title">
+        <header class="ln-section-head">
+            <p class="ln-eyebrow">Zacznij od pytania</p>
+            <h3 id="ln-questions-title" class="ln-section-title">Które z nich zadajesz sobie dziś?</h3>
+        </header>
+        <div class="ln-questions">
+            <a class="ln-question" href="/wizard?cel=1">
+                <span class="ln-question-icon" data-icon="target" aria-hidden="true"></span>
+                <span class="ln-question-title">Ile będę mieć miesięcznie, gdy przestanę pracować?</span>
+                <span class="ln-question-desc">Znasz oszczędności i wiek FIRE — policzymy budżet na życie.</span>
+                <span class="ln-question-go">Policz budżet<span data-icon="arrow" aria-hidden="true"></span></span>
+            </a>
+            <a class="ln-question" href="/wizard?cel=2">
+                <span class="ln-question-icon" data-icon="sliders" aria-hidden="true"></span>
+                <span class="ln-question-title">Ile muszę dziś odkładać co miesiąc?</span>
+                <span class="ln-question-desc">Znasz budżet i wiek FIRE — policzymy potrzebną wpłatę.</span>
+                <span class="ln-question-go">Policz wpłatę<span data-icon="arrow" aria-hidden="true"></span></span>
+            </a>
+            <a class="ln-question" href="/wizard?cel=3">
+                <span class="ln-question-icon" data-icon="clock" aria-hidden="true"></span>
+                <span class="ln-question-title">W jakim wieku mogę przestać pracować?</span>
+                <span class="ln-question-desc">Znasz oszczędności i budżet — policzymy najwcześniejszy wiek.</span>
+                <span class="ln-question-go">Policz wiek<span data-icon="arrow" aria-hidden="true"></span></span>
+            </a>
+        </div>
+    </section>
+
+    <!-- JAK TO DZIAŁA: trzy kroki na jednej linii -->
+    <section class="ln-section" aria-labelledby="ln-steps-title">
+        <header class="ln-section-head">
+            <p class="ln-eyebrow">Jak to działa</p>
+            <h3 id="ln-steps-title" class="ln-section-title">Od pytania do planu w kilka minut</h3>
+        </header>
+        <ol class="ln-steps">
+            <li class="ln-step">
+                <span class="ln-step-num">1</span>
+                <span class="ln-step-title">Odpowiadasz na pytania</span>
+                <span class="ln-step-desc">Wiek, praca, oszczędności i to, jak chcesz zwolnić.</span>
+            </li>
+            <li class="ln-step">
+                <span class="ln-step-num">2</span>
+                <span class="ln-step-title">Dostajesz plan rok po roku</span>
+                <span class="ln-step-desc">Etapy, wypłaty z kont, podatki i emerytura ZUS.</span>
+            </li>
+            <li class="ln-step">
+                <span class="ln-step-num">3</span>
+                <span class="ln-step-title">Sprawdzasz go w gorszych czasach</span>
+                <span class="ln-step-desc">Bessa, hossa i krach tuż przed FIRE.</span>
+            </li>
+            <li class="ln-step">
+                <span class="ln-step-num">4</span>
+                <span class="ln-step-title">Dopracowujesz i porównujesz</span>
+                <span class="ln-step-desc">W Symulatorze zmienisz każdy etap i konto.</span>
+            </li>
+        </ol>
+    </section>
+
+    <!-- POLSKIE ZASADY -->
+    <section class="ln-section" aria-labelledby="ln-rules-title">
+        <header class="ln-section-head">
+            <p class="ln-eyebrow">Polskie zasady</p>
+            <h3 id="ln-rules-title" class="ln-section-title">Przepisy liczymy za Ciebie</h3>
+        </header>
+        <div class="ln-rules">
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="zus" aria-hidden="true"></span>
+                <span class="ln-rule-title">Emerytura ZUS</span>
+                <span class="ln-rule-desc">Kapitał, waloryzacja i tablice GUS.</span>
+            </div>
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="ike" aria-hidden="true"></span>
+                <span class="ln-rule-title">IKE, IKZE, OIPE</span>
+                <span class="ln-rule-desc">Limity wpłat, ulga i podatek przy wypłacie.</span>
+            </div>
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="ppk" aria-hidden="true"></span>
+                <span class="ln-rule-title">PPK i PPE</span>
+                <span class="ln-rule-desc">Wpłaty pracodawcy i dopłaty państwa.</span>
+            </div>
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="scale" aria-hidden="true"></span>
+                <span class="ln-rule-title">PIT i składki</span>
+                <span class="ln-rule-desc">Etat, B2B, ryczałt, skala i liniowy.</span>
+            </div>
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="broker" aria-hidden="true"></span>
+                <span class="ln-rule-title">Podatek Belki</span>
+                <span class="ln-rule-desc">Od zysku, przy każdej wypłacie z rachunku.</span>
+            </div>
+            <div class="ln-rule">
+                <span class="ln-rule-icon" data-icon="obligacje" aria-hidden="true"></span>
+                <span class="ln-rule-title">OKI i obligacje</span>
+                <span class="ln-rule-desc">Bezpieczna część portfela, też po FIRE.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- UCZCIWA NIEPEWNOŚĆ -->
+    <section class="ln-section ln-honest" aria-labelledby="ln-honest-title">
+        <div class="ln-honest-copy">
+            <p class="ln-eyebrow">Uczciwie o niepewności</p>
+            <h3 id="ln-honest-title" class="ln-section-title">Model, nie wróżba</h3>
+            <ul class="ln-honest-list">
+                <li><span data-icon="check" aria-hidden="true"></span>Każda kwota w dzisiejszej sile nabywczej.</li>
+                <li><span data-icon="check" aria-hidden="true"></span>Trzy scenariusze rynku zamiast jednej liczby.</li>
+                <li><span data-icon="check" aria-hidden="true"></span>Test krachu tuż przed przejściem na FIRE.</li>
+                <li><span data-icon="check" aria-hidden="true"></span>Każde założenie zmienisz w Konfiguracji.</li>
+            </ul>
+            <p class="ln-honest-note">To narzędzie do myślenia „co, jeśli”, nie prognoza ani porada inwestycyjna.</p>
+        </div>
+        <div class="ln-honest-visual" aria-hidden="true">
+            <div class="ln-band">
+                <span class="ln-band-label is-good">Hossa</span>
+                <span class="ln-band-label is-mid">Realne</span>
+                <span class="ln-band-label is-bad">Bessa</span>
+                <svg class="ln-band-svg" viewBox="0 0 320 160" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="lnBandFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="currentColor" stop-opacity="0.35"/>
+                            <stop offset="1" stop-color="currentColor" stop-opacity="0.04"/>
+                        </linearGradient>
+                    </defs>
+                    <path class="ln-band-area" d="M0 150 C 80 120, 140 60, 200 30 S 290 10, 320 8 L 320 120 C 280 125, 230 128, 200 120 S 80 140, 0 150 Z" fill="url(#lnBandFill)"/>
+                    <path class="ln-band-line is-good" d="M0 150 C 80 120, 140 60, 200 30 S 290 10, 320 8"/>
+                    <path class="ln-band-line is-mid" d="M0 150 C 80 128, 140 92, 200 72 S 290 58, 320 56"/>
+                    <path class="ln-band-line is-bad" d="M0 150 C 80 140, 140 128, 200 120 S 290 124, 320 120"/>
+                    <line class="ln-band-crash" x1="200" y1="0" x2="200" y2="160"/>
+                </svg>
+                <span class="ln-band-marker"><span data-icon="crash"></span>Krach</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRYBY -->
+    <section class="ln-section" aria-labelledby="ln-modes-title">
+        <header class="ln-section-head">
+            <p class="ln-eyebrow">Trzy tryby</p>
+            <h3 id="ln-modes-title" class="ln-section-title">Wybierz, jak chcesz pracować</h3>
+        </header>
+        <div class="ln-modes">
+            <a class="ln-mode is-featured" href="/wizard">
+                <span class="ln-mode-icon" data-icon="bolt" aria-hidden="true"></span>
+                <span class="ln-mode-title">Asystent</span>
+                <span class="ln-mode-desc">Kilka pytań i gotowy plan w trzech scenariuszach.</span>
+                <span class="chip chip-primary">Najszybszy start</span>
+            </a>
+            <a class="ln-mode" href="/sim">
+                <span class="ln-mode-icon" data-icon="pencil" aria-hidden="true"></span>
+                <span class="ln-mode-title">Symulator</span>
+                <span class="ln-mode-desc">Etapy, konta i zdarzenia ustawiasz sam, rok po roku.</span>
+                <span class="chip">Pełna kontrola</span>
+            </a>
+            <a class="ln-mode" href="/compare">
+                <span class="ln-mode-icon" data-icon="scale" aria-hidden="true"></span>
+                <span class="ln-mode-title">Porównywarka</span>
+                <span class="ln-mode-desc">Do czterech zapisanych planów obok siebie.</span>
+                <span class="chip">Masz już plany</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- KOŃCOWE WEZWANIE -->
+    <section class="ln-final" aria-labelledby="ln-final-title">
+        <h3 id="ln-final-title" class="ln-final-title">Twój plan w kilka minut</h3>
+        <p class="ln-final-lead">Bez konta i logowania. Plan zapiszesz jako plik na swoim dysku.</p>
+        <a href="/wizard" class="btn btn-primary ln-cta">Zbuduj swój plan<span data-icon="arrow" aria-hidden="true"></span></a>
+    </section>
+
+        <section class="landing-section" aria-labelledby="glossary-title">
+            <details class="card landing-glossary">
+                <summary id="glossary-title">Mini-słowniczek</summary>
+                <dl class="landing-glossary-list">
+                    <div>
+                        <dt>FIRE</dt>
+                        <dd>Financial Independence, Retire Early — niezależność finansowa i możliwość wcześniejszego zakończenia pracy.</dd>
+                    </div>
+                    <div>
+                        <dt>Coast FIRE</dt>
+                        <dd>Pracujesz na część etatu, pensja pokrywa bieżące życie, a wcześniej zbudowany portfel rośnie bez nowych wpłat.</dd>
+                    </div>
+                    <div>
+                        <dt>Barista FIRE</dt>
+                        <dd>Pracujesz na część etatu, ale pensja nie pokrywa wszystkich wydatków — różnicę dopłaca portfel.</dd>
+                    </div>
+                    <div>
+                        <dt>IKE / IKZE / OIPE</dt>
+                        <dd>Opakowania podatkowe z rocznymi limitami wpłat. IKE i OIPE dają 0% podatku Belki po 60 r.ż., a IKZE pozwala odliczyć wpłaty od podatku już dziś.</dd>
+                    </div>
+                    <div>
+                        <dt>OKI</dt>
+                        <dd>Oszczędnościowe lub inwestycyjne; podatek od aktywów ponad wspólny limit, a wypłaty bez podatku Belki.</dd>
+                    </div>
+                    <div>
+                        <dt>PPK / PPE</dt>
+                        <dd>Pracownicze programy emerytalne: w PPK wpłacają pracownik, pracodawca i państwo, w PPE zwykle pracodawca i pracownik.</dd>
+                    </div>
+                    <div>
+                        <dt>ROI</dt>
+                        <dd>Średnioroczny zwrot przyjęty w symulacji, w dzisiejszej sile nabywczej, przed podatkiem. To założenie, nie prognoza.</dd>
+                    </div>
+                    <div>
+                        <dt>ŚDTŻ</dt>
+                        <dd>Średnie dalsze trwanie życia z tablicy GUS. ZUS dzieli przez nie zgromadzony kapitał i tak wylicza emeryturę.</dd>
+                    </div>
+                    <div>
+                        <dt>Budżet na życie</dt>
+                        <dd>Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań. Pochodzi z portfela, ZUS i ewentualnej pracy.</dd>
+                    </div>
+                    <div>
+                        <dt>Horyzont planu</dt>
+                        <dd>Wiek, do którego liczymy wypłaty, metryki i kapitał końcowy. Emeryturę ZUS modelujemy do 100 r.ż.</dd>
+                    </div>
+                    <div>
+                        <dt>Bessa / Realne / Hossa</dt>
+                        <dd>Scenariusze rynkowe pokazujące wpływ warunków rynkowych na wynik portfela; nie są prognozami.</dd>
+                    </div>
+                </dl>
+            </details>
         </section>
 
-        <section class="landing-section" aria-labelledby="modes-title">
-            <div class="section-head">
-                <div class="section-head-copy">
-                    <h3 id="modes-title" class="section-title">Wybierz tryb</h3>
-                    <p class="section-lead">Od szybkiego planu do pełnej kontroli.</p>
-                </div>
-            </div>
-            <div class="landing-modes">
-                <a class="card card-link landing-mode" href="/wizard">
-                    <span class="landing-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
-                    <span class="landing-mode-body">
-                        <span class="landing-mode-head">
-                            <span class="landing-mode-title">Asystent</span>
-                            <span class="chip chip-primary">Najszybszy start</span>
-                        </span>
-                        <span class="landing-mode-desc">Odpowiadasz na pytania o sytuację i cel. Dostajesz plan w trzech scenariuszach, gotowy do edycji.</span>
-                        <span class="landing-mode-cta">Otwórz Asystenta<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                    </span>
-                </a>
-                <a class="card card-link landing-mode" href="/sim">
-                    <span class="landing-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></span>
-                    <span class="landing-mode-body">
-                        <span class="landing-mode-head">
-                            <span class="landing-mode-title">Symulator</span>
-                            <span class="chip">Pełna kontrola</span>
-                        </span>
-                        <span class="landing-mode-desc">Budujesz etapy i konta ręcznie. Widzisz tabelę rok po roku, wykresy i przepływy.</span>
-                        <span class="landing-mode-cta">Otwórz Symulator<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                    </span>
-                </a>
-                <a class="card card-link landing-mode" href="/compare">
-                    <span class="landing-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 21h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0zM5 7h14"/></svg></span>
-                    <span class="landing-mode-body">
-                        <span class="landing-mode-head">
-                            <span class="landing-mode-title">Porównywarka</span>
-                            <span class="chip">Masz już plany</span>
-                        </span>
-                        <span class="landing-mode-desc">Wczytujesz do czterech plików .sim.json i zestawiasz warianty. Pliki zostają na dysku.</span>
-                        <span class="landing-mode-cta">Otwórz Porównywarkę<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-                    </span>
-                </a>
-            </div>
-            <p class="landing-config-link">Podatki, limity i parametry ZUS zmienisz w <a href="/sim?view=config">Konfiguracji</a>.</p>
-        </section>
-
-        {% include "_landing-glossary.html" %}
-
-        <p class="landing-footer">Projekt open source na licencji MIT. <a href="https://github.com/sequencer-pl/fire-simulator">Kod i dokumentacja na GitHubie</a>.</p>
+    <p class="landing-footer">Projekt open source na licencji MIT. <a href="https://github.com/sequencer-pl/fire-simulator">Kod i dokumentacja na GitHubie</a>.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+    <script src="/static/js/landing.js?v={{ version }}"></script>
 {% endblock %}
