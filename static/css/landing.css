@@ -36,6 +36,13 @@
 
 .hero-copy { min-width: 0; }
 
+.hero-copy-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-3);
+}
+
 .hero h2 {
     font-size: clamp(1.65rem, 3.3vw, 2.35rem);
     margin: var(--sp-2) 0 var(--sp-3);
@@ -81,19 +88,12 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: var(--sp-3);
     margin-bottom: var(--sp-4);
 }
 
-.hero-preview-heading { min-width: 0; }
-
-.hero-preview-heading-row {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-1);
-    min-width: 0;
-}
+/* Współdzielony układ nagłówka; lewy nie potrzebuje odstępu pod spodem. */
+.hero-copy-head.hero-preview-head { margin-bottom: 0; }
 
 .hero-plan {
     display: flex;

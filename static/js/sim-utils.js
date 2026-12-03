@@ -13,20 +13,27 @@ function tipLabelHtml(label, description, url, icon = "?") {
     return `<span class="tip-label-row"><span class="tip-label-text">${escapeHtml(label)}</span>${tip}</span>`;
 }
 
-function _tooltipClipTop(tip) {
+function _tooltipClipRect(tip) {
+    const rect = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     let node = tip.parentElement;
-    let top = 0;
     while (node && node !== document.body) {
         const style = getComputedStyle(node);
         const clips = [style.overflow, style.overflowX, style.overflowY]
             .some((value) => value && value !== "visible");
-        if (clips) top = Math.max(top, node.getBoundingClientRect().top);
+        if (clips) {
+            const nodeRect = node.getBoundingClientRect();
+            rect.left = Math.max(rect.left, nodeRect.left);
+            rect.top = Math.max(rect.top, nodeRect.top);
+            rect.right = Math.min(rect.right, nodeRect.right);
+            rect.bottom = Math.min(rect.bottom, nodeRect.bottom);
+        }
         node = node.parentElement;
     }
-    return top;
+    return rect;
 }
 
-// Pozycjonuje tooltip tak, by cały znalazł się w viewporcie (klamp 8px).
+// Pozycjonuje tooltip tak, by cały zmieścił się w viewporcie i nie został
+// obcięty przez overflow: clip/hidden rodzica (np. .hero).
 // Współrzędne liczone lokalnie względem tipa (jego containing block), więc
 // nie zależą od scrolla strony ani transformów przodków.
 function _positionTooltip(tip) {
@@ -35,13 +42,12 @@ function _positionTooltip(tip) {
     const tr = tip.getBoundingClientRect();
     const w = tooltip.offsetWidth;
     const h = tooltip.offsetHeight;
-    const vw = window.innerWidth;
+    const clip = _tooltipClipRect(tip);
     let left = tr.left + tr.width / 2 - w / 2;
-    left = Math.max(8, Math.min(left, vw - w - 8));
-    // Nie chowaj tooltipa pod górną krawędź obcinającego rodzica (np. .hero).
-    const minTop = Math.max(8, _tooltipClipTop(tip) + 8);
+    left = Math.max(clip.left + 8, Math.min(left, clip.right - w - 8));
     let top = tr.top - h - 8;
-    const below = top < minTop;
+    // Nie chowaj tooltipa pod górną krawędź obcinającego rodzica.
+    const below = top < clip.top + 8;
     if (below) top = tr.bottom + 8;
     tooltip.style.left = left - tr.left + "px";
     tooltip.style.top = top - tr.top + "px";
