@@ -2939,6 +2939,11 @@ def _evaluate(
     return _evaluate_with_result(data, target, bequest, grossup_iter)[0]
 
 
+# Wypłatę pokazujemy w pełnych złotych; dokładniejsza bisekcja to tylko
+# dodatkowe pełne symulacje.
+PAYOUT_TOLERANCE = 0.5
+
+
 def _solve_payout_unconstrained(
     data: SimulationInput, bisection_iter: int = 24, grossup_iter: int = 25
 ) -> tuple[float, bool]:
@@ -2952,6 +2957,8 @@ def _solve_payout_unconstrained(
     while _evaluate(data, hi, grossup_iter=grossup_iter).met and hi < 1e9:
         hi *= 2.0
     for _ in range(max(1, bisection_iter)):
+        if hi - lo <= PAYOUT_TOLERANCE:
+            break
         mid = (lo + hi) / 2.0
         if _evaluate(data, mid, grossup_iter=grossup_iter).met:
             lo = mid
@@ -2983,6 +2990,8 @@ def _solve_payout(
 
     lo = 0.0
     for _ in range(max(1, bisection_iter)):
+        if hi - lo <= PAYOUT_TOLERANCE:
+            break
         mid = (lo + hi) / 2.0
         if _evaluate(data, mid, bequest, grossup_iter).met:
             lo = mid

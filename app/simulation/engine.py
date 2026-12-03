@@ -1440,7 +1440,10 @@ def _exit_tax(state: SimulationState, age: int) -> float:
     """
     if not state.balances:
         return 0.0
-    snapshot = deepcopy(state)
+    # Historia lat i config są tylko czytane przez _apply_tax — współdzielimy je
+    # (memo deepcopy), bo ich kopiowanie dominowało czas solvera.
+    shared = {id(state.computed): state.computed, id(state.config): state.config}
+    snapshot = deepcopy(state, shared)
     withdrawals = {
         acc: bal for acc, bal in snapshot.balances.items() if bal > 0
     }
