@@ -69,6 +69,8 @@ for (const [name, input] of Object.entries(INPUTS)) {
             }
         });
         expect(lost).toEqual([]);
-        expect(sent.events).toEqual(input.events);
+        // Karty zdarzeń stoją według wieku; kolejność listy nie ma znaczenia dla silnika.
+        const byAge = (list) => [...(list || [])].sort((a, b) => a.age - b.age || a.name.localeCompare(b.name));
+        expect(byAge(sent.events)).toEqual(byAge(input.events));
     });
 }

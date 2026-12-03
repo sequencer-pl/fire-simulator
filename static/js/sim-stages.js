@@ -851,6 +851,11 @@ function moveStage(block, direction) {
 }
 
 function updateStageButtons(container) {
+    // Karty zdarzeń (sim-events.js) stoją na osi czasu według wieku.
+    if (typeof simPlaceEvents === "function") {
+        simPlaceEvents(container);
+        simUpdateEventButtons(container);
+    }
     const blocks = getStageBlocks(container);
     blocks.forEach((block, i) => {
         const upBtn = block.querySelector(".move-up");
@@ -943,8 +948,16 @@ function dropWouldBreakOrder(dragSource, target, after) {
 }
 
 function initDragDrop(container) {
+    // Etap przesuwa się między etapami (karty zdarzeń są przezroczyste);
+    // zdarzenie może stanąć wszędzie — jego wiek wynika z nowego miejsca.
+    const targetOf = (e) => e.target.closest(
+        dragSource?.matches(".event-block") ? ".stage-block, .event-block" : ".stage-block"
+    );
+    const breaksOrder = (target, after) => !dragSource.matches(".event-block")
+        && dropWouldBreakOrder(dragSource, target, after);
+
     container.addEventListener("dragstart", (e) => {
-        const block = e.target.closest(".stage-block");
+        const block = e.target.closest(".stage-block, .event-block");
         if (!block) return;
         dragSource = block;
         block.classList.add("dragging");
@@ -957,11 +970,12 @@ function initDragDrop(container) {
         e.dataTransfer.dropEffect = "move";
         clearDragMarkers(container);
         if (dragSource) dragSource.classList.add("dragging");
-        const block = e.target.closest(".stage-block");
+        if (!dragSource) return;
+        const block = targetOf(e);
         if (!block || block === dragSource) return;
         const rect = block.getBoundingClientRect();
         const after = e.clientY - rect.top > rect.height / 2;
-        if (dropWouldBreakOrder(dragSource, block, after)) {
+        if (breaksOrder(block, after)) {
             e.dataTransfer.dropEffect = "none";
             block.classList.add("drag-invalid");
             return;
@@ -972,16 +986,21 @@ function initDragDrop(container) {
 
     container.addEventListener("drop", (e) => {
         e.preventDefault();
-        const block = e.target.closest(".stage-block");
+        if (!dragSource) return;
+        const block = targetOf(e);
         clearDragMarkers(container);
-        if (!block || !dragSource || block === dragSource) return;
+        if (!block || block === dragSource) return;
         const rect = block.getBoundingClientRect();
         const after = e.clientY - rect.top > rect.height / 2;
-        if (dropWouldBreakOrder(dragSource, block, after)) return;
+        if (breaksOrder(block, after)) return;
         if (after) {
             container.insertBefore(dragSource, block.nextSibling);
         } else {
             container.insertBefore(dragSource, block);
+        }
+        if (dragSource.matches(".event-block")) {
+            simDropEvent(dragSource);
+            return;
         }
         updateStageButtons(container);
         updateStageHints(container);
@@ -1015,8 +1034,8 @@ function initStageEventHandlers(container) {
     });
 
     document.getElementById("clearStagesBtn").addEventListener("click", () => {
-        if (!confirm("Na pewno wyczyścić wszystkie etapy?")) return;
-        container.querySelectorAll(".stage-block").forEach((b) => b.remove());
+        if (!confirm("Na pewno wyczyścić wszystkie etapy i zdarzenia?")) return;
+        container.querySelectorAll(".stage-block, .event-block").forEach((b) => b.remove());
         if (typeof loadedMaxAge !== "undefined") loadedMaxAge = null;
         if (typeof loadedStartYear !== "undefined") loadedStartYear = null;
         if (typeof loadedInflation !== "undefined") loadedInflation = null;

@@ -130,6 +130,14 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - **Loading, błędy, empty states.** Pasek postępu + krótki kontekst; bez
   spinnera, jeśli pasek już jest. Błędy i ostrzeżenia przez banery, empty state
   mówi, co zrobić dalej. Komunikaty nie sugerują prognozy ani rekomendacji.
+- **Lista etapów i zdarzeń.** Etap i zdarzenie to ta sama karta (uchwyt,
+  strzałki, usuń, przeciąganie), różni je akcent: `--stage-accum`,
+  `--stage-real`, `--stage-event`. Lista jest osią czasu: miejsce zdarzenia
+  wynika z wieku, a przesunięcie karty ustawia wiek z nowego miejsca. Karta
+  przestawia się dopiero po wyjściu z niej, nigdy w trakcie edycji.
+- **Loader długich obliczeń.** `hint-loader.js`: pasek postępu i rotowana
+  podpowiedź „Warto wiedzieć”. Pokazujemy go zamiast wyniku, który jeszcze
+  się liczy; dane dociągane w tle nie przesuwają układu.
 - **Tabele i Gantt.** Sticky etykiety, własny scroll poziomy, czytelne nagłówki;
   na mobile tabela może zamienić się w karty wierszy.
 

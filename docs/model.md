@@ -313,7 +313,7 @@ użytkownika, nie osobny typ.
   nabycia. Przepływ i jego podatek są w `YearResult.event_flow`/`event_tax`,
   poza budżetem na życie.
 - **Koszt miesięczny przez okres** to dotychczasowe zobowiązanie czasowe
-  (§16). W Symulatorze jest na tej samej liście zdarzeń, w danych
+  (§16). W Symulatorze jest kartą zdarzenia na liście etapów, w danych
   zostaje osobnym polem `obligations`, bo ma logikę plannera (podział etapów,
   przekierowanie na oszczędności).
 

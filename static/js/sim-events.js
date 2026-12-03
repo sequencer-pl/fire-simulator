@@ -1,10 +1,46 @@
-// Zdarzenia w Symulatorze: zmiana rynku i jednorazowy wydatek lub wpływ.
-// Trzeci rodzaj, koszt miesięczny przez okres, to zobowiązanie czasowe
-// (osobny wiersz w simulator.js). Silnik: SimulationInput.events.
-// Wymaga: helpers.js, icons.js, controls.js.
+// Zdarzenia w Symulatorze: karty na liście etapów, w trzech rodzajach —
+// zmiana rynku, wydatek lub wpływ, koszt miesięczny przez okres (zobowiązanie).
+// Silnik: SimulationInput.events i SimulationInput.obligations.
+//
+// Lista jest osią czasu: miejsce karty wynika z jej wieku (zdarzenie stoi
+// przed pierwszym etapem, który zaczyna się w tym samym wieku lub później).
+// Przesunięcie karty (strzałki, przeciąganie) ustawia wiek z nowego miejsca,
+// a zmiana wieku przestawia kartę dopiero po wyjściu z niej, żeby nie
+// skakała w trakcie edycji.
+// Wymaga: helpers.js, icons.js, controls.js; createObligationRow
+// z simulator.js (wołane dopiero przy dodaniu karty).
 
+const SIM_EVENT_LIMIT = 20;
 let simEventSeq = 0;
 
+const SIM_EVENT_KINDS = {
+    market: {
+        label: "Zmiana rynku",
+        tip: "Akcje i fundusze zmieniają wartość na początku roku o podany procent, krypto mocniej; "
+            + "lokaty, obligacje, wersje oszczędnościowe IKE/IKZE i ZUS bez zmian. Przez podaną liczbę lat "
+            + "rynek odrabia zmianę, aż bez wypłat saldo wróci na ścieżkę bez zdarzenia. 0 lat = zmiana trwała. "
+            + "Ujemna zmiana to krach, dodatnia — hossa.",
+    },
+    cash: {
+        label: "Wydatek lub wpływ",
+        tip: "Jednorazowa kwota na początku roku, w dzisiejszych złotych. Wydatek pokrywają najpierw konta "
+            + "z najniższym podatkiem od wypłaty (gotówka, lokata, potem konta z podatkiem od zysku); "
+            + "kwota jest na rękę, podatek dochodzi osobno. ZUS, nieruchomość, IKZE, PPK i PPE nie pokrywają "
+            + "wydatku. Wpływ trafia na konto płynne jako koszt nabycia.",
+    },
+    obligation: {
+        label: "Koszt miesięczny przez okres",
+        tip: "Zobowiązanie (kredyt, alimenty, czynsz) to koszt poza budżetem na życie. W Asystencie planner "
+            + "dolicza je do wypłaty; w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.",
+    },
+};
+
+function simStagesContainer() {
+    return document.getElementById("stages-container");
+}
+
+// Domyślny wiek nowego zdarzenia: start pierwszego etapu realizacji (FIRE),
+// więc karta ląduje między akumulacją a realizacją.
 function simDefaultEventAge() {
     const realization = document.querySelector(
         '#stages-container .stage-block[data-stage-type="realizacja"] .start-age'
@@ -22,27 +58,14 @@ function simEventNumField(label, opts) {
         </div>`;
 }
 
-const SIM_EVENT_TIPS = {
-    market: "Akcje i fundusze zmieniają wartość na początku roku o podany procent, krypto mocniej; "
-        + "lokaty, obligacje, wersje oszczędnościowe IKE/IKZE i ZUS bez zmian. Przez podaną liczbę lat "
-        + "rynek odrabia zmianę, aż bez wypłat saldo wróci na ścieżkę bez zdarzenia. 0 lat = zmiana trwała. "
-        + "Ujemna zmiana to krach, dodatnia — hossa.",
-    cash: "Jednorazowa kwota na początku roku, w dzisiejszych złotych. Wydatek pokrywają najpierw konta "
-        + "z najniższym podatkiem od wypłaty (gotówka, lokata, potem konta z podatkiem od zysku); "
-        + "kwota jest na rękę, podatek dochodzi osobno. ZUS, nieruchomość, IKZE, PPK i PPE nie pokrywają "
-        + "wydatku. Wpływ trafia na konto płynne jako koszt nabycia.",
-};
-
-function simEventHeadHtml(name, ariaName, kindLabel, tip) {
+function simEventNameHtml(name, ariaName) {
     return `
         <div class="obligation-head">
             <label class="field obligation-name-field">
-                <span class="obligation-label">${tipLabelHtml(kindLabel, tip)}</span>
+                <span class="obligation-label">Nazwa</span>
                 <input type="text" class="input event-name" maxlength="80"
                        value="${escapeHtml(name)}" aria-label="${ariaName}">
             </label>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm event-remove"
-                    title="Usuń zdarzenie" aria-label="Usuń zdarzenie">${iconSvg("x")}</button>
         </div>`;
 }
 
@@ -50,7 +73,7 @@ function simMarketEventRowHtml(data) {
     const change = Math.round((Number(data.change ?? -0.3)) * 100);
     const recovery = Number.isFinite(Number(data.recovery_years)) ? Number(data.recovery_years) : 5;
     return `
-        ${simEventHeadHtml(data.name || "Krach", "Nazwa zmiany rynku", "Zmiana rynku", SIM_EVENT_TIPS.market)}
+        ${simEventNameHtml(data.name || "Krach", "Nazwa zmiany rynku")}
         <div class="obligation-main">
             ${simEventNumField("Wiek", {
                 value: String(Number.isFinite(Number(data.age)) ? Number(data.age) : simDefaultEventAge()),
@@ -72,7 +95,7 @@ function simCashEventRowHtml(data) {
     const inflow = amount > 0;
     const direction = `simEventDirection${++simEventSeq}`;
     return `
-        ${simEventHeadHtml(data.name || (inflow ? "Wpływ" : "Wydatek"), "Nazwa wydatku lub wpływu", "Wydatek lub wpływ", SIM_EVENT_TIPS.cash)}
+        ${simEventNameHtml(data.name || (inflow ? "Wpływ" : "Wydatek"), "Nazwa wydatku lub wpływu")}
         <div class="obligation-main">
             ${simEventNumField("Wiek", {
                 value: String(Number.isFinite(Number(data.age)) ? Number(data.age) : simDefaultEventAge()),
@@ -89,46 +112,187 @@ function simCashEventRowHtml(data) {
         </div>`;
 }
 
-function simCreateEventRow(data = {}) {
-    const kind = data.kind === "cash" ? "cash" : "market";
+function simEventBodyElement(kind, data) {
+    if (kind === "obligation") return createObligationRow(data);
     const row = document.createElement("div");
     row.className = "obligation-row event-row";
     row.dataset.eventKind = kind;
     row.innerHTML = kind === "cash" ? simCashEventRowHtml(data) : simMarketEventRowHtml(data);
-    row.querySelector(".event-remove").addEventListener("click", () => row.remove());
     return row;
 }
 
-function simAddEventRow(data = {}) {
-    const list = document.getElementById("eventsList");
-    if (!list) return null;
-    const row = simCreateEventRow(data);
-    list.appendChild(row);
-    return row;
+// Karta zdarzenia: ten sam uchwyt co etap (przeciąganie, strzałki, usuń),
+// niebieski akcent zdarzeń.
+function simCreateEventBlock(kind, data = {}) {
+    const meta = SIM_EVENT_KINDS[kind] || SIM_EVENT_KINDS.market;
+    const block = document.createElement("div");
+    block.className = "event-block";
+    block.dataset.eventKind = kind;
+    block.innerHTML = `
+        <div class="stage-handle">
+            <span class="stage-grip" title="Przeciągnij, aby zmienić wiek zdarzenia">${iconSvg("grip")}</span>
+            <span class="chip chip-event">${meta.label}</span>
+            ${tipHtml(meta.tip)}
+            <div class="stage-handle-actions btn-row">
+                <button type="button" class="btn btn-ghost btn-icon btn-sm move-btn move-up" title="Przesuń wcześniej" aria-label="Przesuń wcześniej">${iconSvg("up")}</button>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm move-btn move-down" title="Przesuń później" aria-label="Przesuń później">${iconSvg("down")}</button>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm remove-btn event-remove" title="Usuń zdarzenie" aria-label="Usuń zdarzenie">${iconSvg("x")}</button>
+            </div>
+        </div>`;
+    block.querySelector(".stage-handle").draggable = true;
+    block.appendChild(simEventBodyElement(kind, data));
+    block.querySelector(".move-up").addEventListener("click", () => simMoveEvent(block, "up"));
+    block.querySelector(".move-down").addEventListener("click", () => simMoveEvent(block, "down"));
+    block.querySelector(".event-remove").addEventListener("click", () => {
+        const container = simStagesContainer();
+        block.remove();
+        if (container) updateStageButtons(container);
+    });
+    return block;
+}
+
+function simEventBlocks(container = simStagesContainer()) {
+    return container ? [...container.querySelectorAll(".event-block")] : [];
+}
+
+function simEventAgeInput(block) {
+    return block.querySelector(block.dataset.eventKind === "obligation" ? ".obligation-start" : ".event-age");
+}
+
+function simEventAge(block) {
+    const age = parseInt(simEventAgeInput(block)?.value, 10);
+    return Number.isFinite(age) ? age : 0;
+}
+
+function simSetEventAge(block, age) {
+    const input = simEventAgeInput(block);
+    if (!input) return;
+    const next = Math.max(0, Math.min(120, Math.round(age)));
+    const previous = simEventAge(block);
+    input.value = String(next);
+    // Zobowiązanie przesuwa się w całości: koniec idzie za startem.
+    if (block.dataset.eventKind === "obligation") {
+        const end = block.querySelector(".obligation-end");
+        const endAge = parseInt(end?.value, 10);
+        if (end && Number.isFinite(endAge)) end.value = String(Math.min(120, endAge + (next - previous)));
+    }
+}
+
+function simStageStart(block) {
+    const age = parseInt(block.querySelector(".start-age")?.value, 10);
+    return Number.isFinite(age) ? age : 0;
+}
+
+// Ustawia karty zdarzeń według wieku. Sortowanie jest stabilne względem
+// obecnej kolejności, więc zdarzenia w tym samym wieku zachowują układ.
+function simPlaceEvents(container = simStagesContainer()) {
+    if (!container) return;
+    const events = simEventBlocks(container)
+        .map((block, index) => ({ block, index, age: simEventAge(block) }))
+        .sort((a, b) => a.age - b.age || a.index - b.index);
+    const stages = [...container.querySelectorAll(".stage-block")];
+    events.forEach(({ block, age }) => {
+        const before = stages.find((stage) => simStageStart(stage) >= age);
+        container.insertBefore(block, before || null);
+    });
+}
+
+// Wiek z miejsca na liście: jak następna karta (start etapu albo wiek
+// zdarzenia); na końcu listy — co najmniej rok po starcie ostatniego etapu.
+function simEventAgeFromPosition(block) {
+    let next = block.nextElementSibling;
+    while (next && !next.matches(".stage-block, .event-block")) next = next.nextElementSibling;
+    if (next) return next.matches(".event-block") ? simEventAge(next) : simStageStart(next);
+    const stages = [...simStagesContainer().querySelectorAll(".stage-block")];
+    const lastStart = stages.length ? Math.max(...stages.map(simStageStart)) : 0;
+    return Math.max(simEventAge(block), lastStart + 1);
+}
+
+function simListBlocks(container) {
+    return [...container.querySelectorAll(".stage-block, .event-block")];
+}
+
+function simMoveEvent(block, direction) {
+    const container = simStagesContainer();
+    if (!container) return;
+    const blocks = simListBlocks(container);
+    const index = blocks.indexOf(block);
+    const target = blocks[direction === "up" ? index - 1 : index + 1];
+    if (!target) return;
+    container.insertBefore(block, direction === "up" ? target : target.nextSibling);
+    simDropEvent(block);
+    block.querySelector(direction === "up" ? ".move-up" : ".move-down")?.focus();
+}
+
+// Po przestawieniu karty (strzałki, przeciąganie): wiek z nowego miejsca.
+function simDropEvent(block) {
+    simSetEventAge(block, simEventAgeFromPosition(block));
+    if (block.dataset.eventKind === "obligation") syncObligationRedirects?.();
+    updateStageButtons(simStagesContainer());
+}
+
+function simUpdateEventButtons(container) {
+    const blocks = simListBlocks(container);
+    blocks.forEach((block, index) => {
+        if (!block.matches(".event-block")) return;
+        const up = block.querySelector(".move-up");
+        const down = block.querySelector(".move-down");
+        if (up) up.disabled = index === 0;
+        if (down) down.disabled = index === blocks.length - 1;
+    });
+}
+
+function simAddEvent(kind, data = {}) {
+    const container = simStagesContainer();
+    if (!container) return null;
+    if (simEventBlocks(container).length >= SIM_EVENT_LIMIT) {
+        alert(`Plan może mieć maksymalnie ${SIM_EVENT_LIMIT} zdarzeń.`);
+        return null;
+    }
+    const block = simCreateEventBlock(kind, data);
+    container.appendChild(block);
+    initNumControls(block);
+    updateStageButtons(container);
+    if (kind === "obligation") syncObligationRedirects?.();
+    return block;
+}
+
+// Wczytanie planu: karty danego rodzaju zastępują dotychczasowe.
+function simReplaceEvents(kinds, items, kindOf) {
+    simEventBlocks()
+        .filter((block) => kinds.includes(block.dataset.eventKind))
+        .forEach((block) => block.remove());
+    items.forEach((item) => simAddEvent(kindOf(item), item));
 }
 
 function simRenderEvents(events = []) {
-    const list = document.getElementById("eventsList");
-    if (!list) return;
-    list.innerHTML = "";
-    events.forEach((event) => simAddEventRow(event));
+    simReplaceEvents(["market", "cash"], events, (event) => (event.kind === "cash" ? "cash" : "market"));
+}
+
+function simRenderObligationEvents(obligations = []) {
+    simReplaceEvents(
+        ["obligation"],
+        obligations.filter((item) => Number(item.monthly) > 0),
+        () => "obligation"
+    );
 }
 
 function simGatherEvents() {
-    return [...document.querySelectorAll("#eventsList .event-row")]
-        .map((row) => {
-            const name = row.querySelector(".event-name")?.value.trim();
-            const age = parseInt(row.querySelector(".event-age")?.value, 10);
+    return simEventBlocks()
+        .filter((block) => block.dataset.eventKind !== "obligation")
+        .map((block) => {
+            const name = block.querySelector(".event-name")?.value.trim();
+            const age = parseInt(block.querySelector(".event-age")?.value, 10);
             if (!Number.isFinite(age)) return null;
-            if (row.dataset.eventKind === "cash") {
-                const value = parseFloat(row.querySelector(".event-amount")?.value) || 0;
+            if (block.dataset.eventKind === "cash") {
+                const value = parseFloat(block.querySelector(".event-amount")?.value) || 0;
                 if (value <= 0) return null;
-                const inflow = Boolean(row.querySelector(".event-inflow")?.checked);
+                const inflow = Boolean(block.querySelector(".event-inflow")?.checked);
                 return { kind: "cash", name: name || (inflow ? "Wpływ" : "Wydatek"), age, amount: inflow ? value : -value };
             }
-            const change = (parseFloat(row.querySelector(".event-change")?.value) || 0) / 100;
+            const change = (parseFloat(block.querySelector(".event-change")?.value) || 0) / 100;
             if (change === 0) return null;
-            const recovery = parseInt(row.querySelector(".event-recovery")?.value, 10);
+            const recovery = parseInt(block.querySelector(".event-recovery")?.value, 10);
             return {
                 kind: "market",
                 name: name || "Zmiana rynku",
@@ -140,22 +304,41 @@ function simGatherEvents() {
         .filter(Boolean);
 }
 
+// Menu rodzajów nad przyciskiem „Zdarzenie” na dolnym pasku.
 function simInitEvents() {
-    const panel = document.getElementById("simObligationsPanel");
+    const container = simStagesContainer();
     const addBtn = document.getElementById("addEventBtn");
-    const picker = document.getElementById("eventKindPicker");
-    if (!panel || !addBtn || !picker) return;
+    const menu = document.getElementById("eventKindMenu");
+    if (!container || !addBtn || !menu) return;
     const setOpen = (open) => {
-        picker.hidden = !open;
+        menu.hidden = !open;
         addBtn.setAttribute("aria-expanded", String(open));
+        if (open) menu.querySelector("[data-event-kind]")?.focus();
     };
-    addBtn.addEventListener("click", () => setOpen(picker.hidden));
-    picker.addEventListener("click", (event) => {
+    addBtn.addEventListener("click", () => setOpen(menu.hidden));
+    menu.addEventListener("click", (event) => {
         const button = event.target.closest("[data-event-kind]");
         if (!button) return;
         setOpen(false);
-        if (button.dataset.eventKind === "obligation") return; // obsługuje addObligationBtn
-        const row = simAddEventRow({ kind: button.dataset.eventKind });
-        row?.querySelector(".event-name")?.focus();
+        const block = simAddEvent(button.dataset.eventKind);
+        if (!block) return;
+        block.scrollIntoView({ behavior: "smooth", block: "center" });
+        block.querySelector(".event-name, .obligation-name")?.focus({ preventScroll: true });
+    });
+    document.addEventListener("click", (event) => {
+        if (menu.hidden || event.target.closest("#eventKindMenu, #addEventBtn")) return;
+        setOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menu.hidden) return;
+        setOpen(false);
+        addBtn.focus();
+    });
+    // Zmiana wieku przestawia kartę dopiero po wyjściu z niej (także karty
+    // etapu, której start zmienia miejsce zdarzeń wokół).
+    container.addEventListener("focusout", (event) => {
+        const block = event.target.closest?.(".stage-block, .event-block");
+        if (!block || block.contains(event.relatedTarget)) return;
+        updateStageButtons(container);
     });
 }

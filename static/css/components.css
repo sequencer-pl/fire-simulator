@@ -93,6 +93,15 @@
 
 .btn-real:hover { background: var(--stage-real-soft); border-color: var(--stage-real); }
 
+.btn-event {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--stage-event) 45%, transparent);
+    color: var(--stage-event);
+}
+
+.btn-event:hover,
+.btn-event[aria-expanded="true"] { background: var(--stage-event-soft); border-color: var(--stage-event); }
+
 .btn-sm {
     height: var(--control-h-sm);
     padding: 0 var(--sp-3);
@@ -815,6 +824,12 @@ input[type="range"]:disabled {
     color: var(--stage-real);
 }
 
+.chip-event {
+    background: var(--stage-event-soft);
+    border-color: color-mix(in srgb, var(--stage-event) 40%, transparent);
+    color: var(--stage-event);
+}
+
 .chip-warn {
     background: var(--warning-soft);
     border-color: color-mix(in srgb, var(--warning) 40%, transparent);
@@ -1317,16 +1332,6 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
 }
 
 /* --- Zobowiązania czasowe ------------------------------------------------------------- */
-
-.sim-obligations-panel { margin-bottom: var(--sp-4); }
-
-.sim-obligations-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    flex-wrap: wrap;
-}
 
 .obligations-list {
     display: grid;

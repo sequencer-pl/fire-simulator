@@ -333,15 +333,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (configContent) {
         initNumControls(configContent, guardedNumberInputStep);
     }
-    const obligationsPanel = document.getElementById("simObligationsPanel");
-    if (obligationsPanel) {
-        initNumControls(obligationsPanel);
-        obligationsPanel.addEventListener("input", syncObligationRedirects);
-        obligationsPanel.addEventListener("change", syncObligationRedirects);
-    }
-    document.getElementById("addObligationBtn")?.addEventListener("click", () => {
-        addObligationRow({});
-    });
     simInitEvents();
 
     const draftApplied = applyWizardDraftIfPresent();
@@ -1397,7 +1388,7 @@ function hasAccumulationAfterBlock(endAge) {
 }
 
 function syncObligationRedirects() {
-    document.querySelectorAll("#obligationsList .obligation-row").forEach((row) => {
+    document.querySelectorAll("#stages-container .obligation-row[data-obligation]").forEach((row) => {
         const endAge = parseInt(row.querySelector(".obligation-end")?.value, 10);
         const hasAccumulation = hasAccumulationAfterBlock(endAge);
         row.querySelector(".obligation-redirect")?.classList.toggle("hidden", !hasAccumulation);
@@ -1415,13 +1406,11 @@ function createObligationRow(data = {}) {
     row.innerHTML = `
         <div class="obligation-head">
             <label class="field obligation-name-field">
-                <span class="obligation-label">${tipLabelHtml("Koszt miesięczny przez okres", "Zobowiązanie (kredyt, alimenty, czynsz) to koszt poza budżetem na życie. W Asystencie planner dolicza je do wypłaty; w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.")}</span>
+                <span class="obligation-label">Nazwa</span>
                 <input type="text" class="input obligation-name" maxlength="200"
                        value="${escapeHtml(data.name || "Zobowiązanie")}"
                        aria-label="Nazwa zobowiązania">
             </label>
-            <button type="button" class="btn btn-ghost btn-icon btn-sm obligation-remove"
-                    title="Usuń zobowiązanie" aria-label="Usuń zobowiązanie">${iconSvg("x")}</button>
         </div>
         <div class="obligation-main">
             <div class="field">
@@ -1468,27 +1457,16 @@ function createObligationRow(data = {}) {
             <p class="field-hint obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</p>
         </div>
         <p class="field-hint obligation-redirect-note hidden">To zobowiązanie kończy się na FIRE lub później. Po zakończeniu budżet zależy od ustawionych wypłat; w Asystencie planner utrzymuje cel, w Symulatorze zmieniasz wypłaty ręcznie.</p>`;
-    row.querySelector(".obligation-remove").addEventListener("click", () => row.remove());
     return row;
 }
 
-function addObligationRow(data = {}) {
-    const list = document.getElementById("obligationsList");
-    if (!list) return;
-    list.appendChild(createObligationRow(data));
-    syncObligationRedirects();
-}
-
 function renderObligations(list = []) {
-    const box = document.getElementById("obligationsList");
-    if (!box) return;
-    box.innerHTML = "";
-    list.filter((item) => Number(item.monthly) > 0).forEach((item) => addObligationRow(item));
+    simRenderObligationEvents(list);
     syncObligationRedirects();
 }
 
 function gatherObligations() {
-    return [...document.querySelectorAll("#obligationsList .obligation-row")]
+    return [...document.querySelectorAll("#stages-container .obligation-row[data-obligation]")]
         .map((row) => {
             const name = row.querySelector(".obligation-name")?.value.trim() || "Zobowiązanie";
             const monthly = parseFloat(row.querySelector(".obligation-monthly")?.value) || 0;
@@ -1617,8 +1595,6 @@ function populateStages(inputData) {
         "hidden",
         !loadedRedirectsApplied
     );
-    applyObligationsFromInput(inputData);
-    simRenderEvents(Array.isArray(inputData.events) ? inputData.events : []);
     if (inputData.config) CONFIG = backfillConfig(inputData.config);
     if (inputData.gender) setGender(inputData.gender);
     resetStartingBalanceValues();
@@ -1627,6 +1603,9 @@ function populateStages(inputData) {
         migrateLegacyAccounts(stage);
         container.appendChild(createStageBlock(stage));
     });
+    // Karty zdarzeń dopiero po etapach: ich miejsce wynika z wieku startu etapów.
+    applyObligationsFromInput(inputData);
+    simRenderEvents(Array.isArray(inputData.events) ? inputData.events : []);
     applyZusWaloryzacjaDefaults();
     updateStageButtons(container);
     updateStageHints(container);

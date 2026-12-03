@@ -23,24 +23,11 @@
             </div>
             <form id="simForm" novalidate>
                 <div id="simConfigSection" class="sim-config-section">
-                    <div class="card-inset sim-obligations-panel" id="simObligationsPanel">
-                        <div class="sim-obligations-head">
-                            <h3 class="eyebrow"><span class="tip-label-row"><span class="tip-label-text">Zdarzenia</span> <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Zmiana rynku przeszacowuje akcje i fundusze na początku roku (krach albo hossa), a potem rynek odrabia zmianę przez podaną liczbę lat. Wydatek lub wpływ to jednorazowa kwota z portfela albo do niego. Koszt miesięczny przez okres (zobowiązanie: kredyt, alimenty, czynsz) obniża budżet na życie: w Asystencie planner dolicza go do wypłaty, w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.</span></span></span></h3>
-                            <button type="button" class="btn btn-secondary btn-sm" id="addEventBtn" aria-expanded="false" aria-controls="eventKindPicker">Dodaj zdarzenie</button>
-                        </div>
-                        <div id="eventKindPicker" class="btn-row event-kind-picker" hidden>
-                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="market">Zmiana rynku</button>
-                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="cash">Wydatek lub wpływ</button>
-                            <button type="button" class="btn btn-ghost btn-sm" data-event-kind="obligation" id="addObligationBtn">Koszt miesięczny przez okres</button>
-                        </div>
-                        <p id="simRedirectsBakedHint" class="field-hint hidden">Ten plan pochodzi z Asystenta i ma już doliczone przekierowania zobowiązań. Zmiany przekierowań wymagają ponownego przeliczenia planu w Asystencie.</p>
-                        <div id="eventsList" class="obligations-list"></div>
-                        <div id="obligationsList" class="obligations-list"></div>
-                    </div>
                     <div id="stagesHead" class="stages-head hidden">
                         <h3 class="section-title">Etapy</h3>
                         <button type="button" id="clearStagesBtn" class="btn btn-ghost btn-sm" title="Usuń wszystkie etapy">Wyczyść</button>
                     </div>
+                    <p id="simRedirectsBakedHint" class="field-hint hidden">Ten plan pochodzi z Asystenta i ma już doliczone przekierowania zobowiązań. Zmiany przekierowań wymagają ponownego przeliczenia planu w Asystencie.</p>
                     <div id="stages-container"></div>
                 </div>
             </form>
@@ -55,6 +42,14 @@
                     <div class="add-stage-btns">
                         <button type="button" id="addAccumulationBtn" class="btn btn-accum btn-sm" aria-label="Dodaj etap akumulacji" title="Dodaj etap akumulacji"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-label-long">Etap akumulacji</span><span class="btn-label-short">Akumulacja</span></button>
                         <button type="button" id="addRealizationBtn" class="btn btn-real btn-sm" aria-label="Dodaj etap realizacji" title="Dodaj etap realizacji"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-label-long">Etap realizacji</span><span class="btn-label-short">Realizacja</span></button>
+                        <div class="event-menu-wrap">
+                            <button type="button" id="addEventBtn" class="btn btn-event btn-sm" aria-label="Dodaj zdarzenie" title="Dodaj zdarzenie" aria-haspopup="true" aria-expanded="false" aria-controls="eventKindMenu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="btn-label-long">Zdarzenie</span><span class="btn-label-short">Zdarzenie</span></button>
+                            <div id="eventKindMenu" class="event-menu" role="group" aria-label="Rodzaj zdarzenia" hidden>
+                                <button type="button" class="btn btn-ghost btn-sm" data-event-kind="market">Zmiana rynku</button>
+                                <button type="button" class="btn btn-ghost btn-sm" data-event-kind="cash">Wydatek lub wpływ</button>
+                                <button type="button" class="btn btn-ghost btn-sm" data-event-kind="obligation">Koszt miesięczny przez okres</button>
+                            </div>
+                        </div>
                     </div>
                     <button type="button" id="exportSimBtn" class="btn btn-secondary" hidden title="Eksportuj plan jako .sim.json">Eksportuj JSON</button>
                 </div>

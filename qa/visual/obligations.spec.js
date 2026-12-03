@@ -21,14 +21,12 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
 
-    await expect(page.locator("#simObligationsPanel")).toBeVisible();
-    await expect(page.locator("#simObligationsPanel")).not.toContainText("spada do budżetu");
     await expect(page.locator("#simHorizonAge")).toHaveCount(0);
     await expect(page.locator("#simMortgageMonthly")).toHaveCount(0);
 
     await page.locator("#addEventBtn").click();
-    await page.locator("#addObligationBtn").click();
-    const row = page.locator("#obligationsList .obligation-row").first();
+    await page.locator('#eventKindMenu [data-event-kind="obligation"]').click();
+    const row = page.locator('#stages-container .event-block[data-event-kind="obligation"]').first();
     await row.locator(".obligation-name").fill("Alimenty");
     await row.locator(".obligation-monthly").fill("2000");
     await row.locator(".obligation-start").fill("35");

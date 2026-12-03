@@ -2,7 +2,8 @@
 
 /* --- Etap -------------------------------------------------------------------- */
 
-.stage-block {
+.stage-block,
+.event-block {
     position: relative;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -15,10 +16,41 @@
 .stage-block.stage-akumulacja { border-left-color: var(--stage-accum); }
 .stage-block.stage-realizacja { border-left-color: var(--stage-real); }
 
-.stage-block.dragging { opacity: 0.4; border-style: dashed; }
-.stage-block.drag-before { box-shadow: 0 -3px 0 0 var(--primary); }
-.stage-block.drag-after { box-shadow: 0 3px 0 0 var(--primary); }
-.stage-block.drag-invalid { border-color: var(--danger); border-style: dashed; }
+/* Zdarzenie: ta sama karta co etap, niebieski akcent; treść bez ramki wiersza. */
+.event-block { border-left-color: var(--stage-event); }
+
+.event-block .obligation-row {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.event-block .stage-handle .tip { margin-left: calc(-1 * var(--sp-1)); }
+
+/* Etykiety jak w nagłówku etapu (.field > label). */
+.event-block .obligation-label,
+.event-block .obligation-redirect-title {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+
+/* Długa nazwa rodzaju skraca się, zanim wypchnie przyciski uchwytu. */
+.event-block .stage-handle .chip {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.event-block .stage-handle-actions { flex-shrink: 0; }
+
+:is(.stage-block, .event-block).dragging { opacity: 0.4; border-style: dashed; }
+:is(.stage-block, .event-block).drag-before { box-shadow: 0 -3px 0 0 var(--primary); }
+:is(.stage-block, .event-block).drag-after { box-shadow: 0 3px 0 0 var(--primary); }
+:is(.stage-block, .event-block).drag-invalid { border-color: var(--danger); border-style: dashed; }
 
 .stage-handle {
     display: flex;
@@ -415,7 +447,8 @@
 }
 
 @media (max-width: 640px) {
-    .stage-block { padding: var(--sp-4); }
+    .stage-block,
+    .event-block { padding: var(--sp-4); }
     .stage-handle { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) var(--sp-3); }
     .stage-header { grid-template-columns: 1fr 1fr; }
     .stage-name-field { grid-column: 1 / -1; }
@@ -447,27 +480,26 @@
 }
 
 @media (max-width: 480px) {
-    /* Bez plusów przyciski etapów mieszczą się obok „Symuluj” nawet na 320 px. */
-    .add-stage-btns .btn .icon { display: none; }
-}
-
-@media (max-width: 359px) {
-    /* 320 px: cztery przyciski w jednym rzędzie mieszczą się tylko po skróceniu
-       odstępów i paddingu (inaczej tekst „Realizacja” wchodzi pod ikonę importu). */
-    .form-actions { gap: var(--sp-1); }
-    .form-actions .action-bar-left,
-    .form-actions .action-bar-right { gap: var(--sp-1); }
-    .form-actions .btn { padding: 0 var(--sp-1); }
-
-    /* Poniżej 360 px etykiety etapów nie mieszczą się obok „Symuluj” — zostają
-       ikony (34 px) z aria-label/title, więc funkcja i dostępność nie znikają. */
-    .add-stage-btns .btn {
+    /* Trzy przyciski dodawania obok importu i „Symuluj” mieszczą się tylko
+       jako kolorowe plusy (34 px) z aria-label/title — kolor mówi, co dodają. */
+    .add-stage-btns { gap: var(--sp-1); }
+    .add-stage-btns > .btn,
+    .event-menu-wrap > .btn {
         width: var(--control-h-sm);
         padding: 0;
         justify-content: center;
     }
-    .add-stage-btns .btn .icon { display: block; }
-    .add-stage-btns .btn .btn-label-short { display: none; }
+    .add-stage-btns > .btn .btn-label-short,
+    .event-menu-wrap > .btn .btn-label-short { display: none; }
+}
+
+@media (max-width: 359px) {
+    /* 320 px: przyciski w jednym rzędzie mieszczą się tylko po skróceniu
+       odstępów i paddingu. */
+    .form-actions { gap: var(--sp-1); }
+    .form-actions .action-bar-left,
+    .form-actions .action-bar-right { gap: var(--sp-1); }
+    .form-actions .btn { padding: 0 var(--sp-1); }
 }
 
 .config-checkbox-row {
@@ -490,5 +522,34 @@
 }
 
 /* Wybór rodzaju zdarzenia pod „Dodaj zdarzenie”. */
-.event-kind-picker { margin-top: var(--sp-2); }
-.event-kind-picker[hidden] { display: none; }
+/* Menu rodzajów zdarzenia nad przyciskiem na dolnym pasku. */
+.event-menu-wrap { position: relative; }
+
+.event-menu {
+    position: absolute;
+    bottom: calc(100% + var(--sp-2));
+    left: 0;
+    z-index: 70;
+    display: grid;
+    gap: var(--sp-1);
+    min-width: max-content;
+    padding: var(--sp-2);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-pop);
+}
+
+.event-menu[hidden] { display: none; }
+
+.form-actions .event-menu .btn {
+    width: auto;
+    padding: 0 var(--sp-3);
+    justify-content: flex-start;
+}
+
+/* Na wąskim ekranie menu kotwiczy się do całego paska, nie do przycisku. */
+@media (max-width: 480px) {
+    .event-menu-wrap { position: static; }
+    .event-menu { left: var(--sp-2); }
+}
