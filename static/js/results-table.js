@@ -116,7 +116,7 @@
         ];
 
         const wealthTip = "Majątek prywatny: suma sald na koniec roku bez ZUS i OFE. ZUS pokazujemy w osobnej kolumnie. Kwoty są brutto — majątek końcowy netto jest po podatku wyjścia.";
-        const lifestyleTip = "Budżet na życie: dochód netto (portfel + ZUS + praca) minus aktywne zobowiązania czasowe. W Asystencie planner dolicza zobowiązania do wypłaty, więc budżet pozostaje stabilny; w ręcznym Symulatorze zależy od ustawionych wypłat.";
+        const lifestyleTip = "Budżet na życie: dochód netto (portfel + ZUS + praca) minus aktywne zobowiązania czasowe. Asystent dolicza zobowiązania do wypłaty, więc budżet pozostaje stabilny; w ręcznym Symulatorze zależy od ustawionych wypłat.";
         const header = columns.map((column) => {
             const classes = ["amount"];
             if (column.key === "monthly") classes.push("col-monthly");

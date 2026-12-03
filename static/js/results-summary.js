@@ -129,7 +129,7 @@
             + "(IKE/PPK/PPE przed 60), na końcu IKZE przed 65 (skala).";
         text += early
             ? " W tym planie IKZE jest opodatkowane wcześniej, a IKE/PPK schodzą później."
-            : " W tym planie nie wymuszamy wcześniejszego zwrotu IKZE — najpierw schodzą IKE/PPK i konta dostępne. Jeśli portfel nie wystarcza, silnik może odblokować IKZE wcześniej.";
+            : " W tym planie nie wymuszamy wcześniejszego zwrotu IKZE — najpierw schodzą IKE/PPK i konta dostępne. Jeśli portfel nie wystarcza, plan może odblokować IKZE wcześniej.";
         text += tax
             ? " W obrębie progu najpierw konta najtańsze podatkowo (np. OKI, IKE po 60)."
             : roi
@@ -242,7 +242,7 @@
         }).join(" ");
         const endLabel = endAges.length ? ` do ${Math.max(...endAges)} r.ż.` : "";
         return [
-            `<span class="chip wz-fact">Zobowiązania: do ${money(peak)}/mies.${endLabel}${tip(`Zobowiązania czasowe są dodatkowym kosztem poza budżetem. W Asystencie planner dolicza je do wypłaty w latach ich trwania; w ręcznym Symulatorze budżet to faktyczna kwota po ich opłaceniu. ${details}`)}</span>`
+            `<span class="chip wz-fact">Zobowiązania: do ${money(peak)}/mies.${endLabel}${tip(`Zobowiązania czasowe są dodatkowym kosztem poza budżetem. Asystent dolicza je do wypłaty w latach ich trwania; w ręcznym Symulatorze budżet to faktyczna kwota po ich opłaceniu. ${details}`)}</span>`
         ];
     }
 

@@ -26,8 +26,12 @@ promieni.
 8. **Mobile to ten sam produkt.** Poniżej 640 px dolny tabbar i jedna kolumna,
    tabele mogą być kartami; 641–1024 px nawigacja tylko ikony. Breakpointy:
    640/900/1024/1200. Nic nie powoduje poziomego scrolla strony.
-9. **Krótki tekst, szczegółowy tooltip.** Mechanika, przykłady i wyliczenia idą do
-   `.tip` przy nagłówku panelu. Tooltip wyjaśnia szczegółowo działanie sekcji,
+9. **Krótki tekst, szczegółowy tooltip.** Interfejs ma być zrozumiały bez
+   akapitów objaśniających: widoczne zostają pytanie, etykieta, dane i stan.
+   Mechanika („co się stanie, jeśli…”) idzie do `.tip`, a tekst, który pojawia się
+   i znika, nie może przesuwać układu. Bez żargonu z kodu (wrapper, silnik,
+   planner, vehicle) — piszemy „konto IKE/IKZE/OIPE”, „plan”, „Asystent”.
+   Mechanika, przykłady i wyliczenia idą do `.tip` przy nagłówku panelu. Tooltip wyjaśnia szczegółowo działanie sekcji,
    przycisku lub mechanizmu; nie powtarza listy opcji widocznych pod spodem.
 10. **Kafel dla decyzji, segmented dla oczywistości.** Duże `.wz-path` dla wyboru
     wymagającego wyjaśnienia; mały `.segmented` dla oczywistego. Domyślnie

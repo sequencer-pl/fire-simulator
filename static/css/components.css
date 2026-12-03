@@ -1396,11 +1396,6 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
 
 .obligation-redirect-switch { width: 100%; }
 
-.obligation-redirect-hint {
-    color: var(--text-3);
-    font-size: var(--fs-xs);
-}
-
 .obligation-remove { flex: 0 0 auto; }
 
 @media (max-width: 900px) {

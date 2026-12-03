@@ -656,7 +656,7 @@ function renderConfigView() {
     const vehicleFields = [
         configPercentField("wrapper_vehicles.broker.default_roi", "Maklerskie — ROI", USER_CONFIG.wrapper_vehicles?.broker?.default_roi ?? 0.05, "Domyślne realne ROI dla samodzielnego inwestowania w akcje/ETF wewnątrz IKE/IKZE/OIPE."),
         configPercentField("wrapper_vehicles.fund.default_roi", "Funduszowe — ROI", USER_CONFIG.wrapper_vehicles?.fund?.default_roi ?? 0.045, "Domyślne realne ROI dla funduszy i portfeli zarządzanych. OIPE jest dziś funduszowe (Finax), z opłatą ok. 0,9% rocznie."),
-        configPercentField("wrapper_vehicles.savings.default_roi", "Oszczędnościowe — ROI", USER_CONFIG.wrapper_vehicles?.savings?.default_roi ?? 0.018, "Domyślne realne ROI dla lokat, obligacji i funduszy obligacji wewnątrz wrappera."),
+        configPercentField("wrapper_vehicles.savings.default_roi", "Oszczędnościowe — ROI", USER_CONFIG.wrapper_vehicles?.savings?.default_roi ?? 0.018, "Domyślne realne ROI dla lokat, obligacji i funduszy obligacji wewnątrz IKE, IKZE i OIPE."),
         configWrapperOptionsField("ike", "IKE — dostępne rodzaje", "Zaznacz rodzaje inwestycji, które chcesz dopuścić w IKE."),
         configWrapperOptionsField("ikze", "IKZE — dostępne rodzaje", "Zaznacz rodzaje inwestycji, które chcesz dopuścić w IKZE."),
         configWrapperOptionsField("oipe", "OIPE — dostępne rodzaje", "Domyślnie tylko funduszowe (Finax). W przyszłości możesz tu włączyć maklerskie lub oszczędnościowe."),
@@ -1442,7 +1442,10 @@ function createObligationRow(data = {}) {
             </div>
         </div>
         <div class="obligation-redirect">
-            <span class="obligation-redirect-title">Po zakończeniu zobowiązania</span>
+            <span class="obligation-redirect-title tip-label-row">
+                <span class="tip-label-text">Po zakończeniu zobowiązania</span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</span></span>
+            </span>
             <div class="segmented is-sm segmented-stack obligation-redirect-switch"
                  role="radiogroup" aria-label="Po zakończeniu zobowiązania">
                 <label class="seg-option">
@@ -1454,9 +1457,8 @@ function createObligationRow(data = {}) {
                     Zostawić w budżecie
                 </label>
             </div>
-            <p class="field-hint obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</p>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie kończy się na FIRE lub później. Po zakończeniu budżet zależy od ustawionych wypłat; w Asystencie planner utrzymuje cel, w Symulatorze zmieniasz wypłaty ręcznie.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — uwzględnij je w wypłatach etapów realizacji.</p>`;
     return row;
 }
 

@@ -132,7 +132,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Wynagrodzenie</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślnie podajesz kwotę brutto rocznie, żeby uwzględnić premie, 13. pensję, nadgodziny i zmienne bonusy kwartalne. Silnik i tak używa średniej miesięcznej. Jeśli podasz netto, brutto wyliczymy z uwzględnieniem PPK i skali PIT. Uwaga: nieregularna premia może zawyżyć podstawę PPK/ZUS w modelu. Domyślna kwota jest tylko przykładem — wpisz swoje wynagrodzenie.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślnie podajesz kwotę brutto rocznie, żeby uwzględnić premie, 13. pensję, nadgodziny i zmienne bonusy kwartalne. Plan i tak używa średniej miesięcznej. Jeśli podasz netto, brutto wyliczymy z uwzględnieniem PPK i skali PIT. Uwaga: nieregularna premia może zawyżyć podstawę PPK/ZUS w modelu. Domyślna kwota jest tylko przykładem — wpisz swoje wynagrodzenie.</span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice">
@@ -254,7 +254,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Jaką składkę ZUS obecnie płacisz?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Na B2B składka emerytalna ZUS liczona jest od zadeklarowanej podstawy, a nie od całego przychodu. Przy „Dużym ZUS” podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Do kapitału emerytalnego ZUS trafia z tego ok. <span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie, a łącznie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego) — dlatego prywatny portfel FIRE jest na B2B szczególnie ważny! Ulga na start obejmuje pierwsze 24 miesiące działalności; po tym okresie wraca duży ZUS.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Na B2B składka emerytalna ZUS liczona jest od zadeklarowanej podstawy, a nie od całego przychodu. Przy „Dużym ZUS” podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Do kapitału emerytalnego ZUS trafia z tego ok. <span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie, a łącznie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego) — dlatego prywatny portfel FIRE jest na B2B szczególnie ważny! Ulga na start obejmuje pierwsze 24 miesiące działalności; po tym okresie wraca duży ZUS. Mały ZUS Plus wpisz jako „Własną podstawę”.</span></span>
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
@@ -263,7 +263,6 @@
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="ulga" /> Ulga na start (0 zł społecznych)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="custom" /> Własna podstawa</label>
             </div>
-            <p class="field-hint">Mały ZUS Plus wpisz jako „Własną podstawę”.</p>
 
             <div id="wzB2bCustomZusRow" class="wz-subpanel hidden">
                 <div class="field wz-field-block">
@@ -281,13 +280,17 @@
 
             <div id="wzB2bZusMonthsRow" class="wz-subpanel hidden">
                 <div class="field wz-field-block">
-                    <label class="field-label-lg" for="wzB2bZusMonths">Ile miesięcy zostało do końca ulgi/preferencyjnego?</label>
+                    <label class="field-label-lg" for="wzB2bZusMonths">
+                        <span class="tip-label-row">
+                            <span class="tip-label-text">Ile miesięcy zostało do końca ulgi/preferencyjnego?</span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">0 oznacza pełny ZUS. Ulgę rozkładamy na cały horyzont, a po niej plan przechodzi na duży ZUS.</span></span>
+                        </span>
+                    </label>
                     <div class="num-control">
                         <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
                         <input type="number" id="wzB2bZusMonths" class="acc-field" value="0" min="0" max="36" step="1">
                         <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                     </div>
-                    <p class="field-hint">0 = pełny ZUS. Model uśrednia ulgę na horyzoncie i potem przechodzi na duży ZUS.</p>
                 </div>
             </div>
 
@@ -335,7 +338,12 @@
                     <div class="wz-salary-preview" id="wzB2bSalaryPreview" aria-live="polite" hidden></div>
                 </div>
                 <div class="field wz-field-block">
-                    <label class="field-label-lg" for="wzB2bCosts">Koszty miesięczne (zł)</label>
+                    <label class="field-label-lg" for="wzB2bCosts">
+                        <span class="tip-label-row">
+                            <span class="tip-label-text">Koszty miesięczne (zł)</span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip" id="wzB2bCostsHint">Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę.</span></span>
+                        </span>
+                    </label>
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
@@ -344,7 +352,6 @@
                         </div>
                         <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" value="0" aria-label="Koszty B2B">
                     </div>
-                    <p class="field-hint" id="wzB2bCostsHint">Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę.</p>
                 </div>
             </div>
         </div>
@@ -359,7 +366,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, wybierz „Nie znam kwoty” — silnik naliczy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, wybierz „Nie znam” — naliczymy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
@@ -447,7 +454,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy spłacasz coś przez określony czas?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kredyt, alimenty, czynsz, czesne. To dodatkowy koszt poza budżetem na życie. Przed FIRE finansuje go pensja, ale nie zmienia zadeklarowanej wpłaty — ogranicza budżet konsumpcyjny. Po FIRE portfel wypłaca budżet plus zobowiązanie, a po jego zakończeniu wypłata wraca do samego budżetu. Jeśli zobowiązanie kończy się przed FIRE i zaznaczysz przekierowanie, planner doda etap akumulacji z uwolnioną kwotą.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kredyt, alimenty, czynsz, czesne. To dodatkowy koszt poza budżetem na życie. Przed FIRE finansuje go pensja, ale nie zmienia zadeklarowanej wpłaty — ogranicza budżet konsumpcyjny. Po FIRE portfel wypłaca budżet plus zobowiązanie, a po jego zakończeniu wypłata wraca do samego budżetu. Jeśli zobowiązanie kończy się przed FIRE i zaznaczysz przekierowanie, Asystent doda etap akumulacji z uwolnioną kwotą.</span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno" id="wzObligationsSwitch">
@@ -674,7 +681,7 @@
                         <label class="field-label-lg" for="wzSemiAge">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">W jakim wieku chcesz przejść na część etatu / lżejszą pracę?</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wiek rozpoczęcia okresu przejściowego (Coast lub Barista FIRE). Musi być większy niż Twój obecny wiek i mniejszy niż wiek całkowitego zakończenia pracy.</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wiek rozpoczęcia okresu przejściowego (Coast lub Barista FIRE). Musi być większy niż Twój obecny wiek i mniejszy niż wiek całkowitego zakończenia pracy. W tym okresie nie modelujemy nowych wpłat PPK/PPE — istniejące salda rosną z ROI; ZUS z części etatu jest uwzględniony.</span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -719,10 +726,6 @@
                         </div>
                     </div>
                 </div>
-                <div class="banner banner-info">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-                    <div class="banner-body">W okresie części etatu nie modelujemy nowych wpłat PPK/PPE; istniejące salda rosną z ROI. ZUS z części etatu jest uwzględniony.</div>
-                </div>
             </div>
         </div>
 
@@ -764,7 +767,7 @@
                     <label class="field-label-lg" for="wzBequest">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Ile ma zostać na koniec planu? (netto; 0 = wydać wszystko)</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Minimalny majątek netto po podatku wyjścia, jaki ma zostać na koniec planu. Silnik maksymalizuje budżet na życie przy tym ograniczeniu. 0 zł oznacza, że plan może wydać cały kapitał.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Minimalny majątek netto po podatku wyjścia, jaki ma zostać na koniec planu. Asystent szuka najwyższego budżetu na życie przy tym ograniczeniu. 0 zł oznacza, że plan może wydać cały kapitał.</span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -808,7 +811,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Jak inwestować nowe wpłaty?</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil określa docelowy udział bezpiecznych, rynkowych i krypto w nowych wpłatach — także wewnątrz IKE/IKZE/OIPE. Nie zmienia istniejącego portfela. Rodzaj inwestycji w wrapperze dobieramy do profilu. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil określa docelowy udział bezpiecznych, rynkowych i krypto w nowych wpłatach — także wewnątrz IKE/IKZE/OIPE. Nie zmienia istniejącego portfela. Rodzaj inwestycji w IKE, IKZE i OIPE dobieramy do profilu. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span></span>
                     </span>
                 </h3>
                 <div class="wz-paths wz-choice-cards" id="wzRiskProfileCards">
@@ -907,11 +910,10 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text" id="wzSuggestTitle">Twój podział wpłat</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Przy każdym wrapperze wybierz rodzaj inwestycji: maklerskie, funduszowe albo oszczędnościowe. OIPE jest dziś dostępne tylko w wersji funduszowej (Finax). Kwota, której nie przypiszesz, trafia do gotówki.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Przy IKE, IKZE i OIPE wybierz rodzaj inwestycji: maklerskie, funduszowe albo oszczędnościowe. Rodzaj ustala domyślne ROI całego konta; jeśli łączysz kilka rodzajów na jednym koncie, wpisz własne ROI w kroku „Kapitał”. OIPE jest dziś dostępne tylko w wersji funduszowej. Kwota, której nie przypiszesz, trafia do gotówki.</span></span>
                     </span>
                 </h3>
                 <p class="wz-suggest-note" id="wzTaxTipNote"></p>
-                <p class="field-hint">Rodzaj inwestycji zmienia domyślne ROI całego wrappera. Jeśli masz mieszany rachunek, ustaw własne ROI w kroku „Kapitał”.</p>
                 <div id="wzManualSum" class="wz-manual-sum hidden" aria-live="polite"></div>
                 <div id="wzSuggestList" class="wz-suggest-list"></div>
                 <div class="wz-refund-note hidden" id="wzIkzeRefundNote"></div>

@@ -362,7 +362,10 @@ function wzCreateObligationRow(data = {}) {
             </div>
         </div>
         <div class="obligation-redirect">
-            <span class="obligation-redirect-title">Po zakończeniu zobowiązania</span>
+            <span class="obligation-redirect-title tip-label-row">
+                <span class="tip-label-text">Po zakończeniu zobowiązania</span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</span></span>
+            </span>
             <div class="segmented is-sm segmented-stack obligation-redirect-switch"
                  role="radiogroup" aria-label="Po zakończeniu zobowiązania">
                 <label class="seg-option">
@@ -374,7 +377,6 @@ function wzCreateObligationRow(data = {}) {
                     Zostawić w budżecie
                 </label>
             </div>
-            <p class="field-hint obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</p>
         </div>
         <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — portfel wypłaci budżet na życie plus tę kwotę.</p>`;
     row.querySelector(".obligation-remove").addEventListener("click", () => {
