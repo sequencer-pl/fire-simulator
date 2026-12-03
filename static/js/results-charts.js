@@ -474,6 +474,33 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
             "Koniec zob."
         );
     });
+    // Zdarzenia (krach, wydatek, wpływ) — ten sam znacznik w Asystencie i Symulatorze.
+    (input?.events || []).forEach((event, index) => {
+        const age = Number(event.age);
+        const name = event.name || (event.kind === "cash" ? "Wydatek lub wpływ" : "Zmiana rynku");
+        let short;
+        let text;
+        if (event.kind === "cash") {
+            const amount = Number(event.amount) || 0;
+            short = `${amount < 0 ? "−" : "+"}${window.ResultsModel.fmtMoneyCompact(Math.abs(amount))}`;
+            text = amount < 0
+                ? `${name}: wydatek ${fmtMoney(Math.abs(amount))} na początku ${age} r.ż., pokryty z portfela (podatek od wypłaty dochodzi osobno).`
+                : `${name}: wpływ ${fmtMoney(amount)} na początku ${age} r.ż., wpłacony na konto płynne.`;
+        } else {
+            const change = Math.round((Number(event.change) || 0) * 100);
+            const years = Number(event.recovery_years) || 0;
+            short = `${change > 0 ? "+" : "−"}${Math.abs(change)}%`;
+            const recovery = years > 0
+                ? `przez kolejne ${years} lat rynek odrabia zmianę`
+                : "zmiana jest trwała";
+            text = `${name}: akcje i fundusze ${change < 0 ? "tracą" : "zyskują"} ${Math.abs(change)}% na początku ${age} r.ż.; ${recovery}. Lokaty, obligacje i ZUS bez zmian.`;
+        }
+        const before = annotations.length;
+        // Etykieta na osi jest krótka; pełna nazwa jest w dymku znacznika.
+        const label = name.length > 14 ? `${name.slice(0, 13)}…` : name;
+        add("event", name, age, text, `${label} ${short}`);
+        if (annotations.length > before) annotations[annotations.length - 1].id = `event-${index}-${age}`;
+    });
     if (horizonAge != null) {
         const lastYear = Math.max(minAge, horizonAge - 1);
         add(

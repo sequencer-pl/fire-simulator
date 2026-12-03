@@ -2740,6 +2740,11 @@
 .wz-chart-milestone-band.is-ikze,
 .wz-chart-milestone-dot.is-ikze { --milestone-color: var(--acct-ikze); }
 
+.wz-chart-milestone.is-event,
+.wz-chart-milestone-line.is-event,
+.wz-chart-milestone-band.is-event,
+.wz-chart-milestone-dot.is-event { --milestone-color: var(--stage-event); }
+
 .wz-chart-milestone.is-horizon,
 .wz-chart-milestone-line.is-horizon,
 .wz-chart-milestone-band.is-horizon,

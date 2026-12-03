@@ -659,7 +659,7 @@ def crash_at_fire_event(data: SimulationInput) -> MarketEvent:
     start, _ = realization_window(data)
     crash = data.config.crash
     return MarketEvent(
-        name="Krach na starcie FIRE",
+        name="Krach",
         age=start,
         change=-crash.depth,
         recovery_years=crash.recovery_years,

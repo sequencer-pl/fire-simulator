@@ -467,7 +467,7 @@
     "events": [
       {
         "kind": "market",
-        "name": "Krach na starcie FIRE",
+        "name": "Krach",
         "age": 55,
         "change": -0.3,
         "recovery_years": 5

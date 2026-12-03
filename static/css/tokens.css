@@ -44,8 +44,10 @@
     /* --- Etapy --- */
     --stage-accum: #e8845c;
     --stage-real: #27c4bb;
+    --stage-event: #3fa7f5;
     --stage-accum-soft: color-mix(in srgb, var(--stage-accum) 14%, transparent);
     --stage-real-soft: color-mix(in srgb, var(--stage-real) 14%, transparent);
+    --stage-event-soft: color-mix(in srgb, var(--stage-event) 14%, transparent);
 
     /* --- Ambient / gradient marki --- */
     --glow-primary: color-mix(in srgb, var(--primary) 16%, transparent);

@@ -56,6 +56,7 @@ promieni.
 | | `--on-primary` | `#ffffff` | tekst na fioletowym tle |
 | Etapy | `--stage-accum` | `#e8845c` | akumulacja |
 | | `--stage-real` | `#27c4bb` | realizacja |
+| | `--stage-event` | `#3fa7f5` | zdarzenie (karta, znacznik na wykresie) |
 | Stan | `--success` | `#3ccf91` | sukces |
 | | `--warning` | `#f0b64b` | ostrzeżenie |
 | | `--danger` | `#f26d6d` | błąd |

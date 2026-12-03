@@ -1041,6 +1041,25 @@ const harness = `
             && before.text.includes("Uwalnia")
             && atFire.text.includes("To wiek FIRE");
     });
+    check("wykres: zdarzenia jako kamienie milowe z krótką etykietą", () => {
+        const input = {
+            stages: [{ stage_type: "realizacja", start_age: 45, end_age: 90, accounts: { broker: {} } }],
+            events: [
+                { kind: "market", name: "Krach", age: 45, change: -0.3, recovery_years: 5 },
+                { kind: "cash", name: "Leczenie za granicą i rehabilitacja", age: 60, amount: -100000 },
+            ],
+        };
+        const projection = { chart: { ages: Array.from({ length: 46 }, (_, index) => 45 + index) } };
+        const events = ResultsCharts.annotationsFor(input, projection, "simulator")
+            .filter((item) => item.kind === "event");
+        return events.length === 2
+            && events[0].short === "Krach −30%"
+            && events[0].text.includes("5 lat")
+            && events[1].short.startsWith("Leczenie za g…")
+            && events[1].short.includes("−100 tys.")
+            && events[1].label === "Leczenie za granicą i rehabilitacja"
+            && events[0].id !== events[1].id;
+    });
     check("wynik: wykresy wypłat i kapitału renderują się", () => {
         return Boolean(document.querySelector("#wzWithdrawalsChart svg"))
             && Boolean(document.querySelector("#wzCapitalChart svg"))
