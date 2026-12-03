@@ -51,7 +51,7 @@ ACCOUNT_INFO = {
     "oipe": {
         "description": (
             "OIPE — konto emerytalne o zasadach zbliżonych do IKE: wypłaty po 60. "
-            "r.ż. zwolnione z podatku od zysków, roczny limit wpłat (ok. 28 260 zł)."
+            "r.ż. zwolnione z podatku od zysków, osobny roczny limit wpłat."
         ),
     },
     "ppk": {
@@ -73,18 +73,18 @@ ACCOUNT_INFO = {
     "oki_inw": {
         "description": (
             "OKI inwestycyjne (od 2027) — rachunek, w którym zamiast podatku Belki "
-            "od zysków płacisz roczny podatek od wartości aktywów (0,85%) ponad "
-            "próg zwolnienia. Próg 100 000 zł jest wspólny dla wszystkich kont OKI; "
-            "w jego ramach max 25 000 zł może przypadać na aktywa oszczędnościowe. "
-            "Wypłaty w każdym wieku bez podatku od zysku."
+            "od zysków płacisz roczny podatek od wartości aktywów ponad wspólny limit "
+            "zwolnienia dla wszystkich kont OKI. W ramach tego limitu mniejsza część "
+            "może przypadać na aktywa oszczędnościowe. Wypłaty w każdym wieku bez "
+            "podatku od zysku. Stawki i limity: Konfiguracja."
         ),
     },
     "oki_osk": {
         "description": (
-            "OKI oszczędnościowe (od 2027) — aktywa typu lokaty i obligacje skarbowe "
-            "na rachunku OKI. W ramach wspólnego limitu 100 000 zł zwolniona jest "
-            "część oszczędnościowa do 25 000 zł; nadwyżka podlega rocznemu podatkowi "
-            "od wartości aktywów (0,85%)."
+            "OKI oszczędnościowe (od 2027) — lokaty i obligacje skarbowe na rachunku "
+            "OKI. W ramach wspólnego limitu OKI zwolniona jest tylko część "
+            "oszczędnościowa do własnego progu; nadwyżka podlega rocznemu podatkowi "
+            "od wartości aktywów. Stawki i limity: Konfiguracja."
         ),
     },
     "krypto": {
@@ -263,8 +263,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Limit roczny (2026): "
-                            "28 260 zł — przekroczenie to błąd konfiguracji."
+                            "Dopłata wnoszona co roku. Limit roczny ustawowy — "
+                            "przekroczenie to błąd konfiguracji."
                         ),
                     },
                     "roi": {
@@ -348,8 +348,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Limit roczny (2026): "
-                            "28 260 zł (3× przeciętne wynagrodzenie)."
+                            "Dopłata wnoszona co roku. Limit roczny ustawowy — "
+                            "przekroczenie to błąd konfiguracji."
                         ),
                     },
                     "roi": {
@@ -524,7 +524,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dodatkowa składka uczestnika wnoszona rocznie (limit 2026: 42 390 zł)."
+                            "Dodatkowa składka uczestnika wnoszona rocznie (limit roczny ustawowy)."
                         ),
                     },
                     "roi": {

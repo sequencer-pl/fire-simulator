@@ -654,15 +654,15 @@ function renderConfigView() {
         return "Skala podatkowa — custom";
     })();
     root.appendChild(configSection(skalaBadge, [
-        configNumberField("kwota_wolna", "Kwota wolna od podatku", USER_CONFIG.kwota_wolna, "Kwota wolna od podatku (2026 i projekt 2027: 30 000 zł)."),
-        configNumberField("prog", "Próg I", USER_CONFIG.prog, "Próg wejścia w stawkę środkową/wyższą (2026: 120 000 zł; projekt 2027: 130 000 zł)."),
-        configNullableNumberField("prog2", "Próg II (3 progi)", USER_CONFIG.prog2, "Drugi próg skali 3-progowej (projekt 2027: 150 000 zł). Puste = stara skala 2-progowa."),
+        configNumberField("kwota_wolna", "Kwota wolna od podatku", USER_CONFIG.kwota_wolna, "Kwota wolna od podatku w skali PIT."),
+        configNumberField("prog", "Próg I", USER_CONFIG.prog, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
+        configNullableNumberField("prog2", "Próg II (3 progi)", USER_CONFIG.prog2, "Drugi próg skali 3-progowej. Puste = skala 2-progowa."),
         configPercentField("rate_lower", "Stawka niższa", USER_CONFIG.rate_lower, "Stawka podatku do progu I (12%)."),
-        configNullablePercentField("rate_middle", "Stawka środkowa", USER_CONFIG.rate_middle, "Stawka między progiem I a II (projekt 2027: 24%). Puste = stara skala 2-progowa."),
-        configPercentField("rate_upper", "Stawka wyższa", USER_CONFIG.rate_upper, "Stawka podatku powyżej progu (2026: 32% od 120k; projekt 2027: 32% od 150k)."),
-        configNumberField("kup", "Koszty uzyskania przychodu", USER_CONFIG.kup, "Roczne koszty uzyskania przychodu (2026 r.: 3 000–3 600 zł)."),
-        configNumberField("kup_50_limit", "Limit 50% KUP", USER_CONFIG.kup_50_limit, "Limit przychodów dla 50% kosztów autorskich (projekt 2027: powiązany z progiem 130k)."),
-        configPercentField("danina_rate", "Danina solidarnościowa", USER_CONFIG.danina_rate, "Stawka daniny od nadwyżki ponad 1 mln zł (2026: 4%; projekt 2027: 5%)."),
+        configNullablePercentField("rate_middle", "Stawka środkowa", USER_CONFIG.rate_middle, "Stawka między progiem I a II. Puste = skala 2-progowa."),
+        configPercentField("rate_upper", "Stawka wyższa", USER_CONFIG.rate_upper, "Stawka podatku powyżej najwyższego progu."),
+        configNumberField("kup", "Koszty uzyskania przychodu", USER_CONFIG.kup, "Roczne koszty uzyskania przychodu pracownika."),
+        configNumberField("kup_50_limit", "Limit 50% KUP", USER_CONFIG.kup_50_limit, "Roczny limit przychodów, do którego przysługują 50% koszty autorskie."),
+        configPercentField("danina_rate", "Danina solidarnościowa", USER_CONFIG.danina_rate, "Stawka daniny solidarnościowej od nadwyżki dochodu ponad próg daniny."),
         configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Roczna inflacja — jedyne źródło dla całej symulacji. Używana do wyliczenia nominalnego podatku Belki/OKI z realnego ROI oraz realnej erozji gotówki (wyniki zawsze w dzisiejszych zł)."),
         configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
         configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to 19% stopy referencyjnej NBP z 31 października roku poprzedniego (nie mniej niż 0,1%). Model przyjmuje tę stopę jako stałą na cały horyzont."),
@@ -670,11 +670,11 @@ function renderConfigView() {
     ]));
 
     root.appendChild(configSection("Limity rocznych wpłat", [
-        configNumberField("limits.ike_annual", "IKE", USER_CONFIG.limits.ike_annual, "Limit roczny wpłat na IKE (2026 r.: 28 260 zł)."),
-        configNumberField("limits.ikze_annual", "IKZE — etat", USER_CONFIG.limits.ikze_annual, "Limit roczny IKZE dla zatrudnionych (2026 r.: 11 304 zł)."),
-        configNumberField("limits.ikze_annual_self_employed", "IKZE — przedsiębiorca", USER_CONFIG.limits.ikze_annual_self_employed, "Limit roczny IKZE dla przedsiębiorców (2026 r.: 16 956 zł)."),
-        configNumberField("limits.oipe_annual", "OIPE", USER_CONFIG.limits.oipe_annual, "Limit roczny wpłat na OIPE (2026 r.: 28 260 zł)."),
-        configNumberField("limits.ppe_additional_annual", "PPE — składka dodatkowa", USER_CONFIG.limits.ppe_additional_annual, "Limit roczny składki dodatkowej PPE (2026 r.: 42 390 zł)."),
+        configNumberField("limits.ike_annual", "IKE", USER_CONFIG.limits.ike_annual, "Roczny limit wpłat na IKE (3× prognozowane przeciętne wynagrodzenie)."),
+        configNumberField("limits.ikze_annual", "IKZE — etat", USER_CONFIG.limits.ikze_annual, "Roczny limit IKZE dla zatrudnionych (1,2× prognozowane przeciętne wynagrodzenie)."),
+        configNumberField("limits.ikze_annual_self_employed", "IKZE — przedsiębiorca", USER_CONFIG.limits.ikze_annual_self_employed, "Roczny limit IKZE dla prowadzących działalność (1,8× prognozowane przeciętne wynagrodzenie)."),
+        configNumberField("limits.oipe_annual", "OIPE", USER_CONFIG.limits.oipe_annual, "Roczny limit wpłat na OIPE (3× prognozowane przeciętne wynagrodzenie, niezależny od IKE)."),
+        configNumberField("limits.ppe_additional_annual", "PPE — składka dodatkowa", USER_CONFIG.limits.ppe_additional_annual, "Roczny limit składki dodatkowej PPE (4,5× prognozowane przeciętne wynagrodzenie)."),
     ]));
 
     const riskFields = [];
@@ -708,8 +708,8 @@ function renderConfigView() {
         configPercentField("ppk.employee_pct", "Wpłata pracownika", USER_CONFIG.ppk.employee_pct, "Domyślną stawkę pracownika ustawia Konfiguracja; ustawowe minima i limity zależą od przepisów."),
         configPercentField("ppk.employer_pct", "Wpłata pracodawcy", USER_CONFIG.ppk.employer_pct, "Ustawowo min. 1,5%, max 4% wynagrodzenia."),
         configPercentField("ppk.max_total_pct", "Limit sumy wpłat", USER_CONFIG.ppk.max_total_pct, "Ustawowy limit łącznej sumy wpłat pracownika i pracodawcy (8%)."),
-        configNumberField("ppk.state_welcoming", "Dopłata powitalna", USER_CONFIG.ppk.state_welcoming, "Jednorazowa dopłata państwa w pierwszym roku akumulacji (250 zł)."),
-        configNumberField("ppk.state_annual", "Dopłata roczna", USER_CONFIG.ppk.state_annual, "Coroczna dopłata państwa przy wpłacie min. 0,5% (240 zł)."),
+        configNumberField("ppk.state_welcoming", "Dopłata powitalna", USER_CONFIG.ppk.state_welcoming, "Jednorazowa dopłata państwa w pierwszym roku oszczędzania w PPK."),
+        configNumberField("ppk.state_annual", "Dopłata roczna", USER_CONFIG.ppk.state_annual, "Coroczna dopłata państwa, gdy suma wpłat podstawowych w roku osiągnie próg z ustawy (3,5% z 6× płacy minimalnej)."),
     ]));
 
     root.appendChild(configSection("PPE — parametry", [
@@ -725,7 +725,7 @@ function renderConfigView() {
         configPercentField("zus.waloryzacja_swiadczenia", "Waloryzacja świadczenia", USER_CONFIG.zus.waloryzacja_swiadczenia, "Roczna waloryzacja wypłacanej emerytury."),
         configNumberField("zus.wiek_emerytalny_k", "Wiek emerytalny — kobiety", USER_CONFIG.zus.wiek_emerytalny_k, "Powszechny wiek emerytalny kobiet (60 r.ż. od 1.10.2017)."),
         configNumberField("zus.wiek_emerytalny_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.wiek_emerytalny_m, "Powszechny wiek emerytalny mężczyzn (65 r.ż. od 1.10.2017)."),
-        configNumberField("zus.min_emerytura", "Emerytura minimalna", USER_CONFIG.zus.min_emerytura, "Najniższa gwarantowana emerytura (2026 r.: 1 740 zł)."),
+        configNumberField("zus.min_emerytura", "Emerytura minimalna", USER_CONFIG.zus.min_emerytura, "Najniższa gwarantowana emerytura. Model jej nie dopłaca — tylko ostrzega, gdy emerytura z kapitału jest niższa."),
     ]));
 
     root.appendChild(configSection("Długowieczność", [
