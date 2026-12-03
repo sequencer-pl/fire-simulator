@@ -595,14 +595,13 @@ const harness = `
         wzSelectedScenario = "realne";
         wzRenderResult(wzPlan);
         return document.getElementById("wzHeroAnswer").textContent.includes("5")
-            && document.querySelectorAll("#wzMetrics .metric").length === 7
+            && document.querySelectorAll("#wzMetrics .wz-compare-table tbody tr").length === 8
             && document.querySelectorAll("#wzTimeline .wz-timeline-segment").length === 2
             && document.querySelectorAll("#wzFlowsGantt .wz-gantt-row").length >= 3
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
-            && document.querySelectorAll("#wzFacts .wz-fact").length >= 1
             && document.getElementById("wzPolicyTipText").textContent.includes("Najpierw");
     });
-    check("test krachu: przełącznik przelicza wybrany scenariusz, nie unieważnia planu", () => {
+    check("test krachu: przycisk przelicza wszystkie scenariusze, nie unieważnia planu", () => {
         const basePlan = wzPlan;
         const scenario = { label: "Realne", feasible: true, payout_monthly: 5000, peak_wealth: 1, crash_test: null };
         wzPlan = { ...basePlan, scenarios: { realne: scenario } };
@@ -616,26 +615,28 @@ const harness = `
             return new Promise(() => {});
         };
         try {
-            const on = document.querySelector('.wz-crash-test input[value="on"]');
-            on.checked = true;
-            on.dispatchEvent(new window.Event("change", { bubbles: true }));
+            document.querySelector('#wzScenariosBox [data-crash-mode="on"]')
+                .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
         } finally {
             window.fetch = originalFetch;
         }
         const request = calls.find((call) => call.url.includes("/api/wizard/plan"));
+        const on = document.querySelector('#wzScenariosBox [data-crash-mode="on"]');
         const ok = Boolean(wzPlan) && wzCrashMode
             && request?.body?.answers?.crash_at_fire === true
-            && request.body.answers.assumptions === "realne"
-            && request.body.scenarios === false
-            && document.querySelector(".wz-crash-test").textContent.includes("Przeliczam");
+            && request.body.scenarios === true
+            && on?.getAttribute("aria-pressed") === "true"
+            && Boolean(on.querySelector(".spinner"))
+            && document.querySelector("#wzScenariosBox").textContent.includes("Przeliczam");
         wzCrashMode = false;
-        wzCrashPending = null;
+        wzCrashPending = false;
         wzCrashSeq += 1;
         wzPlan = basePlan;
         return ok;
     });
     check("metryki: min/średnia to budżet na życie, portfel osobno z summary", () => {
-        const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics .metric")]
+        wzRenderResult(wzPlan);
+        const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics tbody tr")]
             .find((node) => node.textContent.includes(label));
         const min = metricByLabel("Minimalny budżet na życie");
         const avg = metricByLabel("Średni budżet na życie");
@@ -852,22 +853,22 @@ const harness = `
             && warnings?.closest(".wz-result-card") === heroCard
             && Boolean(scenarios.querySelector("#wzScenariosBox"));
     });
-    check("scenariusze: nieosiągalny wariant ma link Co poprawić?", () => {
+    check("scenariusze: przyciski bez liczb, nieosiągalny ma ikonę ostrzeżenia", () => {
         wzRenderScenarios({
             path: 1,
             scenarios: {
-                konserwatywne: { feasible: false, label: "Kryzys / bessa", peak_wealth: 0 },
-                realne: { feasible: true, label: "Realne / bazowe", peak_wealth: 1 },
-                optymistyczne: { feasible: true, label: "Hossa / optymistyczne", peak_wealth: 2 },
+                konserwatywne: { feasible: false, label: "Kryzys / bessa", payout_monthly: 3000 },
+                realne: { feasible: true, label: "Realne / bazowe", payout_monthly: 5000 },
+                optymistyczne: { feasible: true, label: "Hossa / optymistyczne", payout_monthly: 8000 },
             },
         });
-        const fix = document.querySelector("#wzScenariosBox [data-scenario-fix]");
-        const firstName = document.querySelector("#wzScenariosBox .wz-scenario-name")?.textContent || "";
-        const ok = Boolean(fix)
-            && fix.textContent.includes("Co poprawić?")
-            && fix.getAttribute("aria-label") === "Co poprawić w scenariuszu Bessa?"
-            && firstName.includes("Bessa")
-            && !firstName.includes("Kryzys");
+        const buttons = [...document.querySelectorAll("#wzScenariosBox [data-scenario]")];
+        const ok = buttons.length === 3
+            && buttons[0].textContent.includes("Bessa")
+            && Boolean(buttons[0].querySelector(".wz-pick-warn"))
+            && !buttons[1].querySelector(".wz-pick-warn")
+            && !document.querySelector("#wzScenariosBox").textContent.includes("5000")
+            && document.querySelectorAll("#wzScenariosBox [data-crash-mode]").length === 2;
         if (wzPlan) wzRenderScenarios(wzPlan);
         return ok;
     });

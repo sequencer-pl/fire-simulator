@@ -63,8 +63,6 @@ function wzBindEvents() {
         const target = event.target;
         if (!target) return;
         if (target.name === "wzAllocationMode") return;
-        // Przełącznik krachu to widok wyniku, nie odpowiedź kreatora.
-        if (target.name === "wzCrashMode") return;
         if (target.matches?.(".wz-manual-share, .wz-manual-share-range")) {
             wzUpdateManualAllocationInput(target);
             return;
@@ -165,7 +163,6 @@ function wzBindEvents() {
     wizard.addEventListener("change", (event) => {
         const target = event.target;
         if (!target) return;
-        if (target.name === "wzCrashMode") return;
         if (target.name === "wzAllocationMode") {
             wzSetAllocationMode(target.value);
             return;
@@ -350,20 +347,12 @@ function wzBindEvents() {
             wzRefreshSuggestion();
             return;
         }
-        const scenarioFix = event.target.closest("[data-scenario-fix]");
-        if (scenarioFix) {
-            const warnings = wzEl("wzWarnings");
-            const target = warnings && warnings.textContent.trim()
-                ? warnings
-                : wzEl("wzResultBody");
-            if (target) {
-                target.setAttribute("tabindex", "-1");
-                target.scrollIntoView({ behavior: "smooth", block: "start" });
-                target.focus({ preventScroll: true });
-            }
+        const crashChoice = event.target.closest("#wzScenariosBox [data-crash-mode]");
+        if (crashChoice) {
+            wzSetCrashMode(crashChoice.dataset.crashMode === "on");
             return;
         }
-        const scenario = event.target.closest("#wzScenariosBox .wz-scenario-card");
+        const scenario = event.target.closest("#wzScenariosBox [data-scenario]");
         if (scenario && wzPlan) {
             wzSelectedScenario = scenario.dataset.scenario;
             wzRenderResult(wzPlan);
@@ -375,7 +364,7 @@ function wzBindEvents() {
 function wzCollectFormState() {
     const fields = [];
     document.querySelectorAll(".wizard input, .wizard select, .wizard textarea").forEach((el) => {
-        if (el.closest(".wz-cap-row") || el.name === "wzCrashMode") return;
+        if (el.closest(".wz-cap-row")) return;
         if (el.type === "radio") {
             if (el.checked && el.name) {
                 fields.push({ kind: "radio", name: el.name, value: el.value });

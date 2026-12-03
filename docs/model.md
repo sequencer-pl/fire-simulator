@@ -318,8 +318,8 @@ użytkownika, nie osobny typ.
   przekierowanie na oszczędności).
 
 **Test krachu w Asystencie** (`WizardAnswers.crash_at_fire`,
-`TaxConfig.crash`). Przełącznik w wynikach przelicza wybrany scenariusz
-z krachem w pierwszym roku realizacji (start FIRE, przy Bariście — start
+`TaxConfig.crash`). Przełącznik w wynikach przelicza wszystkie trzy scenariusze
+(jedno zapytanie, na żądanie) z krachem w pierwszym roku realizacji (start FIRE, przy Bariście — start
 częściowego FIRE). Krach wchodzi przed solverem, więc odpowiedź jest na to
 samo pytanie: niższa wypłata (ścieżka 1), wyższe oszczędności (2) albo
 późniejszy wiek FIRE (3). Osobno, dla każdego scenariusza, liczymy jedną
@@ -337,8 +337,8 @@ obligacji, Barista 48→58; ścieżka 1):
 | ROI −0,5 pp | −6…−7% | 6–15 lat przed horyzontem |
 
 Wpływ krachu na wypłatę jest rzędu ROI ±0,5 pp, czyli szumu założeń (AGENTS
-§5), dlatego krach nie jest domyślnym trybem ani nie mnoży scenariuszy —
-liczy się tylko na żądanie, dla jednego scenariusza. Widoczny efekt jest
+§5), dlatego krach nie jest domyślnym trybem — liczy się tylko na żądanie,
+a tabela liczb pokazuje wtedy wszystkie scenariusze z krachem. Widoczny efekt jest
 gdzie indziej: plan „na styk” po złym starcie kończy się przed horyzontem,
 a potem budżet spada mniej więcej o połowę. Najbardziej wrażliwe jest
 wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela i częściowe

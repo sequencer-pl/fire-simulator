@@ -49,6 +49,8 @@ const ICON_PATHS = {
     save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
     play: '<path d="M6 4v16l14-8z"/>',
     compare: '<path d="M8 3v18M16 3v18M3 8h5M3 16h5M16 8h5M16 16h5"/>',
+    crash: '<polyline points="3 6 9 12 13 8 21 16"/><polyline points="15 16 21 16 21 10"/>',
+    steady: '<path d="M3 12h4l3-4 4 8 3-4h4"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     cloud: '<path d="M17.5 19a4.5 4.5 0 0 0 .5-9 7 7 0 0 0-13.3 2A4 4 0 0 0 6 19z"/>',
     rain: '<path d="M16 13a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 6 13z"/><path d="M8 16v3M12 16v4M16 16v3"/>',

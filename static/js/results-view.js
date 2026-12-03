@@ -34,23 +34,32 @@
     }
 
     function shellHtml(options = {}) {
+        // scenarios: Asystent — pasek wyboru warunków rynkowych nad odpowiedzią
+        // i tabela liczb dla trzech scenariuszy zamiast siatki metryk.
         const scenarios = Boolean(options.scenarios);
         const scenariosHtml = scenarios
             ? `<section class="wz-result-card" id="wzScenariosSection" data-results-section="scenarios">
                     <div id="wzScenariosBox" data-results-scenarios></div>
                 </section>`
             : "";
+        const numbersHtml = scenarios
+            ? '<div id="wzMetrics" class="wz-compare" data-results-compare></div>'
+            : '<div id="wzMetrics" class="metric-grid wz-summary" data-results-metrics></div>';
         return `<div class="wz-result" data-results-root>
+            ${scenariosHtml}
             <section class="wz-result-card" data-results-section="hero">
                 <div id="wzHeroAnswer" data-results-hero></div>
+                <div id="wzPlanWhy" class="hidden" data-results-why></div>
                 <div id="wzWarnings" class="wz-warnings" data-results-warnings aria-live="polite"></div>
             </section>
-            ${scenariosHtml}
             <section class="wz-result-card" data-results-section="metrics">
-                <h3 class="wz-section-title">Kluczowe liczby</h3>
-                <div id="wzMetrics" class="metric-grid wz-summary" data-results-metrics></div>
+                <h3 class="wz-section-title" data-results-numbers-title>Kluczowe liczby</h3>
+                ${numbersHtml}
                 <div id="wzFacts" class="wz-fact-row" data-results-facts></div>
-                <p id="wzPlanWhy" class="wz-plan-why hidden" data-results-why></p>
+                <div class="wz-notes hidden" data-results-notes>
+                    <h4 class="wz-plan-subhead">${tip("Na co uważać", "Konsekwencje planu, które warto znać, ale które nie podważają wyniku — np. podatek przy wypłacie z IKE przed 60. rokiem życia.")}</h4>
+                    <div data-results-notes-list></div>
+                </div>
             </section>
             <section class="wz-result-card" data-results-section="plan-time">
                 <h3 class="wz-section-title">

@@ -254,10 +254,9 @@ function wzRenderResult(base) {
     wzEl("wzResultError")?.classList.add("hidden");
     const root = wzMountResults();
     if (!root) return;
-    if (wzCrashMode) wzLoadCrashPlan(base, wzSelectedScenario);
+    if (wzCrashMode) wzLoadCrashPlan(base);
     const data = wzResultView(base);
     const active = wzActiveScenarioData(data);
-    const planView = window.ResultsModel.fromWizard(data, wzSelectedScenario);
     const warnings = (active.projection?.warnings || []).filter(
         (warning) => !(
             active.projection?.early_return_total > 0
@@ -273,11 +272,11 @@ function wzRenderResult(base) {
     window.ResultsSummary.render(root, {
         hero: wzHeroData(data),
         warnings,
-        metrics: window.ResultsSummary.metricsFor(planView),
         facts: wzFactsFor(active.projection, data, active.input, summary),
         why: wzPlanWhyHtml(data),
     });
     wzRenderScenarios(data);
+    wzRenderNumbers(data);
     window.ResultsPlanTime.render(root.querySelector("[data-results-plan-time]"), {
         input: active.input,
         projection: active.projection,
@@ -443,69 +442,170 @@ function wzBaseHeroData(data) {
     };
 }
 
+const WZ_SCENARIO_KEYS = ["konserwatywne", "realne", "optymistyczne"];
+const WZ_SCENARIO_ICONS = { konserwatywne: "rain", realne: "cloud", optymistyczne: "sun" };
+
+function wzScenarioInfeasible(scenario, path) {
+    if (!scenario) return false;
+    return path === 3
+        ? !(scenario.feasible && scenario.retire_early_age != null)
+        : !scenario.feasible;
+}
+
+function wzChoiceHtml(attrs, icon, label, selected, extra = "") {
+    return `<button type="button" class="wz-pick${selected ? " is-selected" : ""}" ${attrs} aria-pressed="${selected}">
+        ${iconSvg(icon)}<span class="wz-pick-label">${escapeHtml(label)}</span>${extra}
+    </button>`;
+}
+
+// Pasek wyboru: scenariusz rynkowy i test krachu. Bez liczb — te są w tabeli.
 function wzRenderScenarios(data) {
     const box = wzEl("wzScenariosBox");
     if (!box) return;
     const scenarios = data.scenarios || {};
-    const keys = ["konserwatywne", "realne", "optymistyczne"].filter((key) => scenarios[key]);
+    const keys = WZ_SCENARIO_KEYS.filter((key) => scenarios[key]);
     const section = box.closest('[data-results-section="scenarios"]');
     section?.classList.toggle("hidden", !keys.length);
     if (!keys.length) {
         box.innerHTML = "";
         return;
     }
-    const fmt = (value) => (value == null ? "—" : Math.round(value).toLocaleString("pl-PL"));
-    const icons = {
-        konserwatywne: iconSvg("rain"),
-        realne: iconSvg("cloud"),
-        optymistyczne: iconSvg("sun"),
-    };
     const path = data.path || wzCurrentPath();
+    const scenarioButtons = keys.map((key) => {
+        const label = WZ_SCENARIO_LABELS[key] || scenarios[key].label;
+        const warn = wzScenarioInfeasible(scenarios[key], path)
+            ? `<span class="wz-pick-warn" title="Plan nieosiągalny w tym scenariuszu">${iconSvg("warning")}</span>`
+            : "";
+        return wzChoiceHtml(`data-scenario="${key}"`, WZ_SCENARIO_ICONS[key], label, key === wzSelectedScenario, warn);
+    }).join("");
+    const base = data.crash_base || data;
+    const crash = base.input?.config?.crash || {};
+    const depth = Math.round((crash.depth ?? 0) * 100);
+    const pending = wzCrashMode && wzCrashPending
+        ? '<span class="spinner wz-pick-spinner" aria-hidden="true"></span>'
+        : "";
+    const crashButtons = wzChoiceHtml('data-crash-mode="off"', "steady", "Bez krachu", !wzCrashMode)
+        + wzChoiceHtml('data-crash-mode="on"', "crash", `Krach −${depth}%`, wzCrashMode, pending);
+    const scenarioTip = "Bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. "
+        + "Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. "
+        + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.";
+    const crashTip = `Ten sam plan policzony od nowa, gdy w pierwszym roku FIRE akcje i fundusze tracą ${depth}% `
+        + `(krypto więcej), a przez kolejne ${crash.recovery_years ?? "—"} lat odrabiają stratę. `
+        + "Średni zwrot się nie zmienia — zmienia się kolejność: wypłaty w dołku sprzedają tanio. "
+        + "Lokaty, obligacje, warianty oszczędnościowe i ZUS nie spadają. "
+        + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
+    box.innerHTML = `<div class="wz-picks">
+        <div class="wz-pick-group" role="group" aria-label="Scenariusz rynkowy">
+            <span class="wz-pick-title">${tipLabelHtml("Scenariusz rynkowy", scenarioTip)}</span>
+            <div class="wz-pick-row">${scenarioButtons}</div>
+        </div>
+        <div class="wz-pick-group wz-crash-test" role="group" aria-label="Test krachu">
+            <span class="wz-pick-title">${tipLabelHtml("Test krachu", crashTip)}</span>
+            <div class="wz-pick-row">${crashButtons}</div>
+        </div>
+    </div>`;
+    wzRenderCrashStatus(box, data);
+}
 
-    let html = `<h3 class="wz-section-title">${tipLabelHtml("Scenariusze rynkowe", "Bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. Kliknij kartę, aby ustawić scenariusz główny.")}</h3>
-        <div class="wz-scenarios-grid">`;
-    keys.forEach((key) => {
-        const scenario = scenarios[key];
-        const selected = key === wzSelectedScenario;
-        const scenarioLabel = WZ_SCENARIO_LABELS[key] || scenario.label;
-        let mainText = "";
-        let subText = `Szczyt majątku: ${fmt(scenario.peak_wealth)} zł`;
-        if (path === 1) {
-            mainText = scenario.feasible
-                ? `${fmt(scenario.payout_monthly)} zł/mies.`
-                : "Nieosiągalne";
-            subText = data.optimization?.objective === "total"
-                ? `Budżet na życie · Łącznie ${fmt(scenario.total_withdrawn)} zł`
-                : `Budżet na życie · Szczyt: ${fmt(scenario.peak_wealth)} zł`;
+// Stan testu krachu: liczenie, błąd albo ocena planu bez zmian.
+function wzRenderCrashStatus(box, data) {
+    if (!wzCrashMode) return;
+    let node = null;
+    if (wzCrashError) {
+        node = window.ResultsBanners.bannerElement([wzCrashError], "danger");
+    } else if (!data.crash_mode) {
+        node = document.createElement("div");
+        node.className = "loader wz-crash-status";
+        node.setAttribute("role", "status");
+        node.innerHTML = '<span class="spinner" aria-hidden="true"></span><div class="loader-body">'
+            + "<strong>Przeliczam plan z krachem…</strong>"
+            + '<span class="loader-sub">Trzy scenariusze, kilka sekund.</span></div>';
+    } else if (data.crash_test) {
+        const message = wzCrashTestMessage(data.crash_test);
+        node = window.ResultsBanners.bannerElement([message.text], message.variant);
+        node.classList.add("wz-crash-status");
+    }
+    if (node) box.appendChild(node);
+}
+
+// Wiersz pytania ścieżki: budżet, oszczędności albo wiek FIRE.
+function wzAnswerRow(data, path) {
+    const fmt = (value) => `${Math.round(value).toLocaleString("pl-PL")} zł/mies.`;
+    const values = {};
+    WZ_SCENARIO_KEYS.forEach((key) => {
+        const scenario = data.scenarios?.[key];
+        if (!scenario) return;
+        if (wzScenarioInfeasible(scenario, path)) {
+            values[key] = { formatted: path === 3 ? "po emeryturze" : "nieosiągalne", tone: "muted" };
+        } else if (path === 1) {
+            values[key] = { formatted: fmt(scenario.payout_monthly) };
         } else if (path === 2) {
-            mainText = scenario.feasible ? `${fmt(scenario.savings_monthly)} zł/mies.` : "Nieosiągalne";
-            if (scenario.savings_pct != null && scenario.feasible) {
-                subText = `${scenario.savings_pct.toLocaleString("pl-PL")}% pensji netto · Szczyt: ${fmt(scenario.peak_wealth)} zł`;
-            }
+            values[key] = { formatted: fmt(scenario.savings_monthly) };
         } else {
-            mainText = scenario.feasible && scenario.retire_early_age != null
-                ? `FIRE w wieku ${scenario.retire_early_age} lat`
-                : "Po wieku emerytalnym";
+            values[key] = { formatted: `${scenario.retire_early_age} lat` };
         }
-        const infeasible = path === 1 || path === 2
-            ? !scenario.feasible
-            : !(scenario.feasible && scenario.retire_early_age != null);
-        html += `
-            <div class="wz-scenario-item">
-                <button type="button" class="wz-scenario-card${selected ? " is-selected" : ""}" data-scenario="${key}" aria-pressed="${selected}" title="Kliknij, aby wybrać scenariusz ${escapeHtml(scenarioLabel)}">
-                    <span class="wz-scenario-title">
-                        <span class="wz-scenario-name">${icons[key] || ""}<span>${escapeHtml(scenarioLabel)}</span></span>
-                        ${selected ? `<span class="chip chip-primary">${iconSvg("check")}Wybrany</span>` : ""}
-                    </span>
-                    <span class="wz-scenario-main">${mainText}</span>
-                    <span class="wz-scenario-sub">${subText}</span>
-                </button>
-                ${infeasible ? `<button type="button" class="wz-scenario-fix" data-scenario-fix="${key}" aria-label="Co poprawić w scenariuszu ${escapeHtml(scenarioLabel)}?">Co poprawić?</button>` : ""}
-            </div>`;
     });
-    html += "</div>";
-    box.innerHTML = html;
-    wzRenderCrashTest(box, data.crash_base || data);
+    const labels = {
+        1: ["Budżet na życie", "Najniższy miesięczny budżet na życie po zobowiązaniach od startu FIRE do końca horyzontu."],
+        2: ["Odkładaj", "Miesięczne oszczędności potrzebne, aby utrzymać docelowy budżet na życie."],
+        3: ["Wiek FIRE", "Najwcześniejszy wiek, od którego plan utrzymuje docelowy budżet na życie."],
+    };
+    const [label, tip] = labels[path] || labels[1];
+    return { label, tip, values, answer: true };
+}
+
+// Kluczowe liczby: trzy scenariusze obok siebie, wybrany podświetlony.
+function wzRenderNumbers(data) {
+    const box = document.querySelector("[data-results-compare]");
+    if (!box) return;
+    const keys = WZ_SCENARIO_KEYS.filter((key) => data.scenarios?.[key]);
+    if (!keys.length) keys.push(wzSelectedScenario);
+    const path = data.path || wzCurrentPath();
+    const views = Object.fromEntries(keys.map((key) => [key, window.ResultsModel.fromWizard(data, key)]));
+    const metricKeys = ["avgMonthly", "portfolioMinMonthly", "totalWithdrawnPrivate", "peakWealth", "finalWealthNet", "taxAndHealth"];
+    const hasAnswer = Boolean(data.scenarios?.[keys[0]]);
+    if (path !== 1 || !hasAnswer) metricKeys.splice(1, 0, "minMonthly");
+    if (keys.some((key) => (views[key].summary?.zus_monthly ?? 0) > 0)) metricKeys.push("zusMonthly");
+    const overrides = {
+        portfolioMinMonthly: { label: "Minimalna wypłata z portfela" },
+        peakWealth: { label: "Majątek szczytowy" },
+        taxAndHealth: { label: "Podatki i składki" },
+    };
+    const rows = [];
+    if (hasAnswer) rows.push(wzAnswerRow(data, path));
+    metricKeys.forEach((metricKey) => {
+        const values = {};
+        let label = "";
+        let tip = "";
+        keys.forEach((key) => {
+            const metric = window.ResultsModel.metric(views[key], metricKey, overrides[metricKey] || {});
+            label = metric.label;
+            tip = metric.tip;
+            values[key] = { formatted: metric.formatted, tone: metric.tone };
+        });
+        rows.push({ label, tip, values });
+    });
+    const refunds = keys.map((key) => Number(views[key].projection?.ikze_refund_total) || 0);
+    if (refunds.some((value) => value > 0.5)) {
+        const values = {};
+        keys.forEach((key, index) => {
+            values[key] = { formatted: window.ResultsModel.fmtMoney(refunds[index]) };
+        });
+        rows.push({
+            label: "Ulga IKZE",
+            tip: "Suma zwrotów podatku z wpłat na IKZE w całym planie, reinwestowana zgodnie z planem.",
+            values,
+        });
+    }
+    const columns = keys.map((key) => ({
+        key,
+        label: WZ_SCENARIO_LABELS[key] || key,
+        icon: iconSvg(WZ_SCENARIO_ICONS[key]),
+        selected: key === wzSelectedScenario,
+    }));
+    box.innerHTML = window.ResultsMetrics.compareHtml(columns, rows);
+    const title = document.querySelector("[data-results-numbers-title]");
+    if (title) title.textContent = data.crash_mode ? "Kluczowe liczby · z krachem" : "Kluczowe liczby";
 }
 
 // Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.
@@ -531,15 +631,11 @@ function wzCrashTestMessage(test) {
     };
 }
 
-// Widok wyniku: plan bazowy albo plan z krachem dla wybranego scenariusza.
-// Karty scenariuszy zawsze pochodzą z planu bazowego.
+// Widok wyniku: plan bazowy albo plan z krachem (wszystkie scenariusze).
 function wzResultView(base) {
-    if (!wzCrashMode || wzCrashPlansSignature !== wzPlanSignature) return base;
-    const crash = wzCrashPlans.get(wzSelectedScenario);
-    if (!crash) return base;
+    if (!wzCrashMode || wzCrashPlanSignature !== wzPlanSignature || !wzCrashPlan) return base;
     return {
-        ...crash,
-        scenarios: base.scenarios,
+        ...wzCrashPlan,
         optimization: base.optimization,
         crash_test: base.scenarios?.[wzSelectedScenario]?.crash_test || base.crash_test,
         crash_base: base,
@@ -553,11 +649,10 @@ function wzActiveInput() {
     return wzActiveScenarioData(view).input;
 }
 
-function wzCrashPlanBody(base, key) {
+function wzCrashPlanBody(base) {
     const body = JSON.parse(JSON.stringify(wzPlanBodyCache || wzPlanBody()));
-    body.answers.assumptions = key;
     body.answers.crash_at_fire = true;
-    body.scenarios = false;
+    body.scenarios = true;
     // Plan z optymalizatora: krach liczymy na jego rekomendacji, bez ponownego szukania.
     const rec = base.optimization?.recommended;
     if (body.optimize && rec) {
@@ -569,19 +664,19 @@ function wzCrashPlanBody(base, key) {
     return body;
 }
 
-async function wzLoadCrashPlan(base, key) {
-    if (wzCrashPlansSignature !== wzPlanSignature) {
-        wzCrashPlans.clear();
-        wzCrashPlansSignature = wzPlanSignature;
+async function wzLoadCrashPlan(base) {
+    if (wzCrashPlanSignature !== wzPlanSignature) {
+        wzCrashPlan = null;
+        wzCrashPlanSignature = wzPlanSignature;
     }
-    if (wzCrashPlans.has(key) || wzCrashPending === key) return;
+    if (wzCrashPlan || wzCrashPending) return;
     const seq = ++wzCrashSeq;
-    wzCrashPending = key;
+    wzCrashPending = true;
     wzCrashError = "";
     try {
-        const data = await wzPostJson("/api/wizard/plan", wzCrashPlanBody(base, key), "Błąd planowania.");
-        if (seq !== wzCrashSeq || wzCrashPlansSignature !== wzPlanSignature) return;
-        wzCrashPlans.set(key, data);
+        const data = await wzPostJson("/api/wizard/plan", wzCrashPlanBody(base), "Błąd planowania.");
+        if (seq !== wzCrashSeq || wzCrashPlanSignature !== wzPlanSignature) return;
+        wzCrashPlan = data;
     } catch (err) {
         if (seq !== wzCrashSeq) return;
         wzCrashError = err?.status === 429
@@ -589,8 +684,8 @@ async function wzLoadCrashPlan(base, key) {
             : (err?.message || "Nie udało się przeliczyć planu z krachem.");
     } finally {
         if (seq === wzCrashSeq) {
-            wzCrashPending = null;
-            if (wzPlan === base && wzSelectedScenario === key) wzRenderResult(base);
+            wzCrashPending = false;
+            if (wzPlan === base) wzRenderResult(base);
         }
     }
 }
@@ -602,47 +697,12 @@ function wzSetCrashMode(on) {
     wzRenderResult(wzPlan);
 }
 
-function wzRenderCrashTest(box, base) {
-    if (!box) return;
-    const crash = base.input?.config?.crash || {};
-    const depth = `${Math.round((crash.depth ?? 0) * 100)}%`;
-    const tip = `Ten sam plan policzony od nowa, gdy w pierwszym roku FIRE akcje i fundusze tracą ${depth} `
-        + `(krypto więcej), a przez kolejne ${crash.recovery_years ?? "—"} lat odrabiają stratę. `
-        + "Średni zwrot się nie zmienia — zmienia się kolejność: wypłaty w dołku sprzedają tanio. "
-        + "Lokaty, obligacje, warianty oszczędnościowe i ZUS nie spadają. "
-        + "Wynik odpowiada na to samo pytanie co plan, ale z zapasem na taki krach. "
-        + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
-    const wrap = document.createElement("div");
-    wrap.className = "wz-crash-test";
-    wrap.innerHTML = `
-        <h3 class="wz-section-title">${tipLabelHtml("Test krachu", tip)}</h3>
-        <div class="segmented is-auto" role="radiogroup" aria-label="Test krachu">
-            <label class="seg-option"><input type="radio" name="wzCrashMode" value="off" ${wzCrashMode ? "" : "checked"} /> Bez krachu</label>
-            <label class="seg-option"><input type="radio" name="wzCrashMode" value="on" ${wzCrashMode ? "checked" : ""} /> Krach −${depth} na starcie FIRE</label>
-        </div>`;
-    wrap.querySelectorAll('input[name="wzCrashMode"]').forEach((input) => {
-        input.addEventListener("change", () => wzSetCrashMode(input.value === "on" && input.checked));
-    });
-    if (wzCrashMode) {
-        const view = wzResultView(base);
-        if (wzCrashError) {
-            wrap.appendChild(window.ResultsBanners.bannerElement([wzCrashError], "danger"));
-        } else if (!view.crash_mode) {
-            wrap.insertAdjacentHTML("beforeend", '<p class="field-hint">Przeliczam plan z krachem…</p>');
-        } else if (view.crash_test) {
-            const message = wzCrashTestMessage(view.crash_test);
-            wrap.appendChild(window.ResultsBanners.bannerElement([message.text], message.variant));
-        }
-    }
-    box.appendChild(wrap);
-}
-
 function wzFactsFor(projection, plan = null, input = null, summary = null) {
     const facts = [];
     const budget = window.ResultsSummary.budgetFact(input, summary);
     if (budget) facts.push(budget);
     return facts
-        .concat(window.ResultsSummary.ikzeFacts(projection))
+        .concat(window.ResultsSummary.ikzeFacts(projection, { refund: false }))
         .concat(window.ResultsSummary.obligationFacts(input));
 }
 

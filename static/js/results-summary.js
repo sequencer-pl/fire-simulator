@@ -78,11 +78,36 @@
         if (!container) return;
         if (!why) {
             container.innerHTML = "";
-            container.classList.add("hidden");
+            container.className = "hidden";
             return;
         }
-        container.innerHTML = why;
-        container.classList.remove("hidden");
+        container.className = "banner banner-info wz-plan-why";
+        container.innerHTML = `${window.iconSvg("info")}<div class="banner-body">${why}</div>`;
+    }
+
+    // Informacje o konsekwencjach planu (wcześniejsza wypłata z wrappera,
+    // ZUS liczony przed wiekiem emerytalnym) trafiają do „Na co uważać”;
+    // reszta ostrzeżeń zostaje przy odpowiedzi, bo może ją podważać.
+    const NOTE_PATTERNS = [
+        /: .*w wieku \d+ r\.ż\. — przed \d+ r\.ż\./,
+        /wyliczana z kapitału od \d+ r\.ż\. — przed powszechnym wiekiem/,
+    ];
+
+    function splitWarnings(warnings) {
+        const critical = [];
+        const notes = [];
+        (warnings || []).forEach((warning) => {
+            (NOTE_PATTERNS.some((pattern) => pattern.test(String(warning))) ? notes : critical)
+                .push(warning);
+        });
+        return { critical, notes };
+    }
+
+    function renderNotes(container, notes) {
+        if (!container) return;
+        const list = container.querySelector("[data-results-notes-list]");
+        container.classList.toggle("hidden", !(notes || []).length);
+        window.ResultsBanners.render(list, notes || [], { variant: "info", mode: "list" });
     }
 
     function policyText(policy) {
@@ -103,7 +128,7 @@
         return text;
     }
 
-    function ikzeFacts(projection) {
+    function ikzeFacts(projection, options = {}) {
         const facts = [];
         if (!projection) return facts;
 
@@ -124,7 +149,7 @@
         }
 
         const refundTotal = Number(projection.ikze_refund_total) || 0;
-        if (refundTotal > 0) {
+        if (refundTotal > 0 && options.refund !== false) {
             const entries = Object.entries(projection.ikze_refund_allocations || {})
                 .filter(([, amount]) => amount > 0.5);
             const parts = entries.map(([account, amount]) => `${label(account)}: ${money(amount)}`);
@@ -274,9 +299,13 @@
     function render(root, view = {}) {
         if (!root) return;
         const hero = data => root.querySelector(`[data-results-${data}]`);
+        const { critical, notes } = splitWarnings(view.warnings);
         renderHero(hero("hero"), view.hero);
-        renderWarnings(hero("warnings"), view.warnings);
-        renderMetrics(hero("metrics"), view.metrics || metricsFor(view.planView));
+        renderWarnings(hero("warnings"), critical);
+        renderNotes(hero("notes"), notes);
+        if (hero("metrics")) {
+            renderMetrics(hero("metrics"), view.metrics || metricsFor(view.planView));
+        }
         renderFacts(hero("facts"), view.facts);
         renderWhy(hero("why"), view.why);
     }
@@ -294,6 +323,7 @@
         renderMetrics,
         renderFacts,
         renderWhy,
+        splitWarnings,
         fmtPct: pct,
     };
 })();
