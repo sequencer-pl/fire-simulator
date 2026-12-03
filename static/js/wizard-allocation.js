@@ -322,16 +322,10 @@ function wzRenderManualAllocation() {
             <div class="wz-manual-alloc-head" role="row">
                 <span role="columnheader">Produkt</span>
                 <span role="columnheader">Udział</span>
-                <span role="columnheader">Miesięcznie</span>
-                <span role="columnheader">Rocznie</span>
+                <span role="columnheader" class="amount">Miesięcznie</span>
+                <span role="columnheader" class="amount">Rocznie</span>
             </div>
             <div class="wz-manual-alloc-list" role="rowgroup">
-                <div class="wz-manual-alloc-row wz-manual-cash-row" role="row" data-account="gotowka">
-                    <span class="wz-manual-alloc-name" role="rowheader">${wzAccountIcon("gotowka")}Gotówka (reszta)<span class="wz-manual-cash-state" aria-hidden="true"></span></span>
-                    <span class="wz-manual-share-readonly" role="cell" data-label="Udział">—</span>
-                    <span class="wz-manual-monthly" role="cell" data-label="Miesięcznie">0 zł/mies.</span>
-                    <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
-                </div>
                 ${WZ_ALLOCATABLE_ACCOUNTS.map((account) => `
                     <div class="wz-manual-alloc-row" role="row" data-account="${account}">
                         <span class="wz-manual-alloc-name" role="rowheader">
@@ -364,6 +358,14 @@ function wzRenderManualAllocation() {
                         <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
                         <span class="wz-manual-cap-note" hidden></span>
                     </div>`).join("")}
+            </div>
+            <div class="wz-manual-alloc-foot" role="rowgroup">
+                <div class="wz-manual-alloc-row wz-manual-cash-row" role="row" data-account="gotowka">
+                    <span class="wz-manual-alloc-name" role="rowheader"><span class="wz-manual-cash-state" aria-hidden="true"></span>Reszta do gotówki</span>
+                    <span class="wz-manual-share-readonly" role="cell" data-label="Udział">—</span>
+                    <span class="wz-manual-monthly" role="cell" data-label="Miesięcznie">0 zł/mies.</span>
+                    <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
+                </div>
             </div>
         </div>`;
     wzUpdateManualAllocationAmounts();

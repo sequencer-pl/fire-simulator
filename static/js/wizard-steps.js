@@ -376,7 +376,7 @@ function wzCreateObligationRow(data = {}) {
             </div>
             <p class="field-hint obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</p>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa również podczas FIRE. Po jego zakończeniu budżet zależy od ustawionych wypłat; w Asystencie planner utrzymuje cel, w Symulatorze zmieniasz wypłaty ręcznie.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — portfel wypłaci budżet na życie plus tę kwotę.</p>`;
     row.querySelector(".obligation-remove").addEventListener("click", () => {
         row.remove();
         wzTouch();

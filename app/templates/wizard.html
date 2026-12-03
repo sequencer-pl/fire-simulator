@@ -240,7 +240,7 @@
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Najczęstsze stawki: 5,5% (wytwórczość / budowlanka), 8,5% (usługi / analiza), 12% (IT / programowanie), 14% (architekci / inżynierowie / medycy), 15% (doradztwo / zarządzanie).</span></span>
                     </span>
                 </label>
-                <div class="segmented is-auto">
+                <div class="segmented is-auto is-compact">
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.055" /> 5,5%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.085" /> 8,5%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.12" checked /> 12%</label>
@@ -861,7 +861,7 @@
             <div class="card-inset wz-panel">
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
-                        <span class="tip-label-text">Zacznij od propozycji</span>
+                        <span class="tip-label-text">Możesz zacząć od propozycji</span>
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni edytor startowym podziałem. To tylko punkt wyjścia — możesz zmienić każdy udział.</span></span>
                     </span>
                 </h3>
@@ -944,8 +944,8 @@
     <nav class="action-bar wz-footer" id="wzFooter" aria-label="Nawigacja asystenta">
         <div class="action-bar-left wz-footer-left">
             <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
+            <button type="button" class="btn btn-ghost btn-icon wz-resume-btn hidden" id="wzResumeBtn" data-icon="restore" aria-label="Wróć do zapisanego planu" title="Wróć do zapisanego planu"></button>
             <span class="wz-footer-tools" id="wzFooterTools">
-                <button type="button" class="btn btn-ghost btn-icon wz-resume-btn hidden" id="wzResumeBtn" data-icon="restore" aria-label="Wróć do zapisanego planu" title="Wróć do zapisanego planu"></button>
                 <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>
                 <button type="button" class="btn btn-secondary btn-icon hidden" id="wzExportBtn" data-icon="download" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku."></button>
             </span>

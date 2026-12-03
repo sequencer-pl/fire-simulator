@@ -913,6 +913,10 @@
         padding-bottom: var(--sp-2);
     }
 
+    /* Krótkie wartości (stawki) mieszczą się w jednym rzędzie. */
+    .wizard .segmented.is-compact { flex-wrap: nowrap; width: 100%; }
+    .wizard .segmented.is-compact .seg-option { flex: 1 1 0; padding-inline: var(--sp-1); }
+
     .wizard .wz-choice-row { align-items: stretch; }
 
     .wizard .wz-choice-row .segmented.is-auto {
@@ -1934,7 +1938,7 @@
 .wz-manual-alloc-head,
 .wz-manual-alloc-row {
     display: grid;
-    grid-template-columns: minmax(200px, 1fr) 180px minmax(130px, auto) minmax(130px, auto);
+    grid-template-columns: minmax(220px, 1.3fr) minmax(180px, 1fr) minmax(120px, auto) minmax(120px, auto);
     align-items: center;
     gap: var(--sp-2) var(--sp-3);
     padding: var(--sp-2) var(--sp-3);
@@ -1972,39 +1976,35 @@
 
 .wz-manual-share-mobile-label { display: none; }
 
-.wz-manual-share-field .num-control { height: var(--control-h-sm); min-width: 0; }
+.wz-manual-alloc-grid { --wz-share-w: 176px; }
+
+.wz-manual-share-field .num-control { height: var(--control-h-sm); min-width: 0; width: var(--wz-share-w); }
 
 .wz-manual-share-range {
     grid-column: 1 / -1;
     width: 100%;
 }
 
+/* Udział reszty stoi pod polem liczbowym wiersza powyżej, nie na środku kolumny. */
 .wz-manual-share-readonly {
+    justify-self: start;
+    width: var(--wz-share-w);
     text-align: center;
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
 }
 
-.wz-manual-cash-row {
+/* Reszta do gotówki to wiersz podsumowania: na dole, jak „Razem” w tabeli.
+   Stan niesie tylko ikona, bez paska ostrzeżenia na całym wierszu. */
+.wz-manual-alloc-foot {
+    border-top: 1px solid var(--border-strong);
     background: var(--surface-2);
 }
 
-.wz-manual-cash-row.is-clear {
-    background: var(--success-tint);
-    border-left: 3px solid var(--success);
-}
+.wz-manual-cash-row .wz-manual-alloc-name { color: var(--text-2); }
 
-.wz-manual-cash-row.is-warning {
-    background: var(--warning-tint);
-    border-left: 3px solid var(--warning);
-}
-
-.wz-manual-cash-row .wz-manual-alloc-name {
-    color: var(--text-2);
-}
-
-.wz-manual-cash-row.is-clear .wz-manual-alloc-name { color: var(--success); }
-.wz-manual-cash-row.is-warning .wz-manual-alloc-name { color: var(--warning); }
+.wz-manual-cash-row.is-clear .wz-manual-cash-state { color: var(--success); }
+.wz-manual-cash-row.is-warning .wz-manual-cash-state { color: var(--warning); }
 
 .wz-manual-cash-state {
     display: inline-flex;
@@ -2012,7 +2012,9 @@
     gap: var(--sp-1);
 }
 
-.wz-manual-cash-state .icon { width: 14px; height: 14px; }
+.wz-manual-cash-state .icon { width: 18px; height: 18px; color: inherit; }
+
+.wz-manual-alloc-head .amount { text-align: right; }
 
 .wz-manual-sum {
     display: flex;
@@ -2075,8 +2077,9 @@
 
 .wz-footer-tools:not(:has(button:not(.hidden))) { display: none; }
 
-/* Bez „Wstecz” (krok 1) nie ma czego separować. */
-.wz-footer-left:has(#wzBackBtn.hidden) .wz-footer-tools {
+/* Na kroku 1 miejsce „Wstecz” zajmuje powrót do zapisu; bez obu nie ma
+   czego separować. */
+.wz-footer-left:has(#wzBackBtn.hidden):has(#wzResumeBtn.hidden) .wz-footer-tools {
     border-left: 0;
     padding-left: 0;
 }
@@ -2102,7 +2105,12 @@
         grid-template-columns: minmax(0, 1fr) minmax(155px, 170px);
     }
 
+    .wz-manual-share-field .num-control { width: 100%; }
+
     .wz-manual-share-mobile-label { display: inline; }
+
+    /* Udział reszty wynika z sumy nad tabelą; na telefonie zostają kwoty. */
+    .wz-manual-cash-row .wz-manual-share-readonly { display: none; }
 
     .wz-manual-monthly,
     .wz-manual-annual {

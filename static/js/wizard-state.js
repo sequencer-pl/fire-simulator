@@ -464,7 +464,7 @@ function wzFormatRoiInput(roi) {
 function wzSeedManualAllocations() {
     if (wzManualAllocations !== null) return;
     // Manual startuje od zera: cała pula jest w gotówce, dopóki użytkownik
-    // nie ustawi udziałów albo nie użyje kafla „Zacznij od propozycji”.
+    // nie ustawi udziałów albo nie wybierze propozycji.
     wzManualAllocations = Object.fromEntries(
         WZ_ALLOCATABLE_ACCOUNTS.map((account) => [account, 0])
     );

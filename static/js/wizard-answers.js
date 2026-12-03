@@ -568,7 +568,7 @@ function wzValidateStep(stepId) {
         }
         if (total <= 0 && wzManualAllocationPoolMonthly() > 0) {
             return wzValidationError(
-                "Rozdziel wpłaty: użyj kafla „Zacznij od propozycji” albo ustaw udziały. Inaczej cała pula trafi do gotówki."
+                "Rozdziel wpłaty: wybierz propozycję albo ustaw udziały. Inaczej cała pula trafi do gotówki."
             );
         }
     }
