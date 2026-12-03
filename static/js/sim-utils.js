@@ -13,6 +13,19 @@ function tipLabelHtml(label, description, url, icon = "?") {
     return `<span class="tip-label-row"><span class="tip-label-text">${escapeHtml(label)}</span>${tip}</span>`;
 }
 
+function _tooltipClipTop(tip) {
+    let node = tip.parentElement;
+    let top = 0;
+    while (node && node !== document.body) {
+        const style = getComputedStyle(node);
+        const clips = [style.overflow, style.overflowX, style.overflowY]
+            .some((value) => value && value !== "visible");
+        if (clips) top = Math.max(top, node.getBoundingClientRect().top);
+        node = node.parentElement;
+    }
+    return top;
+}
+
 // Pozycjonuje tooltip tak, by cały znalazł się w viewporcie (klamp 8px).
 // Współrzędne liczone lokalnie względem tipa (jego containing block), więc
 // nie zależą od scrolla strony ani transformów przodków.
@@ -25,8 +38,10 @@ function _positionTooltip(tip) {
     const vw = window.innerWidth;
     let left = tr.left + tr.width / 2 - w / 2;
     left = Math.max(8, Math.min(left, vw - w - 8));
+    // Nie chowaj tooltipa pod górną krawędź obcinającego rodzica (np. .hero).
+    const minTop = Math.max(8, _tooltipClipTop(tip) + 8);
     let top = tr.top - h - 8;
-    const below = top < 8;
+    const below = top < minTop;
     if (below) top = tr.bottom + 8;
     tooltip.style.left = left - tr.left + "px";
     tooltip.style.top = top - tr.top + "px";
