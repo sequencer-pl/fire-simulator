@@ -1,7 +1,7 @@
 """Asystent: z odpowiedzi kreatora buduje etapy i rozwiązuje plan.
 
 Moduły (kolejność zależności): models → allocation → stages → projection
-→ solvers → scenarios. Pakiet re-eksportuje ich nazwy, także prywatne
+→ solvers → crash → scenarios. Pakiet re-eksportuje ich nazwy, także prywatne
 używane w testach.
 """
 
@@ -38,6 +38,7 @@ from app.simulation.planner.allocation import (  # noqa: F401
     suggest_allocations,
     suggest_priority,
 )
+from app.simulation.planner.crash import crash_test  # noqa: F401
 from app.simulation.planner.models import (  # noqa: F401
     ALLOCATABLE_ACCOUNTS,
     DEFAULT_PLAN_END,
@@ -54,6 +55,7 @@ from app.simulation.planner.models import (  # noqa: F401
     AccountPhase,
     AccumulationPhase,
     CapitalTransfer,
+    CrashTest,
     PhaseMetric,
     PlanProjection,
     PlanSolved,

@@ -161,6 +161,9 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   bezpieczne); działa na całą pulę, także we wrapperach, nie zmienia istniejącego portfela.
 - **Scenariusz rynkowy** — bessa, realne lub hossa; globalny config plus delty.
   Nie jest prognozą.
+- **Test krachu** — ten sam plan z krachem rynku w pierwszym roku FIRE
+  i odrobieniem straty w kolejnych latach. Pokazuje, czy budżet się utrzyma.
+  Nie jest scenariuszem ani prognozą.
 - **Pula wpłat** — miesięczna kwota dzielona między konta i gotówkę.
 - **Udział konta** — część puli przypisana do konta; suma ≤ 100%.
 - **IKE / IKZE / OIPE** — opakowania podatkowe z limitem wpłat; nie są klasą

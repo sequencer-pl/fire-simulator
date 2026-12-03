@@ -240,6 +240,15 @@ const harness = `
             && answers.ofe_member === true
             && answers.capital["zus:ofe"] === 30000;
     });
+    check("test krachu: komunikat zależy od wyniku", () => {
+        const base = { depth: 0.3, crash_age: 45, recovery_years: 5, target_monthly: 5000, min_budget_monthly: 2800 };
+        const holds = wzCrashTestMessage({ ...base, holds: true, min_budget_monthly: 5000 });
+        const depleted = wzCrashTestMessage({ ...base, holds: false, depletion_age: 81, budget_after_depletion_monthly: 2800 });
+        const dip = wzCrashTestMessage({ ...base, holds: false, depletion_age: null });
+        return holds.variant === "success"
+            && depleted.variant === "warn" && depleted.text.includes("81 lat")
+            && dip.variant === "warn" && dip.text.includes("spada miejscami");
+    });
     check("horyzont: domyślny plan end wynika z tabeli backendu", () => {
         const table = {};
         for (let age = 16; age <= 90; age += 1) table[age] = age + 50;

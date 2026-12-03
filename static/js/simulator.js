@@ -726,6 +726,11 @@ function renderConfigView() {
         configPercentField("longevity.plan_survival_probability", "Horyzont: odsetek dożywających", USER_CONFIG.longevity.plan_survival_probability ?? 0.25, "Domyślny horyzont Asystenta to wiek, którego dożywa taki odsetek osób w Twoim wieku i płci (tablica GUS z wydłużeniem życia). 50% = mediana: połowa osób żyje dłużej niż plan. Mniej = ostrożniej, dłuższy horyzont i niższa wypłata."),
     ]));
 
+    root.appendChild(configSection("Test krachu", [
+        configPercentField("crash.depth", "Spadek rynku w roku FIRE", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE w teście krachu Asystenta. Krypto traci więcej (mnożnik z konfiguracji), lokaty, obligacje i ZUS nie spadają."),
+        configNumberField("crash.recovery_years", "Lata odrabiania straty", USER_CONFIG.crash.recovery_years, "Przez tyle lat po krachu rynek odrabia stratę, aż saldo bez wypłat wróci na ścieżkę bez krachu. Dłużej = trudniej dla planu, bo wypłaty dłużej sprzedają tanio."),
+    ]));
+
     const accountsSection = document.createElement("details");
     accountsSection.className = "config-section";
     accountsSection.innerHTML = `<summary class="config-section-summary"><span class="config-section-title">Konta — reguły wypłat i podatków</span><span class="config-section-modified" hidden></span><span class="config-section-chevron" aria-hidden="true">${iconSvg("chevron")}</span></summary>`;

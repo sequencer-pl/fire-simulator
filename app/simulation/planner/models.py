@@ -438,6 +438,20 @@ class PlanSolved(BaseModel):
     note: str = ""
 
 
+class CrashTest(BaseModel):
+    """Test planu: ten sam plan (cele brutto bez zmian) z krachem w roku FIRE."""
+
+    crash_age: int
+    depth: float
+    recovery_years: int
+    target_monthly: float
+    horizon_end: int
+    holds: bool
+    min_budget_monthly: float
+    depletion_age: int | None = None
+    budget_after_depletion_monthly: float | None = None
+
+
 class ScenarioSummary(BaseModel):
     assumptions: Literal["konserwatywne", "realne", "optymistyczne"]
     label: str
@@ -451,6 +465,7 @@ class ScenarioSummary(BaseModel):
     peak_wealth: float = 0.0
     total_withdrawn: float = 0.0
     withdrawal_policy: str = "defer_tier"
+    crash_test: CrashTest | None = None
 
 
 class WizardPlanResult(BaseModel):
@@ -467,5 +482,6 @@ class WizardPlanResult(BaseModel):
     scenario_inputs: dict[str, SimulationInput] = Field(default_factory=dict)
     scenario_projections: dict[str, PlanProjection] = Field(default_factory=dict)
     scenario_solved: dict[str, PlanSolved] = Field(default_factory=dict)
+    crash_test: CrashTest | None = None
     # Wynik optymalizatora (dict, żeby planner nie importował optimizer.py).
     optimization: dict | None = None

@@ -87,6 +87,7 @@ app/simulation/   model
     stages.py         build_stages: odpowiedzi → etapy
     projection.py     metryki faz, wykresy
     solvers.py        cel budżetu, maks. wypłata, oszczędności, wiek FIRE
+    crash.py          test krachu gotowego planu (jedna symulacja)
     scenarios.py      plan(): trzy scenariusze rynkowe
 app/stages/       etapy (akumulacja, realizacja) i metadane pól Symulatora
 app/core/         helpery: podatek, PMT, ROI, inflacja

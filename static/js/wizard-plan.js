@@ -486,6 +486,48 @@ function wzRenderScenarios(data) {
     });
     html += "</div>";
     box.innerHTML = html;
+    wzRenderCrashTest(box, scenarios[wzSelectedScenario]?.crash_test || data.crash_test);
+}
+
+function wzCrashTestMessage(test) {
+    const pct = (value) => `${Math.round(value * 100)}%`;
+    const shock = `Krach −${pct(test.depth)} w roku FIRE (${test.crash_age} lat)`;
+    if (test.holds) {
+        return {
+            variant: "success",
+            text: `${shock}: plan wytrzymuje — budżet nie spada poniżej ${fmtMoney(test.min_budget_monthly)}/mies.`,
+        };
+    }
+    if (test.depletion_age != null) {
+        const after = test.budget_after_depletion_monthly != null
+            ? ` Potem budżet ok. ${fmtMoney(test.budget_after_depletion_monthly)}/mies.`
+            : "";
+        return {
+            variant: "warn",
+            text: `${shock}: portfel skończy się w wieku ${test.depletion_age} lat zamiast wystarczyć do końca planu.${after}`,
+        };
+    }
+    return {
+        variant: "warn",
+        text: `${shock}: budżet spada miejscami do ${fmtMoney(test.min_budget_monthly)}/mies. (plan: ${fmtMoney(test.target_monthly)}).`,
+    };
+}
+
+function wzRenderCrashTest(box, test) {
+    if (!box || !test) return;
+    const pct = (value) => `${Math.round(value * 100)}%`;
+    const tip = `Ten sam plan i te same wypłaty, ale w pierwszym roku FIRE akcje i fundusze tracą ${pct(test.depth)} `
+        + `(krypto więcej), a przez kolejne ${test.recovery_years} lat odrabiają stratę do ścieżki bez krachu. `
+        + "Średni zwrot się nie zmienia — zmienia się kolejność: wypłaty w dołku sprzedają tanio. "
+        + "Lokaty, obligacje, warianty oszczędnościowe i ZUS nie spadają. "
+        + "Zapas na krach dają: bezpieczna część portfela, niższy budżet albo późniejsze FIRE. "
+        + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
+    const wrap = document.createElement("div");
+    wrap.className = "wz-crash-test";
+    wrap.innerHTML = `<h3 class="wz-section-title">${tipLabelHtml("Test krachu", tip)}</h3>`;
+    const message = wzCrashTestMessage(test);
+    wrap.appendChild(window.ResultsBanners.bannerElement([message.text], message.variant));
+    box.appendChild(wrap);
 }
 
 function wzFactsFor(projection, plan = null, input = null, summary = null) {

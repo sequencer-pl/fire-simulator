@@ -209,12 +209,8 @@ pasywnie z ostatnim znanym ROI (domyślnie `DEFAULT_ROI`).
 
 ## 14. Czego model nie robi
 
-- **Nie modeluje kolejności zwrotów (ryzyka sekwencji).** Stałe ROI pomija
-  najważniejsze ryzyko wczesnej emerytury: krach w pierwszych latach wypłat.
-  Bessa to inny rodzaj pesymizmu (słaby rynek przez cały czas). Asystent
-  celuje w wydanie portfela dokładnie do spadku na koniec horyzontu, więc plan
-  nie ma zapasu na zły start. Planowane uzupełnienie: jeden generyczny
-  parametr „krach na starcie FIRE”.
+- **Ryzyko sekwencji pokazuje tylko test krachu (§19).** Solver nadal liczy
+  plan przy stałym ROI.
 - Nie przewiduje rynku, inflacji, stóp procentowych ani zmian prawa.
 - Nie jest Monte Carlo.
 - Nie modeluje psychiki, nieprzewidzianych wydatków ani decyzji życiowych.
@@ -285,3 +281,43 @@ IKE/IKZE/OIPE to opakowanie podatkowe; **rodzaj inwestycji** w środku
 (maklerskie, funduszowe, oszczędnościowe) ustala ROI i klasę ryzyka. OIPE jest
 domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
 istniejący portfel.
+
+## 19. Test krachu (ryzyko sekwencji)
+
+Stałe ROI pomija najważniejsze ryzyko wczesnej emerytury: zły rynek w
+pierwszych latach wypłat. Asystent celuje w wydanie portfela dokładnie do
+spadku na koniec horyzontu, więc plan nie ma zapasu na zły start. Test krachu
+pokazuje, co się wtedy stanie.
+
+**Mechanika** (`TaxConfig.crash`, silnik: `_apply_return_shock`). Na początku
+roku krachu salda aktywów rynkowych spadają o `depth` (krypto:
+`depth × high_risk_multiplier`). Przez kolejne `recovery_years` lat salda
+rosną dodatkowo, aż bez wypłat wrócą na ścieżkę bez krachu. Średni zwrot się
+nie zmienia, zmienia się tylko kolejność — kto w tym czasie wypłaca, sprzedaje
+tanio. Lokaty, obligacje, gotówka, warianty oszczędnościowe wrapperów, ZUS
+i nieruchomość nie spadają. Koszt nabycia się nie zmienia, więc Belka i podatek
+OKI same reagują na spadek.
+
+**Test planu** (`planner/crash.py`). Dla każdego scenariusza bierzemy gotowy
+plan z rozwiązanymi celami brutto, ustawiamy krach w pierwszym roku
+realizacji (start FIRE, przy Bariście — start częściowego FIRE) i puszczamy
+jedną symulację. Wynik: czy budżet się utrzymuje, a jeśli nie — w jakim wieku
+kończy się portfel i ile zostaje potem (zwykle sama emerytura ZUS).
+
+**Dlaczego tylko test, bez trybu „planuj z zapasem na krach”.** Ablacja
+(grudzień 2026, 3 profile: FIRE 45 z akcjami, FIRE 55 z buforem obligacji,
+Barista 48→58; ścieżka 1):
+
+| Zmiana | Maks. wypłata | Plan bez zmian po szoku |
+| --- | --- | --- |
+| krach −30%, 5 lat | −2…−5% | portfel kończy się 1–12 lat przed horyzontem |
+| krach −40%, 5 lat | −2…−7% | podobnie |
+| krach −30%, 10 lat | −3…−8% | do 17 lat przed horyzontem |
+| ROI −0,5 pp | −6…−7% | 6–15 lat przed horyzontem |
+
+Wpływ krachu na wypłatę jest rzędu ROI ±0,5 pp, czyli szumu założeń (AGENTS
+§5), więc osobny tryb solvera się nie broni. Test planu zostaje, bo pokazuje
+coś, czego nie widać w scenariuszach: plan „na styk” po złym starcie kończy
+się przed horyzontem, a potem budżet spada mniej więcej o połowę. Najbardziej
+wrażliwe jest wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela
+i częściowe FIRE wyraźnie łagodzą efekt.

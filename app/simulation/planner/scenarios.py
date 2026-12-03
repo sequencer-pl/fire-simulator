@@ -10,7 +10,9 @@ from app.simulation.planner.allocation import (
     allocation_asset_mix,
     suggest_allocations,
 )
+from app.simulation.planner.crash import crash_test
 from app.simulation.planner.models import (
+    CrashTest,
     PlanProjection,
     PlanSolved,
     ScenarioSummary,
@@ -27,6 +29,19 @@ from app.simulation.planner.solvers import (
 )
 from app.simulation.schemas import ResultSummary, SimulationInput
 from app.simulation.summary import build_summary
+
+
+def _plan_crash_test(
+    path: int, data: SimulationInput, proj: PlanProjection, target: float | None
+) -> CrashTest | None:
+    """Test krachu tylko dla planu, który bez krachu spełnia cel."""
+    if not proj.met:
+        return None
+    reference = proj.min_monthly if path == 1 else target
+    if reference is None or reference <= 0:
+        return None
+    return crash_test(data, reference)
+
 
 SCENARIO_LABELS: dict[str, str] = {
     "konserwatywne": "Kryzys / bessa",
@@ -69,6 +84,7 @@ def plan(
     main_proj = _append_coast_warning(main_proj, a, target)
     main_proj = _append_b2b_warning(main_proj, a)
     main_summary = build_summary(main_input, main_result)
+    main_crash = _plan_crash_test(path, main_input, main_proj, target)
     if extend_chart:
         main_proj = _extend_chart_to_100(main_input, main_proj)
 
@@ -87,6 +103,7 @@ def plan(
                     main_solved,
                     main_result,
                 )
+                s_crash = main_crash
             else:
                 sa = a.model_copy(deep=True)
                 sa.assumptions = key  # type: ignore[assignment]
@@ -94,6 +111,7 @@ def plan(
                 s_proj = _append_semi_warning(s_proj, sa, s_in)
                 s_proj = _append_coast_warning(s_proj, sa, target)
                 s_proj = _append_b2b_warning(s_proj, sa)
+                s_crash = _plan_crash_test(path, s_in, s_proj, target)
                 if extend_chart:
                     s_proj = _extend_chart_to_100(s_in, s_proj)
             scenario_inputs[key] = s_in
@@ -108,6 +126,7 @@ def plan(
                 savings_monthly=s_solved.savings_monthly,
                 savings_pct=s_solved.savings_pct,
                 retire_early_age=s_solved.retire_early_age,
+                crash_test=s_crash,
                 final_wealth=s_proj.final_wealth,
                 final_wealth_net=s_proj.final_wealth_net,
                 peak_wealth=s_proj.peak_wealth,
@@ -129,6 +148,7 @@ def plan(
         scenario_inputs=scenario_inputs,
         scenario_projections=scenario_projections,
         scenario_solved=scenario_solved,
+        crash_test=main_crash,
     )
 
 

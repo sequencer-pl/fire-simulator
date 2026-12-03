@@ -670,6 +670,12 @@
     gap: var(--sp-3);
 }
 
+.wz-crash-test {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+}
+
 .wz-scenario-item {
     display: grid;
     gap: var(--sp-1);
