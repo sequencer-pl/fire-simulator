@@ -343,5 +343,6 @@ gdzie indziej: plan „na styk” po złym starcie kończy się przed horyzontem
 a potem budżet spada mniej więcej o połowę. Najbardziej wrażliwe jest
 wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela i częściowe
 FIRE wyraźnie łagodzą efekt. Jednorazowe wydatki i wpływy modelujemy, bo są
-decyzją użytkownika (AGENTS §5, p. 2), a 100 tys. zł przy portfelu rzędu
-1 mln zł zmienia wypłatę bardziej niż szum założeń.
+decyzją użytkownika (AGENTS §5, p. 2) i nie są marginalne: przy profilu FIRE 45
+(szczyt majątku ok. 1,9 mln zł, wypłata PMT) wydatek 100 tys. zł obniża sumę
+wypłat o 5–6%, tyle co ROI −0,5 pp, a wpływ 250 tys. zł podnosi ją o ok. 10%.
