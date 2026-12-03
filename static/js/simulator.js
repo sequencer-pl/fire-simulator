@@ -645,15 +645,8 @@ function renderConfigView() {
     const root = document.getElementById("config-content");
     root.innerHTML = "";
 
-    const skalaBadge = (() => {
-        const p1 = USER_CONFIG.prog;
-        const p2 = USER_CONFIG.prog2;
-        const rm = USER_CONFIG.rate_middle;
-        if (p1 === 130000 && p2 === 150000 && rm === 0.24) return "Skala podatkowa — 2027";
-        if (p1 === 120000 && p2 == null && rm == null) return "Skala podatkowa — 2026 (obowiązuje)";
-        return "Skala podatkowa — custom";
-    })();
-    root.appendChild(configSection(skalaBadge, [
+    const skalaBadge = String(Number(USER_CONFIG.year) || 2026);
+    root.appendChild(configSection("Skala podatkowa", [
         configNumberField("kwota_wolna", "Kwota wolna od podatku", USER_CONFIG.kwota_wolna, "Kwota wolna od podatku w skali PIT."),
         configNumberField("prog", "Próg I", USER_CONFIG.prog, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
         configNullableNumberField("prog2", "Próg II (3 progi)", USER_CONFIG.prog2, "Drugi próg skali 3-progowej. Puste = skala 2-progowa."),
@@ -667,7 +660,7 @@ function renderConfigView() {
         configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
         configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to 19% stopy referencyjnej NBP z 31 października roku poprzedniego (nie mniej niż 0,1%). Model przyjmuje tę stopę jako stałą na cały horyzont."),
         configNullablePercentField("prog_indexation", "Indeksacja progów PIT", USER_CONFIG.prog_indexation, "Roczna nominalna waloryzacja kwoty wolnej, progów, KUP i progu daniny. Puste = równa inflacji (progi stałe realnie). 0% = progi zamrożone nominalnie, czyli realnie maleją co roku o inflację.", { zeroIsNull: false }),
-    ]));
+    ], skalaBadge));
 
     root.appendChild(configSection("Limity rocznych wpłat", [
         configNumberField("limits.ike_annual", "IKE", USER_CONFIG.limits.ike_annual, "Roczny limit wpłat na IKE (3× prognozowane przeciętne wynagrodzenie)."),
@@ -815,10 +808,13 @@ function configWrapperOptionsField(wrapper, label, hint) {
     return wrap;
 }
 
-function configSection(title, fields) {
+function configSection(title, fields, badge = "") {
     const section = document.createElement("details");
     section.className = "config-section";
-    section.innerHTML = `<summary class="config-section-summary"><span class="config-section-title">${escapeHtml(title)}</span><span class="config-section-modified" hidden></span><span class="config-section-chevron" aria-hidden="true">${iconSvg("chevron")}</span></summary>`;
+    const badgeHtml = badge
+        ? `<span class="config-section-year">${escapeHtml(badge)}</span>`
+        : "";
+    section.innerHTML = `<summary class="config-section-summary"><span class="config-section-title">${escapeHtml(title)}</span>${badgeHtml}<span class="config-section-modified" hidden></span><span class="config-section-chevron" aria-hidden="true">${iconSvg("chevron")}</span></summary>`;
     const grid = document.createElement("div");
     grid.className = "config-fields config-section-body";
     fields.forEach((f) => grid.appendChild(f));

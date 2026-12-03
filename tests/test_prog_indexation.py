@@ -37,9 +37,13 @@ def test_threshold_factor_full_indexation_equals_none():
 
 
 def test_scale_kwargs_deflates_thresholds_but_not_rates():
-    cfg = default_config(2027)
-    cfg.inflation = INFL
-    cfg.prog_indexation = 0.0
+    cfg = TaxConfig(
+        inflation=INFL,
+        prog_indexation=0.0,
+        prog=130_000,
+        prog2=150_000,
+        rate_middle=0.24,
+    )
     f = 1 / 1.025**10
     kw = cfg.scale_kwargs(10)
     assert kw["kwota_wolna"] == pytest.approx(30_000 * f)
@@ -136,10 +140,12 @@ def test_builtin_presets_are_two_tax_year_bases():
     assert base_2026 is not None and base_2027 is not None
     assert base_2026["year"] == 2026
     assert base_2027["year"] == 2027
-    assert base_2027["prog"] == 130_000
-    assert base_2027["prog2"] == 150_000
-    assert base_2027["rate_middle"] == pytest.approx(0.24)
-    assert base_2027["danina_rate"] == pytest.approx(0.05)
+    # Preset 2027 zachowuje PIT z 2026 r.; aktualizuje tylko limity i składki.
+    assert base_2027["prog"] == 120_000
+    assert base_2027["prog2"] is None
+    assert base_2027["rate_middle"] is None
+    assert base_2027["danina_rate"] == pytest.approx(0.04)
+    assert base_2027["kup_50_limit"] == 120_000
     assert base_2027["limits"]["ike_annual"] == pytest.approx(30_099.0)
     assert base_2027["limits"]["ikze_annual"] == pytest.approx(12_039.60)
     assert base_2027["limits"]["ikze_annual_self_employed"] == pytest.approx(18_059.40)

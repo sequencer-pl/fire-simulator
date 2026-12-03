@@ -97,11 +97,13 @@ def test_default_config_years():
     assert cfg26.danina_rate == pytest.approx(0.04)
     cfg27 = default_config(2027)
     assert cfg27.year == 2027
-    assert cfg27.prog == 130_000
-    assert cfg27.prog2 == 150_000
-    assert cfg27.rate_middle == pytest.approx(0.24)
-    assert cfg27.danina_rate == pytest.approx(0.05)
-    assert cfg27.kup_50_limit == 130_000
+    # Po wecie UD458 preset 2027 zostawia skalę PIT z 2026 r.
+    assert cfg27.prog == 120_000
+    assert cfg27.prog2 is None
+    assert cfg27.rate_middle is None
+    assert cfg27.danina_rate == pytest.approx(0.04)
+    assert cfg27.kup_50_limit == 120_000
+    assert cfg27.limits.ike_annual == pytest.approx(30_099.0)
 
 
 def test_backfill_tax_config_old_shape():
@@ -114,9 +116,12 @@ def test_backfill_tax_config_old_shape():
     assert cfg.danina_rate == pytest.approx(0.04)
 
 
-def test_engine_2027_zus_bracket():
-    # ZUS 140k/rok: 2026 -> 17200, 2027 -> 14400 (oszczędność 2800).
+def test_engine_three_bracket_scale():
+    # Wariant ręczny 12/24/32%: ZUS 140k/rok -> 14400 zamiast 17200.
     cfg27 = default_config(2027)
+    cfg27.prog = 130_000
+    cfg27.prog2 = 150_000
+    cfg27.rate_middle = 0.24
     cfg27.inflation = 0.0
     stages = [realization_stage("ZUS", {"zus": acc(monthly_pension=140_000 / 12)}, 67, 68)]
     r27 = simulate(SimulationInput(stages=stages, max_age=67, config=cfg27))

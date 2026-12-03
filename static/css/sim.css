@@ -281,6 +281,14 @@
 
 .config-section-title { flex: 1; min-width: 0; }
 
+.config-section-year {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
 .config-section-chevron {
     display: inline-flex;
     color: var(--text-3);

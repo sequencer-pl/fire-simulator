@@ -20,7 +20,8 @@ def _scale_tax_cached(
         return 0.0
     if income <= prog:
         return max(0.0, income * rate_lower - kwota_zmniejszajaca)
-    # Trzy progi (projekt UD458 na 2027 r.): prog=130k/24% do prog2=150k, potem 32%.
+    # Trzy progi (wariant ręczny; projekt UD458 zawetowany 27.11.2026):
+    # prog=130k/24% do prog2=150k, potem 32%.
     if prog2 is not None and rate_middle is not None and prog2 > prog:
         if income <= prog2:
             base = prog * rate_lower - kwota_zmniejszajaca

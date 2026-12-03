@@ -429,15 +429,17 @@ class TaxConfig(BaseModel):
     prog: float = 120_000
     rate_lower: float = 0.12
     rate_upper: float = 0.32
-    # Trzy progi PIT (projekt UD458 na 2027 r.): None = stara skala 2-progowa.
+    # Trzy progi PIT (wariant ręczny; projekt UD458 zawetowany 27.11.2026):
+    # None = skala 2-progowa.
     prog2: float | None = None
     rate_middle: float | None = None
-    # Danina solidarnościowa od nadwyżki ponad próg (4% do 2026, projekt 5% od 2027).
+    # Danina solidarnościowa od nadwyżki ponad próg (4% w 2026 i 2027;
+    # 5% tylko jako ręczny wariant — projekt UD458 zawetowany).
     danina_prog: float = 1_000_000
     danina_rate: float = 0.04
     # Składka zdrowotna pracownika (9% podstawy po odjęciu ZUS pracownika).
     health_rate: float = 0.09
-    # Limit przychodów dla 50% KUP (projekt: powiązany z progiem 130k).
+    # Limit przychodów dla 50% KUP (120k w 2026 i 2027; 130k tylko ręcznie).
     kup_50_limit: float = 120_000
     kup: float = 3600.0
     inflation: float = 0.025
@@ -554,11 +556,9 @@ class TaxConfig(BaseModel):
 def default_config(year: int = 2026) -> TaxConfig:
     cfg = TaxConfig(year=year)
     if year == 2027:
-        cfg.prog = 130_000
-        cfg.prog2 = 150_000
-        cfg.rate_middle = 0.24
-        cfg.danina_rate = 0.05
-        cfg.kup_50_limit = 130_000
+        # Projekt UD458 (skala 12/24/32%, progi 130/150 tys., danina 5%)
+        # został zawetowany 27.11.2026 i nie został opublikowany. Preset 2027
+        # aktualizuje tylko limity i składki; PIT zostaje taki jak w 2026.
         # Oficjalne limity MRPiPS na 2027 (Monitor Polski, październik 2026).
         cfg.limits = Limits(
             ike_annual=30_099.0,

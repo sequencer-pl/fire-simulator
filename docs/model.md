@@ -160,9 +160,11 @@ metryki kończą się na horyzoncie.
 
 Globalny config (`localStorage`, klucz `fire.config`) jest bazą scenariusza
 „Realne”; Asystent używa go przez `base_config`. Wbudowane presety to tylko
-`Domyślny 2026` i `Domyślny 2027`. Preset 2027 zawiera skalę PIT z trzema
-progami i stawkę daniny z ustawy UD458 — **sprawdź status publikacji
-w Dzienniku Ustaw przed traktowaniem ich jako obowiązujące**.
+`Domyślny 2026` i `Domyślny 2027`. Preset 2027 podnosi limity IKE/IKZE/OIPE/PPE
+i limit podstawy ZUS do wartości ogłoszonych na 2027 r., ale **zostawia skalę
+PIT z 2026 r.**: projekt UD458 (12/24/32%, progi 130/150 tys. zł, danina 5%)
+został zawetowany 27.11.2026 i nie został opublikowany. Pola `prog2` i
+`rate_middle` pozostają w configu dla ręcznych wariantów.
 
 `prog_indexation` to nominalna roczna indeksacja kwoty wolnej, progów PIT, KUP
 i progu daniny: `None` = równa inflacji (progi stałe realnie), `0.0` = progi
