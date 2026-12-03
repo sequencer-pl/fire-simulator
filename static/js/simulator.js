@@ -730,6 +730,7 @@ function renderConfigView() {
 
     root.appendChild(configSection("Długowieczność", [
         configNumberField("longevity.growth_months_per_year", "Wydłużenie życia (mies./rok)", USER_CONFIG.longevity.growth_months_per_year, "O ile miesięcy rocznie wydłuża się prognozowane życie. Wpływa na wysokość emerytury ZUS (dłuższa tabela ŚDTŻ) i domyślny horyzont w Asystencie."),
+        configPercentField("longevity.plan_survival_probability", "Horyzont: odsetek dożywających", USER_CONFIG.longevity.plan_survival_probability ?? 0.25, "Domyślny horyzont Asystenta to wiek, którego dożywa taki odsetek osób w Twoim wieku i płci (tablica GUS z wydłużeniem życia). 50% = mediana: połowa osób żyje dłużej niż plan. Mniej = ostrożniej, dłuższy horyzont i niższa wypłata."),
     ]));
 
     const accountsSection = document.createElement("details");

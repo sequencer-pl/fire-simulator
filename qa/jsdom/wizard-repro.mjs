@@ -43,6 +43,11 @@ window.fetch = (url) => {
                 }),
         });
     }
+    if (String(url).includes("/api/longevity/plan-end")) {
+        const table = {};
+        for (let age = 16; age <= 90; age += 1) table[age] = age + 50;
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ m: table, k: table }) });
+    }
     return Promise.reject(new Error(`unexpected fetch ${url}`));
 };
 
@@ -230,8 +235,12 @@ const harness = `
             && answers.ofe_member === true
             && answers.capital["zus:ofe"] === 30000;
     });
-    check("horyzont: domyślny plan end wynika z płci i wieku", () => {
-        return document.getElementById("wzPlanEnd").value === "81";
+    check("horyzont: domyślny plan end wynika z tabeli backendu", () => {
+        const table = {};
+        for (let age = 16; age <= 90; age += 1) table[age] = age + 50;
+        wzPlanEndTable = { m: table, k: table };
+        wzApplyPlanEndDefault();
+        return document.getElementById("wzPlanEnd").value === "90";
     });
     check("stan: zapis i odtworzenie wieku po ?restore=1", () => {
         localStorage.removeItem("fire.wizardPlan");

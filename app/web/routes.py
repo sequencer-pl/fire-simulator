@@ -2,7 +2,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -16,6 +16,7 @@ from app.simulation.config import (
     default_config,
 )
 from app.simulation.engine import simulate
+from app.simulation.longevity import plan_end_table
 from app.simulation.optimizer import (
     WizardOptimizeRequest,
     optimize_plan,
@@ -359,6 +360,15 @@ async def api_metadata():
 @router.get("/api/config")
 async def api_config():
     return default_config().model_dump()
+
+
+@router.get("/api/longevity/plan-end")
+async def api_plan_end(
+    growth: float = Query(default=1.5, ge=0.0, le=5.0),
+    survival: float = Query(default=0.25, ge=0.05, le=0.5),
+):
+    """Domyślny horyzont planu dla każdej płci i wieku (Asystent)."""
+    return plan_end_table(round(growth, 3), round(survival, 3))
 
 
 @router.get("/api/presets")

@@ -279,6 +279,9 @@ class LongevityConfig(BaseModel):
     """
 
     growth_months_per_year: float = Field(default=1.5, ge=0.0, le=5.0)
+    # Domyślny horyzont Asystenta: wiek, którego dożywa taki odsetek osób
+    # (app/simulation/longevity.py). 0,5 = mediana, mniej = ostrożniej.
+    plan_survival_probability: float = Field(default=0.25, ge=0.05, le=0.5)
 
 
 class RiskProfile(BaseModel):
