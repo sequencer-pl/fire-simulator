@@ -177,3 +177,22 @@ git log --oneline -6
 
 Zgłoś użytkownikowi listę commitów i wszystko, co odbiegło od instrukcji.
 **Nie pushuj**, chyba że użytkownik o to poprosi.
+
+---
+
+## Status wykonania (2026-12-03)
+
+- **Zadanie 1** — wykonane. Poza tabelą usunięto też wartości z podpowiedzi
+  IKE/OIPE/PPE (`metadata.py`), bo łamały ten sam warunek i psuły `grep`.
+  Progi OKI, stawki PPK/PPE/ZUS i `0,85%` zostawiono świadomie.
+- **Zadanie 2** — wykonane inaczej niż w instrukcji: dwa miejsca `11 px`
+  (`.tabbar a`, `.tip`) podniesiono do `var(--fs-xs)` i odświeżono baseline’y,
+  zamiast cofać test.
+- **Zadanie 3** — wykonane bez odstępstw.
+- **Zadanie 4** — wykonane; `plan-response.json` pozostał jednoliniowy
+  (`separators=(",", ":")`), a pliki pretty zachowały `indent=2`.
+- **Zadanie 5** — ustawa UD458 została zawetowana 27.11.2026 i nie została
+  opublikowana. Zgodnie z decyzją użytkownika preset `Domyślny 2027` zostaje,
+  aktualizuje limity IKE/IKZE/OIPE/PPE i ZUS na 2027, ale zachowuje skalę PIT
+  z 2026. Zaktualizowano `config.py`, `docs/model.md`, badge w Konfiguracji
+  i testy (`test_tax.py`, `test_prog_indexation.py`).
