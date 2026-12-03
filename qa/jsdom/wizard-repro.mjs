@@ -1068,44 +1068,20 @@ const harness = `
             && values.avgMonthly === 0
             && refs.some((ref) => ref.key === "min" && ref.value === 0);
     });
-    check("wynik: dlaczego ten plan?", () => {
-        ResultsSummary.renderWhy(document.getElementById("wzPlanWhy"), wzPlanWhyHtml({
-            optimization: {
-                objective: "total",
-                baseline: { total_withdrawn: 1000000 },
-                recommended: {
-                    zus_start_age: 67,
-                    allocations: { ike: 30, ikze: 20, broker: 50 },
-                    total_withdrawn: 1015000,
-                    payout_monthly: 4800,
-                },
-            },
-        }));
-        const box = document.getElementById("wzPlanWhy");
-        return Boolean(box)
-            && !box.classList.contains("hidden")
-            && box.textContent.includes("ZUS od 67")
-            && box.textContent.includes("Dlaczego ten plan?");
-    });
-    check("wynik: dlaczego ten plan? także na ścieżce 2", () => {
-        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
-        if (!path2) return false;
-        path2.checked = true;
-        wzAllocationMode = "manual";
-        wzManualTouched = false;
-        wzManualAllocations = { ikze: 40, ike: 20, broker: 40 };
-        ["ikze", "ike", "broker"].forEach((account) => {
-            wzSetManualShare(account, wzManualAllocations[account]);
+    check("wynik: rekomendacja optymalizatora tylko przy poprawie", () => {
+        const optimization = {
+            objective: "payout",
+            baseline: { zus_start_age: 65, allocations: { ike: 100 }, payout_monthly: 4000 },
+            recommended: { zus_start_age: 67, allocations: { ike: 60, ikze: 40 }, payout_monthly: 4210 },
+        };
+        const better = wzPlanWhyHtml({ optimization });
+        const same = wzPlanWhyHtml({
+            optimization: { ...optimization, recommended: { ...optimization.baseline } },
         });
-        const html = wzPlanWhyHtml({ path: 2 });
-        const ok = html.includes("Dlaczego ten plan?")
-            && html.includes("IKZE")
-            && html.includes("Propozycja Asystenta");
-        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
-        WZ_ALLOCATABLE_ACCOUNTS.forEach((account) => wzSetManualShare(account, 0));
-        wzManualAllocations = null;
-        wzManualTouched = false;
-        return ok;
+        return better.includes("ZUS od 67 zamiast 65")
+            && better.includes("+210 zł/mies.")
+            && same === ""
+            && wzPlanWhyHtml({ path: 2 }) === "";
     });
     check("cel: UI odrzuca 499 zł i akceptuje 500 zł", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');

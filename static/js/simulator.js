@@ -99,7 +99,7 @@ function gatherFormData() {
         obligations,
         events: simGatherEvents(),
         redirects_applied: loadedRedirectsApplied || redirectsApplicable,
-        max_age: derivedMaxAgeInfo(adjustedStages).maxAge,
+        max_age: derivedMaxAge(adjustedStages),
         gender: currentGender(),
         monthly_gross: loadedMonthlyGross ?? 0,
         start_year: loadedStartYear,
@@ -132,46 +132,20 @@ function latestByEndAge(stages) {
     ));
 }
 
-function derivedMaxAgeInfo(stages) {
+function derivedMaxAge(stages) {
     const all = Array.isArray(stages) ? stages : [];
     const realization = all.filter((stage) => stage.stage_type === "realizacja");
     const portfolio = realization.filter((stage) =>
         Object.keys(stage.accounts || {}).some((account) => baseAccountKey(account) !== "zus")
     );
     const portfolioStage = latestByEndAge(portfolio);
-    if (portfolioStage) {
-        return {
-            maxAge: clampAge(Number(portfolioStage.end_age) - 1),
-            stageName: portfolioStage.name || "Realizacja",
-        };
-    }
+    if (portfolioStage) return clampAge(Number(portfolioStage.end_age) - 1);
     if (loadedMaxAge != null && Number.isFinite(Number(loadedMaxAge))) {
-        return { maxAge: clampAge(Number(loadedMaxAge)), stageName: null };
+        return clampAge(Number(loadedMaxAge));
     }
     const lastStage = latestByEndAge(all);
-    if (lastStage) {
-        return {
-            maxAge: clampAge(Number(lastStage.end_age) - 1),
-            stageName: lastStage.name || "Etap",
-        };
-    }
-    return { maxAge: 100, stageName: null };
-}
-
-function updateHorizonHint() {
-    const hint = document.getElementById("simHorizonHint");
-    if (!hint) return;
-    const blocks = document.querySelectorAll("#stages-container .stage-block");
-    if (!blocks.length) {
-        hint.hidden = true;
-        hint.textContent = "";
-        return;
-    }
-    const { maxAge, stageName } = derivedMaxAgeInfo(gatherFormData().stages);
-    hint.hidden = false;
-    hint.textContent = stageName
-        ? `Horyzont planu: do ${maxAge} r.ż. — wynika z etapu „${stageName}”.`
-        : `Horyzont planu: do ${maxAge} r.ż.`;
+    if (lastStage) return clampAge(Number(lastStage.end_age) - 1);
+    return 100;
 }
 
 function pensionAge(config) {
@@ -374,9 +348,6 @@ document.addEventListener("DOMContentLoaded", () => {
     updateStageButtons(container);
     updateStageHints(container);
     refreshRealizationToggles(container);
-    updateHorizonHint();
-    container.addEventListener("input", updateHorizonHint);
-    container.addEventListener("change", updateHorizonHint);
     container.addEventListener("input", syncObligationRedirects);
     container.addEventListener("change", syncObligationRedirects);
     if (draftApplied) {
@@ -406,7 +377,6 @@ document.addEventListener("DOMContentLoaded", () => {
     syncObligationRedirects();
     new MutationObserver(() => {
         updateEmptyState();
-        updateHorizonHint();
         syncObligationRedirects();
     }).observe(container, { childList: true });
 });

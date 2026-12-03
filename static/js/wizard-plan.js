@@ -299,50 +299,28 @@ function wzRenderResult(base) {
     wzLoadFullResult(active.input, `${wzSelectedScenario}${data.crash_mode ? ":krach" : ""}`);
 }
 
+// Optymalizator: pokazujemy tylko realną poprawę względem Twojego podziału.
 function wzPlanWhyHtml(data) {
     const optimization = data.optimization;
-    if (!optimization?.recommended) {
-        const path = data.path || wzCurrentPath();
-        if (path === 1) return "";
-        const entries = Object.entries(wzCurrentAllocations())
-            .filter(([, pct]) => Number(pct) > 0)
-            .sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
-        if (!entries.length) return "";
-        const mix = entries
-            .map(([account, pct]) => `${wzAccountLabel(account)} ${wzFormatPercent(pct)}`)
-            .join(" · ");
-        const source = wzManualTouched ? "Twój ręczny podział" : "Propozycja Asystenta";
-        const reason = path === 2
-            ? "Tyle odkładamy, aby sfinansować docelowy budżet."
-            : "Ten wiek wynika z przyjętych wpłat i horyzontu.";
-        const tip = tipHtml(
-            "Podział wpłat pochodzi z propozycji Asystenta albo z Twoich udziałów. "
-            + "Silnik pilnuje rocznych limitów IKE, IKZE i OIPE; nadwyżka trafia do kolejnych kont, a reszta do gotówki."
-        );
-        return `<span class="wz-why-label">Dlaczego ten plan?</span> ${escapeHtml(reason)} ${escapeHtml(source)}: ${escapeHtml(mix)}.${tip}`;
-    }
-    const rec = optimization.recommended;
+    const rec = optimization?.recommended;
+    if (!rec) return "";
     const baseline = optimization.baseline;
     const totalObjective = optimization.objective === "total";
     const delta = totalObjective
         ? (rec.total_withdrawn || 0) - (baseline?.total_withdrawn || 0)
         : (rec.payout_monthly || 0) - (baseline?.payout_monthly || 0);
-    const objectiveText = totalObjective
-        ? "najwyższą sumę wypłat"
-        : "najwyższy budżet na życie";
+    if (!(delta > 1)) return "";
+    const changes = [];
+    if (baseline?.zus_start_age != null && rec.zus_start_age !== baseline.zus_start_age) {
+        changes.push(`ZUS od ${rec.zus_start_age} zamiast ${baseline.zus_start_age} r.ż.`);
+    }
     const mix = wzOptimizerMixLabel(rec);
-    const deltaText = delta > 1
-        ? ` o ${Math.round(delta).toLocaleString("pl-PL")} zł więcej niż scenariusz Realne`
-        : "";
-    const summary = delta > 1
-        ? `ZUS od ${rec.zus_start_age} r.ż., ${mix} — ${objectiveText}${deltaText}.`
-        : `Nie znaleźliśmy lepszego wariantu niż Twój bazowy — zostaje ZUS od ${rec.zus_start_age} r.ż. i ${mix}.`;
-    const tip = tipHtml(
-        "Silnik porównał kilka wariantów wieku rozpoczęcia ZUS i podziału wpłat IKE/IKZE. "
-        + "Wybrany wariant jest najlepszy według wybranego priorytetu. "
-        + "Wiek ZUS i podział wpłat wybranego wariantu znajdziesz w podsumowaniu planu."
-    );
-    return `<span class="wz-why-label">Dlaczego ten plan?</span> ${escapeHtml(summary)}${tip}`;
+    if (mix && mix !== wzOptimizerMixLabel(baseline)) changes.push(`podział ${mix}`);
+    const gain = totalObjective
+        ? `+${Math.round(delta).toLocaleString("pl-PL")} zł łącznie`
+        : `+${Math.round(delta).toLocaleString("pl-PL")} zł/mies.`;
+    const what = changes.length ? changes.join(", ") : "inny wariant wypłat";
+    return `Rekomendacja: ${escapeHtml(what)} → ${gain} względem Twojego podziału.`;
 }
 
 function wzHeroData(data) {
@@ -661,17 +639,6 @@ function wzRenderCrashTest(box, base) {
 
 function wzFactsFor(projection, plan = null, input = null, summary = null) {
     const facts = [];
-    const mixText = wzAssetMixLabel(plan?.asset_mix);
-    if (mixText) {
-        const vehicleParts = Object.entries(plan?.wrapper_vehicles || {})
-            .map(([wrapper, vehicle]) => `${wzAccountLabel(wrapper)}: ${wzVehicleLabel(vehicle)}`);
-        const tip = vehicleParts.length
-            ? `Rodzaje inwestycji — ${vehicleParts.join(", ")}.`
-            : "Rodzaje inwestycji wynikają z profilu i limitów.";
-        facts.push(
-            `<span class="chip wz-fact">Nowe wpłaty: ${escapeHtml(mixText)}${tipHtml(tip)}</span>`
-        );
-    }
     const budget = window.ResultsSummary.budgetFact(input, summary);
     if (budget) facts.push(budget);
     return facts

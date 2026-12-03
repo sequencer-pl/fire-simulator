@@ -25,7 +25,6 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await expect(page.locator("#simObligationsPanel")).not.toContainText("spada do budżetu");
     await expect(page.locator("#simHorizonAge")).toHaveCount(0);
     await expect(page.locator("#simMortgageMonthly")).toHaveCount(0);
-    await expect(page.locator("#simHorizonHint")).toContainText("Horyzont planu");
 
     await page.locator("#addEventBtn").click();
     await page.locator("#addObligationBtn").click();
