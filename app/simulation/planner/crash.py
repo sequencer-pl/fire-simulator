@@ -8,7 +8,7 @@ from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.config import base_account_key
 from app.simulation.engine import simulate
 from app.simulation.planner.models import CrashTest
-from app.simulation.planner.stages import _tl
+from app.simulation.planner.stages import _tl, crash_at_fire_event
 from app.simulation.schemas import SimulationInput, SimulationResult
 from app.simulation.summary import realization_window
 
@@ -39,7 +39,7 @@ def crash_test(data: SimulationInput, target: float) -> CrashTest | None:
     if start >= end or target <= 0:
         return None
     crashed = data.model_copy(deep=True)
-    crashed.crash_age = start
+    crashed.events = [*crashed.events, crash_at_fire_event(data)]
     result = simulate(crashed, None)
     budgets = [
         (year.age, lifestyle_monthly_net(crashed, year))

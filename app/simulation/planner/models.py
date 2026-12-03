@@ -175,6 +175,9 @@ class WizardAnswers(BaseModel):
     allocations: dict[str, float] = Field(default_factory=dict)
     # Rodzaj inwestycji wewnątrz IKE/IKZE/OIPE (jeden na wrapper).
     wrapper_vehicles: dict[str, str] = Field(default_factory=dict)
+    # Przełącznik w wynikach: cały plan liczony z krachem na starcie FIRE
+    # (TaxConfig.crash). Nie jest krokiem kreatora.
+    crash_at_fire: bool = False
 
     @field_validator("base_config", mode="before")
     @classmethod
@@ -231,6 +234,9 @@ class WizardPlanRequest(BaseModel):
     answers: WizardAnswers
     # True uruchamia optymalizator wieku ZUS / mixu IKE-IKZE (ścieżka 1).
     optimize: bool = False
+    # False liczy tylko scenariusz z answers.assumptions (np. przełącznik
+    # krachu przelicza wybrany scenariusz, karty zostają z planu bazowego).
+    scenarios: bool = True
 
     @model_validator(mode="after")
     def _validate_target(self) -> "WizardPlanRequest":

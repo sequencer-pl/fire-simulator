@@ -251,9 +251,11 @@ def api_wizard_plan(body: WizardPlanRequest, request: Request):
     try:
         if body.optimize and body.path == 1:
             return plan_optimized(
-                body.path, body.answers, body.target_monthly
+                body.path, body.answers, body.target_monthly, scenarios=body.scenarios
             )
-        return plan(body.path, body.answers, body.target_monthly)
+        return plan(
+            body.path, body.answers, body.target_monthly, scenarios=body.scenarios
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 

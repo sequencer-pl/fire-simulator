@@ -35,7 +35,7 @@ def _plan_crash_test(
     path: int, data: SimulationInput, proj: PlanProjection, target: float | None
 ) -> CrashTest | None:
     """Test krachu tylko dla planu, który bez krachu spełnia cel."""
-    if not proj.met:
+    if not proj.met or data.events:
         return None
     reference = proj.min_monthly if path == 1 else target
     if reference is None or reference <= 0:

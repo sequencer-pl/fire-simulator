@@ -13,7 +13,6 @@ from app.simulation.planner.allocation import (
     _roi,
     _savings_monthly,
     _shelter_cap,
-    _vehicle_risk_class,
     _with_basis,
     _wrapper_vehicle,
 )
@@ -22,10 +21,12 @@ from app.simulation.salary import b2b_gross_from_net, b2b_social_timeboxed, gros
 from app.simulation.schemas import (
     MAX_LOGICAL_STAGES,
     AccountConfig,
+    MarketEvent,
     SimulationInput,
     StageInput,
     TemporaryObligation,
 )
+from app.simulation.summary import realization_window
 
 
 def _base_account(a: WizardAnswers, name: str, starting: float, roi) -> dict:
@@ -638,8 +639,8 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         stages, obligations, a, config, gross, retirement_age=re
     )
     stages = _split_realization_for_obligations(stages, obligations)
-    _set_wrapper_crash_exposure(stages, a, config)
-    return SimulationInput(
+    _set_wrapper_vehicles(stages, a, config)
+    data = SimulationInput(
         stages=stages,
         obligations=obligations,
         redirects_applied=redirects_applied,
@@ -648,19 +649,30 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         monthly_gross=gross,
         config=config,
     )
+    if a.crash_at_fire:
+        data.events = [crash_at_fire_event(data)] if realization_window(data)[1] else []
+    return data
 
 
-def _set_wrapper_crash_exposure(
-    stages: list[StageInput], a: WizardAnswers, config: TaxConfig
-) -> None:
-    """IKE/IKZE/OIPE z wariantem oszczędnościowym nie biorą udziału w krachu."""
+def crash_at_fire_event(data: SimulationInput) -> MarketEvent:
+    """Krach z Konfiguracji w pierwszym roku realizacji planu (start FIRE)."""
+    start, _ = realization_window(data)
+    crash = data.config.crash
+    return MarketEvent(
+        name="Krach na starcie FIRE",
+        age=start,
+        change=-crash.depth,
+        recovery_years=crash.recovery_years,
+    )
+
+
+def _set_wrapper_vehicles(stages: list[StageInput], a: WizardAnswers, config: TaxConfig) -> None:
+    """Rodzaj inwestycji IKE/IKZE/OIPE trafia do planu (klasa ryzyka w zdarzeniach)."""
     for stage in stages:
         for name, cfg in stage.accounts.items():
-            base = base_account_key(name)
-            if base not in WRAPPER_ACCOUNTS:
-                continue
-            vehicle = _wrapper_vehicle(a, base, config)
-            cfg.crash_exposure = 0.0 if _vehicle_risk_class(config, vehicle) == "safe" else 1.0
+            if base_account_key(name) in WRAPPER_ACCOUNTS:
+                vehicle = _wrapper_vehicle(a, base_account_key(name), config)
+                cfg.vehicle = vehicle if vehicle in ("broker", "fund", "savings") else None  # type: ignore[assignment]
 
 
 def _tl(target: float) -> float:

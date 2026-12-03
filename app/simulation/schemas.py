@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -53,9 +53,9 @@ class AccountConfig(BaseModel):
     monthly_base: float = Field(default=0.0, ge=0.0, le=1e9)
     ofe_member: bool = False
     starting_balance_ofe: float = Field(default=0.0, ge=0.0, le=1e12)
-    # Udział konta w krachu (0 = bezpieczne, 1 = rynek). None = z klasy ryzyka
-    # konta; planner ustawia 0 dla wrapperów z wariantem oszczędnościowym.
-    crash_exposure: float | None = Field(default=None, ge=0.0, le=3.0)
+    # Rodzaj inwestycji w IKE/IKZE/OIPE (TaxConfig.wrapper_vehicles). Decyduje
+    # o klasie ryzyka konta w zdarzeniach rynkowych; None = rynek.
+    vehicle: Literal["broker", "fund", "savings"] | None = None
     waloryzacja_skladek: float | None = Field(default=None, ge=-0.99, le=2.0)
     waloryzacja_swiadczenia: float | None = Field(default=None, ge=-0.99, le=2.0)
     employee_pct: float = Field(default=0.02, ge=0.0, le=1.0)
@@ -149,6 +149,37 @@ class TemporaryObligation(BaseModel):
         return self
 
 
+class MarketEvent(BaseModel):
+    """Zmiana wartości aktywów rynkowych na początku roku (krach, hossa).
+
+    ``change`` to zmiana cen (−0,3 = spadek o 30%). Przez ``recovery_years``
+    kolejnych lat zmiana się odwraca, aż bez wypłat saldo wróci na ścieżkę
+    bez zdarzenia; 0 = zmiana trwała.
+    """
+
+    kind: Literal["market"] = "market"
+    name: str = Field(default="Krach", max_length=80)
+    age: int = Field(ge=0, le=120)
+    change: float = Field(ge=-0.9, le=2.0)
+    recovery_years: int = Field(default=5, ge=0, le=30)
+
+
+class CashEvent(BaseModel):
+    """Jednorazowy przepływ na początku roku, w dzisiejszych złotych.
+
+    ``amount`` < 0 to wydatek opłacony z portfela (netto, po podatku od
+    wypłaty), > 0 to wpływ do portfela (spadek, sprzedaż, premia).
+    """
+
+    kind: Literal["cash"] = "cash"
+    name: str = Field(default="Wydatek", max_length=80)
+    age: int = Field(ge=0, le=120)
+    amount: float = Field(ge=-1e9, le=1e9)
+
+
+SimulationEvent = Annotated[MarketEvent | CashEvent, Field(discriminator="kind")]
+
+
 class SimulationInput(BaseModel):
     # Limit dotyczy etapów logicznych (waliduje go planner). Segmenty solvera
     # mogą być liczniejsze, bo powstają przy granicach zobowiązań.
@@ -169,8 +200,7 @@ class SimulationInput(BaseModel):
         ),
     )
     gender: Literal["k", "m"] = "m"
-    # Wiek krachu rynkowego (TaxConfig.crash); None = bez krachu.
-    crash_age: int | None = Field(default=None, ge=0, le=120)
+    events: list[SimulationEvent] = Field(default_factory=list, max_length=20)
     monthly_gross: float = Field(default=0.0, ge=0.0, le=1e9)
     start_year: int | None = Field(
         default=None,
@@ -275,6 +305,10 @@ class YearResult(BaseModel):
     health: dict[str, float] = Field(default_factory=dict)
     ending_balances: dict[str, float] = Field(default_factory=dict)
     early_return_tax_by_account: dict[str, float] = Field(default_factory=dict)
+    # Jednorazowe przepływy z zdarzeń: netto ze znakiem (+ wpływ, − wydatek)
+    # i podatek od wypłaty na wydatek. Nie wchodzą do budżetu na życie.
+    event_flow: float = 0.0
+    event_tax: float = 0.0
 
 
 class SimulationResult(BaseModel):

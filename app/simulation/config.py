@@ -285,12 +285,11 @@ class LongevityConfig(BaseModel):
 
 
 class CrashConfig(BaseModel):
-    """Test krachu na starcie FIRE (ryzyko sekwencji zwrotów).
+    """Zdarzenia rynkowe: domyślny krach Asystenta i mnożnik krypto.
 
-    W roku krachu aktywa rynkowe tracą ``depth`` (wysokiego ryzyka:
-    ``depth * high_risk_multiplier``), a przez kolejne ``recovery_years`` lat
-    odrabiają stratę tak, że bez wypłat saldo wraca na ścieżkę bez krachu.
-    Średni zwrot się nie zmienia — zmienia się tylko kolejność.
+    ``depth`` i ``recovery_years`` opisują krach, który Asystent wstawia na
+    start FIRE. ``high_risk_multiplier`` dotyczy każdego zdarzenia rynkowego:
+    aktywa wysokiego ryzyka zmieniają się o tyle razy więcej niż rynek.
     """
 
     depth: float = Field(default=0.30, ge=0.0, le=0.9)

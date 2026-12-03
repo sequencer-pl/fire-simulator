@@ -21,6 +21,8 @@ from app.simulation.constants import DEFAULT_ROI, MONTHS_PER_YEAR, PPK_ZUS_FRACT
 from app.simulation.salary import etat_annual_social
 from app.simulation.schemas import (
     AccountConfig,
+    CashEvent,
+    MarketEvent,
     SimulationInput,
     SimulationResult,
     StageInput,
@@ -64,8 +66,9 @@ class SimulationState:
     withdrawal_policy: str = "defer_tier"
     custom_names: dict[str, str] = field(default_factory=dict)
     liquidated_real_estate: set[str] = field(default_factory=set)
-    crash_age: int | None = None
-    crash_exposure: dict[str, float] = field(default_factory=dict)
+    market_events: list[MarketEvent] = field(default_factory=list)
+    cash_events: list[CashEvent] = field(default_factory=list)
+    event_exposure: dict[str, float] = field(default_factory=dict)
 
 
 def _compute_ikze_tax_saving(
@@ -1033,7 +1036,8 @@ def _assemble_years(
             0.0, stage_withdrawal - annual_net_deduction - stage_health
         )
         total_withdrawn_net += stage_withdrawal_net
-        total_tax += stage_tax
+        event_tax = c.get("event_tax", 0.0)
+        total_tax += stage_tax + event_tax
         total_health += stage_health
         zus_monthly = max(
             0.0,
@@ -1062,6 +1066,8 @@ def _assemble_years(
                 k: round(v, 2)
                 for k, v in c.get("early_return_tax_by_account", {}).items()
             },
+            event_flow=round(c.get("event_flow", 0.0), 2),
+            event_tax=round(event_tax, 2),
         )
         year.part_time_monthly = round(extra_income_monthly(data, year), 2)
         year.obligations_monthly = round(obligations_monthly(data, age), 2)
@@ -1273,59 +1279,156 @@ def _apply_ikze_savings(
                 state.ikze_refund_unallocated += remaining
 
 
-# Domyślny udział w krachu wg klasy ryzyka konta (AccountRules.risk_class).
-# Wrappery (IKE/IKZE/OIPE/PPK/PPE) traktujemy jak rynek, chyba że planner poda
-# crash_exposure (np. 0 dla wariantu oszczędnościowego).
-_CRASH_EXPOSURE_BY_RISK = {"safe": 0.0, "illiquid": 0.0, "market": 1.0, "wrapper": 1.0}
+# Udział konta w zdarzeniu rynkowym wg klasy ryzyka (AccountRules.risk_class).
+# Wrappery (IKE/IKZE/OIPE/PPK/PPE) idą za rynkiem, chyba że ``vehicle`` wskazuje
+# wariant bezpieczny; aktywa wysokiego ryzyka mają mnożnik z TaxConfig.crash.
+_EVENT_EXPOSURE_BY_RISK = {"safe": 0.0, "illiquid": 0.0, "market": 1.0, "wrapper": 1.0}
+
+# Konta, z których wolno pokryć jednorazowy wydatek. Bez ZUS, nieruchomości
+# i kont, których częściowa wypłata ma własne reguły (IKZE, PPK, PPE).
+_CASH_EVENT_EXCLUDED = {"zus", "zus:ofe", "nieruchomosc", "ikze", "ppk", "ppe"}
+_CASH_EVENT_INFLOW_ORDER = ("broker", "obligacje", "lokata", "oki_inw", "gotowka")
 
 
-def _crash_exposures(data: SimulationInput, config: TaxConfig) -> dict[str, float]:
+def _event_exposures(data: SimulationInput, config: TaxConfig) -> dict[str, float]:
     exposures: dict[str, float] = {}
     for stage in sorted(data.stages, key=lambda s: s.start_age):
         for name, cfg in stage.accounts.items():
             if name in exposures:
-                continue
-            if cfg.crash_exposure is not None:
-                exposures[name] = cfg.crash_exposure
                 continue
             if name == "zus":
                 exposures[name] = 0.0
                 continue
             rules = config.get_account_rules(name)
             risk = rules.risk_class if rules else "market"
+            if cfg.vehicle is not None and cfg.vehicle in config.wrapper_vehicles:
+                risk = config.wrapper_vehicles[cfg.vehicle].risk_class
             exposures[name] = (
                 config.crash.high_risk_multiplier
                 if risk == "high"
-                else _CRASH_EXPOSURE_BY_RISK.get(risk, 1.0)
+                else _EVENT_EXPOSURE_BY_RISK.get(risk, 1.0)
             )
     if "zus" in exposures:
         exposures["zus:ofe"] = 1.0
     return exposures
 
 
-def _apply_return_shock(state: SimulationState, age: int) -> None:
-    """Przeszacowanie sald na początku roku: krach, potem odrabianie straty.
+def _market_event_factor(event: MarketEvent, exposure: float, age: int) -> float:
+    """Mnożnik salda w danym roku: zmiana w roku zdarzenia, potem jej odwrócenie.
 
-    Rok krachu: saldo × (1 − d·e). Każdy z ``recovery_years`` kolejnych lat:
-    saldo × (1 − d·e)^(−1/K), na dodatek do zwykłego ROI. Bez wypłat saldo po
-    K+1 latach równa się ścieżce bez krachu. Koszt nabycia się nie zmienia,
-    więc podatki od zysku i od aktywów same reagują na spadek.
+    Rok zdarzenia: × (1 + c·e). Każdy z K kolejnych lat: × (1 + c·e)^(−1/K),
+    na dodatek do zwykłego ROI, więc bez wypłat saldo po K+1 latach wraca na
+    ścieżkę bez zdarzenia. K = 0: zmiana trwała.
     """
-    if state.crash_age is None:
-        return
-    offset = age - state.crash_age
-    crash = state.config.crash
-    if offset < 0 or offset > crash.recovery_years:
-        return
+    offset = age - event.age
+    if offset < 0 or offset > event.recovery_years or exposure <= 0:
+        return 1.0
+    shocked = max(0.01, 1.0 + event.change * exposure)
+    if offset == 0:
+        return shocked
+    return shocked ** (-1.0 / event.recovery_years)
+
+
+def _apply_market_events(state: SimulationState, age: int) -> None:
+    """Przeszacowanie sald na początku roku. Koszt nabycia się nie zmienia,
+    więc podatki od zysku i od aktywów same reagują na zmianę cen."""
+    for event in state.market_events:
+        for name, balance in state.balances.items():
+            if balance <= 0:
+                continue
+            factor = _market_event_factor(event, state.event_exposure.get(name, 0.0), age)
+            if factor != 1.0:
+                state.balances[name] = balance * factor
+
+
+def _cash_event_outflow(state: SimulationState, amount: float, age: int) -> tuple[float, float]:
+    """Pokrywa wydatek netto z portfela; zwraca (wypłacone netto, podatek).
+
+    Najpierw konta z najniższym podatkiem od wypłaty, przy remisie konta
+    zwykłe przed IKE/OIPE/OKI. Brutto szacujemy krańcowym podatkiem konta,
+    a faktyczny podatek (i koszt nabycia) liczy ``_apply_tax``.
+    """
+    sources = []
     for name, balance in state.balances.items():
-        exposure = state.crash_exposure.get(name, 0.0)
-        drop = min(0.99, crash.depth * exposure)
-        if balance <= 0 or drop <= 0:
+        if balance <= 0 or base_account_key(name) in _CASH_EVENT_EXCLUDED:
             continue
-        if offset == 0:
-            state.balances[name] = balance * (1.0 - drop)
+        if name in state.early_returned:
+            continue
+        rules = state.config.get_account_rules(name)
+        if rules is None:
+            continue
+        early = rules.min_withdrawal_age > 0 and age < rules.min_withdrawal_age
+        if (rules.early_tax_model if early else rules.tax_model) == "scale":
+            continue
+        cost = _withdrawal_tax_cost(name, balance, state.basis.get(name, 0.0), state.config, age)
+        sheltered = rules.risk_class == "wrapper" or rules.asset_group is not None
+        sources.append((cost, sheltered, name))
+    sources.sort()
+    gross: dict[str, float] = {}
+    remaining = amount
+    for cost, _, name in sources:
+        if remaining <= 1e-9:
+            break
+        rate = min(0.9, cost)
+        take = min(state.balances[name], remaining / (1.0 - rate))
+        gross[name] = take
+        remaining -= take * (1.0 - rate)
+    if not gross:
+        return 0.0, 0.0
+    tax = _apply_tax(
+        state=state,
+        withdrawals=gross,
+        year_start_balances=dict(state.balances),
+        age=age,
+    )
+    for name, take in gross.items():
+        state.balances[name] -= take
+    total_tax = sum(tax.values())
+    return sum(gross.values()) - total_tax, total_tax
+
+
+def _cash_event_inflow(
+    state: SimulationState,
+    amount: float,
+    age: int,
+    active_stages: list[StageInput],
+    all_stages: list[StageInput],
+) -> None:
+    """Wpływ trafia na pierwsze płynne konto etapu (albo na gotówkę)."""
+    stage_accounts: dict = {}
+    for si in active_stages:
+        stage_accounts.update(si.accounts)
+    target = _pick_liquid_target(stage_accounts, _CASH_EVENT_INFLOW_ORDER)
+    if target is None:
+        target = "gotowka"
+        if active_stages:
+            _ensure_reinvestment_account(active_stages[0], target, state, all_stages, age)
+    state.balances[target] = state.balances.get(target, 0.0) + amount
+    state.all_accounts.add(target)
+    rules = state.config.get_account_rules(target)
+    if base_account_key(target) != "gotowka" and not (rules and rules.tax_periodic):
+        state.basis[target] = state.basis.get(target, 0.0) + amount
+        state.basis_vintages.setdefault(target, []).append((age, amount))
+
+
+def _apply_cash_events(
+    state: SimulationState, age: int, all_stages: list[StageInput]
+) -> tuple[float, float]:
+    """Jednorazowe przepływy roku; zwraca (przepływ netto ze znakiem, podatek)."""
+    flow = 0.0
+    tax = 0.0
+    active = [si for si in all_stages if si.start_age <= age < si.end_age]
+    for event in state.cash_events:
+        if event.age != age or abs(event.amount) < 1e-9:
+            continue
+        if event.amount > 0:
+            _cash_event_inflow(state, event.amount, age, active, all_stages)
+            flow += event.amount
         else:
-            state.balances[name] = balance * (1.0 - drop) ** (-1.0 / crash.recovery_years)
+            paid, paid_tax = _cash_event_outflow(state, -event.amount, age)
+            flow -= paid
+            tax += paid_tax
+    return flow, tax
 
 
 def _run_year(
@@ -1335,7 +1438,8 @@ def _run_year(
     all_stages: list[StageInput],
     target: float | None = None,
 ) -> None:
-    _apply_return_shock(state, age)
+    _apply_market_events(state, age)
+    event_flow, event_tax = _apply_cash_events(state, age, all_stages)
     active_stages = [si for si in all_stages if si.start_age <= age < si.end_age]
     year_start_balances = dict(state.balances)
     if not active_stages:
@@ -1363,6 +1467,8 @@ def _run_year(
             "early_return_tax": 0.0,
             "early_return_tax_by_account": {},
             "stage_name": "Bez etapu",
+            "event_flow": event_flow,
+            "event_tax": event_tax,
         }
         return
 
@@ -1486,6 +1592,8 @@ def _run_year(
         "early_return_tax": sum(v for k, v in early_return_tax.items() if k != "zus"),
         "early_return_tax_by_account": dict(early_return_tax),
         "stage_name": "+".join(stage_label_parts),
+        "event_flow": event_flow,
+        "event_tax": event_tax,
     }
 
 
@@ -1620,9 +1728,10 @@ def simulate(data: SimulationInput, target: float | None = None) -> SimulationRe
     _validate_roi(data)
 
     state = _init_state(data)
-    if data.crash_age is not None:
-        state.crash_age = data.crash_age
-        state.crash_exposure = _crash_exposures(data, state.config)
+    state.market_events = [e for e in data.events if isinstance(e, MarketEvent)]
+    state.cash_events = [e for e in data.events if isinstance(e, CashEvent)]
+    if state.market_events:
+        state.event_exposure = _event_exposures(data, state.config)
 
     min_age = min(si.start_age for si in data.stages)
     # Etapy mogą wystawać poza horyzont planu (np. ZUS do 100 r.ż. w Asystencie).
