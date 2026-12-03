@@ -116,9 +116,11 @@ function orderedFields(fields) {
     };
     const byRank = (a, b) => rank(a[0]) - rank(b[0]);
 
+    // visible_when: "klucz" albo "klucz=wartość"; wyzwalaczem jest klucz.
+    const triggerOf = (def) => (def.visible_when ? def.visible_when.split("=")[0] : null);
     const triggers = new Set();
     entries.forEach(([, def]) => {
-        if (def.visible_when) triggers.add(def.visible_when);
+        if (def.visible_when) triggers.add(triggerOf(def));
     });
 
     const result = entries.filter(([key, def]) => !def.visible_when && !triggers.has(key)).sort(byRank);
@@ -126,7 +128,7 @@ function orderedFields(fields) {
 
     triggerEntries.forEach(([tKey, tDef]) => {
         result.push([tKey, tDef]);
-        const deps = entries.filter(([key, def]) => def.visible_when === tKey).sort(byRank);
+        const deps = entries.filter(([, def]) => triggerOf(def) === tKey).sort(byRank);
         result.push(...deps);
     });
 

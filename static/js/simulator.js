@@ -61,6 +61,9 @@ function gatherFormData() {
             if (!accounts[acc]) accounts[acc] = {};
             accounts[acc].ikze_limit =
                 ikzeLimitKey(card) === "ikze_annual_self_employed" ? "self_employed" : "etat";
+            if (card.dataset.ikzeIncomeAnnual) {
+                accounts[acc].ikze_income_annual = Number(card.dataset.ikzeIncomeAnnual);
+            }
         });
 
         stages.push({

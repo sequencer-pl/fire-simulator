@@ -59,6 +59,8 @@ const FIELD_DEFAULTS = {
     },
     ikze: {
         ikze_refund_target: "",
+        ikze_tax_regime: "scale",
+        ikze_lump_sum_rate: 0.12,
     },
 };
 
@@ -94,9 +96,14 @@ function applyZusWaloryzacjaDefaults() {
 }
 
 function applyFieldVisibility(card) {
+    // visible_when: "klucz" (checkbox zaznaczony) albo "klucz=wartość" (select).
     card.querySelectorAll("[data-visible-when]").forEach((el) => {
-        const trigger = card.querySelector(`[data-key="${el.dataset.visibleWhen}"]`);
-        el.style.display = trigger && trigger.checked ? "" : "none";
+        const [key, value] = el.dataset.visibleWhen.split("=");
+        const trigger = card.querySelector(`[data-key="${key}"]`);
+        const visible = value === undefined
+            ? Boolean(trigger?.checked)
+            : trigger?.value === value;
+        el.style.display = visible ? "" : "none";
     });
 }
 
@@ -244,7 +251,7 @@ function createAccountCard(stageType, accountKey, accountData) {
     }
 
     card.querySelectorAll("[data-key]").forEach((el) => {
-        if (el.type !== "checkbox") return;
+        if (el.type !== "checkbox" && el.tagName !== "SELECT") return;
         el.addEventListener("change", () => {
             applyFieldVisibility(card);
             updateStageHints(document.getElementById("stages-container"));
@@ -268,6 +275,11 @@ function createAccountCard(stageType, accountKey, accountData) {
         });
     });
 
+    // Limit IKZE (etat / działalność) zapisany w planie zaznacza właściwy chip.
+    if (accountData?.ikze_limit === "self_employed") {
+        card.querySelector('.max-btn[data-limit="ikze_annual_self_employed"]')?.classList.add("active");
+    }
+
     card.querySelector(".remove-account-btn").addEventListener("click", () => {
         const stageBlock = card.closest(".stage-block");
         const accountKey = card.dataset.account;
@@ -286,6 +298,15 @@ function createAccountCard(stageType, accountKey, accountData) {
         updateStageHints(container);
         if (stageTypeOf(stageBlock) === "akumulacja") refreshRealizationToggles(container);
     });
+
+    // Dochód do ulgi IKZE wylicza Asystent (np. dochód z B2B na skali).
+    // Przechodzi bez zmian, dopóki użytkownik nie zmieni formy ani podstawy.
+    if (accountData?.ikze_income_annual != null) {
+        card.dataset.ikzeIncomeAnnual = String(accountData.ikze_income_annual);
+        card.querySelectorAll('[data-key="ikze_tax_regime"], [data-key="monthly_base"]').forEach((el) => {
+            el.addEventListener("change", () => delete card.dataset.ikzeIncomeAnnual);
+        });
+    }
 
     const refundSelect = card.querySelector('[data-key="ikze_refund_target"]');
     if (refundSelect) {

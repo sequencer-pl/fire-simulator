@@ -291,7 +291,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1000,
                         "hint": (
                             "Dopłata wnoszona co roku. Limit roczny zależy od formy "
-                            "zatrudnienia: etat 11 304 zł, przedsiębiorca 16 956 zł."
+                            "zatrudnienia (etat albo działalność), wartości: Konfiguracja."
                         ),
                     },
                     "monthly_base": {
@@ -299,6 +299,33 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 100,
                         "hint": FIELD_HINTS["monthly_base"],
+                    },
+                    "ikze_tax_regime": {
+                        "label": "Opodatkowanie dochodu",
+                        "type": "select",
+                        "options": [
+                            {"value": "scale", "label": "Skala PIT"},
+                            {"value": "flat_19", "label": "Podatek liniowy"},
+                            {"value": "lump_sum", "label": "Ryczałt"},
+                        ],
+                        "hint": (
+                            "Od formy opodatkowania zależy ulga IKZE. Na skali wpłata "
+                            "obniża dochód, więc ulga zależy od progu. Na liniowym "
+                            "i ryczałcie zwrot to stawka podatku razy wpłata."
+                        ),
+                    },
+                    "ikze_lump_sum_rate": {
+                        "label": "Stawka ryczałtu",
+                        "type": "select",
+                        "visible_when": "ikze_tax_regime=lump_sum",
+                        "options": [
+                            {"value": "0.055", "label": "5,5%"},
+                            {"value": "0.085", "label": "8,5%"},
+                            {"value": "0.12", "label": "12%"},
+                            {"value": "0.14", "label": "14%"},
+                            {"value": "0.15", "label": "15%"},
+                        ],
+                        "hint": "Stawka ryczałtu od przychodów ewidencjonowanych.",
                     },
                     "ikze_refund_target": {
                         "label": "Zwrot podatku",
