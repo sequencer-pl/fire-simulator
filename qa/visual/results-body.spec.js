@@ -57,6 +57,31 @@ test("Asystent pokazuje wspólne Etapy i tabelę rok po roku", async ({ page }) 
     expect(capitalAxis.some((label) => label.includes("tys."))).toBe(false);
 });
 
+test("Dymek w tabeli Kluczowe liczby nie jest przycinany przez kontener", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop hover check");
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.evaluate((plan) => {
+        localStorage.removeItem("fire.wizardState");
+        localStorage.setItem(
+            "fire.wizardPlan",
+            JSON.stringify({ version: 3, plan, path: plan.path, selectedScenario: "realne" })
+        );
+    }, PLAN);
+    await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
+    const tip = page.locator("#wzMetrics tbody tr").first().locator(".tip");
+    await tip.scrollIntoViewIfNeeded();
+    await tip.hover();
+    const tooltip = tip.locator(".tooltip");
+    await expect(tooltip).toBeVisible();
+    // Środek i górna krawędź dymka muszą być na wierzchu, nie pod kontenerem.
+    const hit = await tooltip.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        return [[r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2]]
+            .every(([x, y]) => node.contains(document.elementFromPoint(x, y)));
+    });
+    expect(hit).toBe(true);
+});
+
 test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) => {
     const input = PLAN.input;
 

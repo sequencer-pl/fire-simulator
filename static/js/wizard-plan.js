@@ -443,7 +443,7 @@ function wzBaseHeroData(data) {
 }
 
 const WZ_SCENARIO_KEYS = ["konserwatywne", "realne", "optymistyczne"];
-const WZ_SCENARIO_ICONS = { konserwatywne: "rain", realne: "cloud", optymistyczne: "sun" };
+const WZ_SCENARIO_ICONS = { konserwatywne: "rain", realne: "cloudSun", optymistyczne: "sun" };
 
 function wzScenarioInfeasible(scenario, path) {
     if (!scenario) return false;

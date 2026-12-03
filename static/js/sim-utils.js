@@ -13,44 +13,42 @@ function tipLabelHtml(label, description, url, icon = "?") {
     return `<span class="tip-label-row"><span class="tip-label-text">${escapeHtml(label)}</span>${tip}</span>`;
 }
 
-function _tooltipClipRect(tip) {
-    const rect = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-    let node = tip.parentElement;
-    while (node && node !== document.body) {
-        const style = getComputedStyle(node);
-        const clips = [style.overflow, style.overflowX, style.overflowY]
-            .some((value) => value && value !== "visible");
-        if (clips) {
-            const nodeRect = node.getBoundingClientRect();
-            rect.left = Math.max(rect.left, nodeRect.left);
-            rect.top = Math.max(rect.top, nodeRect.top);
-            rect.right = Math.min(rect.right, nodeRect.right);
-            rect.bottom = Math.min(rect.bottom, nodeRect.bottom);
+// Przodek, który dla position: fixed staje się containing blockiem
+// (transform, filter itp.); bez niego fixed liczy się od viewportu.
+function _fixedContainingBlock(node) {
+    for (let el = node.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if ((style.transform && style.transform !== "none")
+            || (style.filter && style.filter !== "none")
+            || (style.backdropFilter && style.backdropFilter !== "none")
+            || (style.perspective && style.perspective !== "none")
+            || /paint|layout|strict|content/.test(style.contain || "")
+            || /transform|filter|perspective/.test(style.willChange || "")) {
+            return el;
         }
-        node = node.parentElement;
     }
-    return rect;
+    return null;
 }
 
-// Pozycjonuje tooltip tak, by cały zmieścił się w viewporcie i nie został
-// obcięty przez overflow: clip/hidden rodzica (np. .hero).
-// Współrzędne liczone lokalnie względem tipa (jego containing block), więc
-// nie zależą od scrolla strony ani transformów przodków.
+// Pozycjonuje tooltip tak, by cały znalazł się w viewporcie (klamp 8px).
+// Dymek jest position: fixed, więc nie przycina go overflow przodka
+// (tabele, przewijane panele); współrzędne liczymy od viewportu albo od
+// przodka z transformem, który dla fixed jest containing blockiem.
 function _positionTooltip(tip) {
     const tooltip = tip.querySelector(".tooltip");
     if (!tooltip) return;
     const tr = tip.getBoundingClientRect();
     const w = tooltip.offsetWidth;
     const h = tooltip.offsetHeight;
-    const clip = _tooltipClipRect(tip);
+    const vw = window.innerWidth;
     let left = tr.left + tr.width / 2 - w / 2;
-    left = Math.max(clip.left + 8, Math.min(left, clip.right - w - 8));
+    left = Math.max(8, Math.min(left, vw - w - 8));
     let top = tr.top - h - 8;
-    // Nie chowaj tooltipa pod górną krawędź obcinającego rodzica.
-    const below = top < clip.top + 8;
+    const below = top < 8;
     if (below) top = tr.bottom + 8;
-    tooltip.style.left = left - tr.left + "px";
-    tooltip.style.top = top - tr.top + "px";
+    const block = _fixedContainingBlock(tip)?.getBoundingClientRect();
+    tooltip.style.left = left - (block?.left ?? 0) + "px";
+    tooltip.style.top = top - (block?.top ?? 0) + "px";
     tooltip.style.bottom = "auto";
     tip.classList.toggle("is-below", below);
     tip.classList.add("is-positioned");

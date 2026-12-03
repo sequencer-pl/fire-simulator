@@ -1103,7 +1103,10 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     pointer-events: auto;
 }
 
+/* Fixed: dymka nie przycina overflow przodka (np. .table-wrap). Pozycję
+   liczy _positionTooltip w sim-utils.js. */
 .tip.is-positioned .tooltip {
+    position: fixed;
     bottom: auto;
     transform: none;
 }

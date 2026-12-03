@@ -107,7 +107,11 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 
 - **Tooltipy.** `.tip` przy nagłówku panelu; treść wyjaśnia mechanikę, przykłady,
   limity i wyliczenia. Nie dziedziczy `text-transform` ani `letter-spacing`
-  z nagłówków. Działa na hover i focus; na mobile tap. Nie powtarza listy opcji
+  z nagłówków. Działa na hover i focus; na mobile tap. Dymek jest
+  `position: fixed` (pozycję liczy `sim-utils.js`), więc nie przycina go
+  `overflow` przodka; nie obchodź tego lokalnie `overflow: visible` ani
+  `z-index`, a nowy `.tip` w przewijanym kontenerze (tabela, panel) sprawdź
+  na hover. Nie powtarza listy opcji
   widocznych pod spodem. Definicje kolumn, opisy wierszy, zakres danych i
   uzasadnienia liczb to wyjaśnienia — zawsze lądują w `.tip` przy nagłówku
   sekcji, nigdy jako widoczny komentarz pod tabelą/wykresem ani jako akapit
