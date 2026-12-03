@@ -1,0 +1,148 @@
+"""Punkt wejścia ``plan``: ścieżka Asystenta w trzech scenariuszach rynkowych."""
+
+from app.simulation.config import WRAPPER_ACCOUNTS, base_account_key
+from app.simulation.planner.allocation import (
+    _answers_net_monthly,
+    _config_for_answers,
+    _normalize_salary,
+    _savings_monthly,
+    _wrapper_vehicle,
+    allocation_asset_mix,
+    suggest_allocations,
+)
+from app.simulation.planner.models import (
+    PlanProjection,
+    PlanSolved,
+    ScenarioSummary,
+    WizardAnswers,
+    WizardPlanResult,
+)
+from app.simulation.planner.projection import _extend_chart_to_100
+from app.simulation.planner.solvers import (
+    _append_b2b_warning,
+    _append_coast_warning,
+    _append_semi_warning,
+    _plan_single,
+    _solve_savings,
+)
+from app.simulation.schemas import ResultSummary, SimulationInput
+from app.simulation.summary import build_summary
+
+SCENARIO_LABELS: dict[str, str] = {
+    "konserwatywne": "Kryzys / bessa",
+    "realne": "Realne / bazowe",
+    "optymistyczne": "Hossa / optymistyczne",
+}
+
+
+def plan(
+    path: int,
+    a: WizardAnswers,
+    target: float | None = None,
+    *,
+    scenarios: bool = True,
+    extend_chart: bool = True,
+) -> WizardPlanResult:
+    """Plan dla jednej ścieżki; ``scenarios=False`` pomija 3 scenariusze rynkowe.
+
+    Asystent zawsze potrzebuje scenariuszy (karty w kroku 6), ale testy i
+    wewnętrzne wywołania, które patrzą tylko na wynik główny, mogą je pominąć —
+    to oszczędza dwa pełne przeliczenia solvera.
+    """
+    a = _normalize_salary(a)
+    plan_config = _config_for_answers(a)
+    used_wrappers = {
+        base_account_key(name)
+        for name, weight in a.allocations.items()
+        if weight > 0 and base_account_key(name) in WRAPPER_ACCOUNTS
+    }
+    used_wrappers |= {
+        wrapper for wrapper in WRAPPER_ACCOUNTS if a.capital.get(wrapper, 0.0) > 0
+    }
+    effective_vehicles = {
+        wrapper: vehicle
+        for wrapper in used_wrappers
+        if (vehicle := _wrapper_vehicle(a, wrapper, plan_config)) is not None
+    }
+    main_input, main_proj, main_solved, main_result = _plan_single(path, a, target)
+    main_proj = _append_semi_warning(main_proj, a, main_input)
+    main_proj = _append_coast_warning(main_proj, a, target)
+    main_proj = _append_b2b_warning(main_proj, a)
+    main_summary = build_summary(main_input, main_result)
+    if extend_chart:
+        main_proj = _extend_chart_to_100(main_input, main_proj)
+
+    scenarios_out: dict[str, ScenarioSummary] = {}
+    scenario_summaries: dict[str, ResultSummary] = {}
+    scenario_inputs: dict[str, SimulationInput] = {}
+    scenario_projections: dict[str, PlanProjection] = {}
+    scenario_solved: dict[str, PlanSolved] = {}
+
+    if scenarios:
+        for key in ("konserwatywne", "realne", "optymistyczne"):
+            if key == a.assumptions:
+                s_in, s_proj, s_solved, s_result = (
+                    main_input,
+                    main_proj,
+                    main_solved,
+                    main_result,
+                )
+            else:
+                sa = a.model_copy(deep=True)
+                sa.assumptions = key  # type: ignore[assignment]
+                s_in, s_proj, s_solved, s_result = _plan_single(path, sa, target)
+                s_proj = _append_semi_warning(s_proj, sa, s_in)
+                s_proj = _append_coast_warning(s_proj, sa, target)
+                s_proj = _append_b2b_warning(s_proj, sa)
+                if extend_chart:
+                    s_proj = _extend_chart_to_100(s_in, s_proj)
+            scenario_inputs[key] = s_in
+            scenario_projections[key] = s_proj
+            scenario_solved[key] = s_solved
+            scenario_summaries[key] = build_summary(s_in, s_result)
+            scenarios_out[key] = ScenarioSummary(
+                assumptions=key,  # type: ignore[arg-type]
+                label=SCENARIO_LABELS[key],
+                feasible=s_solved.feasible and s_proj.met,
+                payout_monthly=round(s_proj.min_monthly) if path == 1 else target,
+                savings_monthly=s_solved.savings_monthly,
+                savings_pct=s_solved.savings_pct,
+                retire_early_age=s_solved.retire_early_age,
+                final_wealth=s_proj.final_wealth,
+                final_wealth_net=s_proj.final_wealth_net,
+                peak_wealth=s_proj.peak_wealth,
+                total_withdrawn=s_proj.total_withdrawn,
+                withdrawal_policy=s_proj.withdrawal_policy,
+            )
+
+    return WizardPlanResult(
+        path=path,
+        input=main_input,
+        net_monthly=_answers_net_monthly(a),
+        projection=main_proj,
+        solved=main_solved,
+        summary=main_summary,
+        wrapper_vehicles=effective_vehicles,
+        asset_mix=allocation_asset_mix(a, plan_config, a.allocations),
+        scenarios=scenarios_out,
+        scenario_summaries=scenario_summaries,
+        scenario_inputs=scenario_inputs,
+        scenario_projections=scenario_projections,
+        scenario_solved=scenario_solved,
+    )
+
+
+def estimate_pool_monthly(
+    a: WizardAnswers, path: int = 1, target_monthly: float | None = None
+) -> float:
+    """Monthly savings pool: direct for paths 1/3, solved from target for path 2."""
+    a = _normalize_salary(a)
+    if path == 2 and target_monthly is not None and target_monthly > 0:
+        na = a.model_copy(deep=True)
+        if not na.allocations:
+            na.allocations = suggest_allocations(
+                na, _config_for_answers(na), max(12_000.0, target_monthly * 12.0)
+            )
+        amount, _ = _solve_savings(na, target_monthly)
+        return round(amount, 2)
+    return _savings_monthly(a)

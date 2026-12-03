@@ -1,0 +1,652 @@
+"""Odpowiedzi → config scenariusza, ROI kont i sugestia alokacji puli wpłat."""
+
+from app.core.tax import scale_tax
+from app.simulation.config import (
+    WRAPPER_ACCOUNTS,
+    ScenarioModifier,
+    TaxConfig,
+    base_account_key,
+    default_config,
+)
+from app.simulation.constants import MONTHS_PER_YEAR
+from app.simulation.planner.models import (
+    ALLOCATABLE_ACCOUNTS,
+    IKZE_BREAKEVEN_RATE,
+    MIX_MIN_ANNUAL,
+    SMALL_SAFE_SHARE,
+    STRATEGY_MIX,
+    STRATEGY_SHELTER_ORDER,
+    TAX_SHELTER_ACCOUNTS,
+    TAX_SHELTER_FLAG,
+    WizardAnswers,
+)
+from app.simulation.salary import (
+    b2b_gross_from_net,
+    b2b_net_from_gross,
+    b2b_social_timeboxed,
+    etat_taxable_income,
+    gross_from_net,
+    net_from_gross,
+)
+
+
+def _retirement_age(a: WizardAnswers, config) -> int:
+    """Resolve pension age: explicit answer or ZUS default by gender."""
+    if a.retirement_age is not None:
+        return a.retirement_age
+    return config.zus.wiek_emerytalny_k if a.gender == "k" else config.zus.wiek_emerytalny_m
+
+
+def _savings_monthly(a: WizardAnswers) -> float:
+    return a.savings
+
+
+def _answers_net_monthly(a: WizardAnswers) -> float | None:
+    """Net pay for an etat or B2B (when b2b_tax_form is specified)."""
+    if a.gross_monthly <= 0:
+        return None
+    if a.employment == "etat":
+        ppk_pct = a.ppk_employee_pct if (a.use_ppk and a.ppk_contributions) else 0.0
+        return net_from_gross(
+            a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
+        )
+    if a.employment == "b2b" and a.b2b_tax_form in ("ryczalt", "liniowy", "skala"):
+        return b2b_net_from_gross(
+            a.gross_monthly,
+            _config_for_answers(a),
+            tax_form=a.b2b_tax_form,
+            lump_rate=a.b2b_lump_rate,
+            zus_mode=a.b2b_zus_mode,
+            custom_zus_base=a.b2b_custom_zus_base,
+            costs_monthly=a.b2b_costs_monthly,
+            sickness=a.b2b_sickness,
+            zus_months_left=a.b2b_zus_months_left,
+        )
+    return None
+
+
+def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
+    """Convert a net declaration to gross once, before planning/solving."""
+    if a.salary_mode != "net":
+        return a
+    if a.employment == "etat":
+        ppk_pct = a.ppk_employee_pct if (a.use_ppk and a.ppk_contributions) else 0.0
+        gross = gross_from_net(
+            a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
+        )
+        return a.model_copy(update={"gross_monthly": gross, "salary_mode": "gross"})
+    if a.employment == "b2b" and a.b2b_tax_form in ("ryczalt", "liniowy", "skala"):
+        gross = b2b_gross_from_net(
+            a.gross_monthly,
+            _config_for_answers(a),
+            tax_form=a.b2b_tax_form,
+            lump_rate=a.b2b_lump_rate,
+            zus_mode=a.b2b_zus_mode,
+            custom_zus_base=a.b2b_custom_zus_base,
+            costs_monthly=a.b2b_costs_monthly,
+            sickness=a.b2b_sickness,
+            zus_months_left=a.b2b_zus_months_left,
+        )
+        return a.model_copy(update={"gross_monthly": gross, "salary_mode": "gross"})
+    return a.model_copy(update={"salary_mode": "gross"})
+
+
+def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> TaxConfig:
+    """Nakłada delty rynkowe bessy/hossy na globalny (lub zapisany) config."""
+    data = config.model_dump()
+    inflation = data["inflation"] + modifier.inflation_delta
+    data["inflation"] = max(-0.99, min(2.0, inflation))
+
+    # Nominalna indeksacja progów PIT to założenie o polityce fiskalnej, nie
+    # o rynku: scenariusz jej nie zmienia. Realna wartość progów i tak zależy
+    # od inflacji scenariusza (TaxConfig.threshold_factor).
+    data["zus"]["waloryzacja_skladek"] = max(
+        0.0,
+        min(2.0, data["zus"]["waloryzacja_skladek"] + modifier.zus_skladki_delta),
+    )
+    data["zus"]["waloryzacja_swiadczenia"] = max(
+        0.0,
+        min(2.0, data["zus"]["waloryzacja_swiadczenia"] + modifier.zus_swiadczenie_delta),
+    )
+
+    for name, delta in modifier.account_roi_deltas.items():
+        if name in data["accounts"]:
+            data["accounts"][name]["default_roi"] = max(
+                -0.99, data["accounts"][name]["default_roi"] + delta
+            )
+    for name, delta in modifier.wrapper_roi_deltas.items():
+        if name in data["wrapper_vehicles"]:
+            data["wrapper_vehicles"][name]["default_roi"] = max(
+                -0.99, data["wrapper_vehicles"][name]["default_roi"] + delta
+            )
+    return TaxConfig.model_validate(data)
+
+
+def _config_for_answers(a: WizardAnswers) -> TaxConfig:
+    config = (
+        a.base_config.model_copy(deep=True)
+        if a.base_config is not None
+        else default_config()
+    )
+    if a.assumptions == "konserwatywne":
+        config = _apply_scenario_modifier(config, config.scenarios.bear)
+    elif a.assumptions == "optymistyczne":
+        config = _apply_scenario_modifier(config, config.scenarios.bull)
+    if a.life_expectancy_growth_months_per_year is not None:
+        config.longevity.growth_months_per_year = a.life_expectancy_growth_months_per_year
+    return config
+
+
+def resolve_config(a: WizardAnswers) -> TaxConfig:
+    """Effective config for one assistant run (saved base + scenario deltas)."""
+    return _config_for_answers(a)
+
+
+def _allowed_wrapper_vehicles(config: TaxConfig, wrapper: str) -> list[str]:
+    allowed = config.wrapper_vehicle_options.get(wrapper, [])
+    return [v for v in allowed if v in config.wrapper_vehicles]
+
+
+def _vehicle_risk_class(config: TaxConfig, vehicle: str | None) -> str:
+    rules = config.wrapper_vehicles.get(vehicle or "")
+    return rules.risk_class if rules is not None else "market"
+
+
+def _vehicle_roi(config: TaxConfig, vehicle: str | None, fallback: float = 0.04) -> float:
+    rules = config.wrapper_vehicles.get(vehicle or "")
+    return rules.default_roi if rules is not None else fallback
+
+
+def _wrapper_vehicle(a: WizardAnswers, name: str, config: TaxConfig) -> str | None:
+    """Rodzaj inwestycji dla wrappera: jawny wybór albo sensowny default."""
+    base = base_account_key(name)
+    if base not in WRAPPER_ACCOUNTS:
+        return None
+    allowed = _allowed_wrapper_vehicles(config, base)
+    explicit = a.wrapper_vehicles.get(base)
+    if explicit in allowed:
+        return explicit
+    preferences = {
+        "spokojny": ("savings", "fund", "broker"),
+        "zrownowazony": ("broker", "fund", "savings"),
+        "dynamiczny": ("broker", "fund", "savings"),
+    }
+    for vehicle in preferences.get(a.risk_profile, ("broker", "fund", "savings")):
+        if vehicle in allowed:
+            return vehicle
+    return allowed[0] if allowed else None
+
+
+def _roi(a: WizardAnswers, name: str, config: TaxConfig | None = None) -> float:
+    base = base_account_key(name)
+    if name in a.roi_overrides:
+        return a.roi_overrides[name]
+    if base in a.roi_overrides:
+        return a.roi_overrides[base]
+    if config is not None:
+        if base in WRAPPER_ACCOUNTS:
+            vehicle = _wrapper_vehicle(a, base, config)
+            if vehicle is not None:
+                return _vehicle_roi(config, vehicle)
+        rules = config.get_account_rules(name)
+        if rules is not None:
+            return rules.default_roi
+    return 0.04
+
+
+def allocation_asset_mix(
+    a: WizardAnswers,
+    config: TaxConfig,
+    allocations: dict[str, float] | None = None,
+) -> dict[str, float]:
+    """Udział klas aktywów w nowych wpłatach (safe/market/high), w procentach."""
+    mix = {"safe": 0.0, "market": 0.0, "high": 0.0}
+    for name, weight in (allocations or a.allocations).items():
+        value = max(0.0, float(weight or 0.0))
+        if value <= 0:
+            continue
+        base = base_account_key(name)
+        if base in WRAPPER_ACCOUNTS:
+            vehicle = _wrapper_vehicle(a, base, config)
+            risk = _vehicle_risk_class(config, vehicle)
+        elif base == "krypto":
+            risk = "high"
+        elif base in ("broker", "oki_inw"):
+            risk = "market"
+        else:
+            risk = "safe"
+        mix[risk] = mix.get(risk, 0.0) + value
+    return {key: round(value, 2) for key, value in mix.items()}
+
+
+def _with_basis(name: str) -> bool:
+    return base_account_key(name) in ("broker", "obligacje", "krypto", "ike", "oipe")
+
+
+def _shelter_cap(a: WizardAnswers, config, name: str) -> float:
+    base = base_account_key(name)
+    limits = config.limits
+    if base == "ikze":
+        return limits.ikze_annual_self_employed if a.employment == "b2b" else limits.ikze_annual
+    if base == "ike":
+        return limits.ike_annual
+    if base == "oipe":
+        return limits.oipe_annual
+    return 0.0
+
+
+TINY_CASH_ANNUAL = 120.0
+
+
+def _resolve_allocation(a: WizardAnswers, config, annual_pool: float) -> dict[str, float]:
+    """Split the discretionary pool by user weights; shelters cap at annual
+    limits; whatever is not assigned stays in "gotowka" (the visible sink).
+
+    Resztki zaokrągleń poniżej 10 zł/mies. nie tworzą konta gotówki — dokładamy
+    je do największego konta bez limitu, żeby nie straszyć użytkownika
+    „2 zł/rok w gotówce”.
+    """
+    alloc: dict[str, float] = {}
+    used_by_base: dict[str, float] = {}
+    for inst, weight in a.allocations.items():
+        target = annual_pool * weight / 100.0
+        base = base_account_key(inst)
+        cap = _shelter_cap(a, config, inst)
+        if cap:
+            cap = max(0.0, cap - used_by_base.get(base, 0.0))
+        contrib = min(target, cap) if cap else target
+        if contrib > 1e-6:
+            alloc[inst] = round(contrib, 2)
+            used_by_base[base] = used_by_base.get(base, 0.0) + contrib
+    used = sum(alloc.values())
+    overflow = max(0.0, annual_pool - used)
+    if overflow > TINY_CASH_ANNUAL:
+        alloc["gotowka"] = round(overflow, 2)
+    elif overflow > 1e-6 and alloc:
+        uncapped = [name for name in alloc if _shelter_cap(a, config, name) <= 0]
+        if uncapped:
+            biggest = max(uncapped, key=lambda name: alloc[name])
+            alloc[biggest] = round(alloc[biggest] + overflow, 2)
+    return alloc
+
+
+def _ikze_taxable_income(a: WizardAnswers, config: TaxConfig, gross: float) -> float:
+    """Roczny dochód do ulgi IKZE (skala PIT) dla etatu/B2B."""
+    gross = max(0.0, gross)
+    if gross <= 0:
+        return 0.0
+    if a.employment == "etat":
+        return etat_taxable_income(gross, config)
+    if a.employment == "b2b" and a.b2b_tax_form == "skala":
+        _base, social_m = b2b_social_timeboxed(
+            a.b2b_zus_mode,
+            a.b2b_zus_months_left,
+            MONTHS_PER_YEAR,
+            config,
+            a.b2b_custom_zus_base,
+            sickness=a.b2b_sickness,
+        )
+        annual_income = max(0.0, gross - a.b2b_costs_monthly) * MONTHS_PER_YEAR
+        return max(0.0, annual_income - social_m * MONTHS_PER_YEAR)
+    return 0.0
+
+
+def _ikze_deduction_rate(a: WizardAnswers, config: TaxConfig) -> float:
+    """Średnia ulga PIT od wpłaty IKZE (0–1) — do progu IKZE vs IKE."""
+    gross = max(0.0, a.gross_monthly)
+    if gross <= 0:
+        return 0.0
+    if a.employment == "b2b" and a.b2b_tax_form == "liniowy":
+        return 0.19
+    if a.employment == "b2b" and a.b2b_tax_form == "ryczalt":
+        return max(0.0, a.b2b_lump_rate)
+    income = _ikze_taxable_income(a, config, gross)
+    limit = (
+        config.limits.ikze_annual_self_employed
+        if a.employment == "b2b"
+        else config.limits.ikze_annual
+    )
+    if income <= 0 or limit <= 0:
+        return 0.0
+    before = scale_tax(income, **config.scale_kwargs())
+    after = scale_tax(max(0.0, income - limit), **config.scale_kwargs())
+    return max(0.0, before - after) / limit
+
+
+def _prefer_ikze(a: WizardAnswers, config: TaxConfig) -> bool:
+    """IKZE przed IKE, gdy ulga bije 10% ryczałtu (z reinwestycją w IKE/OIPE)."""
+    return _ikze_deduction_rate(a, config) > IKZE_BREAKEVEN_RATE
+
+
+def _shelter_order(
+    a: WizardAnswers, active: set[str], config: TaxConfig
+) -> list[str]:
+    """Priority order for filling the annual pool into tax-sheltered accounts.
+
+    Shelters are opened even when the user does not hold them yet — that is the
+    point of the suggestion. The strategy decides which shelters are considered
+    (OIPE only in the aggressive one unless already held); the IKZE/IKE order
+    depends on whether the IKZE deduction beats the 10% exit lump sum. The
+    amount above the limits is split by STRATEGY_MIX."""
+    strat_key = "zbilansowana" if a.strategy == "manualna" else a.strategy
+    order = list(STRATEGY_SHELTER_ORDER[strat_key])
+    if not _prefer_ikze(a, config) and "ike" in order and "ikze" in order:
+        order.remove("ike")
+        order.insert(order.index("ikze"), "ike")
+    order += [n for n in TAX_SHELTER_ACCOUNTS if n in active and n not in order]
+    return order
+
+
+def suggest_priority(a: WizardAnswers, config) -> list[str]:
+    """Ordered list of accounts the strategy funds — without amounts or shares.
+
+    Used by the wizard to show the priority path on strategy cards, so the card
+    does not repeat the proposed split. The list includes shelters even when the
+    user does not hold them yet (the suggestion opens them) and the strategy's
+    overflow accounts in STRATEGY_MIX order."""
+    a = _normalize_salary(a)
+    strat_key = "zbilansowana" if a.strategy == "manualna" else a.strategy
+    active = {n for n in ALLOCATABLE_ACCOUNTS if _account_present(a, n, {})}
+    order = _shelter_order(a, active, config)
+    for name in STRATEGY_MIX.get(strat_key, {}):
+        if name not in order:
+            order.append(name)
+    return order
+
+
+def _target_asset_mix(a: WizardAnswers, config: TaxConfig) -> tuple[float, float, float]:
+    """Cel profilu: (safe, market, high) w procentach całej puli."""
+    profile = config.risk_profiles.get(a.risk_profile) or config.risk_profiles["zrownowazony"]
+    high = max(0.0, min(profile.max_crypto * 100.0, 100.0 - profile.min_safe * 100.0))
+    market = max(
+        0.0,
+        min(
+            profile.max_market * 100.0,
+            100.0 - profile.min_safe * 100.0 - high,
+        ),
+    )
+    safe = max(0.0, 100.0 - high - market)
+    return safe, market, high
+
+
+def _oki_exemption_room(a: WizardAnswers, config: TaxConfig) -> tuple[float, float]:
+    """Wolne miejsce w uldze OKI: (limit łączny, limit oszczędnościowy).
+
+    Bierzemy istniejące salda OKI z odpowiedzi użytkownika. To przybliżenie:
+    limit dotyczy średniego rocznego stanu, ale dla sugestii bieżące saldo
+    jest wystarczające i konserwatywne.
+    """
+    total_limit = max(
+        (
+            rules.asset_exemption
+            for name in ("oki_inw", "oki_osk")
+            if (rules := config.get_account_rules(name)) is not None
+        ),
+        default=0.0,
+    )
+    savings_rules = config.get_account_rules("oki_osk")
+    savings_limit = savings_rules.asset_exemption if savings_rules else 0.0
+    existing_total = sum(
+        value
+        for name, value in a.capital.items()
+        if base_account_key(name) in ("oki_inw", "oki_osk")
+    )
+    existing_savings = sum(
+        value
+        for name, value in a.capital.items()
+        if base_account_key(name) == "oki_osk"
+    )
+    return (
+        max(0.0, total_limit - existing_total),
+        max(0.0, savings_limit - existing_savings),
+    )
+
+
+def _add_taxable_market(
+    amounts: dict[str, float],
+    share: float,
+    annual_pool: float,
+    profile,
+    oki_rooms: dict[str, float] | None = None,
+) -> None:
+    if share <= 1e-6:
+        return
+    if annual_pool * share / 100.0 < MIX_MIN_ANNUAL:
+        amounts["broker"] = amounts.get("broker", 0.0) + share
+        return
+    single_cap = max(0.0, profile.max_single_taxable * 100.0)
+    oki_room = (oki_rooms or {}).get("total", 0.0)
+    oki_cap = min(
+        single_cap,
+        oki_room / annual_pool * 100.0 if annual_pool > 0 else 0.0,
+    )
+    broker = min(share, single_cap)
+    rest = share - broker
+    oki = min(rest, oki_cap)
+    rest -= oki
+    if broker > 1e-6:
+        amounts["broker"] = amounts.get("broker", 0.0) + broker
+    if oki > 1e-6:
+        amounts["oki_inw"] = amounts.get("oki_inw", 0.0) + oki
+        if oki_rooms is not None:
+            oki_rooms["total"] = max(
+                0.0, oki_rooms.get("total", 0.0) - oki / 100.0 * annual_pool
+            )
+    if rest > 1e-6:
+        # Profil ogranicza pojedyncze konto taxable. Reszta, której nie da się
+        # ulokować w OKI, trafia do gotówki (widoczny, bezpieczny sink), a nie
+        # ponad limit brokera.
+        amounts["gotowka"] = amounts.get("gotowka", 0.0) + rest
+
+
+def _add_taxable_safe(
+    amounts: dict[str, float],
+    share: float,
+    annual_pool: float,
+    oki_rooms: dict[str, float] | None = None,
+) -> None:
+    if share <= 1e-6:
+        return
+    if annual_pool * share / 100.0 < MIX_MIN_ANNUAL:
+        amounts["obligacje"] = amounts.get("obligacje", 0.0) + share
+        return
+    rooms = oki_rooms or {}
+    oki_room = min(rooms.get("total", 0.0), rooms.get("savings", 0.0))
+    oki_share = min(
+        share * 20.0 / 100.0,
+        oki_room / annual_pool * 100.0 if annual_pool > 0 else 0.0,
+    )
+    safe_rest = share - oki_share
+    for name, pct in (("obligacje", 50.0), ("lokata", 30.0)):
+        part = safe_rest * pct / 80.0
+        if part > 1e-6:
+            amounts[name] = amounts.get(name, 0.0) + part
+    if oki_share > 1e-6:
+        amounts["oki_osk"] = amounts.get("oki_osk", 0.0) + oki_share
+        if oki_rooms is not None:
+            amount = oki_share / 100.0 * annual_pool
+            oki_rooms["total"] = max(0.0, oki_rooms.get("total", 0.0) - amount)
+            oki_rooms["savings"] = max(
+                0.0, oki_rooms.get("savings", 0.0) - amount
+            )
+
+
+def suggest_allocation_plan(
+    a: WizardAnswers, config: TaxConfig, annual_pool: float
+) -> tuple[dict[str, float], dict[str, str]]:
+    """Podział puli wg profilu i limitów wrapperów.
+
+    Najpierw bezpieczne aktywa wypełniają IKZE (ulga), potem IKE, jeśli IKZE
+    nie mieści całej bezpiecznej części. Reszta IKE idzie na rynek. Dzięki
+    temu rola IKE zależy od limitu IKZE i wielkości puli, a nie od etykiety
+    profilu. Mała pula (< MIX_MIN_ANNUAL) trafia do jednego wrappera, żeby nie
+    mnożyć wpłat.
+    """
+    if annual_pool <= 0:
+        return {}, {}
+    a = _normalize_salary(a)
+    profile = config.risk_profiles.get(a.risk_profile) or config.risk_profiles["zrownowazony"]
+    safe_target, market_target, high_target = _target_asset_mix(a, config)
+    oki_total_room, oki_savings_room = _oki_exemption_room(a, config)
+    oki_rooms = {"total": oki_total_room, "savings": oki_savings_room}
+
+    if annual_pool < MIX_MIN_ANNUAL:
+        active = {n for n in ALLOCATABLE_ACCOUNTS if _account_present(a, n, {})}
+        order = _shelter_order(a, active, config)
+        if not order:
+            return {}, {}
+        preference = (
+            ("savings", "fund", "broker")
+            if safe_target >= market_target
+            else ("broker", "fund", "savings")
+        )
+        small_amounts: dict[str, float] = {}
+        small_vehicles: dict[str, str] = {}
+        remaining = annual_pool
+        for name in order:
+            if remaining <= 1e-6:
+                break
+            allowed = _allowed_wrapper_vehicles(config, name)
+            vehicle = next((v for v in preference if v in allowed), None)
+            cap = _shelter_cap(a, config, name)
+            if vehicle is None or cap <= 0:
+                continue
+            take = min(cap, remaining)
+            if take <= 1e-6:
+                continue
+            small_amounts[name] = round(take / annual_pool * 100.0, 2)
+            small_vehicles[name] = vehicle
+            remaining -= take
+        if remaining > 1e-6:
+            small_amounts["gotowka"] = round(remaining / annual_pool * 100.0, 2)
+        drift = 100.0 - sum(small_amounts.values())
+        if abs(drift) > 1e-6 and small_amounts:
+            biggest = max(small_amounts, key=small_amounts.__getitem__)
+            small_amounts[biggest] = round(small_amounts[biggest] + drift, 2)
+        return small_amounts, small_vehicles
+
+    amounts: dict[str, float] = {}
+    vehicles: dict[str, str] = {}
+    caps = {
+        name: _shelter_cap(a, config, name) / annual_pool * 100.0
+        for name in WRAPPER_ACCOUNTS
+    }
+
+    # Specjaliści: IKZE (ulga) i OIPE (jeśli kiedyś dopuści safe) na bezpieczne.
+    safe_left = safe_target
+    for name in ("ikze", "oipe"):
+        if safe_left <= 1e-6:
+            break
+        if name not in caps or caps[name] <= 1e-6:
+            continue
+        if "savings" not in _allowed_wrapper_vehicles(config, name):
+            continue
+        take = min(caps[name], safe_left)
+        if take > 1e-6:
+            amounts[name] = amounts.get(name, 0.0) + take
+            vehicles[name] = "savings"
+            safe_left -= take
+
+    # Specjaliści rynkowi: OIPE (funduszowe) przed taxable; IKZE zwykle safe.
+    market_left = market_target
+
+    # IKE jest buforem. Najpierw decydujemy, czy dostaje safe, czy market —
+    # dopiero potem wypełniamy OIPE, żeby OIPE nie było preferowane nad IKE
+    # tylko dlatego, że zostało wypełnione wcześniej.
+    if "ike" in caps and caps["ike"] > 1e-6 and "ike" not in vehicles:
+        allowed = _allowed_wrapper_vehicles(config, "ike")
+        safe_vehicle = "savings" if "savings" in allowed else None
+        market_vehicle = (
+            "broker" if "broker" in allowed else ("fund" if "fund" in allowed else None)
+        )
+        choose_market = False
+        if safe_vehicle is None:
+            choose_market = True
+        elif market_vehicle is not None:
+            if safe_left <= 1e-6:
+                choose_market = True
+            elif safe_left < SMALL_SAFE_SHARE and market_left > safe_left:
+                choose_market = True
+        if choose_market and market_vehicle is not None:
+            take = min(caps["ike"], market_left)
+            if take > 1e-6:
+                amounts["ike"] = amounts.get("ike", 0.0) + take
+                vehicles["ike"] = market_vehicle
+                market_left -= take
+        elif safe_vehicle is not None:
+            take = min(caps["ike"], safe_left)
+            if take > 1e-6:
+                amounts["ike"] = amounts.get("ike", 0.0) + take
+                vehicles["ike"] = safe_vehicle
+                safe_left -= take
+
+    # OIPE (domyślnie funduszowe) dopiero po IKE. IKZE jest zwykle zajęte
+    # przez safe; jeśli nie, może dostać resztę rynku.
+    for name in ("oipe", "ikze"):
+        if market_left <= 1e-6:
+            break
+        if name in vehicles or name not in caps or caps[name] <= 1e-6:
+            continue
+        allowed = _allowed_wrapper_vehicles(config, name)
+        market_vehicle = (
+            "broker" if "broker" in allowed else ("fund" if "fund" in allowed else None)
+        )
+        if market_vehicle is None:
+            continue
+        take = min(caps[name], market_left)
+        if take > 1e-6:
+            amounts[name] = amounts.get(name, 0.0) + take
+            vehicles[name] = market_vehicle
+            market_left -= take
+
+    if high_target > 1e-6:
+        amounts["krypto"] = amounts.get("krypto", 0.0) + high_target
+    if market_left > 1e-6:
+        _add_taxable_market(
+            amounts, market_left, annual_pool, profile, oki_rooms
+        )
+    if safe_left > 1e-6:
+        _add_taxable_safe(amounts, safe_left, annual_pool, oki_rooms)
+
+    total = sum(amounts.values())
+    if total <= 0:
+        return {}, {}
+    out = {name: round(value, 2) for name, value in amounts.items() if value > 1e-6}
+    drift = 100.0 - sum(out.values())
+    if abs(drift) > 1e-6 and out:
+        biggest = max(out, key=out.__getitem__)
+        out[biggest] = round(out[biggest] + drift, 2)
+    return out, vehicles
+
+
+def suggest_allocations(a: WizardAnswers, config, annual_pool: float) -> dict[str, float]:
+    """Backward-compatible wrapper: tylko udziały, bez rodzajów inwestycji."""
+    allocations, _vehicles = suggest_allocation_plan(a, config, annual_pool)
+    return allocations
+
+
+def _investment_used(a: WizardAnswers, name: str) -> bool:
+    base = base_account_key(name)
+    flag = {
+        "broker": "use_broker",
+        "lokata": "use_lokata",
+        "obligacje": "use_obligacje",
+        "krypto": "use_krypto",
+        "oki_inw": "use_oki_inw",
+        "oki_osk": "use_oki_osk",
+        "nieruchomosc": "use_nieruchomosc",
+    }.get(name if name == base else "")
+    if flag is not None:
+        return bool(getattr(a, flag, False))
+    if name in TAX_SHELTER_FLAG:
+        return bool(getattr(a, TAX_SHELTER_FLAG[name]))
+    return False
+
+
+def _account_present(a: WizardAnswers, name: str, alloc: dict[str, float]) -> bool:
+    """Account should appear in the accum stage: any capital, funded share or use flag."""
+    if a.capital.get(name, 0.0) > 0:
+        return True
+    if alloc.get(name, 0.0) > 0:
+        return True
+    return _investment_used(a, name)
