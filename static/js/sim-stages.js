@@ -482,7 +482,7 @@ function updateStageHints(container) {
                         level: "warning",
                         text:
                             `PPK wypłacane od ${startAge} r.ż. — przed ${rules.min_withdrawal_age} r.ż. ` +
-                            `środki pracodawcy i dopłaty państwa przepadają; podatek Belki 19% od zysku pracownika.`
+                            `dopłaty państwa przepadają, a 30% środków z wpłat pracodawcy trafia do ZUS; podatek Belki od zysku.`
                     });
                 }
                 if (startAge < rules.min_withdrawal_age) {

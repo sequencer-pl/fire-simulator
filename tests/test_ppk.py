@@ -121,6 +121,7 @@ def test_ppk_withdrawal_after_60_tax_free():
 
 
 def test_ppk_early_withdrawal_forfeits_employer_state():
+    """Zwrot przed 60: dopłaty państwa przepadają, 30% środków pracodawcy idzie do ZUS."""
     base = 8000
     accumulation = accumulation_stage(
         {
@@ -136,10 +137,10 @@ def test_ppk_early_withdrawal_forfeits_employer_state():
         start=40,
         end=55,
     )
-
-    # basis_employee = 1920 * 15 = 28 800; basis_total = 54 250
     emp_basis = base * 12 * 0.02 * 15  # 28 800
-    total_basis = (base * 12 * 0.035 + 250 + 240) + (base * 12 * 0.035 + 240) * 14  # 54 250
+    employer_basis = base * 12 * 0.015 * 15  # 21 600
+    total_basis = (base * 12 * 0.035 + 250 + 240) + (base * 12 * 0.035 + 240) * 14
+    kept_basis = emp_basis + employer_basis * 0.7
 
     stages = [
         accumulation,
@@ -147,16 +148,12 @@ def test_ppk_early_withdrawal_forfeits_employer_state():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=55, config=CFG_NOINFL))
     y = result.years[-1]
-    # PPK balance at start of realization — after forfeit, only employee portion remains
     remaining = y.balances["ppk"]
-
-    # Po przepadku: early_tax_basis="gains" — podatek 19% od zysku na części pracownika
-    expected_tax = (remaining - emp_basis) * 0.19
+    expected_tax = (remaining - kept_basis) * 0.19
     assert y.tax_paid == pytest.approx(expected_tax, abs=1.0)
-    assert result.total_withdrawn > 0
-    # Przepadek: oryginalne saldo było większe (fraction < 1)
-    total_original = remaining * total_basis / emp_basis
-    assert result.total_withdrawn < total_original
+    # Pozostało więcej niż same wpłaty własne (70% środków pracodawcy zostaje).
+    assert remaining > emp_basis * 1.0
+    assert result.total_withdrawn < remaining * total_basis / kept_basis
 
 
 def test_ppk_in_accounts_list():
@@ -280,3 +277,21 @@ def test_ppk_state_topup_requires_minimum_basic_contributions():
     # rok 2: 2 × wpłaty podstawowe + powitalna 250 zł, bez dopłaty rocznej
     # (próg 3,5% × 6 × płaca min.).
     assert result.years[2].balances["ppk"] == pytest.approx(2_000 * 12 * 0.035 * 2 + 250)
+
+
+def test_ppk_early_withdrawal_moves_employer_share_to_zus():
+    def run(with_ppk_payout: bool) -> float:
+        accounts = {
+            "ppk": acc(base_override_enabled=True, monthly_base=8000, roi=0.0),
+            "zus": acc(base_override_enabled=True, monthly_base=8000),
+        }
+        real = {"ppk": acc(roi=0.0, buffer=0)} if with_ppk_payout else {"gotowka": acc()}
+        stages = [
+            accumulation_stage(accounts, start=40, end=55),
+            realization_stage("Przed 60", real, 55, 56),
+        ]
+        result = simulate(SimulationInput(stages=stages, max_age=55, config=CFG_NOINFL))
+        return result.years[-1].balances["zus"]
+
+    employer_total = 8000 * 12 * 0.015 * 15
+    assert run(True) - run(False) == pytest.approx(employer_total * 0.3, rel=1e-6)

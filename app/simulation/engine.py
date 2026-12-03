@@ -17,7 +17,7 @@ from app.simulation.config import (
     account_display_label,
     base_account_key,
 )
-from app.simulation.constants import DEFAULT_ROI, MONTHS_PER_YEAR, PPE_ZUS_FRACTION
+from app.simulation.constants import DEFAULT_ROI, MONTHS_PER_YEAR, PPK_ZUS_FRACTION
 from app.simulation.salary import etat_annual_social
 from app.simulation.schemas import (
     AccountConfig,
@@ -41,6 +41,8 @@ class SimulationState:
     balances: dict[str, float] = field(default_factory=dict)
     basis: dict[str, float] = field(default_factory=dict)
     basis_employee: dict[str, float] = field(default_factory=dict)
+    # Część kosztu PPK z wpłat pracodawcy (przy zwrocie 30% idzie do ZUS).
+    basis_employer: dict[str, float] = field(default_factory=dict)
     account_rois: dict[str, float] = field(default_factory=dict)
     asset_exemptions: dict[str, float] = field(default_factory=dict)
     all_accounts: set[str] = field(default_factory=set)
@@ -349,7 +351,8 @@ def _process_ppk_forfeits(
         and forfeited is not None
         and year_start_balances is not None
     )
-    # PPK: employer and state contribution forfeit on early withdrawal before age 60.
+    # Zwrot PPK przed 60 r.ż.: dopłaty państwa przepadają, 30% środków z wpłat
+    # pracodawcy idzie do ZUS, reszta zostaje na koncie (Belka od zysku).
     for si in active_stages:
         if si.stage_type != "realizacja":
             continue
@@ -389,12 +392,22 @@ def _process_ppk_forfeits(
                 continue
             total_basis = basis.get(acc, 0.0)
             emp_basis = basis_employee.get(acc, 0.0)
+            employer_basis = (
+                state.basis_employer.get(acc, 0.0) if state is not None else 0.0
+            )
             if total_basis > 0 and emp_basis < total_basis:
                 bal = balances.get(acc, 0.0)
-                fraction = emp_basis / total_basis
-                forfeited_amount = bal * (1.0 - fraction)
-                balances[acc] = max(0.0, bal - forfeited_amount)
+                employer_share = min(1.0, employer_basis / total_basis)
+                to_zus = bal * employer_share * PPK_ZUS_FRACTION
+                fraction = min(
+                    1.0, (emp_basis + employer_basis * (1.0 - PPK_ZUS_FRACTION)) / total_basis
+                )
+                balances[acc] = max(0.0, bal * fraction)
                 basis[acc] = total_basis * fraction
+                # Bez ZUS w planie przekazana część po prostu znika z portfela.
+                if to_zus > 0 and state is not None and "zus" in state.all_accounts:
+                    balances["zus"] = balances.get("zus", 0.0) + to_zus
+                    year_start_balances["zus"] = year_start_balances.get("zus", 0.0) + to_zus
                 if state is not None and acc in state.basis_vintages:
                     state.basis_vintages[acc] = [
                         (v_age, v_amt * fraction)
@@ -1588,9 +1601,11 @@ def _accumulate_ppk(
     accumulation. Everything is included in the cost basis (basis) — for
     Belka tax on withdrawals before age 60.
 
-    Before age 60 the employee only gets back their own contributions;
-    employer and state funds are forfeited. That's why we track
-    basis_employee separately to calculate the forfeitable share.
+    Zwrot przed 60 r.ż. (ustawa o PPK): wpłaty własne wracają w całości,
+    z wpłat pracodawcy 30% trafia na konto w ZUS, a 70% do uczestnika;
+    dopłaty państwa wracają do Funduszu Pracy. Dlatego koszt jest śledzony
+    osobno dla pracownika (``basis_employee``) i pracodawcy
+    (``state.basis_employer``).
     """
     ppk_cfg = config.ppk
     base_annual = _resolve_base(cfg, monthly_gross) * MONTHS_PER_YEAR
@@ -1620,6 +1635,8 @@ def _accumulate_ppk(
     balances["ppk"] = balances.get("ppk", 0.0) * (1 + cfg.get("roi", DEFAULT_ROI)) + total
     basis["ppk"] = basis.get("ppk", 0.0) + total
     basis_employee["ppk"] = basis_employee.get("ppk", 0.0) + emp_contrib
+    if state is not None:
+        state.basis_employer["ppk"] = state.basis_employer.get("ppk", 0.0) + employer_contrib
     if state is not None and total > 0:
         v_age = age if age is not None else state.start_age
         state.basis_vintages.setdefault("ppk", []).append((v_age, total))
@@ -1639,23 +1656,19 @@ def _accumulate_ppe(
     The 7% base limit is enforced via a warning in _collect_warnings —
     the engine calculates from the given value.
 
-    30% of the employer's base contributions go to ZUS (sub-account), not to
-    PPE — as required by the PPE Act. The remaining 70% plus the participant's
-    additional contribution are credited to the PPE account.
+    Cała składka trafia na konto PPE. Przekazanie 30% składek podstawowych
+    do ZUS dotyczy wyłącznie zwrotu przy likwidacji programu, którego model
+    nie symuluje.
     """
     base_annual = _resolve_base(cfg, monthly_gross) * MONTHS_PER_YEAR
     employer = base_annual * cfg.get("employer_pct", 0.0)
-    employer_to_zus = employer * PPE_ZUS_FRACTION
-    employer_to_ppe = employer - employer_to_zus
     additional = cfg.get("annual_contribution", 0.0)
-    total_ppe = employer_to_ppe + additional
+    total_ppe = employer + additional
     balances["ppe"] = balances.get("ppe", 0.0) * (1 + cfg.get("roi", DEFAULT_ROI)) + total_ppe
     basis["ppe"] = basis.get("ppe", 0.0) + total_ppe
     if state is not None and total_ppe > 0:
         v_age = age if age is not None else state.start_age
         state.basis_vintages.setdefault("ppe", []).append((v_age, total_ppe))
-    if employer_to_zus > 0:
-        balances["zus"] = balances.get("zus", 0.0) + employer_to_zus
 
 
 def _asset_class_of(rules) -> str:
@@ -1980,9 +1993,10 @@ def _collect_warnings(
                     ppk_after = rules.tax_rate * 100
                     warnings.append(
                         f"{label}: pierwsza wypłata w wieku {first_age} r.ż. — przed "
-                        f"{rules.min_withdrawal_age} r.ż. środki pracodawcy i dopłaty "
-                        f"państwa przepadają; podatek Belki {ppk_early:.0f}% od zysku "
-                        f"pracownika, po {rules.min_withdrawal_age} r.ż. {ppk_after:.0f}%."
+                        f"{rules.min_withdrawal_age} r.ż. dopłaty państwa przepadają, "
+                        f"a 30% środków z wpłat pracodawcy trafia do ZUS; podatek Belki "
+                        f"{ppk_early:.0f}% od zysku, po {rules.min_withdrawal_age} r.ż. "
+                        f"{ppk_after:.0f}%."
                     )
                     warned_early.add(name)
                 early = rules.early_tax_model

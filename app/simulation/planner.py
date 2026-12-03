@@ -12,7 +12,7 @@ from app.simulation.config import (
     base_account_key,
     default_config,
 )
-from app.simulation.constants import MONTHS_PER_YEAR, PPE_ZUS_FRACTION
+from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.engine import simulate
 from app.simulation.salary import (
     b2b_gross_from_net,
@@ -1806,7 +1806,7 @@ def _monthly_contribution(
                 total += config.ppk.state_annual / MONTHS_PER_YEAR
         return total
     if name == "ppe":
-        total = cfg.monthly_base * cfg.employer_pct * (1.0 - PPE_ZUS_FRACTION)
+        total = cfg.monthly_base * cfg.employer_pct
         total += cfg.annual_contribution / MONTHS_PER_YEAR
         return total
     return cfg.annual_contribution / MONTHS_PER_YEAR
