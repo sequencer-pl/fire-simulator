@@ -82,6 +82,58 @@ test("Dymek w tabeli Kluczowe liczby nie jest przycinany przez kontener", async 
     expect(hit).toBe(true);
 });
 
+test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const crashPlan = JSON.parse(JSON.stringify(PLAN));
+    Object.values(crashPlan.scenarios || {}).forEach((scenario) => { scenario.feasible = false; });
+    await page.route("**/api/wizard/plan", async (route) => {
+        const body = JSON.parse(route.request().postData() || "{}");
+        if (!body.answers?.crash_at_fire) return route.continue();
+        await gate;
+        await route.fulfill({ json: crashPlan });
+    });
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.evaluate((plan) => {
+        localStorage.removeItem("fire.wizardState");
+        localStorage.setItem(
+            "fire.wizardPlan",
+            JSON.stringify({ version: 3, plan, path: plan.path, selectedScenario: "realne" })
+        );
+    }, PLAN);
+    const crashRequest = page.waitForRequest((r) => r.url().endsWith("/api/wizard/plan"));
+    await page.goto("/wizard?restore=1");
+    await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
+    await crashRequest;
+    await expect(page.locator("#wzYearTable table")).toHaveCount(1, { timeout: 30_000 });
+
+    const positions = () => page.evaluate(() =>
+        [...document.querySelectorAll("[data-results-section]")]
+            .map((node) => Math.round(node.getBoundingClientRect().top + window.scrollY))
+    );
+    const before = await positions();
+    const crashButton = page.locator('#wzScenariosBox [data-crash-mode="on"]');
+    await expect(crashButton.locator(".wz-pick-warn")).toHaveCount(0);
+    release();
+    await expect(crashButton.locator(".wz-pick-warn")).toHaveCount(1);
+    expect(await positions()).toEqual(before);
+
+    // Wybór po dojściu wyniku nie czeka i nie pokazuje loadera.
+    await crashButton.click();
+    await expect(page.locator("[data-results-waiting]")).toHaveCount(0);
+    await expect(page.locator("#wzMetrics thead")).toContainText("krach");
+
+    // Powrót (np. z Symulatora) odtwarza krach z pamięci, bez nowego zapytania.
+    let crashCalls = 0;
+    page.on("request", (request) => {
+        if (request.url().endsWith("/api/wizard/plan")) crashCalls += 1;
+    });
+    await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
+    await expect(page.locator('#wzScenariosBox [data-crash-mode="on"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#wzMetrics thead")).toContainText("krach");
+    expect(crashCalls).toBe(0);
+});
+
 test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) => {
     const input = PLAN.input;
 

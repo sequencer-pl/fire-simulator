@@ -318,9 +318,13 @@ użytkownika, nie osobny typ.
   przekierowanie na oszczędności).
 
 **Test krachu w Asystencie** (`WizardAnswers.crash_at_fire`,
-`TaxConfig.crash`). Przełącznik w wynikach przelicza wszystkie trzy scenariusze
-(jedno zapytanie, na żądanie) z krachem w pierwszym roku realizacji (start FIRE, przy Bariście — start
-częściowego FIRE). Krach wchodzi przed solverem, więc odpowiedź jest na to
+`TaxConfig.crash`). Plan z krachem w pierwszym roku realizacji (start FIRE,
+przy Bariście — start częściowego FIRE) liczymy dla trzech scenariuszy jednym
+zapytaniem, dociąganym w tle zaraz po wyświetleniu wyniku; przełącznik
+w wynikach tylko podmienia widok. Krach działa na początku roku, przed
+wcześniejszym zwrotem IKZE i przeniesieniem do bezpiecznych kont, więc trafia
+w IKZE przed transferem. Krach rok przed FIRE byłby łagodniejszy (zakupy po
+niskich cenach i odrabianie przed pierwszą wypłatą), dlatego go nie stosujemy. Krach wchodzi przed solverem, więc odpowiedź jest na to
 samo pytanie: niższa wypłata (ścieżka 1), wyższe oszczędności (2) albo
 późniejszy wiek FIRE (3). Osobno, dla każdego scenariusza, liczymy jedną
 symulację gotowego planu z krachem (`planner/crash.py`): co się stanie, jeśli
@@ -337,8 +341,9 @@ obligacji, Barista 48→58; ścieżka 1):
 | ROI −0,5 pp | −6…−7% | 6–15 lat przed horyzontem |
 
 Wpływ krachu na wypłatę jest rzędu ROI ±0,5 pp, czyli szumu założeń (AGENTS
-§5), dlatego krach nie jest domyślnym trybem — liczy się tylko na żądanie,
-a tabela liczb pokazuje wtedy wszystkie scenariusze z krachem. Widoczny efekt jest
+§5), dlatego krach nie jest domyślnym widokiem. Koszt: każdy plan Asystenta
+liczy się na serwerze mniej więcej dwa razy (ścieżka 1: ok. 2,4 s + 3,8 s;
+z osobnym limitem zapytań `wizard_crash`). Widoczny efekt jest
 gdzie indziej: plan „na styk” po złym starcie kończy się przed horyzontem,
 a potem budżet spada mniej więcej o połowę. Najbardziej wrażliwe jest
 wczesne FIRE z dużym udziałem akcji; bezpieczna część portfela i częściowe

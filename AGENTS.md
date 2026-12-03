@@ -108,7 +108,7 @@ Front:
 - Wyniki są wspólne dla Asystenta i Symulatora: `results-*.js` i
   `results.css`. Nie duplikuj ich renderowania w widokach.
 - Wspólne helpery przez `window.*`: `helpers.js`, `icons.js`, `controls.js`,
-  `sim-utils.js`.
+  `sim-utils.js`, `hint-loader.js` (loader długich obliczeń z podpowiedziami).
 
 Zasady:
 

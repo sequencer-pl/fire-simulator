@@ -65,6 +65,7 @@ const scripts = [
     "static/js/results-charts.js",
     "static/js/results-table.js",
     "static/js/controls.js",
+    "static/js/hint-loader.js",
     "static/js/wizard-state.js",
     "static/js/wizard-steps.js",
     "static/js/wizard-answers.js",
@@ -486,8 +487,8 @@ const harness = `
             && Boolean(document.querySelector("#wzPlanLoader .progress"));
     });
     check("loader: pierwszy tip jest neutralny", () => {
-        wzLoaderTipBag = [];
-        const first = wzNextLoaderTip();
+        HintLoader.reset(WZ_PLAN_LOADER_TIPS);
+        const first = HintLoader.nextTip(WZ_PLAN_LOADER_TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
         return WZ_PLAN_LOADER_OPENING_TIPS.includes(first);
     });
     check("wynik: odpowiedź, plan i szczegóły renderują się", () => {
@@ -601,37 +602,57 @@ const harness = `
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
             && document.getElementById("wzPolicyTipText").textContent.includes("Najpierw");
     });
-    check("test krachu: przycisk przelicza wszystkie scenariusze, nie unieważnia planu", () => {
+    check("test krachu: plan z krachem dociągany w tle, wybór w trakcie pokazuje loader", () => {
         const basePlan = wzPlan;
         const scenario = { label: "Realne", feasible: true, payout_monthly: 5000, peak_wealth: 1, crash_test: null };
-        wzPlan = { ...basePlan, scenarios: { realne: scenario } };
-        wzPlanSignature = "sig";
+        wzPlan = { ...basePlan, path: 1, scenarios: { realne: scenario } };
+        wzPlanSignature = "sig-crash";
+        // Dociąganie z wcześniejszych sprawdzeń wciąż „w locie” (harness jest synchroniczny).
+        wzCrashSeq += 1;
+        wzCrashPending = false;
+        wzCrashError = "";
         wzPlanBodyCache = { path: 1, optimize: false, answers: { age_now: 35 } };
-        wzRenderResult(wzPlan);
         const calls = [];
         const originalFetch = window.fetch;
         window.fetch = (url, options) => {
             calls.push({ url: String(url), body: options?.body ? JSON.parse(options.body) : null });
             return new Promise(() => {});
         };
+        let ok = false;
         try {
+            wzRenderResult(wzPlan);
+            const root = document.querySelector("[data-results-root]");
+            const crashCalls = () => calls.filter((call) => call.body?.answers?.crash_at_fire);
+            const background = crashCalls().length === 1
+                && crashCalls()[0].body.scenarios === true
+                && !root.classList.contains("is-waiting")
+                && !document.querySelector("[data-results-waiting]");
             document.querySelector('#wzScenariosBox [data-crash-mode="on"]')
                 .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+            const on = document.querySelector('#wzScenariosBox [data-crash-mode="on"]');
+            const waiting = wzCrashMode
+                && on.getAttribute("aria-pressed") === "true"
+                && root.classList.contains("is-waiting")
+                && Boolean(document.querySelector("[data-results-waiting] [data-hint-loader] .wz-loader-tip-text"))
+                && crashCalls().length === 1;
+            // Wynik z tła bez krachu na ekranie: tylko ikona w kafelku, bez przerysowania paska.
+            document.querySelector('#wzScenariosBox [data-crash-mode="off"]')
+                .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+            const offButton = document.querySelector('#wzScenariosBox [data-crash-mode="off"]');
+            wzCrashPlan = { ...wzPlan, scenarios: { realne: { ...scenario, feasible: false } } };
+            wzSyncCrashWarn(wzPlan);
+            const synced = offButton.isConnected
+                && Boolean(document.querySelector('#wzScenariosBox [data-crash-mode="on"] .wz-pick-warn'))
+                && !root.classList.contains("is-waiting");
+            ok = Boolean(wzPlan) && background && waiting && synced;
         } finally {
             window.fetch = originalFetch;
+            wzCrashMode = false;
+            wzCrashPending = false;
+            wzCrashPlan = null;
+            wzCrashSeq += 1;
+            wzPlan = basePlan;
         }
-        const request = calls.find((call) => call.url.includes("/api/wizard/plan"));
-        const on = document.querySelector('#wzScenariosBox [data-crash-mode="on"]');
-        const ok = Boolean(wzPlan) && wzCrashMode
-            && request?.body?.answers?.crash_at_fire === true
-            && request.body.scenarios === true
-            && on?.getAttribute("aria-pressed") === "true"
-            && Boolean(on.querySelector(".spinner"))
-            && document.querySelector("#wzScenariosBox").textContent.includes("Przeliczam");
-        wzCrashMode = false;
-        wzCrashPending = false;
-        wzCrashSeq += 1;
-        wzPlan = basePlan;
         return ok;
     });
     check("metryki: min/średnia to budżet na życie, portfel osobno z summary", () => {

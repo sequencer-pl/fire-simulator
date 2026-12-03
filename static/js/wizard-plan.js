@@ -9,12 +9,9 @@ function wzShowLoader(showLoader) {
     if (showLoader) {
         window.ResultsCharts?.hideTips?.();
         window.ResultsPlanTime?.hideTips?.();
-        wzUpdateLoaderText();
-        clearInterval(wzLoaderTimer);
-        wzLoaderTimer = setInterval(wzUpdateLoaderText, 6000);
+        window.HintLoader.start(loader, WZ_PLAN_LOADER_TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
     } else {
-        clearInterval(wzLoaderTimer);
-        wzLoaderTimer = null;
+        window.HintLoader.stop(loader);
     }
     const result = wzEl("wzResult");
     if (showLoader && result) result.classList.add("hidden");
@@ -25,41 +22,6 @@ const WZ_PLAN_LOADER_OPENING_TIPS = [
     "Symulacja trwa sekundy. Oszczędzanie — lata.",
     "Ten symulator działa znacznie szybciej niż procent składany.",
 ];
-
-function wzShuffleLoaderTips() {
-    const tips = WZ_PLAN_LOADER_TIPS.filter(
-        (tip) => !WZ_PLAN_LOADER_OPENING_TIPS.includes(tip)
-    );
-    for (let i = tips.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [tips[i], tips[j]] = [tips[j], tips[i]];
-    }
-    // Kolejka jest opróżniana od końca, więc neutralne tipy trafiają na start.
-    return [...tips, ...WZ_PLAN_LOADER_OPENING_TIPS];
-}
-
-function wzNextLoaderTip() {
-    if (!wzLoaderTipBag.length) wzLoaderTipBag = wzShuffleLoaderTips();
-    let tip = wzLoaderTipBag.pop();
-    if (tip === wzLoaderLastTip && wzLoaderTipBag.length) {
-        const swap = wzLoaderTipBag.pop();
-        wzLoaderTipBag.push(tip);
-        tip = swap;
-    }
-    wzLoaderLastTip = tip;
-    return tip;
-}
-
-function wzUpdateLoaderText() {
-    const tip = wzEl("wzLoaderTip");
-    if (!tip) return;
-    const text = wzNextLoaderTip();
-    tip.innerHTML = `<span class="wz-loader-tip-icon">${iconSvg("sun")}</span>
-        <span class="wz-loader-tip-body">
-            <span class="wz-loader-tip-label">Warto wiedzieć</span>
-            <span class="wz-loader-tip-text">${escapeHtml(text)}</span>
-        </span>`;
-}
 
 function wzRetryAfterSeconds(value) {
     const parsed = parseInt(value || "", 10);
@@ -254,8 +216,16 @@ function wzRenderResult(base) {
     wzEl("wzResultError")?.classList.add("hidden");
     const root = wzMountResults();
     if (!root) return;
-    if (wzCrashMode) wzLoadCrashPlan(base);
     const data = wzResultView(base);
+    // Krach wybrany, a wariant jeszcze się liczy: zamiast wyniku bez krachu
+    // pokazujemy loader, żeby liczby nie udawały wariantu z krachem.
+    const waiting = wzCrashMode && !data.crash_mode;
+    wzRenderScenarios(data);
+    wzRenderWaiting(root, waiting);
+    if (waiting) {
+        wzLoadCrashPlan(base);
+        return;
+    }
     const active = wzActiveScenarioData(data);
     const warnings = (active.projection?.warnings || []).filter(
         (warning) => !(
@@ -275,7 +245,6 @@ function wzRenderResult(base) {
         facts: wzFactsFor(active.projection, data, active.input, summary),
         why: wzPlanWhyHtml(data),
     });
-    wzRenderScenarios(data);
     wzRenderNumbers(data);
     window.ResultsPlanTime.render(root.querySelector("[data-results-plan-time]"), {
         input: active.input,
@@ -296,6 +265,7 @@ function wzRenderResult(base) {
         mode: "wizard",
     });
     wzLoadFullResult(active.input, `${wzSelectedScenario}${data.crash_mode ? ":krach" : ""}`);
+    wzPrefetchCrashPlan(base);
 }
 
 // Optymalizator: pokazujemy tylko realną poprawę względem Twojego podziału.
@@ -481,11 +451,14 @@ function wzRenderScenarios(data) {
     const base = data.crash_base || data;
     const crash = base.input?.config?.crash || {};
     const depth = Math.round((crash.depth ?? 0) * 100);
-    const pending = wzCrashMode && wzCrashPending
-        ? '<span class="spinner wz-pick-spinner" aria-hidden="true"></span>'
+    // Ikona ostrzeżenia jest przypięta do rogu kafla: wynik dociągnięty
+    // w tle dokłada ją bez przesuwania układu.
+    const crashPlan = wzCrashPlanSignature === wzPlanSignature ? wzCrashPlan : null;
+    const crashWarn = wzScenarioInfeasible(crashPlan?.scenarios?.[wzSelectedScenario], path)
+        ? `<span class="wz-pick-warn" title="Plan nieosiągalny z krachem">${iconSvg("warning")}</span>`
         : "";
     const crashButtons = wzChoiceHtml('data-crash-mode="off"', "steady", "Bez krachu", !wzCrashMode)
-        + wzChoiceHtml('data-crash-mode="on"', "crash", `Krach −${depth}%`, wzCrashMode, pending);
+        + wzChoiceHtml('data-crash-mode="on"', "crash", `Krach −${depth}%`, wzCrashMode, crashWarn);
     const scenarioTip = "Bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. "
         + "Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. "
         + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.";
@@ -507,32 +480,52 @@ function wzRenderScenarios(data) {
     wzRenderCrashStatus(box, data);
 }
 
-// Stan testu krachu: liczenie, błąd albo ocena planu bez zmian.
+// Ocena planu bez zmian po krachu, pod paskiem wyboru.
 function wzRenderCrashStatus(box, data) {
-    if (!wzCrashMode) return;
-    let node = null;
-    if (wzCrashError) {
-        node = window.ResultsBanners.bannerElement([wzCrashError], "danger");
-    } else if (!data.crash_mode) {
-        node = document.createElement("div");
-        node.className = "loader wz-crash-status";
-        node.setAttribute("role", "status");
-        node.innerHTML = '<span class="spinner" aria-hidden="true"></span><div class="loader-body">'
-            + "<strong>Przeliczam plan z krachem…</strong>"
-            + '<span class="loader-sub">Trzy scenariusze, kilka sekund.</span></div>';
-    } else if (data.crash_test) {
-        const message = wzCrashTestMessage(data.crash_test);
-        node = window.ResultsBanners.bannerElement([message.text], message.variant);
-        node.classList.add("wz-crash-status");
+    if (!wzCrashMode || !data.crash_mode || !data.crash_test) return;
+    const message = wzCrashTestMessage(data.crash_test);
+    const node = window.ResultsBanners.bannerElement([message.text], message.variant);
+    node.classList.add("wz-crash-status");
+    box.appendChild(node);
+}
+
+// Podpowiedzi loadera krachu: te same co przy planie, bez zapowiedzi scenariuszy.
+const WZ_CRASH_LOADER_TIPS = WZ_PLAN_LOADER_TIPS.filter((tip) => !tip.includes("trzy scenariusze"));
+
+// Miejsce wyniku, gdy wybrany wariant z krachem jeszcze się liczy
+// (albo się nie udał): loader z podpowiedziami lub błąd.
+function wzRenderWaiting(root, waiting) {
+    root.classList.toggle("is-waiting", waiting);
+    let box = root.querySelector("[data-results-waiting]");
+    if (!waiting) {
+        if (box) {
+            window.HintLoader.stop(box);
+            box.remove();
+        }
+        return;
     }
-    if (node) box.appendChild(node);
+    if (!box) {
+        box = document.createElement("section");
+        box.className = "wz-result-card";
+        box.dataset.resultsWaiting = "";
+        root.querySelector('[data-results-section="scenarios"]')?.after(box);
+    }
+    if (wzCrashError) {
+        window.HintLoader.stop(box);
+        box.innerHTML = "";
+        box.appendChild(window.ResultsBanners.bannerElement([wzCrashError], "danger"));
+        return;
+    }
+    if (box.querySelector("[data-hint-loader]")) return;
+    box.innerHTML = window.HintLoader.html("Przeliczam plan z krachem…", "Trwa obliczanie planu z krachem");
+    window.HintLoader.start(box, WZ_CRASH_LOADER_TIPS);
 }
 
 // Wiersz pytania ścieżki: budżet, oszczędności albo wiek FIRE.
 function wzAnswerRow(data, path) {
     const fmt = (value) => `${Math.round(value).toLocaleString("pl-PL")} zł/mies.`;
     const values = {};
-    WZ_SCENARIO_KEYS.forEach((key) => {
+    [wzSelectedScenario].forEach((key) => {
         const scenario = data.scenarios?.[key];
         if (!scenario) return;
         if (wzScenarioInfeasible(scenario, path)) {
@@ -554,12 +547,12 @@ function wzAnswerRow(data, path) {
     return { label, tip, values, answer: true };
 }
 
-// Kluczowe liczby: trzy scenariusze obok siebie, wybrany podświetlony.
+// Kluczowe liczby wybranego wariantu — tego samego, co wykresy i tabele
+// poniżej. Porównanie wariantów jest w porównywarce.
 function wzRenderNumbers(data) {
     const box = document.querySelector("[data-results-compare]");
     if (!box) return;
-    const keys = WZ_SCENARIO_KEYS.filter((key) => data.scenarios?.[key]);
-    if (!keys.length) keys.push(wzSelectedScenario);
+    const keys = [wzSelectedScenario];
     const path = data.path || wzCurrentPath();
     const views = Object.fromEntries(keys.map((key) => [key, window.ResultsModel.fromWizard(data, key)]));
     const metricKeys = ["avgMonthly", "portfolioMinMonthly", "totalWithdrawnPrivate", "peakWealth", "finalWealthNet", "taxAndHealth"];
@@ -599,13 +592,10 @@ function wzRenderNumbers(data) {
     }
     const columns = keys.map((key) => ({
         key,
-        label: WZ_SCENARIO_LABELS[key] || key,
-        icon: iconSvg(WZ_SCENARIO_ICONS[key]),
-        selected: key === wzSelectedScenario,
+        label: `${WZ_SCENARIO_LABELS[key] || key}${data.crash_mode ? " · krach" : ""}`,
+        icon: iconSvg(data.crash_mode ? "crash" : WZ_SCENARIO_ICONS[key]),
     }));
     box.innerHTML = window.ResultsMetrics.compareHtml(columns, rows);
-    const title = document.querySelector("[data-results-numbers-title]");
-    if (title) title.textContent = data.crash_mode ? "Kluczowe liczby · z krachem" : "Kluczowe liczby";
 }
 
 // Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.
@@ -664,9 +654,13 @@ function wzCrashPlanBody(base) {
     return body;
 }
 
+// Plan z krachem dla trzech scenariuszy. Po pokazaniu wyniku dociągamy go
+// w tle, więc przełączanie zwykle nie czeka; loader widać tylko wtedy,
+// gdy krach wybrano, zanim wynik doszedł.
 async function wzLoadCrashPlan(base) {
     if (wzCrashPlanSignature !== wzPlanSignature) {
         wzCrashPlan = null;
+        wzCrashError = "";
         wzCrashPlanSignature = wzPlanSignature;
     }
     if (wzCrashPlan || wzCrashPending) return;
@@ -677,6 +671,7 @@ async function wzLoadCrashPlan(base) {
         const data = await wzPostJson("/api/wizard/plan", wzCrashPlanBody(base), "Błąd planowania.");
         if (seq !== wzCrashSeq || wzCrashPlanSignature !== wzPlanSignature) return;
         wzCrashPlan = data;
+        wzSavePlanCache();
     } catch (err) {
         if (seq !== wzCrashSeq) return;
         wzCrashError = err?.status === 429
@@ -685,16 +680,41 @@ async function wzLoadCrashPlan(base) {
     } finally {
         if (seq === wzCrashSeq) {
             wzCrashPending = false;
-            if (wzPlan === base) wzRenderResult(base);
+            if (wzPlan === base) {
+                // Bez krachu na ekranie zmienia się tylko pasek (ikona w rogu kafla).
+                if (wzCrashMode) wzRenderResult(base);
+                else wzSyncCrashWarn(base);
+            }
         }
     }
+}
+
+// Dokłada ikonę ostrzeżenia do kafla „Krach” bez przerysowania paska
+// (nie gubi fokusu ani otwartego dymka).
+function wzSyncCrashWarn(base) {
+    const button = document.querySelector('#wzScenariosBox [data-crash-mode="on"]');
+    if (!button || button.querySelector(".wz-pick-warn")) return;
+    const path = base.path || wzCurrentPath();
+    if (!wzScenarioInfeasible(wzCrashPlan?.scenarios?.[wzSelectedScenario], path)) return;
+    button.insertAdjacentHTML(
+        "beforeend",
+        `<span class="wz-pick-warn" title="Plan nieosiągalny z krachem">${iconSvg("warning")}</span>`
+    );
+}
+
+function wzPrefetchCrashPlan(base) {
+    if (wzCrashMode || wzCrashPending) return;
+    if (wzCrashPlanSignature === wzPlanSignature && (wzCrashPlan || wzCrashError)) return;
+    wzLoadCrashPlan(base);
 }
 
 function wzSetCrashMode(on) {
     if (wzCrashMode === on || !wzPlan) return;
     wzCrashMode = on;
-    wzCrashError = "";
+    // Błąd z dociągania w tle: wybór krachu ponawia próbę.
+    if (on && !wzCrashPlan) wzCrashError = "";
     wzRenderResult(wzPlan);
+    wzSavePlanCache();
 }
 
 function wzFactsFor(projection, plan = null, input = null, summary = null) {

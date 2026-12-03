@@ -141,3 +141,19 @@ def test_coast_with_mortgage_ending_at_current_age_does_not_raise():
     )
     stages = build_stages(answers)
     assert stages
+
+
+def test_crash_plan_has_own_rate_limit(client, monkeypatch):
+    monkeypatch.setattr("app.web.routes.plan", lambda *args, **kwargs: {})
+    plan_limiter, crash_limiter = LIMITS["wizard_plan"], LIMITS["wizard_crash"]
+    previous = plan_limiter.limit, crash_limiter.limit
+    plan_limiter.limit = crash_limiter.limit = 1
+    try:
+        body = {"path": 1, "answers": {"age_now": 35}}
+        crash = {"path": 1, "answers": {"age_now": 35, "crash_at_fire": True}}
+        assert client.post("/api/wizard/plan", json=body).status_code == 200
+        assert client.post("/api/wizard/plan", json=crash).status_code == 200
+        assert client.post("/api/wizard/plan", json=crash).status_code == 429
+        assert client.post("/api/wizard/plan", json=body).status_code == 429
+    finally:
+        plan_limiter.limit, crash_limiter.limit = previous

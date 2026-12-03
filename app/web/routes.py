@@ -247,7 +247,7 @@ async def wizard_legacy():
 
 @router.post("/api/wizard/plan")
 def api_wizard_plan(body: WizardPlanRequest, request: Request):
-    check_limit("wizard_plan", request)
+    check_limit("wizard_crash" if body.answers.crash_at_fire else "wizard_plan", request)
     try:
         if body.optimize and body.path == 1:
             return plan_optimized(

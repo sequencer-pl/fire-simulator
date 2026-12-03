@@ -734,18 +734,23 @@
     white-space: nowrap;
 }
 
-.wz-pick-warn,
-.wz-pick-spinner {
+.wz-pick-warn {
     position: absolute;
     top: var(--sp-2);
     right: var(--sp-2);
+    animation: wz-pick-warn-in var(--t-fast);
+}
+
+@keyframes wz-pick-warn-in {
+    from { opacity: 0; }
 }
 
 .wz-pick .wz-pick-warn .icon { width: 16px; height: 16px; color: var(--warning); }
 
-.wz-pick-spinner { width: 16px; height: 16px; border-width: 2px; }
-
 .wz-crash-status { margin-top: var(--sp-3); }
+
+/* Wariant z krachem jeszcze się liczy: zamiast wyniku tylko loader. */
+.wz-result.is-waiting > [data-results-section]:not([data-results-section="scenarios"]) { display: none; }
 
 .wz-timeline-wrap {
     padding-top: var(--sp-4);

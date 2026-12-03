@@ -74,7 +74,10 @@ test("mobile layout stays within the screen throughout the employment path", asy
     test.skip((page.viewportSize()?.width ?? 0) > 640, "mobile-only layout check");
     let planCalls = 0;
     page.on("request", (request) => {
-        if (request.url().includes("/api/wizard/plan")) planCalls += 1;
+        if (!request.url().includes("/api/wizard/plan")) return;
+        // Plan z krachem dociąga się w tle; liczymy tylko zwykłe przeliczenia.
+        if (JSON.parse(request.postData() || "{}").answers?.crash_at_fire) return;
+        planCalls += 1;
     });
     await page.setViewportSize({ width: 320, height: 780 });
     await page.goto("/wizard", { waitUntil: "networkidle" });
@@ -95,7 +98,7 @@ test("mobile layout stays within the screen throughout the employment path", asy
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
     await expect(page.locator("#wzScenariosBox [data-scenario]")).toHaveCount(3);
-    await expect(page.locator("#wzMetrics thead th[data-col]")).toHaveCount(3);
+    await expect(page.locator("#wzMetrics thead th[data-col]")).toHaveCount(1);
     await expect(page.locator("#wzFlowsGantt .wz-gantt-row").first()).toBeVisible();
     await expect(page.locator("#wzChartsWrap")).toBeVisible();
     await expect(page.locator("#wzWithdrawalsChart svg")).toBeVisible();

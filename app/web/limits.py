@@ -56,6 +56,9 @@ class SlidingWindowLimiter:
 LIMITS: dict[str, SlidingWindowLimiter] = {
     "simulate": SlidingWindowLimiter(limit=30, window_seconds=60),
     "wizard_plan": SlidingWindowLimiter(limit=6, window_seconds=60),
+    # Plan z krachem Asystent dociąga w tle po każdym planie; osobny limit,
+    # żeby nie zjadał budżetu zwykłych przeliczeń.
+    "wizard_crash": SlidingWindowLimiter(limit=6, window_seconds=60),
     "wizard_optimize": SlidingWindowLimiter(limit=3, window_seconds=60),
     "wizard_suggest": SlidingWindowLimiter(limit=20, window_seconds=60),
     "wizard_salary": SlidingWindowLimiter(limit=60, window_seconds=60),

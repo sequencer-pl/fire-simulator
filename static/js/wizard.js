@@ -463,6 +463,9 @@ function wzSavePlanCache() {
             path: wzCurrentPath(),
             signature: wzPlanSignature || wzCanonicalJson(body),
             selectedScenario: wzSelectedScenario,
+            // Plan z krachem wraca razem z planem (np. z Symulatora), bez przeliczania.
+            crashPlan: wzCrashPlanSignature === wzPlanSignature ? wzCrashPlan : null,
+            crashMode: wzCrashMode,
         }));
         localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
         wzRefreshSaveControls(true);
@@ -645,6 +648,9 @@ function wzRestoreIfRequested() {
         wzPlanBodyCache = cached.body;
         wzPlanSignature = cached.signature;
         wzSelectedScenario = cached.stored.selectedScenario || wzSelectedScenario || "realne";
+        wzCrashPlan = cached.stored.crashPlan || null;
+        wzCrashPlanSignature = wzCrashPlan ? cached.signature : "";
+        wzCrashMode = Boolean(cached.stored.crashMode);
         wzRenderObligations(cached.stored.plan.input?.obligations || []);
         wzShowStep("wynik", true);
         return true;
