@@ -89,7 +89,10 @@ def test_bear_scenario_reproduces_expected_market_assumptions():
     cfg = default_config()
     bear = P._apply_scenario_modifier(cfg, cfg.scenarios.bear)
     assert bear.inflation == pytest.approx(0.035)
-    assert bear.prog_indexation == pytest.approx(0.01)
+    # Indeksacja progów to założenie fiskalne — scenariusz rynkowy jej nie zmienia.
+    assert bear.prog_indexation == pytest.approx(cfg.prog_indexation)
+    bull = P._apply_scenario_modifier(cfg, cfg.scenarios.bull)
+    assert bull.prog_indexation == pytest.approx(cfg.prog_indexation)
     assert bear.accounts["broker"].default_roi == pytest.approx(0.0)
     assert bear.accounts["krypto"].default_roi == pytest.approx(-0.08)
     assert bear.accounts["obligacje"].default_roi == pytest.approx(0.005)

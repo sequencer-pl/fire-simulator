@@ -581,14 +581,9 @@ def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> T
     inflation = data["inflation"] + modifier.inflation_delta
     data["inflation"] = max(-0.99, min(2.0, inflation))
 
-    if modifier.prog_indexation_full:
-        data["prog_indexation"] = None
-    elif (
-        modifier.prog_indexation_delta is not None
-        and data["prog_indexation"] is not None
-    ):
-        data["prog_indexation"] = data["prog_indexation"] + modifier.prog_indexation_delta
-
+    # Nominalna indeksacja progów PIT to założenie o polityce fiskalnej, nie
+    # o rynku: scenariusz jej nie zmienia. Realna wartość progów i tak zależy
+    # od inflacji scenariusza (TaxConfig.threshold_factor).
     data["zus"]["waloryzacja_skladek"] = max(
         0.0,
         min(2.0, data["zus"]["waloryzacja_skladek"] + modifier.zus_skladki_delta),

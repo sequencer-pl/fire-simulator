@@ -373,12 +373,14 @@ def default_wrapper_vehicle_options() -> dict[str, list[str]]:
 
 
 class ScenarioModifier(BaseModel):
-    """Delty rynkowe nakładane na globalny config dla bessy/hossy."""
+    """Delty rynkowe nakładane na globalny config dla bessy/hossy.
+
+    Scenariusz zmienia tylko założenia rynkowe (inflacja, ROI, waloryzacja ZUS).
+    Indeksacja progów PIT pozostaje założeniem z configu.
+    """
 
     label: str = ""
     inflation_delta: float = 0.0
-    prog_indexation_delta: float | None = None
-    prog_indexation_full: bool = False
     zus_skladki_delta: float = 0.0
     zus_swiadczenie_delta: float = 0.0
     account_roi_deltas: dict[str, float] = Field(default_factory=dict)
@@ -395,7 +397,6 @@ def default_scenarios() -> ScenarioConfig:
         bear=ScenarioModifier(
             label="Kryzys / bessa",
             inflation_delta=0.010,
-            prog_indexation_delta=-0.005,
             zus_skladki_delta=-0.010,
             zus_swiadczenie_delta=-0.010,
             account_roi_deltas={
@@ -409,7 +410,6 @@ def default_scenarios() -> ScenarioConfig:
         bull=ScenarioModifier(
             label="Hossa / optymistyczne",
             inflation_delta=-0.010,
-            prog_indexation_full=True,
             zus_skladki_delta=0.005,
             zus_swiadczenie_delta=0.010,
             account_roi_deltas={
