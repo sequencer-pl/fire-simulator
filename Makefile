@@ -3,11 +3,12 @@ APP := app.main:app
 QA := qa/visual
 QA_JS := qa/jsdom
 
-.PHONY: setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual harness-jsdom clean
+.PHONY: setup visual-setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual harness-jsdom clean
 
-## Instaluje zależności (tworzy .venv)
+## Instaluje zależności Pythona (.venv) i harnessu jsdom (potrzebny w check-fast)
 setup:
 	uv sync
+	npm ci --prefix $(QA_JS)
 
 ## Uruchamia serwer deweloperski (auto-reload)
 dev:
@@ -41,7 +42,7 @@ check: lint typecheck test harness-jsdom visual
 
 ## Instaluje zależności harnessa wizualnego (Playwright, pierwszy raz)
 visual-setup:
-	npm --prefix $(QA) install
+	npm ci --prefix $(QA)
 	cd $(QA) && npx playwright install chromium
 
 ## Porównanie zrzutów ekranu z baseline'ami (5 stron, desktop + mobile)

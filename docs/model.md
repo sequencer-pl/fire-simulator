@@ -1,222 +1,285 @@
 # Model i założenia
 
-Ten dokument opisuje, co symulator modeluje, a czego nie. README trzyma tylko
-skrót; tutaj są pełne założenia, wyjątki i ograniczenia.
+Co symulator modeluje, jak i czego świadomie nie robi. README trzyma tylko
+skrót. Liczby (stawki, limity, ROI) żyją w `app/simulation/config.py`; tutaj
+opisujemy reguły i wzory, a konkretne wartości podajemy tylko jako przykład
+albo tam, gdzie wynikają wprost z ustawy.
+
+Przy każdej regule prawnej podajemy źródło. Wartości z projektów ustaw albo
+prognoz są oznaczone jako projekcja.
 
 ## 1. Wszystko w dzisiejszej sile nabywczej
 
-Silnik przechowuje i pokazuje wyniki w dzisiejszej sile nabywczej (realnie). `ROI` podajesz
-**realne (ponad inflacją), brutto — przed podatkiem**. Inflacja nie jest
+Silnik liczy i pokazuje wyniki realnie (w dzisiejszych złotych). `ROI` podajesz
+**realne (ponad inflacją), brutto, przed podatkiem**. Inflacja nie jest
 doliczana do wzrostu kont; wchodzi tylko w:
 
-- nominalną Belkę od zysku (broker, IKE/PPK/PPE przed progami) i mechanikę lokaty,
+- nominalną Belkę od zysku (broker, obligacje, IKE/PPK/PPE przed progami)
+  i mechanikę lokaty — podatek od nominalnego zysku jest realnym kosztem
+  inflacji,
 - erozję gotówki (`ROI = -inflacja`),
-- waloryzację ZUS i indeksację kapitału,
-- indeksację progów PIT, kwoty wolnej, KUP i progu daniny — domyślnie **1,5%**
-  (scenariusz Realne). Bessa obniża ją do 1,0%, hossa ustawia pełną indeksację
-  (`None`).
+- waloryzację ZUS,
+- realną wartość progów PIT, kwoty wolnej, KUP i progu daniny
+  (`prog_indexation`, §10).
 
-Ryczałt IKZE i skala PIT liczą się od realnych kwot. Podatek od aktywów OKI jest
-liczony od realnego salda (uproszczenie).
+Ryczałt IKZE i skala PIT liczą się od realnych kwot. Podatek od aktywów OKI
+liczymy od realnego salda (uproszczenie).
 
 ## 2. ROI realne, brutto, stałe
 
-`ROI` to średnioroczny zwrot **przed** podatkiem od wypłat. Silnik nalicza podatek
-według zasad konta (Belka, ryczałt, skala PIT). Wyjątki:
+`ROI` to średnioroczny zwrot **przed** podatkiem. Silnik nalicza podatek według
+zasad konta (`AccountRules`):
 
-- **lokata** — Belka 19% pobierana co okres; silnik przelicza ROI na nominalne
-  brutto i urealnia,
-- **OKI** — ROI przed rocznym podatkiem od aktywów (0,85% w 2027; od 2028
-  19% stopy NBP),
-- **gotówka** — ROI = `-inflacja`,
-- **ZUS** — waloryzacja, nie ROI; emerytura netto po 9% składce zdrowotnej.
+- **od wypłat** — Belka od zysku (broker, obligacje, krypto), ryczałt IKZE,
+  skala PIT (ZUS, IKZE przed 65),
+- **periodycznie** — lokata: Belka pobierana co okres; silnik przelicza ROI na
+  nominalne brutto i urealnia,
+- **od aktywów** — OKI (§7),
+- **gotówka** — ROI = `-inflacja`.
 
-Przykład: lokata 5% realnie brutto, inflacja 0% → po Belce 19% zostaje 4,05%
-realnie. Przy inflacji 2,5% nominalne brutto ≈7,63%, po Belce ≈6,18% nominalnie,
-czyli ≈3,59% realnie. Nie ma zmienności rynku: 6% średnio nie znaczy 6% co roku.
+Przykład lokaty: 5% realnie brutto, inflacja 2,5% → nominalnie ≈7,63%, po Belce
+≈6,18%, realnie ≈3,59%. Przy inflacji 0% zostaje 4,05%.
 
-## 3. Emerytura ZUS = kapitał ÷ ŚDTŻ(GUS)
+Model jest deterministyczny: 6% średnio znaczy 6% co roku. Konsekwencje
+opisuje §14.
 
-Emeryturę liczymy jako zgromadzony kapitał podzielony przez tablicę średniego
-dalszego trwania życia. Bazą jest oficjalna tablica GUS 2026; dla emerytury
-w późniejszym roku tabela jest wydłużana o `longevity.growth_months_per_year`
-(domyślnie **1,5 mies./rok**). To **projekcja**, nie oficjalna tabela na dany rok.
+## 3. Emerytura ZUS = kapitał ÷ ŚDTŻ
 
-Tablica jest **wspólna dla obu płci** (GUS publikuje jedną; zróżnicowanie usunął
-wyrok TK K 1/13). Płeć zmienia jedynie **wiek emerytalny: kobiety 60, mężczyźni
-65**. Silnik nie sprawdza warunków stażowych ani nie wyrównuje do emerytury
-minimalnej — o tym tylko ostrzega.
+Emerytura to zgromadzony kapitał (konto i subkonto łącznie) podzielony przez
+średnie dalsze trwanie życia (ŚDTŻ) z tablicy GUS. Bazą jest tablica GUS 2026
+(`app/simulation/tablica_sdtz.py`); dla emerytury w późniejszym roku tablica jest
+wydłużana o `longevity.growth_months_per_year`. To **projekcja**, nie oficjalna
+tablica.
+
+Tablica jest wspólna dla obu płci (GUS publikuje jedną). Płeć zmienia jedynie
+powszechny wiek emerytalny. Silnik nie sprawdza warunków stażowych ani nie
+wyrównuje do emerytury minimalnej — tylko ostrzega.
+
+Emerytura netto = brutto − PIT wg skali − 9% składki zdrowotnej (bez odliczenia).
 
 ## 4. Wiek emerytalny to sugestia
 
-Silnik policzy emeryturę z dowolnego wieku (np. 55), bo „przed 60/65 realnie
-świadczenie nie przysługuje” — dostaniesz ostrzeżenie, ale wynik się pojawi.
-Traktuj go jako poglądowy.
+Silnik policzy emeryturę z dowolnego wieku, także sprzed powszechnego wieku
+emerytalnego — z ostrzeżeniem, bo realnie świadczenie wcześniej nie przysługuje.
+Taki wynik jest poglądowy.
 
 ## 5. Wypłaty przed wiekiem uprawniającym
 
-Wypłaty przed progami kosztują i nie zawsze da się je zamodelować w 100%:
+- **IKE / OIPE przed 60** — Belka od zysku.
+- **IKZE przed 65** — zwrot: cała kwota opodatkowana skalą PIT w roku zwrotu.
+  Netto jest reinwestowane w konto docelowe `ikze_refund_target` (auto:
+  IKE/OIPE do limitu, jeśli są w etapie → obligacje → lokata → OKI
+  oszczędnościowe → broker → gotówka; **nigdy krypto**).
+- **PPK przed 60** — zwrot (ustawa o PPK; potwierdź artykuł przy zmianach): dopłaty państwa (powitalna
+  i roczne) wracają do Funduszu Pracy, **30% środków z wpłat pracodawcy trafia
+  na konto w ZUS** (jeśli ZUS jest w planie; inaczej znika z portfela), reszta
+  zostaje u uczestnika z Belką od zysku. Model dzieli saldo proporcjonalnie
+  do wpłat (wszystkie części rosną tym samym ROI).
+- **PPE przed 60** — ustawowo wypłata przed 60 r.ż. jest możliwa tylko
+  w wyjątkowych sytuacjach. Model pozwala na nią z Belką od zysku, żeby nie
+  blokować planu; traktuj to jako przybliżenie. Przekazanie 30% składek
+  podstawowych do ZUS dotyczy tylko zwrotu przy likwidacji programu (ustawa
+  o PPE) i nie jest modelowane.
 
-- **IKE przed 60** — Belka 19% od zysku (zamodelowane);
-- **IKZE przed 65** — jednorazowe opodatkowanie całości skalą PIT; netto jest
-  reinwestowane w konto docelowe (auto: IKE/OIPE do limitu, jeśli są w etapie,
-  potem obligacje → lokata → OKI oszczędnościowe → broker → gotówka; **nigdy
-  krypto**);
-- **PPK przed 60** — środki pracodawcy i dopłaty państwa przepadają, podatek Belki
-  od zysku tylko na części pracownika;
-- **PPE** — 30% składki podstawowej pracodawcy trafia do ZUS subkonto
-  (model księguje to corocznie; moment prawny do potwierdzenia).
+PPK, PPE, IKE i OIPE po 60 r.ż. oraz IKZE po 65 r.ż. — stawki docelowe z configu.
+Model nie sprawdza 5-letniego stażu wpłat IKE/IKZE ani warunku rozłożenia
+wypłaty PPK na raty.
 
 ## 6. Bufor to wartość końcowa, nie „poduszka”
 
-PMT wylicza wypłatę tak, by na koniec etapu zostało dokładnie `bufor` złotych.
-Chcesz zachować kapitał na później → wpisz go w bufor; chcesz przejeść wszystko
-→ 0.
+W Symulatorze (tryb PMT) wypłata jest liczona tak, by na koniec etapu zostało
+dokładnie `bufor` złotych. W Asystencie odpowiada temu **spadek** — minimalny
+majątek netto na koniec horyzontu.
 
 ## 7. OKI (od 2027 r.)
 
-Zamiast Belki coroczny podatek od wartości aktywów: **0,85% w 2027 r.**, a od
-2028 r. **19% stopy referencyjnej NBP** (min. 0,1%, bez górnego limitu) od
-średniego stanu ponad **wspólny limit 100 000 zł** dla wszystkich kont OKI,
-z czego max 25 000 zł na część oszczędnościową (lokaty/obligacje). Podatek
-płacisz niezależnie od zysku lub straty. Wypłaty nie podlegają Belce.
+Ustawa o osobistych kontach inwestycyjnych (Dz.U. 2026 poz. 1098):
 
-## 8. ZUS w akumulacji
+- zamiast Belki roczny **podatek od wartości aktywów** od średniego stanu ponad
+  wspólny limit zwolnienia dla wszystkich OKI podatnika; w limicie mieści się
+  mniejszy limit dla aktywów oszczędnościowych (lokaty, obligacje),
+- stawka: w 2027 r. ustawowo stała; od 2028 r. 19% stopy referencyjnej NBP
+  z 31 października roku poprzedniego, nie mniej niż 0,1%,
+- podatek płacisz niezależnie od zysku lub straty; wypłaty nie podlegają Belce.
 
-ZUS rośnie przez waloryzację (domyślnie 2%/rok dla kapitału i 1%/rok dla
-świadczenia), nie przez ROI — plus składka 19,52% od podstawy do limitu
-30× przeciętnego wynagrodzenia. Członkowie OFE mają rozdzielany strumień:
-2,92 pkt do OFE (rośnie z ROI), reszta waloryzowana w ZUS.
+Model przyjmuje stopę referencyjną NBP jako stałą na cały horyzont
+(`oki_nbp_reference_rate`, edytowalna w Konfiguracji). Limity zwolnienia są
+stałe realnie (ustawowo waloryzowane od 2030 r.). Sugestia alokacji uwzględnia
+istniejące saldo OKI.
+
+## 8. ZUS i składki w akumulacji
+
+Kapitał ZUS rośnie przez **waloryzację** (`zus.waloryzacja_skladek`, realnie),
+nie przez ROI, plus składka emerytalna od podstawy do rocznego limitu
+30-krotności. Członkowie OFE mają osobny strumień do OFE, który rośnie z ROI
+konta `zus` (to jedyne zastosowanie ROI tego konta). Model nie rozróżnia konta
+i subkonta ZUS ani suwaka OFE — łączny wpływ jest poniżej rozrzutu założeń.
+
+Po przejściu na emeryturę świadczenie jest waloryzowane
+`zus.waloryzacja_swiadczenia` (realnie).
 
 ### B2B (JDG)
 
-Przychód B2B to przychód z faktur (brutto) plus osobne koszty miesięczne.
-Na ryczałcie koszty nie zmniejszają podstawy PIT ani progu zdrowotnej —
-obniżają tylko gotówkę; na liniowym i skali zmniejszają dochód.
+Przychód B2B to przychód z faktur plus osobne koszty miesięczne. Na ryczałcie
+koszty nie zmniejszają podstawy PIT ani progu zdrowotnej — obniżają tylko
+gotówkę; na liniowym i skali zmniejszają dochód.
 
-Składka zdrowotna ryczałtu jest liczona narastająco miesiąc po miesiącu
-(progi 60 tys. i 300 tys. zł), a do netto trafia jej średnia miesięczna.
-50% zapłaconej zdrowotnej odlicza się od przychodu. Model nie rozdziela
-FP/FS od składek społecznych — to znane uproszczenie o małym wpływie.
+Składka zdrowotna ryczałtu jest liczona narastająco miesiąc po miesiącu według
+progów przychodu, a do netto trafia jej średnia miesięczna. 50% zapłaconej
+zdrowotnej odlicza się od przychodu. Model nie rozdziela FP/FS od składek
+społecznych — znane uproszczenie o małym wpływie.
 
-Ulga na start i preferencyjny ZUS są opcjonalne. Nowe plany podają liczbę
+Ulga na start i preferencyjny ZUS są opcjonalne. Plany podają liczbę
 pozostałych miesięcy (`b2b_zus_months_left`); model uśrednia podstawę na
-horyzoncie akumulacji i potem przechodzi na duży ZUS. Brak tej liczby
-(`None`) oznacza stare plany z trybem stałym. Mały ZUS Plus wpisuje się
-jako „własną podstawę”; model nie ma osobnego trybu.
+horyzoncie akumulacji, a potem przechodzi na duży ZUS. Mały ZUS Plus wpisuje
+się jako własną podstawę. Dobrowolne chorobowe obniża gotówkę i podstawę
+PIT/zdrowotnej, ale nie buduje kapitału ZUS. Kwoty zdrowotnej, których GUS
+jeszcze nie ogłosił, są projekcją (`health_amounts_projected`).
 
-Dobrowolne chorobowe (2,45%) jest opcjonalne: obniża gotówkę i podstawę
-PIT/zdrowotnej, ale nie zwiększa kapitału emerytalnego ZUS. Kwoty
-zdrowotnej na 2027 są projekcją (`health_amounts_projected`).
+## 9. Horyzont planu i długowieczność
 
-## 9. Horyzont i długowieczność
+Domyślny horyzont Asystenta to **wiek, którego dożywa 25% osób** w wieku
+i płci użytkownika (`longevity.plan_survival_probability`). Plan wydający
+portfel do zera w wieku równym średniej długości życia zostawiałby bez
+oszczędności mniej więcej co drugą osobę.
 
-Domyślny horyzont Asystenta = oczekiwana długość życia (GUS 2024, wg płci)
-powiększona o skumulowany wzrost długowieczności
-(`longevity.growth_months_per_year`). To przybliżenie kohortowe: każdy pozostały
-rok życia wydłuża się o założoną liczbę miesięcy. Użytkownik może nadpisać
-horyzont suwakiem.
+Wyliczenie (`app/simulation/longevity.py`):
 
-## 10. Asystent a Konfiguracja
+1. dalsze trwanie życia z tablicy GUS 2024 wg płci,
+2. powiększone o wzrost długowieczności: każdy pozostały rok wydłuża się
+   o `longevity.growth_months_per_year` miesięcy (przybliżenie kohortowe),
+3. rozkład przeżycia Gompertza ze stałym nachyleniem dla płci, dopasowany do
+   tej wartości; horyzont to wiek, w którym przeżycie spada do zadanego odsetka.
 
-Globalny config jest bazą scenariusza „Realne”. Bessa i hossa to **delty
-względem tej bazy** (inflacja, ROI kont, waloryzacja ZUS), a nie osobne presety.
-Jeśli użytkownik zapisał własną konfigurację, scenariusze przesuwają właśnie jej
-wartości. Wbudowane presety to tylko `Domyślny 2026` i `Domyślny 2027`.
+Nachylenie dobrano tak, żeby model odtwarzał typowe w Polsce dożycie 90 lat
+przez 65-latka. Użytkownik może nadpisać horyzont suwakiem. Po horyzoncie
+emerytura ZUS jest nadal wypłacana (wykresy dorysowują ją do 100 r.ż.), ale
+metryki kończą się na horyzoncie.
+
+## 10. Konfiguracja, presety i indeksacja progów
+
+Globalny config (`localStorage`, klucz `fire.config`) jest bazą scenariusza
+„Realne”; Asystent używa go przez `base_config`. Wbudowane presety to tylko
+`Domyślny 2026` i `Domyślny 2027`. Preset 2027 zawiera skalę PIT z trzema
+progami i stawkę daniny z ustawy UD458 — **sprawdź status publikacji
+w Dzienniku Ustaw przed traktowaniem ich jako obowiązujące**.
+
+`prog_indexation` to nominalna roczna indeksacja kwoty wolnej, progów PIT, KUP
+i progu daniny: `None` = równa inflacji (progi stałe realnie), `0.0` = progi
+zamrożone nominalnie (realnie maleją o inflację). Domyślna wartość jest niższa
+od inflacji, bo w historii PIT progi przez lata stały nominalnie. To założenie
+o polityce fiskalnej — **scenariusze rynkowe go nie zmieniają**; realna
+wartość progów zależy jednak od inflacji scenariusza.
 
 Pierwsza ręczna zmiana w Konfiguracji przełącza select presetu na „Własna
-konfiguracja”, a przywrócenie wszystkich wartości wraca do nazwy presetu.
-Konfiguracja jest zapisywana lokalnie (`localStorage`, klucz `fire.config`)
-i Asystent używa jej przez `base_config`.
+konfiguracja”; przywrócenie wszystkich wartości wraca do nazwy presetu.
 
 ## 11. Scenariusze rynkowe
 
-- **Kryzys / bessa** — słaby rynek przez cały horyzont, nie jednorazowy krach:
-  akcje **0% realnie**, fundusze i PPK/PPE **+0,5%**, obligacje **+0,5%**,
-  lokaty i OKI oszczędnościowe **0%**, nieruchomość **0%**, ZUS/OFE **+1%**,
-  krypto **−8% realnie**. Gotówka traci tyle, ile wynosi inflacja.
-- **Realne / bazowe** — globalny default: akcje **3,5% realnie**, fundusze,
-  PPK/PPE i OKI inwestycyjne **+3,0%**, krypto **0%**, obligacje **+1,5%**,
-  lokaty, OKI oszczędnościowe i nieruchomość **+1,0%**, ZUS/OFE **+3,0%**.
-- **Hossa / optymistyczne** — mocniejszy rynek: wyższe ROI akcji, krypto
-  i aktywów rynkowych, niższa inflacja i mocniejsza waloryzacja ZUS.
+„Realne” to globalny config. **Bessa** i **hossa** to delty względem niego
+(`TaxConfig.scenarios`): inflacja, ROI kont i rodzajów inwestycji we
+wrapperach, waloryzacja ZUS. Jeśli użytkownik zapisał własną konfigurację,
+scenariusze przesuwają jej wartości.
 
-To założenia scenariuszowe, nie prognozy. Przez procent składany „Realne” nie
-jest środkiem wypłat — wynik jest bliżej bessy niż hossy.
+- **Kryzys / bessa** — słaby rynek przez cały horyzont, nie jednorazowy krach:
+  akcje około zera realnie, wyższa inflacja, słabsza waloryzacja ZUS.
+- **Realne / bazowe** — ostrożne, długoterminowe założenia.
+- **Hossa / optymistyczne** — mocniejszy rynek, niższa inflacja, mocniejsza
+  waloryzacja ZUS.
+
+To założenia, nie prognozy. Przez procent składany „Realne” nie jest środkiem
+wypłat — wynik leży bliżej bessy niż hossy.
 
 ## 12. Limity wpłat
 
-**2026:** IKE 28 260 zł, IKZE 11 304 zł (16 956 zł samozatrudnieni), OIPE
-28 260 zł, składka dodatkowa PPE 42 390 zł, limit 30-krotności ZUS
-282 600 zł.
+Limity roczne wynikają z prognozowanego przeciętnego wynagrodzenia z ustawy
+budżetowej: IKE i OIPE 3×, IKZE 1,2× (działalność 1,8×), składka dodatkowa PPE
+4,5×, roczna podstawa składek emerytalno-rentowych 30×. Wartości na dany rok są
+w presetach w `config.py`.
 
-**2027:** IKE i OIPE 30 099 zł, IKZE 12 039,60 zł (18 059,40 zł dla działalności
-gospodarczej), PPE — składki dodatkowe 45 148,50 zł, limit 30-krotności ZUS
-300 990 zł, duży ZUS B2B 6 019,80 zł. Preset `Domyślny 2027` używa progów PIT
-130/150 tys. i stawek 12/24/32%.
-
-Przekroczenie limitu to ostrzeżenie, nie automatyczne obcięcie — dopłaty ponad
-limit po prostu „wchodzą” i tracą sens podatkowy.
+Przekroczenie limitu to ostrzeżenie, nie automatyczne obcięcie — nadwyżka po
+prostu wchodzi na konto i traci sens podatkowy. Limity są stałe realnie.
 
 ## 13. Nakładające się etapy
 
 Dla danego konta wygrywa pierwszy etap. Konta nieobsługiwane w danym roku rosną
-pasywnie z ostatnim znanym ROI (domyślnie 2%).
+pasywnie z ostatnim znanym ROI (domyślnie `DEFAULT_ROI`).
 
 ## 14. Czego model nie robi
 
+- **Nie modeluje kolejności zwrotów (ryzyka sekwencji).** Stałe ROI pomija
+  najważniejsze ryzyko wczesnej emerytury: krach w pierwszych latach wypłat.
+  Bessa to inny rodzaj pesymizmu (słaby rynek przez cały czas). Asystent
+  celuje w wydanie portfela dokładnie do spadku na koniec horyzontu, więc plan
+  nie ma zapasu na zły start. Planowane uzupełnienie: jeden generyczny
+  parametr „krach na starcie FIRE”.
 - Nie przewiduje rynku, inflacji, stóp procentowych ani zmian prawa.
-- Nie jest Monte Carlo — nie losuje ścieżek zwrotu.
+- Nie jest Monte Carlo.
 - Nie modeluje psychiki, nieprzewidzianych wydatków ani decyzji życiowych.
-- Nie zastępuje doradcy podatkowego ani finansowego.
+- Nie sprawdza 5-letniego stażu wpłat IKE/IKZE.
+- Nie liczy prowizji, spreadów ani kosztów transakcyjnych.
 - Nie gwarantuje, że ZUS, PPK/PPE, IKE/IKZE/OIPE i OKI będą działać tak samo
   za 20–30 lat.
-- Nie sprawdza 5-letniego stażu wpłat IKE/IKZE — po 60/65 r.ż. stosuje stawkę
-  docelową (0%/10%) także przy późnym starcie oszczędzania.
-- Nie modeluje mechanizmów, których wpływ jest mniejszy niż rozrzut założeń
-  (ROI, inflacja, horyzont, długowieczność). Prostszy model jest świadomą
-  decyzją, nie przeoczeniem: nie liczymy np. prowizji, spreadów ani kosztów
-  transakcyjnych, bo nie zmieniają odpowiedzi na pytanie o FIRE. Jeśli
-  uproszczenie mogłoby istotnie zmienić wynik, opisujemy je w tym dokumencie,
-  zamiast dokładać szczegół.
 
-To model do myślenia „co się stanie, jeśli”, nie do wróżenia.
+Zasada: mechanizmy o wpływie mniejszym niż rozrzut założeń (ROI, inflacja,
+horyzont, długowieczność) pomijamy świadomie i opisujemy tutaj, zamiast
+dokładać szczegół.
 
 ## 15. Wspólne metryki wyników
 
-Wszystkie ekrany liczą te same metryki w `app/simulation/summary.py`:
+Wszystkie ekrany biorą metryki z `app/simulation/summary.py` (`ResultSummary`):
 
 - **Łączna korzyść netto** = suma wypłat netto + majątek końcowy netto po
-  podatku wyjścia. To metryka porównawcza (Porównywarka), a nie „gotówka na
-  rękę”. W Asystencie pokazujemy ją jako osobną sumę wypłat i majątek końcowy.
-- **Suma wypłat z portfela** = wypłaty netto z kont prywatnych (bez ZUS) w
-  horyzoncie.
-- **Średni/Minimalny dochód netto** = łączny miesięczny dochód z planu:
-  portfel, ZUS i ewentualna praca, **przed** zobowiązaniami czasowymi.
-  To jest X, od którego odejmujemy kredyt, alimenty, czynsz itd.
-- **Średni/Minimalny budżet na życie** = to, co zostaje z X po opłaceniu
-  aktywnych zobowiązań czasowych w danym roku. To cel Asystenta na ścieżkach
-  2 i 3. Uwzględniamy wszystkie lata okna realizacji, także te bez wypłaty.
-  Minimum może pokazać 0, uczciwie sygnalizując wyczerpanie portfela.
-- **Średnia/Minimalna wypłata z portfela** = tylko wypłaty z portfela i ZUS,
-  bez części etatu i bez zobowiązań.
-- **Zobowiązania czasowe** to lista `TemporaryObligation` (nazwa, kwota,
-  wiek start/koniec, przekierowanie na oszczędności). Są dodatkowym kosztem
-  poza budżetem: przed FIRE finansuje je pensja, ale nie zmieniają
-  zadeklarowanej wpłaty — ograniczają budżet konsumpcyjny; po FIRE zwiększają
-  wypłatę z portfela. Planner dzieli realizację na granicach zobowiązań i ustawia
-  osobny cel brutto dla segmentu; segmenty zachowują `origin_stage_id`, więc
-  prezentacja może pokazać pierwotny, logiczny etap. Limit 20 etapów dotyczy
-  etapów logicznych, nie technicznych segmentów solvera. Jeśli zobowiązanie
-  kończy się przed realizacją i ma włączone przekierowanie, planner dodaje
-  etap akumulacji z uwolnioną kwotą. Wszystkie metryki liczy `summary.py`;
-  front i eksport czytają gotowe wartości.
+  podatku od likwidacji. Metryka porównawcza (Porównywarka), nie „gotówka na
+  rękę”.
+- **Suma wypłat z portfela** = wypłaty netto z kont prywatnych (bez ZUS)
+  w horyzoncie.
+- **Średni/Minimalny dochód netto** = miesięczny dochód z planu: portfel, ZUS
+  i ewentualna praca, **przed** zobowiązaniami czasowymi.
+- **Średni/Minimalny budżet na życie** = dochód netto minus aktywne
+  zobowiązania czasowe w danym roku; cel Asystenta na ścieżkach 2 i 3. Liczymy
+  wszystkie lata okna realizacji, także bez wypłaty, więc minimum może
+  pokazać 0 przy wyczerpaniu portfela.
+- **Średnia/Minimalna wypłata z portfela** = wypłaty z portfela i ZUS, bez
+  części etatu i bez zobowiązań.
 - **ZUS mies.** = miesięczna emerytura ZUS na koniec horyzontu.
-- **Podatki i składki** = podatki plus składka zdrowotna ZUS w horyzoncie.
+- **Podatki i składki** = podatki plus składka zdrowotna w horyzoncie.
 - **Efektywność podatkowa** = wypłaty netto / (wypłaty netto + podatki +
-  składka zdrowotna), maksymalnie 100%.
+  zdrowotna), maks. 100%.
 - **Mnożnik kapitału** = łączna korzyść netto / (kapitał początkowy + wpłaty
-  własne). Wpłaty własne liczymy tylko w etapach akumulacji; obejmują też
-  dopłaty do gotówki, ale nie składki ZUS.
+  własne). Wpłaty własne liczymy tylko w akumulacji; obejmują dopłaty do
+  gotówki, ale nie składki ZUS.
 - **Majątek** (szczyt, koniec, brutto) obejmuje wszystkie salda, w tym ZUS.
   **Majątek końcowy netto** to wartość po podatku od likwidacji kont.
+
+## 16. Zobowiązania czasowe
+
+Lista `TemporaryObligation` (nazwa, kwota, wiek start/koniec, przekierowanie
+na oszczędności). To koszt poza budżetem na życie:
+
+- przed FIRE finansuje je pensja — nie zmieniają zadeklarowanej wpłaty,
+  ograniczają budżet konsumpcyjny,
+- po FIRE zwiększają wypłatę z portfela.
+
+Planner dzieli realizację na granicach zobowiązań i ustawia osobny cel brutto
+dla każdego segmentu. Segmenty techniczne dziedziczą `origin_stage_id`; fazy,
+Gantt i podsumowania grupują je z powrotem po etapie logicznym. Limit etapów
+dotyczy etapów logicznych. Jeśli zobowiązanie z przekierowaniem kończy się
+przed realizacją, planner dodaje etap akumulacji z uwolnioną kwotą;
+`redirects_applied` pilnuje, żeby Symulator nie doliczył jej drugi raz. Stare
+pola `mortgage_*` mapują się na jeden wpis (zgodność wsteczna).
+
+## 17. Polityki wypłat i IKZE
+
+Asystent porównuje `defer_tier` (odroczenie IKZE do 65) z `early_tier`
+(wcześniejszy zwrot) i wybiera wariant o najwyższej wartości netto
+(`total_withdrawn + final_wealth_net`). Silnik przyjmuje też starsze polityki
+`defer_roi`, `early_roi`, `defer_tax`, `early_tax` dla zgodności zapisanych
+planów. Ulga IKZE obniża podatek w roku wpłaty.
+
+## 18. Opakowania i profile ryzyka
+
+IKE/IKZE/OIPE to opakowanie podatkowe; **rodzaj inwestycji** w środku
+(maklerskie, funduszowe, oszczędnościowe) ustala ROI i klasę ryzyka. OIPE jest
+domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
+istniejący portfel.

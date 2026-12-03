@@ -27,14 +27,18 @@ Ten projekt modeluje właśnie tę układankę:
   „życzeniowa” kwota;
 - **etapy życia** — akumulacja, sabatical, wcześniejsza emerytura, dopłata z ZUS;
 - **trzy scenariusze rynkowe** — bessa, realne i hossa — zamiast jednej magicznej
-  liczby.
+  liczby;
+- **horyzont z przeżycia** — domyślnie plan sięga wieku, którego dożywa co
+  czwarta osoba, a nie średniej długości życia.
 
 ## Główne założenia
 
 - **Wszystko w dzisiejszej sile nabywczej.** Wyniki są realne i netto; `ROI` podajesz
   realne, brutto, przed podatkiem.
 - **Model deterministyczny.** Stałe ROI, bez Monte Carlo i zmienności rynku.
-  „6% średnio” nie znaczy „6% co roku”.
+  W rzeczywistości „6% średnio” nie znaczy „6% co roku”, a zły start
+  wczesnej emerytury (krach w pierwszych latach wypłat) model na razie
+  pomija.
 - **Podatki per konto.** Belka, ryczałt IKZE, skala PIT i podatek od aktywów OKI
   są liczone według zasad konta, a nie ukryte w jednej stopie zwrotu.
 - **ZUS to kapitał ÷ ŚDTŻ.** Wiek emerytalny jest sugestią, nie twardą granicą;
@@ -60,15 +64,18 @@ Pełne założenia, wyjątki i ograniczenia: [`docs/model.md`](docs/model.md).
 
 | Konto | Podatki | Uwagi |
 |---|---|---|
-| Broker / krypto | Belka 19% od zysku przy wypłacie | ROI brutto |
-| Lokata / obligacje | Belka 19% (lokata: co okres) | ROI brutto |
-| Gotówka | brak | domyślnie traci tyle, ile wynosi inflacja |
-| IKE | 0% po 60 r.ż.; przed 60 Belka 19% od zysku | limit wpłat |
-| IKZE | 10% po 65 r.ż.; przed 65 skala PIT od całości | ulga w roku wpłaty |
-| PPK / PPE | 0% po 60 r.ż.; przed 60 ograniczenia | składki pracodawcy i państwa |
-| OIPE | 0% po 60 r.ż. | limit wpłat jak IKE; dziś funduszowe |
-| OKI (inw./osk.) | podatek od aktywów 0,85% w 2027; od 2028 19% stopy NBP | wspólny limit 100 tys. zł / 25 tys. zł |
-| ZUS | skala PIT przy wypłacie | kapitał ÷ ŚDTŻ (projekcja GUS) |
+| Broker / krypto | Belka od zysku przy wypłacie | |
+| Lokata / obligacje | Belka (lokata: co okres) | |
+| Gotówka | brak | realnie traci tyle, ile wynosi inflacja |
+| IKE / OIPE | brak po 60 r.ż.; wcześniej Belka od zysku | roczny limit wpłat |
+| IKZE | ryczałt po 65 r.ż.; wcześniej skala PIT od całości | ulga w roku wpłaty |
+| PPK | brak po 60 r.ż.; zwrot wcześniej: dopłaty państwa przepadają, część środków pracodawcy idzie do ZUS | składki pracodawcy i państwa |
+| PPE | brak po 60 r.ż. | składka pracodawcy i dodatkowa |
+| OKI | podatek od wartości aktywów ponad limit zwolnienia, bez Belki | od 2027 r. |
+| ZUS | skala PIT i składka zdrowotna | kapitał ÷ ŚDTŻ (projekcja GUS) |
+
+Aktualne stawki i limity są w `app/simulation/config.py` i w Konfiguracji
+aplikacji.
 
 ## Szybki start
 

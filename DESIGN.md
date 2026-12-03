@@ -1,9 +1,11 @@
 # DESIGN.md — system wizualny FIRE Simulator
 
-Jedno źródło decyzji o wyglądzie i interakcjach. Każda reguła ma odpowiednik
-w `static/css/tokens.css` / `components.css` i jest pilnowana przez
-`qa/visual/tokens.spec.js`. Nowy widok buduj z tych klocków — nie dopisuj
-własnych kolorów, rozmiarów ani promieni.
+Jedno źródło decyzji o wyglądzie i interakcjach. Tokeny żyją w
+`static/css/tokens.css`, komponenty w `components.css`. Automatycznie
+(`qa/visual/tokens.spec.js`) pilnujemy kolorów tylko z tokenów, minimalnego
+rozmiaru fontu, kontrastu i braku emoji; resztę reguł sprawdza review. Nowy
+widok buduj z tych klocków — nie dopisuj własnych kolorów, rozmiarów ani
+promieni.
 
 ## 1. Zasady
 
@@ -151,7 +153,10 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **Coast FIRE** — część etatu; pensja pokrywa życie, oszczędności rosną bez wpłat.
 - **Barista FIRE** — część etatu z pensją mniejszą niż potrzeby; różnicę pokrywa portfel.
 - **Horyzont planu** — wiek, do którego liczymy wypłaty, metryki i kapitał końcowy.
+  Domyślnie wiek, którego dożywa co czwarta osoba w danym wieku i płci.
   Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.
+- **ŚDTŻ** — średnie dalsze trwanie życia z tablicy GUS; ZUS dzieli przez nie
+  kapitał, wyliczając emeryturę. Nie wyznacza horyzontu planu.
 - **Profil ryzyka** — limity koncentracji **nowych wpłat** (krypto, rynkowe,
   bezpieczne); działa na całą pulę, także we wrapperach, nie zmienia istniejącego portfela.
 - **Scenariusz rynkowy** — bessa, realne lub hossa; globalny config plus delty.
@@ -172,4 +177,7 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   są realne, bez przyszłej inflacji.
 - **Netto / „na rękę”** — kwota po podatkach i składkach. W UI mówimy „na rękę”,
   w metrykach „netto”; nie używamy „na czysto”.
-- **Bufor / spadek** — minimalny majątek netto na koniec horyzontu (0 = wydać wszystko).
+- **Spadek** — minimalny majątek netto na koniec horyzontu w Asystencie
+  (0 = wydać wszystko).
+- **Bufor** — w Symulatorze kwota, która zostaje na koniec etapu realizacji
+  (wypłata PMT jest liczona tak, by dokładnie ją zostawić).
