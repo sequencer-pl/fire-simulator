@@ -5,27 +5,47 @@
 .wizard-progress {
     margin-bottom: var(--sp-5);
     display: grid;
-    gap: var(--sp-2);
+    gap: 0;
+}
+
+/* Belka i rząd komórek tworzą jeden komponent: góra zaokrąglona,
+   dół domyka rząd etykiet. */
+.wizard-progress-track {
+    position: relative;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
 }
 
 .wizard-progress-bar {
     background: var(--grad-brand);
 }
 
-/* Etykiety kroków pod jedną belką postępu. */
+/* Etykiety kroków pod belką postępu — jedna komórka na krok. */
 .wz-step-labels {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(var(--wz-steps, 9), minmax(0, 1fr));
-    gap: var(--sp-1);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--r-sm) var(--r-sm);
+    overflow: hidden;
 }
 
-.wz-step-labels li { min-width: 0; }
+.wz-step-labels li {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-2) var(--sp-1);
+    text-align: center;
+}
+
+.wz-step-labels li + li { border-left: 1px solid var(--border); }
 
 .wz-step-label {
     display: block;
+    max-width: 100%;
     color: var(--text-3);
     font-size: var(--fs-xs);
     line-height: 1.2;
@@ -36,32 +56,22 @@
 
 .wz-step-labels li.is-done .wz-step-label { color: var(--text-2); }
 
+.wz-step-labels li.is-current { background: var(--surface-2); }
+
 .wz-step-labels li.is-current .wz-step-label {
     color: var(--text);
     font-weight: 650;
 }
 
-@media (max-width: 900px) {
+/* Poniżej ~1000 px najdłuższa etykieta nie mieści się w komórce
+   bez ucięcia — pokazujemy sam bieżący krok. */
+@media (max-width: 1000px) {
     .wz-step-labels { display: block; }
     .wz-step-labels li { display: none; }
-    .wz-step-labels li.is-current { display: block; }
-}
-
-.wizard-progress-track { position: relative; }
-
-/* Podziałki na 6 kroków nad wypełnieniem. */
-.wizard-progress-track::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(
-        90deg,
-        transparent 0,
-        transparent calc(100% / 6 - 1px),
-        var(--surface) calc(100% / 6 - 1px),
-        var(--surface) calc(100% / 6)
-    );
-    pointer-events: none;
+    .wz-step-labels li.is-current {
+        display: flex;
+        border-left: 0;
+    }
 }
 
 .wz-step { min-width: 0; }

@@ -56,7 +56,7 @@ const WZ_STEP_LABELS = {
     zus: "ZUS i OFE",
     oszczednosci: "Oszczędności",
     kapital: "Kapitał",
-    sabbatical: "Przejście na FIRE",
+    sabbatical: "Horyzont",
     strategia: "Podział wpłat",
     wynik: "Wynik",
 };
