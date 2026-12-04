@@ -25,6 +25,7 @@ from app.simulation.planner.solvers import (
     _append_coast_warning,
     _append_semi_warning,
     _plan_single,
+    _solve_affordable_above,
     _solve_savings,
 )
 from app.simulation.schemas import ResultSummary, SimulationInput
@@ -85,6 +86,16 @@ def plan(
     main_proj = _append_b2b_warning(main_proj, a)
     main_summary = build_summary(main_input, main_result)
     main_crash = _plan_crash_test(path, main_input, main_proj, target)
+    if (
+        path == 3
+        and target is not None
+        and main_solved.feasible
+        and main_proj.met
+        and not main_input.events
+    ):
+        main_solved.affordable_monthly = _solve_affordable_above(
+            main_input, target, a.bequest_target
+        )
     if extend_chart:
         main_proj = _extend_chart_to_100(main_input, main_proj)
 

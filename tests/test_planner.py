@@ -1113,6 +1113,23 @@ def test_path3_finds_earliest_fire_age():
     assert r.projection.met
 
 
+def test_path3_reports_budget_affordable_at_found_fire_age():
+    a = answers(
+        savings=1500,
+        allocations={"broker": 100},
+        capital={"broker": 1_000_000},
+    )
+    r = plan(3, a, 6000, scenarios=False)
+    affordable = r.solved.affordable_monthly
+
+    # Wiek FIRE to pełne lata — przy celu zostaje zapas, który plan
+    # pokazuje jako wyższy budżet możliwy w tym samym wieku.
+    assert affordable is not None and affordable > 6000
+    at_fire = P._vary_re(a, r.solved.retire_early_age)
+    assert P._evaluate(at_fire, affordable).met
+    assert not P._evaluate(at_fire, affordable + 2 * P.SURPLUS_TOLERANCE).met
+
+
 def test_path3_monotonic_in_re():
     a = answers()
     prev = -1.0

@@ -299,6 +299,36 @@ def _solve_payout(
     return (lo, True) if lo > 0 else (0.0, False)
 
 
+# Zapas budżetu na ścieżce 3 to informacja, nie cel planu: dokładność
+# do 10 zł wystarcza i oszczędza pełne przeliczenia.
+SURPLUS_TOLERANCE = 10.0
+
+
+def _solve_affordable_above(
+    data: SimulationInput, target: float, bequest: float = 0.0
+) -> float | None:
+    """Najwyższy stały budżet przy już wyliczonym wieku FIRE (ścieżka 3).
+
+    Wiek FIRE to pełne lata, więc przy samym celu część kapitału zostaje na
+    koniec planu. Szukamy w górę od celu, który plan już spełnia. ``None``,
+    gdy zapas jest mniejszy niż tolerancja.
+    """
+    lo = target
+    hi = target * 1.25
+    while _evaluate(data, hi, bequest).met:
+        lo = hi
+        hi *= 1.25
+        if hi > target * 10:
+            break
+    while hi - lo > SURPLUS_TOLERANCE:
+        mid = (lo + hi) / 2.0
+        if _evaluate(data, mid, bequest).met:
+            lo = mid
+        else:
+            hi = mid
+    return round(lo, -1) if lo - target >= SURPLUS_TOLERANCE else None
+
+
 def _append_cash_warning(proj: PlanProjection, data: SimulationInput) -> PlanProjection:
     for etap in data.stages:
         if etap.stage_type == "akumulacja" and "gotowka" in etap.accounts:

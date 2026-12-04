@@ -440,6 +440,9 @@ class PlanSolved(BaseModel):
     savings_monthly: float | None = None
     savings_pct: float | None = None
     retire_early_age: int | None = None
+    # Ścieżka 3: najwyższy stały budżet przy wyliczonym wieku FIRE, gdy
+    # wyraźnie przekracza cel (wiek FIRE to pełne lata, więc zostaje zapas).
+    affordable_monthly: float | None = None
     feasible: bool = True
     note: str = ""
 

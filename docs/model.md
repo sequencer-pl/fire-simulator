@@ -298,6 +298,13 @@ wynika z profilu ryzyka. Tylko na ścieżce 1 Asystent sprawdza też późniejsz
 starty ZUS (`optimizer.py`), bo tam wynikiem jest budżet, który ten wybór
 zmienia. Na ścieżkach 2 i 3 wiek ZUS to odpowiedź z kroku „ZUS i OFE”.
 
+Na ścieżce 3 wiek FIRE to pełne lata, więc przy celu budżetu część kapitału
+zostaje na koniec planu. Dla głównego wariantu (bez krachu) Asystent liczy
+też najwyższy stały budżet w tym samym wieku (`affordable_monthly`,
+dokładność 10 zł, ok. 0,3–0,5 s na plan). Pomiar na profilu z FIRE w 50 r.ż.
+i ZUS od 70: cel 7000 zł, możliwe ok. 7570 zł; ok. 640 tys. zł zostawało
+na koniec.
+
 ## 19. Zdarzenia i test krachu
 
 Stałe ROI pomija najważniejsze ryzyko wczesnej emerytury: zły rynek w

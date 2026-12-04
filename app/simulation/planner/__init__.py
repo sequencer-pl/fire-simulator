@@ -98,6 +98,7 @@ from app.simulation.planner.scenarios import (  # noqa: F401
 )
 from app.simulation.planner.solvers import (  # noqa: F401
     PAYOUT_TOLERANCE,
+    SURPLUS_TOLERANCE,
     WIZARD_POLICIES,
     _append_b2b_warning,
     _append_cash_warning,
@@ -111,6 +112,7 @@ from app.simulation.planner.solvers import (  # noqa: F401
     _plan_single,
     _policy_score,
     _savings_upper_bound,
+    _solve_affordable_above,
     _solve_payout,
     _solve_payout_unconstrained,
     _solve_re,

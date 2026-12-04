@@ -562,6 +562,17 @@ function wzRenderNumbers(data) {
     };
     const metrics = [];
     if (hasAnswer) metrics.push(wzAnswerTile(data, path));
+    // Ścieżka 3: wyższy budżet możliwy w tym samym wieku FIRE. Backend liczy
+    // go tylko dla głównego wariantu (assumptions z wzCollectAnswers) bez krachu.
+    const affordable = Number(data.solved?.affordable_monthly) || 0;
+    if (path === 3 && affordable > 0 && wzSelectedScenario === "realne" && !data.crash_mode) {
+        metrics.push({
+            key: "affordable",
+            label: "W tym wieku stać Cię na",
+            tip: "Wiek FIRE liczymy w pełnych latach, więc przy Twoim celu część pieniędzy zostaje na koniec planu.\n\nTyle możesz wydawać co miesiąc, przechodząc na FIRE w tym samym wieku.",
+            formatted: `${window.ResultsModel.fmtMoney(affordable)}/mies.`,
+        });
+    }
     metricKeys.forEach((metricKey) => {
         metrics.push(window.ResultsModel.metric(view, metricKey, overrides[metricKey] || {}));
     });
