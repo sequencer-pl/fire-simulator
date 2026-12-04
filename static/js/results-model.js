@@ -248,7 +248,7 @@
         },
         peakWealth: {
             label: "Szczyt majątku",
-            tip: "Najwyższy łączny stan wszystkich kont w trakcie planu.",
+            tip: "Najwyższa suma sald Twoich kont w trakcie planu, przed podatkiem. Bez ZUS i OFE — tego kapitału nie da się wypłacić.",
             kind: "money",
         },
         totalTax: {

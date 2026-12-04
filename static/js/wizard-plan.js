@@ -519,30 +519,29 @@ function wzRenderWaiting(root, waiting) {
     window.HintLoader.start(box, WZ_CRASH_LOADER_TIPS);
 }
 
-// Wiersz pytania ścieżki: budżet, oszczędności albo wiek FIRE.
-function wzAnswerRow(data, path) {
+// Kafel odpowiedzi na pytanie ścieżki: budżet, oszczędności albo wiek FIRE.
+function wzAnswerTile(data, path) {
     const fmt = (value) => `${Math.round(value).toLocaleString("pl-PL")} zł/mies.`;
-    const values = {};
-    [wzSelectedScenario].forEach((key) => {
-        const scenario = data.scenarios?.[key];
-        if (!scenario) return;
-        if (wzScenarioInfeasible(scenario, path)) {
-            values[key] = { formatted: path === 3 ? "po emeryturze" : "nieosiągalne", tone: "muted" };
-        } else if (path === 1) {
-            values[key] = { formatted: fmt(scenario.payout_monthly) };
-        } else if (path === 2) {
-            values[key] = { formatted: fmt(scenario.savings_monthly) };
-        } else {
-            values[key] = { formatted: `${scenario.retire_early_age} lat` };
-        }
-    });
+    const scenario = data.scenarios?.[wzSelectedScenario];
     const labels = {
         1: ["Budżet na życie", "Najniższy miesięczny budżet na życie po zobowiązaniach od startu FIRE do końca horyzontu."],
         2: ["Odkładaj", "Miesięczne oszczędności potrzebne, aby utrzymać docelowy budżet na życie."],
         3: ["Wiek FIRE", "Najwcześniejszy wiek, od którego plan utrzymuje docelowy budżet na życie."],
     };
     const [label, tip] = labels[path] || labels[1];
-    return { label, tip, values, answer: true };
+    let formatted = "—";
+    let tone = "";
+    if (scenario && wzScenarioInfeasible(scenario, path)) {
+        formatted = path === 3 ? "po emeryturze" : "nieosiągalne";
+        tone = "muted";
+    } else if (scenario && path === 1) {
+        formatted = fmt(scenario.payout_monthly);
+    } else if (scenario && path === 2) {
+        formatted = fmt(scenario.savings_monthly);
+    } else if (scenario) {
+        formatted = `${scenario.retire_early_age} lat`;
+    }
+    return { key: "answer", label, tip, formatted, tone, answer: true };
 }
 
 // Kluczowe liczby wybranego wariantu — tego samego, co wykresy i tabele
@@ -550,50 +549,35 @@ function wzAnswerRow(data, path) {
 function wzRenderNumbers(data) {
     const box = document.querySelector("[data-results-compare]");
     if (!box) return;
-    const keys = [wzSelectedScenario];
     const path = data.path || wzCurrentPath();
-    const views = Object.fromEntries(keys.map((key) => [key, window.ResultsModel.fromWizard(data, key)]));
+    const view = window.ResultsModel.fromWizard(data, wzSelectedScenario);
     const metricKeys = ["avgMonthly", "portfolioMinMonthly", "totalWithdrawnPrivate", "peakWealth", "finalWealthNet", "taxAndHealth"];
-    const hasAnswer = Boolean(data.scenarios?.[keys[0]]);
+    const hasAnswer = Boolean(data.scenarios?.[wzSelectedScenario]);
     if (path !== 1 || !hasAnswer) metricKeys.splice(1, 0, "minMonthly");
-    if (keys.some((key) => (views[key].summary?.zus_monthly ?? 0) > 0)) metricKeys.push("zusMonthly");
+    if ((view.summary?.zus_monthly ?? 0) > 0) metricKeys.push("zusMonthly");
     const overrides = {
         portfolioMinMonthly: { label: "Minimalna wypłata z portfela" },
         peakWealth: { label: "Majątek szczytowy" },
         taxAndHealth: { label: "Podatki i składki" },
     };
-    const rows = [];
-    if (hasAnswer) rows.push(wzAnswerRow(data, path));
+    const metrics = [];
+    if (hasAnswer) metrics.push(wzAnswerTile(data, path));
     metricKeys.forEach((metricKey) => {
-        const values = {};
-        let label = "";
-        let tip = "";
-        keys.forEach((key) => {
-            const metric = window.ResultsModel.metric(views[key], metricKey, overrides[metricKey] || {});
-            label = metric.label;
-            tip = metric.tip;
-            values[key] = { formatted: metric.formatted, tone: metric.tone };
-        });
-        rows.push({ label, tip, values });
+        metrics.push(window.ResultsModel.metric(view, metricKey, overrides[metricKey] || {}));
     });
-    const refunds = keys.map((key) => Number(views[key].projection?.ikze_refund_total) || 0);
-    if (refunds.some((value) => value > 0.5)) {
-        const values = {};
-        keys.forEach((key, index) => {
-            values[key] = { formatted: window.ResultsModel.fmtMoney(refunds[index]) };
-        });
-        rows.push({
+    const refund = Number(view.projection?.ikze_refund_total) || 0;
+    if (refund > 0.5) {
+        metrics.push({
+            key: "ikzeRefund",
             label: "Ulga IKZE",
             tip: "Suma zwrotów podatku z wpłat na IKZE w całym planie, reinwestowana zgodnie z planem.",
-            values,
+            formatted: window.ResultsModel.fmtMoney(refund),
         });
     }
-    const columns = keys.map((key) => ({
-        key,
-        label: `${WZ_SCENARIO_LABELS[key] || key}${data.crash_mode ? " · krach" : ""}`,
-        icon: iconSvg(data.crash_mode ? "crash" : WZ_SCENARIO_ICONS[key]),
-    }));
-    box.innerHTML = window.ResultsMetrics.compareHtml(columns, rows);
+    const variant = `${WZ_SCENARIO_LABELS[wzSelectedScenario] || wzSelectedScenario}${data.crash_mode ? " · krach" : ""}`;
+    const icon = iconSvg(data.crash_mode ? "crash" : WZ_SCENARIO_ICONS[wzSelectedScenario]);
+    box.innerHTML = `<div class="wz-metrics-variant"><span class="chip">${icon}${escapeHtml(variant)}</span></div>`
+        + window.ResultsMetrics.tilesHtml(metrics, view.summary);
 }
 
 // Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.

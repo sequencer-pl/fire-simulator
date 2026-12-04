@@ -62,19 +62,10 @@
         });
     }
 
-    // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze: tabela
-    // z kolumną wariantu (tu jeden plan, w Asystencie wybrany scenariusz).
-    function renderMetrics(container, metrics) {
+    // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze: kafle.
+    function renderMetrics(container, metrics, summary) {
         if (!container) return;
-        const rows = (metrics || []).map((metric) => ({
-            label: metric.label,
-            tip: metric.tip,
-            values: { plan: { formatted: metric.formatted, tone: metric.tone } },
-        }));
-        container.innerHTML = window.ResultsMetrics.compareHtml(
-            [{ key: "plan", label: "Twój plan", icon: window.iconSvg("target") }],
-            rows,
-        );
+        container.innerHTML = window.ResultsMetrics.tilesHtml(metrics, summary);
     }
 
     function renderFacts(container, facts) {
@@ -321,7 +312,11 @@
         renderWarnings(hero("warnings"), critical);
         renderNotes(hero("notes"), notes);
         if (hero("metrics")) {
-            renderMetrics(hero("metrics"), view.metrics || metricsFor(view.planView));
+            renderMetrics(
+                hero("metrics"),
+                view.metrics || metricsFor(view.planView),
+                view.planView?.summary,
+            );
         }
         renderFacts(hero("facts"), view.facts);
         renderWhy(hero("why"), view.why);

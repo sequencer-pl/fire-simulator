@@ -92,24 +92,7 @@
 
 .wz-plan-why { margin-top: var(--sp-3); }
 
-/* Kluczowe liczby: metryki w wierszach, scenariusze w kolumnach. */
-.wz-compare-table td.wz-compare-label { color: var(--text-2); white-space: nowrap; }
-
-.wz-compare-head {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-1);
-}
-
-.wz-compare-head .icon { width: 14px; height: 14px; }
-
-.wz-compare-table tbody tr:first-child td { font-size: var(--fs-md); font-weight: 650; }
-
-.wz-compare-table td.is-muted { color: var(--text-3); }
-
 .wz-notes { margin-top: var(--sp-4); }
-
-.wz-compare-table td.amount { white-space: nowrap; }
 
 .wz-fact-row:not(:empty) {
     margin-top: var(--sp-2);
@@ -356,3 +339,11 @@
         padding: 0;
     }
 }
+
+/* Wariant, którego dotyczą kluczowe liczby (scenariusz, krach). */
+.wz-metrics-variant {
+    display: flex;
+    margin-bottom: var(--sp-2);
+}
+
+.wz-metrics-variant .chip .icon { width: 12px; height: 12px; }

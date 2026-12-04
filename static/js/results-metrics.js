@@ -2,7 +2,11 @@
 
 (function () {
     function metricHtml(metric) {
-        const classes = ["metric", metric.tone ? `is-${metric.tone}` : ""]
+        const classes = [
+            "metric",
+            metric.tone ? `is-${metric.tone}` : "",
+            metric.answer ? "is-answer" : "",
+        ]
             .filter(Boolean)
             .join(" ");
         const label = metric.tip
@@ -17,7 +21,59 @@
         return `<div class="${classes}"${title}>
             <span class="metric-label">${label}</span>
             <span class="metric-value">${metric.formatted}${note}</span>
+            ${metric.viz || ""}
         </div>`;
+    }
+
+    function pctText(value) {
+        return `${Math.round(value).toLocaleString("pl-PL")}%`;
+    }
+
+    // Skąd pochodzą wypłaty: portfel i ZUS. Tylko proporcja gotowych sum
+    // z backendu — front niczego tu nie liczy od nowa.
+    function sourcesViz(summary) {
+        const portfolio = Math.max(0, Number(summary?.total_withdrawn_private) || 0);
+        const zus = Math.max(0, Number(summary?.total_withdrawn_zus) || 0);
+        const total = portfolio + zus;
+        if (total <= 0 || zus <= 0.5 || portfolio <= 0.5) return "";
+        const share = (portfolio / total) * 100;
+        const text = `Wypłaty: z portfela ${pctText(share)}, z ZUS ${pctText(100 - share)}`;
+        return `<div class="metric-viz" role="img" aria-label="${window.escapeHtml(text)}">
+            <span class="metric-bar">
+                <span class="metric-bar-part is-portfolio" style="width:${share.toFixed(2)}%"></span>
+                <span class="metric-bar-part is-zus" style="width:${(100 - share).toFixed(2)}%"></span>
+            </span>
+            <span class="metric-viz-legend" aria-hidden="true">
+                <span><span class="metric-key is-portfolio"></span>portfel ${pctText(share)}</span>
+                <span><span class="metric-key is-zus"></span>ZUS ${pctText(100 - share)}</span>
+            </span>
+        </div>`;
+    }
+
+    // Ile z wypłacanych pieniędzy zostaje na rękę (efektywność podatkowa).
+    function netShareViz(summary) {
+        const efficiency = Number(summary?.tax_efficiency);
+        if (!Number.isFinite(efficiency) || efficiency <= 0) return "";
+        const share = Math.min(100, efficiency);
+        const text = `Na rękę zostaje ${pctText(share)} wypłat`;
+        return `<div class="metric-viz" role="img" aria-label="${window.escapeHtml(text)}">
+            <span class="metric-bar">
+                <span class="metric-bar-part is-net" style="width:${share.toFixed(2)}%"></span>
+            </span>
+            <span class="metric-viz-legend" aria-hidden="true"><span>${window.escapeHtml(text)}</span></span>
+        </div>`;
+    }
+
+    const VIZ = { avgMonthly: sourcesViz, taxAndHealth: netShareViz };
+
+    // Kafle kluczowych liczb: wspólne dla Asystenta i Symulatora. `summary`
+    // to ResultSummary wybranego wariantu; z niego biorą się infografiki.
+    function tilesHtml(metrics, summary) {
+        const tiles = (metrics || []).map((metric) => {
+            const viz = VIZ[metric.key]?.(summary) || "";
+            return metricHtml(viz ? { ...metric, viz } : metric);
+        });
+        return `<div class="metric-grid is-wide is-tiles">${tiles.join("")}</div>`;
     }
 
     function render(container, metrics, options = {}) {
@@ -39,37 +95,5 @@
         return `<div class="${classes}">${(metrics || []).map(metricHtml).join("")}</div>`;
     }
 
-    // Tabela porównawcza: wiersze to metryki, kolumny to warianty (scenariusze).
-    // columns: [{ key, label, icon, selected, warn }]
-    // rows: [{ label, tip, values: { [key]: { formatted, tone } } }]
-    function compareHtml(columns, rows) {
-        const head = columns.map((column) => {
-            const classes = ["amount", column.selected ? "is-selected" : ""].filter(Boolean).join(" ");
-            const warn = column.warn ? window.iconSvg("warning", "wz-compare-warn") : "";
-            return `<th class="${classes}" scope="col" data-col="${window.escapeHtml(column.key)}">
-                <span class="wz-compare-head">${column.icon || ""}${window.escapeHtml(column.label)}${warn}</span>
-            </th>`;
-        }).join("");
-        const body = rows.map((row) => {
-            const label = row.tip
-                ? window.tipLabelHtml(row.label, row.tip)
-                : window.escapeHtml(row.label);
-            const cells = columns.map((column) => {
-                const cell = row.values[column.key] || { formatted: "—" };
-                const classes = [
-                    "amount",
-                    column.selected ? "is-selected" : "",
-                    cell.tone ? `is-${cell.tone}` : "",
-                ].filter(Boolean).join(" ");
-                return `<td class="${classes}" data-col="${window.escapeHtml(column.key)}">${cell.formatted}</td>`;
-            }).join("");
-            return `<tr><td class="wz-compare-label">${label}</td>${cells}</tr>`;
-        }).join("");
-        return `<div class="table-wrap"><table class="wz-compare-table">
-            <thead><tr><th class="wz-compare-label" scope="col"><span class="visually-hidden">Metryka</span></th>${head}</tr></thead>
-            <tbody>${body}</tbody>
-        </table></div>`;
-    }
-
-    window.ResultsMetrics = { metricHtml, render, html, compareHtml };
+    window.ResultsMetrics = { metricHtml, render, html, tilesHtml };
 })();

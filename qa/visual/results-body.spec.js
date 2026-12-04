@@ -57,7 +57,7 @@ test("Asystent pokazuje wspólne Etapy i tabelę rok po roku", async ({ page }) 
     expect(capitalAxis.some((label) => label.includes("tys."))).toBe(false);
 });
 
-test("Dymek w tabeli Kluczowe liczby nie jest przycinany przez kontener", async ({ page }) => {
+test("Dymek w kaflu Kluczowe liczby nie jest przycinany przez kontener", async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop hover check");
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.evaluate((plan) => {
@@ -68,7 +68,7 @@ test("Dymek w tabeli Kluczowe liczby nie jest przycinany przez kontener", async 
         );
     }, PLAN);
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
-    const tip = page.locator("#wzMetrics tbody tr").first().locator(".tip");
+    const tip = page.locator("#wzMetrics .metric").first().locator(".tip");
     await tip.scrollIntoViewIfNeeded();
     await tip.hover();
     const tooltip = tip.locator(".tooltip");
@@ -121,7 +121,7 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
     // Wybór po dojściu wyniku nie czeka i nie pokazuje loadera.
     await crashButton.click();
     await expect(page.locator("[data-results-waiting]")).toHaveCount(0);
-    await expect(page.locator("#wzMetrics thead")).toContainText("krach");
+    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toContainText("krach");
 
     // Powrót (np. z Symulatora) odtwarza krach z pamięci, bez nowego zapytania.
     let crashCalls = 0;
@@ -130,7 +130,7 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
     });
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
     await expect(page.locator('#wzScenariosBox [data-crash-mode="on"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#wzMetrics thead")).toContainText("krach");
+    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toContainText("krach");
     expect(crashCalls).toBe(0);
 });
 
@@ -151,7 +151,7 @@ test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) =>
     await page.locator("#simulateBtn").click();
     await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
-    await expect(page.locator("#wzMetrics tbody tr")).toHaveCount(7);
+    await expect(page.locator("#wzMetrics .metric")).toHaveCount(7);
     await expect(page.locator("[data-results-plan-time] .wz-gantt-row")).not.toHaveCount(0);
     await expect(page.locator("[data-results-plan-time] .stage-line")).not.toHaveCount(0);
     await expect(page.locator("#wzAccountFlows tbody tr")).not.toHaveCount(0);

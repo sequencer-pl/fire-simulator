@@ -673,7 +673,7 @@ const harness = `
         wzSelectedScenario = "realne";
         wzRenderResult(wzPlan);
         return document.getElementById("wzHeroAnswer").textContent.includes("5")
-            && document.querySelectorAll("#wzMetrics .wz-compare-table tbody tr").length === 8
+            && document.querySelectorAll("#wzMetrics .metric-grid.is-tiles .metric").length === 8
             && document.querySelectorAll("#wzTimeline .wz-timeline-segment").length === 2
             && document.querySelectorAll("#wzFlowsGantt .wz-gantt-row").length >= 3
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
@@ -734,7 +734,7 @@ const harness = `
     });
     check("metryki: min/średnia to budżet na życie, portfel osobno z summary", () => {
         wzRenderResult(wzPlan);
-        const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics tbody tr")]
+        const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics .metric")]
             .find((node) => node.textContent.includes(label));
         const min = metricByLabel("Minimalny budżet na życie");
         const avg = metricByLabel("Średni budżet na życie");
