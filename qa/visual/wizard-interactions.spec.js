@@ -98,7 +98,7 @@ test("mobile layout stays within the screen throughout the employment path", asy
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
     await expect(page.locator("#wzScenariosBox [data-scenario]")).toHaveCount(3);
-    await expect(page.locator("#wzMetrics thead th[data-col]")).toHaveCount(1);
+    await expect(page.locator("#wzMetrics .wz-metrics-variant .chip")).toHaveCount(1);
     await expect(page.locator("#wzFlowsGantt .wz-gantt-row").first()).toBeVisible();
     await expect(page.locator("#wzChartsWrap")).toBeVisible();
     await expect(page.locator("#wzWithdrawalsChart svg")).toBeVisible();
