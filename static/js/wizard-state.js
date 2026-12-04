@@ -86,15 +86,11 @@ const WZ_PLAN_LOADER_TIPS = [
 
     "Procent składany wynagradza cierpliwość. Loader na razie tylko ją testuje.",
     "Plan FIRE to maraton, nie sprint. Szkoda tylko, że maraton nie ma opcji pominięcia pierwszych 30 kilometrów.",
-    "Nie chodzi o szybki zysk. Chodzi o to, żeby nie musieć się spieszyć.",
     "Czas w rynku bije timing rynku. Przynajmniej w teorii, którą wyjątkowo łatwo zrozumieć na wykresie historycznym.",
-    "Cierpliwość jest jak procent składany: początkowo niewidoczna, potem robi całą robotę.",
     "Spokojnie. Twoja wolność finansowa nie przyjdzie szybciej tylko dlatego, że patrzysz na pasek postępu.",
-    "Dobre decyzje finansowe potrzebują czasu. Na szczęście nie musisz podejmować ich wszystkich dzisiaj.",
-    "Nie ma trybu instant na niezależność finansową. Jest dobra mapa, konsekwencja i trochę szczęścia.",
-    "Każdy chce efektów procentu składanego. Mało kto ma cierpliwość, żeby uzbierać potrzebny mu kapitał.",
+    "Każdy chce efektów procentu składanego. Mało kto ma cierpliwość, żeby doczekać chwili, w której je widać.",
     "Symulacja trwa sekundy. Oszczędzanie — lata.",
-    "Za chwilę zobaczysz wynik symulacji, ale nie zobaczysz przyszłości.",
+    "Za chwilę zobaczysz wynik symulacji. Przyszłości niestety nie.",
     "Za chwilę zobaczysz trzy scenariusze. Żaden nie jest przepowiednią.",
     "Ten symulator działa znacznie szybciej niż procent składany.",
     "Wynik — za chwilę. Konsekwencje — za dwadzieścia lat.",
@@ -102,12 +98,11 @@ const WZ_PLAN_LOADER_TIPS = [
 
     // Pieniądze i życie
 
-    "Pieniądze szczęścia nie dają. Ale ich brak potrafi bardzo skutecznie je odebrać.",
     "Możesz mieć wszystko, czego chcesz. Problem w tym, że wtedy nie będziesz mieć pieniędzy.",
-    "Nie musisz być bogaty. Wystarczy, że nie będziesz musiał udawać, że lubisz poniedziałki.",
-    "Luksus to niekoniecznie drogi samochód. Czasem luksusem jest możliwość powiedzenia szefowi, co naprawdę o nim myślisz.",
-    "Nie odkładasz życia na później. Próbujesz kupić sobie możliwość decydowania o nim wcześniej.",
+    "Bogactwo jest przereklamowane. Wystarczy przestać udawać, że lubi się poniedziałki.",
+    "Prawdziwy luksus to nie samochód. To możliwość powiedzenia szefowi, co się naprawdę myśli.",
     "Nie oszczędzasz po to, żeby umrzeć z największym portfelem. To byłaby dość kiepska strategia.",
+    "Rynek potrafi zepsuć plan FIRE. Nowy samochód co trzy lata też.",
 
     // Czas i rynek
 
@@ -118,70 +113,67 @@ const WZ_PLAN_LOADER_TIPS = [
     "Rynek nie wie, że istniejesz. I całe szczęście, bo nie musisz mu niczego udowadniać.",
     "Kupowanie tanio i sprzedawanie drogo brzmi banalnie. Dlatego większość ludzi robi dokładnie odwrotnie.",
     "Giełda jest jedynym miejscem, w którym ludzie uciekają ze sklepu, gdy przeceny są największe.",
-    "Nie musisz pokonać rynku. Wystarczy, że nie pokonasz sam siebie.",
     "Trudno jest prognozować, szczególnie jeśli prognozy te dotyczą przyszłości.",
     "Tym razem jest inaczej. Najdroższe zdanie w historii inwestowania.",
-    "Najlepszy moment na inwestowanie był wczoraj. Drugi najlepszy to wtedy, kiedy przestaniesz szukać najlepszego momentu.",
+    "Historyczna stopa zwrotu mówi, co się wydarzyło. Reklamy funduszy mówią, że to się powtórzy.",
+    "Reguła 4% powstała na danych z USA. Polska giełda nic o tym nie wie.",
+    "Średni zwrot 7% nie oznacza, że jakikolwiek rok przyniósł 7%.",
+    "Spadek o 30% na wykresie to kreska. Na koncie to kilka lat oszczędności.",
+    "Rynek może pozostać nieracjonalny dłużej, niż starczy Ci pieniędzy.",
 
     // Ryzyko i niepewność
 
     "Każdy plan opiera się na założeniach. Przyszłość ma jednak irytujący zwyczaj, żeby ich nie przestrzegać.",
     "ROI z symulacji nie jest obietnicą. Jest hipotezą, dopóki rynek nie powie: sprawdzam.",
-    "Zmienność to nie usterka rynku, tylko koszt uczestnictwa w nim.",
-    "Dywersyfikacja nie eliminuje strat. Ogranicza ryzyko, że jedna zła decyzja pociągnie za sobą wszystko.",
-    "Poduszka finansowa nie pracuje na Twój zysk. Pracuje na to, żebyś nie musiał podejmować desperackich decyzji.",
     "Spadek o 50% wymaga wzrostu o 100%, żeby wrócić do punktu wyjścia.",
-    "Historyczna stopa zwrotu mówi, co się wydarzyło, a nie co się stanie.",
-    "Jeśli nie znasz swojego horyzontu, każdy spadek wygląda jak katastrofa.",
     "Jeśli Twój plan zakłada ROI 15% rocznie, to może zamiast symulować FIRE, zasymuluj jednorożca.",
     "Jeśli plan działa wyłącznie przy optymistycznych założeniach, to nie jest plan. To życzenie z Excela.",
+    "Excel przyjmie każdą stopę zwrotu. Rynek — niekoniecznie.",
     "Ryzyko rynkowe możesz ograniczyć, trzymając gotówkę. Wtedy zaczynasz martwić się inflacją. Ryzyko nie lubi bezrobocia.",
 
-    // Podatki i polskie realia
+    // Podatki, ZUS i polskie realia
 
-    "IKE i IKZE nie są magicznymi maszynkami do zarabiania. Ich przewaga tkwi w podatkach.",
+    "IKE i IKZE nie zarabiają więcej. Po prostu mniej oddają.",
+    "Podatek Belki ma jedną zaletę: płacisz go tylko od zysku. To w zasadzie cała lista zalet.",
+    "Lokata na 6% przy inflacji 6% to bardzo bezpieczny sposób na stanie w miejscu. Po Belce — nawet nie w miejscu.",
     "Inflacja nie zabiera Ci banknotów. Zabiera to, co możesz za nie kupić.",
+    "Gotówka nie straci 30% w miesiąc. Przy inflacji 2,5% zajmie jej to spokojnie 14 lat.",
+    "Inflacja 3% brzmi niewinnie. Po 24 latach ceny są dwa razy wyższe.",
+    "Opłata 1% rocznie brzmi skromnie. Przez 30 lat zjada mniej więcej co czwartą złotówkę.",
     "Podatki są pewne. Stopy zwrotu już niekoniecznie.",
+    "W PPK pracodawca i państwo dopłacają za to, że zostajesz. Mimo to spora część ludzi się wypisuje.",
+    "Emerytura z ZUS to kapitał podzielony przez długość dalszego życia. Matematyka jest prosta. Wynik — rzadko przyjemny.",
+    "ZUS to nie skarbonka, tylko ubezpieczenie od długiego życia. Portfel może się skończyć. Dożywotnia emerytura — z definicji nie.",
+    "Najgorszy scenariusz dla portfela to nie krach. To dożyć setki bez emerytury.",
+    "Ani ten symulator, ani kalkulator ZUS nie wie, co Sejm uchwali w 2040 roku.",
 
     // Zachowanie i psychologia
 
-    "Twój największy koszt inwestycyjny to nie prowizja. To decyzje pod wpływem emocji.",
-    "Nie potrzebujesz perfekcyjnej strategii. Potrzebujesz takiej, której nie porzucisz po pierwszym spadku.",
-    "Wybór strategii jest łatwy. Trudniej jest jej nie zmieniać co tydzień.",
-    "Podnoszenie standardu życia wraz z pensją to inflacja, którą tworzysz sam.",
     "Oglądanie portfela codziennie nie zwiększa stopy zwrotu.",
+    "Jeśli strategia wymaga codziennego sprawdzania, czy nadal działa, to raczej hobby niż strategia.",
     "Zmiana strategii po każdym spadku to też strategia, tylko kosztowna.",
+    "Wybór strategii jest łatwy. Trudniej jest jej nie zmieniać co tydzień.",
     "Czasem najlepszą decyzją inwestycyjną jest nie robić nic. Dla niektórych okazuje się to zadaniem ekstremalnie trudnym.",
     "Człowiek potrafi racjonalizować niemal każdą decyzję. Szczególnie tę, którą już podjął.",
-    "Nie każda zachcianka jest problemem. Problem zaczyna się wtedy, gdy każdą zachciankę nazywasz potrzebą.",
+    "Podnoszenie standardu życia wraz z pensją to inflacja na własne życzenie.",
     "Najłatwiej wydaje się pieniądze, których nie widzimy. Dlatego karta kredytowa jest tak doskonałym wynalazkiem.",
-    "Nie jesteś Warrenem Buffettem. I prawdopodobnie nie musisz nim być, żeby osiągnąć swój cel.",
-    "Twój portfel nie potrzebuje emocjonalnego wsparcia. Potrzebuje, żebyś dał mu święty spokój.",
-    "Jeśli strategia wymaga codziennego sprawdzania, czy nadal działa, być może to nie strategia, tylko źródło stresu.",
+    "Twój portfel nie potrzebuje emocjonalnego wsparcia. Potrzebuje świętego spokoju.",
 
     // FIRE i niezależność finansowa
 
-    "FIRE to nie moment, w którym przestajesz pracować. To moment, w którym przestajesz musieć pracować.",
-    "Twoja stopa oszczędności jest ważniejsza niż stopa zwrotu z ostatniego miesiąca.",
     "Wiek FIRE to wynik oszczędności, nie odwagi.",
-    "Im niższe wydatki, tym mniej kapitału potrzebujesz. Wydatki zmienisz szybciej niż stopę zwrotu.",
-    "Celem nie jest emerytura w wieku 40 lat. Celem jest możliwość niepracowania w wieku 40 lat. To spora różnica.",
-    "Wolność finansowa nie oznacza, że nie musisz nic robić. Oznacza, że nie musisz robić rzeczy, których nie chcesz.",
     "Możesz pracować do siedemdziesiątki. To też jest strategia. Niekoniecznie dobra, ale matematycznie dopuszczalna.",
+    "Nie musisz być Warrenem Buffettem, żeby przejść na FIRE. On sam zresztą nigdy nie przeszedł.",
+    "Warren Buffett był milionerem przed 35. urodzinami, a pracował po dziewięćdziesiątkę. Najwyraźniej FI bez RE też się liczy.",
+    "Możesz przejść na emeryturę w wieku 35 lat. Wystarczy, że odziedziczysz kilka milionów.",
+    "Nie każda osoba z drogim zegarkiem jest bogata. Niektóre po prostu mają drogi zegarek.",
 
     // Wpłaty a procent składany
 
-    "Na początku oszczędzania liczą się wpłaty, nie stopa zwrotu. Dołożenie 1 000 zł do 1 000 zł podwaja kapitał.",
-    "Przy 1 000 000 zł kapitału nawet 2% zwrotu daje więcej niż kolejne 1 000 zł odłożone z pensji.",
+    "Na starcie wpłaty biją stopę zwrotu. Dołożenie 1 000 zł do 1 000 zł to +100%. Żaden uczciwy fundusz tyle nie obiecuje.",
+    "Przy milionie w portfelu 2% zwrotu to 20 000 zł rocznie. Odkładając po 1 000 zł miesięcznie, zbierasz to prawie dwa lata.",
     "Przy małym kapitale liczy się każda wpłata. Przy dużym — każdy ułamek procenta.",
-    "Na pierwszy milion w portfelu FIRE w większości zapracują wpłaty. Na kolejne — procent składany.",
-
-    // Bezczelności i finansowe otrzeźwienie
-
-    "Możesz próbować pokonać inflację, rynek i podatki. Ale jeśli przegrasz z własnym budżetem, cała reszta nie ma znaczenia.",
-    "Możesz przejść na emeryturę w wieku 35 lat. Wystarczy, że odziedziczysz kilka milionów.",
-    "Nie każda osoba z drogim zegarkiem jest bogata. Niektóre po prostu mają drogi zegarek.",
-    "Rynek może pozostać nieracjonalny dłużej, niż Ty pozostaniesz wypłacalny.",
+    "Pierwszy milion zbudują głównie Twoje wpłaty. Kolejne — w coraz większej części procent składany.",
 ];
 
 let wzInitialized = false;
