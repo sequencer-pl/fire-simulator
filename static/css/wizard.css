@@ -5,72 +5,72 @@
 .wizard-progress {
     margin-bottom: var(--sp-5);
     display: grid;
-    gap: 0;
-}
-
-/* Belka i rząd komórek tworzą jeden komponent: góra zaokrąglona,
-   dół domyka rząd etykiet. */
-.wizard-progress-track {
-    position: relative;
-    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    gap: var(--sp-2);
 }
 
 .wizard-progress-bar {
     background: var(--grad-brand);
 }
 
-/* Etykiety kroków pod belką postępu — jedna komórka na krok. */
+/* Etykiety kroków pod belką: bez ramek, jak pozycje menu. Bieżący krok
+   wygląda jak aktywna zakładka w nawigacji, ukończone mają ptaszek. */
 .wz-step-labels {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(var(--wz-steps, 9), minmax(0, 1fr));
-    border: 1px solid var(--border);
-    border-top: 0;
-    border-radius: 0 0 var(--r-sm) var(--r-sm);
-    overflow: hidden;
+    gap: var(--sp-1);
 }
 
 .wz-step-labels li {
     min-width: 0;
     display: flex;
-    align-items: center;
     justify-content: center;
-    padding: var(--sp-2) var(--sp-1);
-    text-align: center;
 }
 
-.wz-step-labels li + li { border-left: 1px solid var(--border); }
-
 .wz-step-label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
     max-width: 100%;
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-md);
     color: var(--text-3);
     font-size: var(--fs-xs);
+    font-weight: 600;
     line-height: 1.2;
+    white-space: nowrap;
+}
+
+.wz-step-label-text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.wz-step-label .icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    color: var(--primary-text);
 }
 
 .wz-step-labels li.is-done .wz-step-label { color: var(--text-2); }
 
-.wz-step-labels li.is-current { background: var(--surface-2); }
-
 .wz-step-labels li.is-current .wz-step-label {
     color: var(--text);
-    font-weight: 650;
+    background: var(--primary-soft);
 }
 
-/* Poniżej ~1000 px najdłuższa etykieta nie mieści się w komórce
-   bez ucięcia — pokazujemy sam bieżący krok. */
+/* Poniżej ~1000 px etykiety nie mieszczą się obok siebie — zostaje sam
+   bieżący krok. */
 @media (max-width: 1000px) {
     .wz-step-labels { display: block; }
     .wz-step-labels li { display: none; }
     .wz-step-labels li.is-current {
         display: flex;
-        border-left: 0;
+        justify-content: flex-start;
     }
 }
 
