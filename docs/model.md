@@ -81,6 +81,13 @@ Taki wynik jest poglądowy.
   podstawowych do ZUS dotyczy tylko zwrotu przy likwidacji programu (ustawa
   o PPE) i nie jest modelowane.
 
+**Kolejność przy stałym celu wypłat** (Asystent): najpierw konta dostępne bez
+kary, potem IKE i OIPE przed progiem, potem PPK i PPE przed progiem, na końcu
+IKZE przed 65. PPK/PPE idą po IKE/OIPE, bo ich zwrot kosztuje więcej niż Belka
+od zysku (dopłaty i 30% od pracodawcy). Zwrot PPK następuje dopiero wtedy, gdy
+konta wcześniejszych grup nie pokrywają rocznej wypłaty. W ramach grupy
+wypłata idzie proporcjonalnie do sald (albo według polityki `_roi`/`_tax`).
+
 PPK, PPE, IKE i OIPE po 60 r.ż. oraz IKZE po 65 r.ż. — stawki docelowe z configu.
 Model nie sprawdza 5-letniego stażu wpłat IKE/IKZE ani warunku rozłożenia
 wypłaty PPK na raty.
@@ -249,7 +256,9 @@ Wszystkie ekrany biorą metryki z `app/simulation/summary.py` (`ResultSummary`):
 - **Mnożnik kapitału** = łączna korzyść netto / (kapitał początkowy + wpłaty
   własne). Wpłaty własne liczymy tylko w akumulacji; obejmują dopłaty do
   gotówki, ale nie składki ZUS.
-- **Majątek** (szczyt, koniec, brutto) obejmuje wszystkie salda, w tym ZUS.
+- **Majątek szczytowy** = najwyższa suma sald kont prywatnych (początek lub
+  koniec roku), bez kapitału ZUS i OFE — tak jak kolumna „Majątek” w tabeli.
+  Kapitału ZUS nie da się wypłacić, więc nie jest majątkiem do wydania.
   **Majątek końcowy netto** to wartość po podatku od likwidacji kont.
 
 ## 16. Zobowiązania czasowe

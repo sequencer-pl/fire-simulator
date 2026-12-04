@@ -12,6 +12,7 @@ from app.simulation.cashflow import (
 )
 from app.simulation.config import (
     ACCOUNT_LABELS,
+    EARLY_PENALTY_ACCOUNTS,
     AccountRules,
     TaxConfig,
     account_display_label,
@@ -376,11 +377,19 @@ def _process_ppk_forfeits(
                 if a == "zus" or base_account_key(a) == "nieruchomosc":
                     continue
                 r = config.get_account_rules(a)
+                # Przed PPK silnik sięga po konta dostępne i IKE/OIPE
+                # (tańsze przed progiem wieku), więc też one odsuwają zwrot.
+                cheaper_early = (
+                    r is not None
+                    and r.early_tax_model != "scale"
+                    and base_account_key(a) not in EARLY_PENALTY_ACCOUNTS
+                )
                 if (
                     not r
                     or r.min_withdrawal_age <= 0
                     or age >= r.min_withdrawal_age
                     or a in early_ret
+                    or cheaper_early
                 ):
                     unlocked_bal += max(0.0, balances.get(a, 0.0))
             if unlocked_bal >= desired - 1e-6:
@@ -1597,6 +1606,15 @@ def _run_year(
     }
 
 
+def _private_wealth(balances: dict[str, float]) -> float:
+    """Suma sald kont prywatnych — bez kapitału ZUS i subkonta OFE."""
+    return sum(
+        value
+        for name, value in balances.items()
+        if base_account_key(name) not in ("zus", "zus:ofe")
+    )
+
+
 def _exit_tax(state: SimulationState, age: int) -> float:
     """Podatek od likwidacji wszystkich sald na koniec planu.
 
@@ -1640,12 +1658,15 @@ def _finalize_result(
     # Szczyt to maksimum z sald na początku i na końcu każdego roku — inaczej
     # ostatni rok (wpłaty + wzrost) wypadał z pomiaru i „szczyt” bywał niższy
     # od „majątku na koniec”.
+    # Szczyt liczymy jak kolumnę „Majątek”: tylko konta prywatne. Kapitału
+    # ZUS i OFE nie da się wypłacić, więc nie jest majątkiem do wydania.
     peak_wealth = max(
-        max((y.total_wealth for y in years), default=0.0),
-        max(
-            (sum(c["ending_balances"].values()) for c in state.computed.values()),
-            default=0.0,
+        (
+            _private_wealth(balances)
+            for c in state.computed.values()
+            for balances in (c["starting_balances"], c["ending_balances"])
         ),
+        default=0.0,
     )
     display_accounts = sorted(a for a in state.all_accounts if a != "zus")
     account_labels = {
@@ -2159,7 +2180,7 @@ def _collect_warnings(
                     ppk_early = rules.early_tax_rate * 100
                     ppk_after = rules.tax_rate * 100
                     warnings.append(
-                        f"{label}: pierwsza wypłata w wieku {first_age} r.ż. — przed "
+                        f"{label}: pierwsza wypłata w wieku {first_age} lat — przed "
                         f"{rules.min_withdrawal_age} r.ż. dopłaty państwa przepadają, "
                         f"a 30% środków z wpłat pracodawcy trafia do ZUS; podatek Belki "
                         f"{ppk_early:.0f}% od zysku, po {rules.min_withdrawal_age} r.ż. "
@@ -2193,7 +2214,7 @@ def _collect_warnings(
                         else "przy pierwszej wypłacie"
                     )
                     warnings.append(
-                        f"{label}: {intro} w wieku {first_age} r.ż. — przed "
+                        f"{label}: {intro} w wieku {first_age} lat — przed "
                         f"{rules.min_withdrawal_age} r.ż. jednorazowe opodatkowanie całości "
                         f"{tax_moment} (podatek wg skali {skala}); netto jest "
                         f"reinwestowane w konto docelowe. {after} ryczałt {flat:.0f}% "
@@ -2210,7 +2231,7 @@ def _collect_warnings(
                     normal_pct = rules.tax_rate * 100
                     after = f"po {rules.min_withdrawal_age} r.ż."
                     warnings.append(
-                        f"{label}: pierwsza wypłata w wieku {first_age} r.ż. — przed "
+                        f"{label}: pierwsza wypłata w wieku {first_age} lat — przed "
                         f"{rules.min_withdrawal_age} r.ż. podatek {early_pct:.0f}% od zysku; "
                         f"{after} {normal_pct:.0f}%."
                     )

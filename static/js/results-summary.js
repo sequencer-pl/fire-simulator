@@ -99,7 +99,7 @@
     // ZUS liczony przed wiekiem emerytalnym) trafiają do „Na co uważać”;
     // reszta ostrzeżeń zostaje przy odpowiedzi, bo może ją podważać.
     const NOTE_PATTERNS = [
-        /: .*w wieku \d+ r\.ż\. — przed \d+ r\.ż\./,
+        /: .*w wieku \d+ lat — przed \d+ r\.ż\./,
         /wyliczana z kapitału od \d+ r\.ż\. — przed powszechnym wiekiem/,
     ];
 
@@ -129,11 +129,12 @@
         const ikzeAge = "{cfg:accounts.ikze.min_withdrawal_age}";
         let text = "Kolejność wypłat z kont:\n"
             + "- najpierw konta dostępne bez kary,\n"
-            + `- potem IKE, PPK i PPE przed ${ikeAge}. rokiem życia, z podatkiem Belki od zysku,\n`
+            + `- potem IKE i OIPE przed ${ikeAge}. rokiem życia, z podatkiem Belki od zysku,\n`
+            + `- potem PPK i PPE przed {cfg:accounts.ppk.min_withdrawal_age}. rokiem życia — tracisz też dopłaty państwa i część wpłat pracodawcy,\n`
             + `- na końcu IKZE przed ${ikzeAge}. rokiem życia, w całości do PIT według skali.\n\n`;
         text += early
             ? "W tym planie IKZE wypłacasz wcześniej, a IKE i PPK później."
-            : "W tym planie IKZE nie jest wypłacane przed czasem — najpierw idą IKE, PPK i konta dostępne. "
+            : "W tym planie IKZE nie jest wypłacane przed czasem — najpierw idą konta dostępne, potem IKE, OIPE i PPK. "
                 + "Jeśli portfel nie wystarczy, plan sięgnie po IKZE wcześniej.";
         text += "\n\n";
         text += tax

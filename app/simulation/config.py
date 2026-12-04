@@ -30,6 +30,12 @@ MULTI_INSTANCE_ACCOUNTS = (
 )
 
 
+# Wcześniejsza wypłata z PPK/PPE kosztuje więcej niż Belka od zysku: dopłaty
+# państwa przepadają, a 30% środków od pracodawcy trafia do ZUS. Przed progiem
+# wieku silnik sięga po nie dopiero, gdy zabraknie IKE i OIPE.
+EARLY_PENALTY_ACCOUNTS = frozenset({"ppk", "ppe"})
+
+
 def base_account_key(name: str) -> str:
     """Zwraca bazowy typ konta (np. 'lokata' dla 'lokata:2', 'zus:ofe' bez zmian)."""
     if name == "zus:ofe":

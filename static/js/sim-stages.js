@@ -469,7 +469,7 @@ function updateStageHints(container) {
                         const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Czynsz z najmu po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. netto${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. bez PIT` : ""}.`
+                            text: `Czynsz z najmu po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. netto${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
                         });
                     }
                     return;
@@ -530,7 +530,7 @@ function updateStageHints(container) {
                         const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Najem netto po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. bez PIT` : ""}.`
+                            text: `Najem netto po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
                         });
                     }
                     return;

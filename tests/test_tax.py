@@ -741,3 +741,19 @@ def test_ikze_self_employed_limit_is_used():
     )
     # 16 956 × 12% (nie 11 304 × 12%).
     assert result.total_tax_refund == pytest.approx(2_034.72, abs=0.05)
+
+
+def test_peak_wealth_excludes_zus_capital():
+    stage = accumulation_stage(
+        {
+            "broker": acc(starting_balance=100_000, roi=0.0),
+            "zus": acc(starting_balance=500_000, roi=0.0),
+        },
+        start=40,
+        end=45,
+    )
+    result = simulate(SimulationInput(stages=[stage], max_age=44))
+
+    # Kapitału ZUS nie da się wypłacić — szczyt to majątek prywatny,
+    # tak samo jak kolumna „Majątek” w tabeli.
+    assert result.peak_wealth < 200_000

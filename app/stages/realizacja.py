@@ -1,4 +1,5 @@
 from app.core.pmt import pmt
+from app.simulation.config import EARLY_PENALTY_ACCOUNTS, base_account_key
 from app.stages.base import BaseStage
 
 
@@ -75,17 +76,23 @@ class RealizacjaStage(BaseStage):
                 or age >= cfg.get("min_withdrawal_age", 0)
                 or cfg.get("early_returned", False)
             ]
+            early = [acc for acc in investable if acc not in tier_0]
             tier_1 = [
                 acc
-                for acc, cfg in investable.items()
-                if acc not in tier_0 and cfg.get("early_tax_model", "none") != "scale"
+                for acc in early
+                if investable[acc].get("early_tax_model", "none") != "scale"
+                and base_account_key(acc) not in EARLY_PENALTY_ACCOUNTS
             ]
             tier_2 = [
-                acc for acc in investable if acc not in tier_0 and acc not in tier_1
+                acc
+                for acc in early
+                if acc not in tier_1
+                and investable[acc].get("early_tax_model", "none") != "scale"
             ]
+            tier_3 = [acc for acc in early if acc not in tier_1 and acc not in tier_2]
 
             remaining_needed = max(0.0, desired_withdrawal)
-            for tier in (tier_0, tier_1, tier_2):
+            for tier in (tier_0, tier_1, tier_2, tier_3):
                 tier_balance = sum(max(0.0, balances.get(acc, 0.0)) for acc in tier)
                 if remaining_needed > 1e-9 and tier_balance > 0:
                     if withdrawal_order in ("roi_asc", "tax_asc"):

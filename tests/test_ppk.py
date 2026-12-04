@@ -209,7 +209,7 @@ def test_ppk_early_warning_is_single_and_complete():
     result = simulate(SimulationInput(stages=stages, max_age=59, config=CFG_NOINFL))
     warnings = [w for w in result.warnings if w.startswith("PPK:")]
     assert len(warnings) == 1
-    assert "pierwsza wypłata w wieku 47 r.ż." in warnings[0]
+    assert "pierwsza wypłata w wieku 47 lat" in warnings[0]
     assert "przepadają" in warnings[0]
     assert "po 60 r.ż. 0%" in warnings[0]
 
