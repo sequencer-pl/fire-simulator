@@ -27,7 +27,7 @@ markupsafe==3.0.3
     # via jinja2
 opentelemetry-api==1.45.2
     # via fastapi
-pydantic==2.14.3
+pydantic==2.14.4
     # via
     #   fastapi
     #   fire-simulator
