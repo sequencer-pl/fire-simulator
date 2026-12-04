@@ -35,7 +35,7 @@ pydantic-core==2.50.4
     # via pydantic
 python-dotenv==1.2.3
     # via uvicorn
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via uvicorn
 starlette==1.10.0
     # via fastapi
