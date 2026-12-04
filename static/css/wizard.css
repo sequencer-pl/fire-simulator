@@ -1951,7 +1951,8 @@
 
 .wz-manual-share-field .num-control { height: var(--control-h-sm); min-width: 0; width: var(--wz-share-w); }
 
-.wz-manual-share-range {
+.wz-manual-share-range,
+.wz-manual-amount-range {
     grid-column: 1 / -1;
     width: 100%;
 }
@@ -1989,6 +1990,8 @@
 
 .wz-manual-sum {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
     justify-content: flex-end;
     margin-bottom: var(--sp-2);
 }
@@ -2082,6 +2085,24 @@
 
     /* Udział reszty wynika z sumy nad tabelą; na telefonie zostają kwoty. */
     .wz-manual-cash-row .wz-manual-share-readonly { display: none; }
+
+    /* W podziale w złotych to kwota reszty — zostaje jak „Miesięcznie”. */
+    .wz-manual-cash-row .wz-manual-cash-amount {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-1);
+        width: auto;
+        text-align: left;
+        font-size: var(--fs-sm);
+    }
+
+    .wz-manual-cash-amount::before {
+        content: attr(data-label);
+        color: var(--text-3);
+        font-size: var(--fs-xs);
+    }
+
+    .wz-manual-alloc-grid.is-pln .wz-manual-cash-row .wz-manual-pct { display: none; }
 
     .wz-manual-monthly,
     .wz-manual-annual {
@@ -2982,4 +3003,28 @@
         bottom: calc(var(--tabbar-h) + var(--action-bar-h) + 2 * var(--sp-2) + env(safe-area-inset-bottom));
         width: calc(100% - 2 * var(--sp-3));
     }
+}
+
+/* Podział w złotych: pole kwoty i przycisk „+reszta” w jednej linii. */
+.wz-manual-amount-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+
+.wz-manual-fill {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wz-manual-fill[hidden] { display: none; }
+
+@media (max-width: 640px) {
+    /* Etykieta nad polem: kwota i „+reszta” potrzebują pełnej szerokości. */
+    .wz-manual-alloc-grid.is-pln .wz-manual-share-field {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wz-manual-amount-wrap .num-control { flex: 1 1 auto; }
 }

@@ -325,7 +325,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
             ? wzNum("wzSemiSavings", 0)
             : 0,
         retire_early_age: path === 3 ? null : wzInt("wzRe", 55),
-        retirement_age: wzIsAutoPlan() ? null : wzInt("wzRetirement", 65),
+        retirement_age: wzInt("wzRetirement", 65),
         plan_end_age: wzInt("wzPlanEnd", 85),
         bequest_target: wzNum("wzBequest", 0),
         optimization_objective: wzRadio("wzPriority", "payout"),
@@ -495,8 +495,7 @@ function wzValidateStep(stepId) {
 
         const retirement = wzInt("wzRetirement", 65);
         const planEnd = wzInt("wzPlanEnd", 85);
-        const auto = wzIsAutoPlan();
-        if (!auto && planEnd <= retirement) {
+        if (planEnd <= retirement) {
             return wzValidationError(
                 "Horyzont planu musi być późniejszy niż wiek rozpoczęcia emerytury ZUS.",
                 "wzPlanEnd"
@@ -511,7 +510,7 @@ function wzValidateStep(stepId) {
                     "wzRe"
                 );
             }
-            if (!auto && retirement < re) {
+            if (retirement < re) {
                 return wzValidationError(
                     "Wiek emerytury ZUS nie może być wcześniejszy niż wiek pełnego FIRE. Zwiększ wiek emerytury albo obniż wiek FIRE.",
                     "wzRetirement"

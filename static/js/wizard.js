@@ -54,6 +54,10 @@ function wzBindEvents() {
         wzAddObligationType(button.dataset.obligationType);
         wzTouch();
     });
+    wzEl("wzSuggestList")?.addEventListener("click", (event) => {
+        const fill = event.target.closest(".wz-manual-fill");
+        if (fill) wzFillManualAmount(fill.dataset.account);
+    });
     wzEl("wzProfileSeeds")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-profile-seed]");
         if (button) wzApplyProfileSeed(button.dataset.profileSeed);
@@ -63,7 +67,7 @@ function wzBindEvents() {
         const target = event.target;
         if (!target) return;
         if (target.name === "wzAllocationMode") return;
-        if (target.matches?.(".wz-manual-share, .wz-manual-share-range")) {
+        if (target.matches?.(".wz-manual-share, .wz-manual-share-range, .wz-manual-amount, .wz-manual-amount-range")) {
             wzUpdateManualAllocationInput(target);
             return;
         }
@@ -167,7 +171,7 @@ function wzBindEvents() {
             wzSetAllocationMode(target.value);
             return;
         }
-        if (target.matches?.(".wz-manual-share, .wz-manual-share-range")) {
+        if (target.matches?.(".wz-manual-share, .wz-manual-share-range, .wz-manual-amount, .wz-manual-amount-range")) {
             wzUpdateManualAllocationInput(target);
             return;
         }

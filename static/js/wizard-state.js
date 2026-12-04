@@ -514,6 +514,12 @@ function wzManualAllocationCap(account) {
     return 0;
 }
 
+// Ścieżki 1 i 3 znają pulę z góry — ręczny podział jest w złotych.
+// Na ścieżce 2 pulę dopiero wyliczamy, więc zostają udziały procentowe.
+function wzManualInPln() {
+    return wzCurrentPath() !== 2;
+}
+
 function wzManualAllocationPoolMonthly() {
     return Number(wzSuggested?.pool_monthly) || 0;
 }

@@ -248,20 +248,23 @@ test("step 8 allows a manual product split and submits the edited shares", async
     await expect(page.locator('.wz-vehicle-select[data-account="ike"]')).toBeVisible();
     await expect(page.locator('.wz-vehicle-select[data-account="oipe"] option')).toHaveCount(1);
     await expectNoHorizontalOverflow(page);
-    const shares = page.locator(".wz-manual-share");
-    for (let index = 0; index < await shares.count(); index += 1) await shares.nth(index).fill("0");
-    await page.locator('.wz-manual-share[data-account="broker"]').fill("70");
-    await page.locator('.wz-manual-share[data-account="lokata"]').fill("30");
+    const pool = await page.evaluate(() => Math.round(wzManualAllocationPoolMonthly()));
+    const amounts = page.locator(".wz-manual-amount");
+    for (let index = 0; index < await amounts.count(); index += 1) await amounts.nth(index).fill("0");
+    await page.locator('.wz-manual-amount[data-account="broker"]').fill(String(pool * 0.7));
+    await page.locator('.wz-manual-fill[data-account="lokata"]').click();
 
     const submitted = await page.evaluate(() => wzCollectAnswers().allocations);
-    expect(submitted).toEqual({ broker: 70, lokata: 30 });
-    await expect(page.locator("#wzManualSum")).toContainText("Suma udziałów: 100%");
+    expect(submitted.broker).toBeCloseTo(70, 9);
+    expect(submitted.lokata).toBeCloseTo(30, 9);
+    await expect(page.locator("#wzManualSum")).toContainText("Przydzielono");
     await expect(page.locator(".wz-manual-cash-row")).toContainText("0 zł/mies.");
     await expectNoHorizontalOverflow(page);
 
     await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
-    expect(submittedAllocations).toEqual({ broker: 70, lokata: 30 });
+    expect(submittedAllocations.broker).toBeCloseTo(70, 9);
+    expect(submittedAllocations.lokata).toBeCloseTo(30, 9);
 
     await expect(page.locator("#wzFooter #wzExportBtn")).toBeVisible();
     if (page.viewportSize().width <= 640) {
@@ -280,44 +283,53 @@ test("step 8 allows a manual product split and submits the edited shares", async
     expect(exported.schema).toBe("fire-simulation/v1");
     expect(exported.source).toBe("wizard");
     expect(exported.meta.allocation_mode).toBe("manual");
-    expect(exported.meta.allocations.broker).toBe(70);
+    expect(exported.meta.allocations.broker).toBeCloseTo(70, 9);
     expect(exported.input.stages.length).toBeGreaterThan(0);
 });
 
-test("manual split respects account caps, free cash and never steals from other accounts", async ({ page }) => {
+test("manual split in zł respects account caps, free pool and never steals from other accounts", async ({ page }) => {
     await openManualAllocation(page);
     await page.evaluate(() => {
-        wzSuggested.allocations = { ike: 51.2, ikze: 20.5, broker: 28.3 };
         wzSuggested.pool_monthly = 4600;
-        wzManualAllocations = wzNormalizeManualShares(wzSuggested.allocations, { exact: true });
+        wzManualAllocations = null;
+        wzSeedManualFromSuggestion({
+            allocations: { ike: 51.2, ikze: 20.5, broker: 28.3 },
+            wrapper_vehicles: {},
+            pool_monthly: 4600,
+        });
         wzRenderManualAllocation();
     });
-    const ike = page.locator('.wz-manual-share[data-account="ike"]');
-    const ikze = page.locator('.wz-manual-share[data-account="ikze"]');
-    const broker = page.locator('.wz-manual-share[data-account="broker"]');
-    const lokata = page.locator('.wz-manual-share[data-account="lokata"]');
-    await expect(ike).toHaveAttribute("max", "51.2");
-    await expect(ikze).toHaveAttribute("max", "20.5");
-    await expect(page.locator('.wz-manual-alloc-row[data-account="broker"] .wz-manual-annual'))
-        .toContainText(/15\s*636/);
+    const amount = (account) => page.locator(`.wz-manual-amount[data-account="${account}"]`);
+    const ikeCap = await page.evaluate(() => wzManualCapMonthly("ike"));
+    const ikzeCap = await page.evaluate(() => wzManualCapMonthly("ikze"));
 
-    const shares = page.locator(".wz-manual-share");
-    for (let index = 0; index < await shares.count(); index += 1) await shares.nth(index).fill("0");
-    await broker.fill("80");
-    await expect(broker).toHaveValue("80");
-    await expect(lokata).toHaveAttribute("max", "20");
+    // Propozycja przycięta do limitów nie zostawia drobnych złotówek w gotówce.
+    await expect(amount("ike")).toHaveValue(String(ikeCap));
+    await expect(amount("ikze")).toHaveValue(String(ikzeCap));
+    await expect(amount("broker")).toHaveValue(String(4600 - ikeCap - ikzeCap));
+    await expect(page.locator(".wz-manual-cash-row")).toContainText("0 zł/mies.");
+    await expect(page.locator(".wz-manual-fill:visible")).toHaveCount(0);
 
-    // Lokata bierze tylko wolną gotówkę; broker zostaje na 80%, mimo próby 50%.
-    await lokata.fill("50");
-    await expect(broker).toHaveValue("80");
-    await expect(lokata).toHaveValue("20");
-    await expect(page.locator("#wzManualSum")).toContainText("Suma udziałów: 100%");
+    const amounts = page.locator(".wz-manual-amount");
+    for (let index = 0; index < await amounts.count(); index += 1) await amounts.nth(index).fill("0");
+    await amount("broker").fill("3600");
+    await expect(amount("broker")).toHaveValue("3600");
+
+    // Lokata bierze tylko wolną pulę; broker zostaje na 3600 zł.
+    await amount("lokata").fill("2000");
+    await expect(amount("broker")).toHaveValue("3600");
+    await expect(amount("lokata")).toHaveValue("1000");
     await expect(page.locator(".wz-manual-cash-row")).toContainText("0 zł/mies.");
 
+    // IKE nie przekroczy limitu, nawet z „+reszta”.
+    await amount("lokata").fill("0");
+    await page.locator('.wz-manual-fill[data-account="ike"]').click();
+    await expect(amount("ike")).toHaveValue(String(Math.min(ikeCap, 1000)));
+
     // Zmniejszenie jednego konta oddaje miejsce gotówce, nie innym kontom.
-    await lokata.fill("10");
-    await expect(broker).toHaveValue("80");
-    await expect(page.locator("#wzManualSum")).toContainText("Suma udziałów: 90%");
+    await amount("ike").fill("500");
+    await expect(amount("broker")).toHaveValue("3600");
+    await expect(page.locator("#wzManualSum")).toContainText("Do przydzielenia: 500");
     await expect(page.locator(".wz-manual-cash-row")).toHaveClass(/is-warning/);
     await expectNoHorizontalOverflow(page);
 });
@@ -327,6 +339,7 @@ test("path 2 recalculates its required savings using manual product shares", asy
     await page.locator('label:has(input[name="wzPath"][value="2"])').click();
     for (let step = 1; step < 8; step += 1) await page.locator("#wzNextBtn").click();
     await expect(page.locator('.wz-step[data-step-id="strategia"]')).toBeVisible();
+    await page.locator('label:has(input[name="wzOptimizeMode"][value="manual"])').click();
     await page.waitForFunction(() => {
         const list = document.getElementById("wzSuggestList");
         return list

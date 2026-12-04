@@ -359,7 +359,7 @@
 
     <!-- KROK: ZUS I OFE — DOTYCHCZASOWY KAPITAŁ -->
     <section class="card wz-step hidden" data-step-id="zus">
-        <h2>Dotychczasowy kapitał w ZUS i OFE</h2>
+        <h2>Emerytura z ZUS i OFE</h2>
         <p class="subtitle">Jeśli nie znasz kwot, pomiń je: składki od dziś do końca pracy policzymy sami.</p>
 
         <div class="card-inset wz-panel">
@@ -415,6 +415,23 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="card-inset wz-panel" id="wzRetirementGroup">
+            <h3 class="eyebrow wz-panel-title">
+                <span class="tip-label-row">
+                    <span class="tip-label-text">Od kiedy chcesz pobierać emeryturę ZUS?</span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie ustawowy wiek emerytalny: <span data-cfg="zus.wiek_emerytalny_k">…</span> lat dla kobiet i <span data-cfg="zus.wiek_emerytalny_m">…</span> dla mężczyzn.</span><span class="tt-p">Później znaczy wyższa emerytura: kapitał dłużej rośnie i dzieli się na krótsze dalsze życie. Do tego czasu żyjesz z portfela.</span></span></span>
+                </span>
+            </h3>
+            <div class="wz-slider">
+                <div class="num-control">
+                    <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz wiek emerytury ZUS">&minus;</button>
+                    <input type="number" id="wzRetirement" class="acc-field" value="65" min="50" max="95" step="1" aria-label="Wiek emerytury ZUS">
+                    <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ wiek emerytury ZUS">+</button>
+                </div>
+                <input type="range" id="wzRetirementRange" min="50" max="95" step="1" value="65" aria-label="Wiek emerytury ZUS, suwak">
             </div>
         </div>
     </section>
@@ -795,13 +812,13 @@
                     <input type="radio" name="wzOptimizeMode" value="auto" checked>
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Asystent dobierze</span>
-                    <span class="wz-path-desc">Wiek ZUS i podział wpłat w granicach Twojego profilu ryzyka.</span>
+                    <span class="wz-path-desc" id="wzAutoModeDesc">Podział wpłat według Twojego profilu ryzyka.</span>
                 </label>
                 <label class="wz-path">
                     <input type="radio" name="wzOptimizeMode" value="manual">
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Podział ręczny</span>
-                    <span class="wz-path-desc">Sam ustawiasz wiek ZUS i udziały kont.</span>
+                    <span class="wz-path-desc">Sam decydujesz, ile trafia na każde konto.</span>
                 </label>
             </div>
         </div>
@@ -882,27 +899,6 @@
                         <span class="wz-path-title">Dynamiczny</span>
                         <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
                     </button>
-                </div>
-            </div>
-
-            <div class="card-inset wz-panel">
-                <div class="wz-rows">
-                <div class="field wz-field-block" id="wzRetirementGroup">
-                    <label class="field-label-lg" for="wzRetirement">
-                        <span class="tip-label-row">
-                            <span class="tip-label-text">Wiek rozpoczęcia pobierania emerytury ZUS</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie ustawowy wiek emerytalny: <span data-cfg="zus.wiek_emerytalny_k">…</span> lat dla kobiet i <span data-cfg="zus.wiek_emerytalny_m">…</span> dla mężczyzn.</span><span class="tt-p">Później znaczy wyższa emerytura: kapitał dłużej rośnie i dzieli się na krótsze dalsze życie.</span></span></span>
-                        </span>
-                    </label>
-                    <div class="wz-slider">
-                        <div class="num-control">
-                            <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                            <input type="number" id="wzRetirement" class="acc-field" value="65" min="50" max="95" step="1">
-                            <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
-                        </div>
-                        <input type="range" id="wzRetirementRange" min="50" max="95" step="1" value="65" aria-label="Wiek emerytury ZUS">
-                    </div>
-                </div>
                 </div>
             </div>
 

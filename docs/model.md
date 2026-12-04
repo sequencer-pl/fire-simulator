@@ -293,6 +293,11 @@ IKE/IKZE/OIPE to opakowanie podatkowe; **rodzaj inwestycji** w środku
 domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
 istniejący portfel.
 
+Tryb „Asystent dobierze” działa na każdej ścieżce: podział nowych wpłat
+wynika z profilu ryzyka. Tylko na ścieżce 1 Asystent sprawdza też późniejsze
+starty ZUS (`optimizer.py`), bo tam wynikiem jest budżet, który ten wybór
+zmienia. Na ścieżkach 2 i 3 wiek ZUS to odpowiedź z kroku „ZUS i OFE”.
+
 ## 19. Zdarzenia i test krachu
 
 Stałe ROI pomija najważniejsze ryzyko wczesnej emerytury: zły rynek w

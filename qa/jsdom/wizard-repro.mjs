@@ -458,6 +458,7 @@ const harness = `
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
         if (!path2) return false;
         path2.checked = true;
+        document.querySelector('input[name="wzOptimizeMode"][value="manual"]').checked = true;
         wzCurrentStep = "strategia";
         wzAllocationMode = "manual";
         wzSetSuggestLoading(true);
@@ -465,10 +466,86 @@ const harness = `
         const ok = next.disabled && next.textContent.includes("Przeliczam");
         wzSetSuggestLoading(false);
         wzCurrentStep = "cel";
+        document.querySelector('input[name="wzOptimizeMode"][value="auto"]').checked = true;
         const path1 = document.querySelector('input[name="wzPath"][value="1"]');
         if (path1) path1.checked = true;
         wzUpdateActions();
         return ok;
+    });
+    const withLimits = (fn) => () => {
+        const saved = wzAccountConfig;
+        wzAccountConfig = {
+            ...(saved || {}),
+            limits: { ike_annual: 28_260, oipe_annual: 28_260, ikze_annual: 11_304 },
+        };
+        try {
+            return fn();
+        } finally {
+            wzAccountConfig = saved;
+        }
+    };
+    check("podział w złotych: propozycja bez reszty w gotówce i w limitach", withLimits(() => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        path3.checked = true;
+        // 39,25% z 6000 zł to dokładnie limit IKE; procenty z dokładnością
+        // do 0,1% zostawiały tu kilka złotych w gotówce.
+        const amounts = wzSharesToAmounts(
+            { ike: 39.25, oipe: 39.25, ikze: 15.7, broker: 5.8 },
+            6000
+        );
+        const total = Object.values(amounts).reduce((sum, value) => sum + value, 0);
+        const ok = total === 6000
+            && amounts.ike <= wzManualCapMonthly("ike")
+            && amounts.ikze <= wzManualCapMonthly("ikze")
+            && Object.values(amounts).every((value) => Number.isInteger(value));
+        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
+        return ok;
+    }));
+    check("podział w złotych: kwota przycięta do limitu i wolnej puli, „+reszta” dopełnia", withLimits(() => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        path3.checked = true;
+        wzSuggested = { allocations: {}, wrapperVehicles: {}, pool_monthly: 3000 };
+        document.querySelector('input[name="wzOptimizeMode"][value="manual"]').checked = true;
+        wzAllocationMode = "manual";
+        wzManualAllocations = Object.fromEntries(
+            WZ_ALLOCATABLE_ACCOUNTS.map((account) => [account, 0])
+        );
+        wzRenderManualAllocation();
+        const ike = document.querySelector('.wz-manual-amount[data-account="ike"]');
+        ike.value = "5000";
+        wzUpdateManualAllocationInput(ike);
+        const cappedIke = Number(ike.value) === wzManualCapMonthly("ike");
+        wzFillManualAmount("broker");
+        const broker = document.querySelector('.wz-manual-amount[data-account="broker"]');
+        const filled = Number(broker.value) === 3000 - Number(ike.value);
+        const shares = wzCollectAnswers().allocations || {};
+        const shareSum = Object.values(shares).reduce((sum, value) => sum + value, 0);
+        const fillHidden = document.querySelector('.wz-manual-fill[data-account="lokata"]').hidden;
+        wzManualAllocations = null;
+        wzAllocationMode = "auto";
+        document.querySelector('input[name="wzOptimizeMode"][value="auto"]').checked = true;
+        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
+        return cappedIke && filled && Math.abs(shareSum - 100) < 1e-9 && fillHidden;
+    }));
+    check("tryb auto: dostępny na ścieżce 3, bez wyboru priorytetu", () => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        path3.checked = true;
+        const auto = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
+        auto.checked = true;
+        wzSyncModeUI();
+        const answers = wzCollectAnswers();
+        const ok = wzIsAutoPlan()
+            && !document.getElementById("wzAutoPlanningPanel").classList.contains("hidden")
+            && document.getElementById("wzPriorityPanel").classList.contains("hidden")
+            && !answers.allocations
+            && answers.retirement_age === wzInt("wzRetirement", 65);
+        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
+        wzSyncModeUI();
+        return ok;
+    });
+    check("wiek ZUS: pole jest w kroku ZUS i OFE", () => {
+        const field = document.getElementById("wzRetirement");
+        return field?.closest(".wz-step")?.dataset.stepId === "zus";
     });
     check("ROI: brak powtarzanej notatki o domyślnej wartości", () => {
         wzShowStep("kapital");

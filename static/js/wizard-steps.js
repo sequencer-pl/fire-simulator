@@ -21,7 +21,7 @@ function wzOptimizeMode() {
 }
 
 function wzIsAutoPlan() {
-    return wzCurrentPath() === 1 && wzOptimizeMode() === "auto";
+    return wzOptimizeMode() === "auto";
 }
 
 function wzStepOrder() {
@@ -120,8 +120,8 @@ function wzShowStep(stepId, focus = false) {
     }
     if (id === "strategia") {
         wzSyncModeUI();
+        wzAllocationMode = wzIsAutoPlan() ? "auto" : "manual";
         if (!wzIsAutoPlan()) {
-            wzAllocationMode = "manual";
             wzUpdateAllocationModeControl();
             wzRefreshSuggestion();
         }
@@ -236,16 +236,16 @@ function wzSyncPathUI() {
 function wzSyncModeUI() {
     const path = wzCurrentPath();
     const auto = wzIsAutoPlan();
-    wzEl("wzPlanningModePanel")?.classList.toggle("hidden", path !== 1);
     wzEl("wzAutoPlanningPanel")?.classList.toggle("hidden", !auto);
     wzEl("wzManualPlanningPanel")?.classList.toggle("hidden", auto);
-    const title = wzEl("wzPlanningTitle");
-    const subtitle = wzEl("wzPlanningSubtitle");
-    if (title) title.textContent = path === 1 ? "Jak zaplanować wpłaty?" : "Podział wpłat";
-    if (subtitle) {
-        subtitle.textContent = path === 1
-            ? "Oddaj dobór asystentowi albo ustaw podział sam."
-            : "Ustaw, jaka część miesięcznej puli trafia na poszczególne konta.";
+    // Priorytet wybiera wariant wieku ZUS — optymalizator działa tylko
+    // na ścieżce budżetu, gdzie to budżet jest wynikiem.
+    wzEl("wzPriorityPanel")?.classList.toggle("hidden", path !== 1);
+    const desc = wzEl("wzAutoModeDesc");
+    if (desc) {
+        desc.textContent = path === 1
+            ? "Podział wpłat według profilu ryzyka i najlepszy wiek startu ZUS."
+            : "Podział wpłat według Twojego profilu ryzyka.";
     }
 }
 
