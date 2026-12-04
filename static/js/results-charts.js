@@ -402,7 +402,7 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
             "fire",
             "FIRE",
             fireStage.start_age,
-            `Pełne FIRE: ${fireStage.start_age} r.ż. Od tego roku portfel finansuje życie zamiast pensji.`
+            `Pełne FIRE: ${fireStage.start_age} r.ż. Od tego roku żyjesz z portfela zamiast z pensji.`
         );
     }
     if (projection?.early_return_total > 0 && projection?.early_return_age != null) {

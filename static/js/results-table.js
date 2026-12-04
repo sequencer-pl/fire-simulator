@@ -147,7 +147,6 @@
             const classes = ["amount"];
             if (column.key === "monthly") classes.push("col-monthly");
             if (column.key === "lifestyle") classes.push("col-lifestyle");
-            if (column.key === "tax" && (year.tax_paid || 0) < 0) classes.push("text-success");
             const postWealth = isPost && column.key === "wealth";
             const title = postWealth ? ' title="Po horyzoncie plan liczy już tylko ZUS."' : "";
             const value = postWealth ? "—" : valueFor(column, year);

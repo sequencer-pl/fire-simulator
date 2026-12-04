@@ -378,7 +378,7 @@ function wzCreateObligationRow(data = {}) {
                 </label>
             </div>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — portfel wypłaci budżet na życie plus tę kwotę.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — wypłacisz z portfela budżet na życie plus tę kwotę.</p>`;
     row.querySelector(".obligation-remove").addEventListener("click", () => {
         row.remove();
         wzTouch();
