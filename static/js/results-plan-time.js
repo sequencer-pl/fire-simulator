@@ -864,8 +864,8 @@ function wzRenderAccountFlows(input, projection) {
 function wzRenderPolicy(projection) {
     const note = el("wzPolicyTipText");
     if (!note) return;
-    note.textContent = window.ResultsSummary?.policyText?.(projection?.withdrawal_policy)
-        || "Kolejność wypłat zależy od polityki planu.";
+    const text = window.ResultsSummary?.policyText?.(projection?.withdrawal_policy);
+    note.innerHTML = text ? tipRich(text) : "Kolejność wypłat zależy od ustawień planu.";
 }
 
     function render(container, options = {}) {
@@ -898,10 +898,10 @@ function wzRenderPolicy(projection) {
                 <h4 class="wz-plan-subhead">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Z czego żyjesz w kolejnych latach</span>
-                        <span class="tip" tabindex="0" aria-label="Kolejność wypłat">?<span class="tooltip" id="wzPolicyTipText">Kolejność wypłat zależy od polityki planu.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Kolejność wypłat">?<span class="tooltip" id="wzPolicyTipText">Kolejność wypłat zależy od ustawień planu.</span></span>
                     </span>
                 </h4>
-                <div class="wz-flows-gantt-scroll" tabindex="0" role="group" aria-label="Gantt przepływów: wpłaty, wypłaty i transfery według wieku">
+                <div class="wz-flows-gantt-scroll" tabindex="0" role="group" aria-label="Przepływy między kontami: wpłaty, wypłaty i transfery według wieku">
                     <div class="wz-flows-gantt" id="wzFlowsGantt"></div>
                 </div>
                 <p class="field-hint wz-flows-scroll-hint">Przewiń w poziomie, aby zobaczyć cały horyzont.</p>

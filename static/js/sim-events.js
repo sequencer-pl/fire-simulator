@@ -16,22 +16,25 @@ let simEventSeq = 0;
 const SIM_EVENT_KINDS = {
     market: {
         label: "Zmiana rynku",
-        tip: "Akcje i fundusze zmieniają wartość na początku roku o podany procent, krypto mocniej; "
-            + "lokaty, obligacje, wersje oszczędnościowe IKE/IKZE i ZUS bez zmian. Przez podaną liczbę lat "
-            + "rynek odrabia zmianę, aż bez wypłat saldo wróci na ścieżkę bez zdarzenia. 0 lat = zmiana trwała. "
-            + "Ujemna zmiana to krach, dodatnia — hossa.",
+        tip: "Na początku roku akcje i fundusze zmieniają wartość o podany procent, krypto mocniej. "
+            + "Lokaty, obligacje, oszczędnościowe IKE/IKZE i ZUS bez zmian.\n\n"
+            + "Przez podaną liczbę lat rynek odrabia zmianę, aż saldo wróci na dawną ścieżkę. "
+            + "0 lat = zmiana trwała.\n\n"
+            + "Ujemna zmiana to **krach**, dodatnia — **hossa**.",
     },
     cash: {
         label: "Wydatek lub wpływ",
-        tip: "Jednorazowa kwota na początku roku, w dzisiejszych złotych. Wydatek pokrywają najpierw konta "
-            + "z najniższym podatkiem od wypłaty (gotówka, lokata, potem konta z podatkiem od zysku); "
-            + "kwota jest na rękę, podatek dochodzi osobno. ZUS, nieruchomość, IKZE, PPK i PPE nie pokrywają "
-            + "wydatku. Wpływ trafia na konto płynne jako koszt nabycia.",
+        tip: "Jednorazowa kwota na początku roku, w dzisiejszych złotych.\n\n"
+            + "**Wydatek** podajesz na rękę — podatek od wypłaty dochodzi osobno. Pokrywają go najpierw konta "
+            + "z najniższym podatkiem: gotówka, lokata, potem konta z podatkiem od zysku. "
+            + "ZUS, nieruchomość, IKZE, PPK i PPE go nie pokrywają.\n\n"
+            + "**Wpływ** trafia na konto, z którego można wypłacać. Podatek zapłacisz tylko od późniejszego zysku.",
     },
     obligation: {
         label: "Koszt miesięczny przez okres",
-        tip: "Zobowiązanie (kredyt, alimenty, czynsz) to koszt poza budżetem na życie. W Asystencie planner "
-            + "dolicza je do wypłaty; w Symulatorze obniża faktyczny budżet, dopóki sam nie podniesiesz wypłat.",
+        tip: "Zobowiązanie (kredyt, alimenty, czynsz) to koszt ponad budżet na życie.\n\n"
+            + "W Symulatorze obniża Twój budżet, dopóki sam nie podniesiesz wypłat. "
+            + "Asystent dolicza je do wypłaty automatycznie.",
     },
 };
 

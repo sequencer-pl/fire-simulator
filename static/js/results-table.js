@@ -58,7 +58,7 @@
             stageName: "Tylko ZUS (po horyzoncie)",
             monthly,
             annual: monthly * 12,
-            title: `Po horyzoncie planu pokazujemy samą emeryturę ZUS. Kwota netto miesięcznie: ${window.ResultsModel.fmtMoney(monthly)}.`,
+            title: `Po horyzoncie planu pokazujemy samą emeryturę ZUS: ${window.ResultsModel.fmtMoney(monthly)} na rękę miesięcznie.`,
         };
     }
 
@@ -115,8 +115,8 @@
             ...(hasZus ? [{ key: "zus", label: "ZUS (kapitał)", zus: true }] : []),
         ];
 
-        const wealthTip = "Majątek prywatny: suma sald na koniec roku bez ZUS i OFE. ZUS pokazujemy w osobnej kolumnie. Kwoty są brutto — majątek końcowy netto jest po podatku wyjścia.";
-        const lifestyleTip = "Budżet na życie: dochód netto (portfel + ZUS + praca) minus aktywne zobowiązania czasowe. Asystent dolicza zobowiązania do wypłaty, więc budżet pozostaje stabilny; w ręcznym Symulatorze zależy od ustawionych wypłat.";
+        const wealthTip = "Suma sald prywatnych kont na koniec roku, przed podatkiem. Bez ZUS i OFE.";
+        const lifestyleTip = "Budżet na życie: dochód na rękę (portfel, ZUS, praca) minus zobowiązania.";
         const header = columns.map((column) => {
             const classes = ["amount"];
             if (column.key === "monthly") classes.push("col-monthly");
@@ -149,7 +149,7 @@
             if (column.key === "lifestyle") classes.push("col-lifestyle");
             if (column.key === "tax" && (year.tax_paid || 0) < 0) classes.push("text-success");
             const postWealth = isPost && column.key === "wealth";
-            const title = postWealth ? ' title="Poza modelem — po horyzoncie pokazujemy tylko ZUS."' : "";
+            const title = postWealth ? ' title="Po horyzoncie plan liczy już tylko ZUS."' : "";
             const value = postWealth ? "—" : valueFor(column, year);
             return `<td class="${classes.join(" ")}" data-col="${window.escapeHtml(column.key)}"${title}>${value}</td>`;
         };

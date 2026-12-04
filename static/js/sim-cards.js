@@ -216,7 +216,7 @@ function createAccountCard(stageType, accountKey, accountData) {
             : "";
     const customNameFieldHtml = isMulti
         ? `<div class="field account-custom-name-field">
-               <label>${tipLabelHtml("Nazwa własna", "Opcjonalna własna nazwa tego konta (np. „Lokata mBank”, „XTB — ETF”, „IBKR — Akcje”, „Kawalerka”), widoczna w tabeli wyników i na wykresach.")}</label>
+               <label>${tipLabelHtml("Nazwa własna", "Własna nazwa konta, np. „Lokata w banku A” albo „ETF świat”. Zobaczysz ją w tabeli wyników i na wykresach.")}</label>
                <input type="text" class="acc-field input account-custom-name" data-account="${accountKey}" data-key="custom_name" maxlength="80" placeholder="${escapeHtml(meta.label)} (np. własna nazwa)" value="${escapeHtml(initialCustomName)}" />
            </div>`
         : "";

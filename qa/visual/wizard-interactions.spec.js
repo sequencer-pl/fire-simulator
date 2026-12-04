@@ -158,7 +158,7 @@ test("mobile layout stays within the screen throughout the employment path", asy
 
     await expect(page.locator("#wzAccountFlows .wz-flows-table")).toBeVisible();
     await expect(page.locator("#wzAccountFlows tbody tr").first()).toBeVisible();
-    await expect(page.locator("#wzPolicyTipText")).toContainText("Najpierw");
+    await expect(page.locator("#wzPolicyTipText")).toContainText("najpierw konta dostępne");
     await expectNoHorizontalOverflow(page);
 
     await expectNoHorizontalOverflow(page);

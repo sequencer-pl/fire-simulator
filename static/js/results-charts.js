@@ -457,11 +457,11 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
         let text;
         if (atFire) {
             text = manual
-                ? `Od ${endAge} r.ż. kończy się: ${details}. To wiek FIRE — w ręcznym planie budżet zależy od ustawionych wypłat.`
+                ? `Od ${endAge} r.ż. kończy się: ${details}. To wiek FIRE — w Symulatorze budżet zależy od ustawionych wypłat.`
                 : `Od ${endAge} r.ż. kończy się: ${details}. To wiek FIRE, więc zobowiązanie nie obniża już wypłaty z portfela.`;
         } else if (afterFire) {
             text = manual
-                ? `Od ${endAge} r.ż. kończy się: ${details}. W ręcznym planie wypłata nie spada automatycznie; budżet wzrośnie, jeśli sam ją obniżysz.`
+                ? `Od ${endAge} r.ż. kończy się: ${details}. W Symulatorze wypłata nie spada sama; budżet wzrośnie, jeśli ją obniżysz.`
                 : `Od ${endAge} r.ż. kończy się: ${details}. Wypłata z portfela wraca do poziomu budżetu; różnica netto zależy od podatków i pozostałych dochodów.`;
         } else {
             text = `Od ${endAge} r.ż. kończy się: ${details}. Uwalnia to ${wzFmtZloty(total)} zł/mies.`;
@@ -507,7 +507,7 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
             "horizon",
             "Horyzont",
             lastYear,
-            `Horyzont planu: ${horizonAge} r.ż. — ostatni pełny rok symulacji to ${lastYear}. Metryki i podatek wyjścia liczą się do tego wieku; wykresy pokazują ZUS do 100 r.ż.`
+            `Horyzont planu: ${horizonAge} r.ż., ostatni pełny rok planu to ${lastYear}. Do tego wieku liczymy wyniki i majątek końcowy; dalej wykres pokazuje już tylko ZUS.`
         );
     }
 

@@ -305,7 +305,7 @@ function createStageBlock(defaults) {
                 })}
             </div>
             <div class="field">
-                <label>${tipLabelHtml("Wiek koniec", "Wiek końca etapu (wyłączny) — etap obejmuje lata od wieku start do wieku koniec minus 1.")}</label>
+                <label>${tipLabelHtml("Wiek koniec", "Pierwszy wiek poza etapem. Etap 40–60 obejmuje lata od 40 do 59, a kolejny może zacząć się od 60.")}</label>
                 ${numControlsHtml({
                     value: defaults?.end_age ?? 60,
                     min: "0",
@@ -469,7 +469,7 @@ function updateStageHints(container) {
                         const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Czynsz z najmu po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. netto${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. (0% PIT)` : ""}.`
+                            text: `Czynsz z najmu po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. netto${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. bez PIT` : ""}.`
                         });
                     }
                     return;
@@ -530,7 +530,7 @@ function updateStageHints(container) {
                         const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Najem netto po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. (0% PIT)` : ""}.`
+                            text: `Najem netto po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} r.ż. bez PIT` : ""}.`
                         });
                     }
                     return;
@@ -546,18 +546,9 @@ function updateStageHints(container) {
                         hints.push({
                             level: "info",
                             text:
-                                `Składka roczna ≈ ${skladka.toLocaleString("pl-PL")} zł ` +
-                                `(19,52% podstawy), kapitał waloryzowany ` +
-                                `${((Number.isFinite(wal) ? wal : CONFIG.zus.waloryzacja_skladek) * 100).toFixed(0)}% realnie.`
+                                `Składka emerytalna ≈ ${Math.round(skladka).toLocaleString("pl-PL")} zł/rok; kapitał rośnie ` +
+                                `o ${((Number.isFinite(wal) ? wal : CONFIG.zus.waloryzacja_skladek) * 100).toFixed(0)}% rocznie ponad inflację.`
                         });
-                        const ofeCb = card.querySelector('[data-key="ofe_member"]');
-                        if (ofeCb && ofeCb.checked) {
-                            hints.push({
-                                level: "info",
-                                text:
-                                    `Członek OFE: ${(CONFIG.zus.ofe_rate * 100).toFixed(2)} pkt składki rośnie wg ROI w OFE, reszta waloryzowana w ZUS.`
-                            });
-                        }
                     }
                     return;
                 }
@@ -569,7 +560,7 @@ function updateStageHints(container) {
                         const totalPct = (empPct + emp) * 100;
                         const annual = base * 12 * (empPct + emp);
                         const stateCb = card.querySelector('[data-key="state_topups"]');
-                        const state = CONFIG.ppk ? CONFIG.ppk.state_annual : 240;
+                        const state = CONFIG.ppk?.state_annual ?? 0;
                         const total = annual + (stateCb && stateCb.checked ? state : 0);
                         hints.push({
                             level: "info",
@@ -578,10 +569,11 @@ function updateStageHints(container) {
                                 `(pracownik + pracodawca = ${totalPct.toFixed(1)}% podstawy` +
                                 `${stateCb && stateCb.checked ? ` + dopłata państwa ${state.toLocaleString("pl-PL")} zł` : ""}).`
                         });
-                        if (totalPct > 8) {
+                        const maxTotalPct = (CONFIG.ppk?.max_total_pct ?? 0) * 100;
+                        if (maxTotalPct > 0 && totalPct > maxTotalPct) {
                             hints.push({
                                 level: "warning",
-                                text: `Suma wpłat do PPK (${totalPct.toFixed(1)}%) przekracza ustawowy limit 8%.`
+                                text: `Suma wpłat do PPK (${totalPct.toFixed(1)}%) przekracza ustawowy limit ${maxTotalPct.toLocaleString("pl-PL")}%.`
                             });
                         }
                     }
@@ -599,10 +591,11 @@ function updateStageHints(container) {
                                 `Składki do PPE ≈ ${(employer + add).toLocaleString("pl-PL")} zł/rok ` +
                                 `(podstawowa pracodawcy ${employer.toLocaleString("pl-PL")} zł, dodatkowa ${add.toLocaleString("pl-PL")} zł).`
                         });
-                        if (empPct * 100 > 7) {
+                        const maxEmployerPct = (CONFIG.ppe?.max_employer_pct ?? 0) * 100;
+                        if (maxEmployerPct > 0 && empPct * 100 > maxEmployerPct) {
                             hints.push({
                                 level: "warning",
-                                text: `Składka podstawowa PPE (${(empPct * 100).toFixed(1)}%) przekracza ustawowy limit 7%.`
+                                text: `Składka podstawowa PPE (${(empPct * 100).toFixed(1)}%) przekracza ustawowy limit ${maxEmployerPct.toLocaleString("pl-PL")}%.`
                             });
                         }
                         const addLimit = CONFIG.limits?.ppe_additional_annual;
@@ -633,20 +626,15 @@ function updateStageHints(container) {
                     const rules = CONFIG.accounts && CONFIG.accounts[acc];
                     if (rules && rules.tax_model === "assets") {
                         const exemption = rules.asset_exemption || 0;
-                        const pct = (v) => (v * 100).toFixed(2).replace(".", ",");
-                        const later = Math.max(CONFIG.oki_rate_floor || 0, (CONFIG.oki_nbp_tax_rate || 0) * (CONFIG.oki_nbp_reference_rate || 0));
-                        const rate = `${pct(CONFIG.oki_rate_2027 || 0)}% w 2027, potem ${pct(later)}%`;
-                        const groupLimit = (CONFIG.accounts.oki_inw && CONFIG.accounts.oki_inw.asset_exemption) || exemption;
-                        const groupLimitText = groupLimit.toLocaleString("pl-PL");
                         const contrib = parseFloat(card.querySelector('[data-key="annual_contribution"]')?.value) || 0;
                         const bal = parseFloat(card.querySelector('[data-key="starting_balance"]')?.value) || 0;
                         const label = ACCOUNT_LABELS[acc] || acc;
-                        const text =
-                            acc === "oki_osk"
-                                ? `${label}: w ramach wspólnego limitu OKI (${groupLimitText} zł) zwolnione do ${exemption.toLocaleString("pl-PL")} zł; nadwyżka — podatek od wartości aktywów (${rate}) rocznie od nadwyżki średniego stanu (niezależnie od zysku).`
-                                : `${label}: bez Belki do wspólnego limitu OKI (${groupLimitText} zł); powyżej — podatek od wartości aktywów (${rate}) rocznie od nadwyżki średniego stanu (niezależnie od zysku).`;
-                        const over = bal > exemption ? ` Obecne saldo przekracza próg ${exemption.toLocaleString("pl-PL")} zł.` : "";
-                        hints.push({ level: "info", text: text + over });
+                        if (bal > exemption) {
+                            hints.push({
+                                level: "info",
+                                text: `${label}: saldo przekracza próg zwolnienia ${exemption.toLocaleString("pl-PL")} zł — od nadwyżki zapłacisz co roku podatek od wartości aktywów.`
+                            });
+                        }
                         if (contrib > exemption) {
                             hints.push({
                                 level: "warning",
@@ -654,15 +642,6 @@ function updateStageHints(container) {
                             });
                         }
                     }
-                    return;
-                }
-                if (acc === "krypto") {
-                    hints.push({
-                        level: "info",
-                        text:
-                            "Krypto: 19% od zysku przy sprzedaży za złotówki (PIT-38, FIFO); " +
-                            "zamiana krypto→krypto neutralna podatkowo (koszt nabycia przechodzi dalej)."
-                    });
                     return;
                 }
                 const contribInput = card.querySelector('[data-key="annual_contribution"]');

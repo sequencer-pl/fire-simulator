@@ -125,16 +125,22 @@
         const early = value.startsWith("early");
         const roi = value.endsWith("_roi");
         const tax = value.endsWith("_tax");
-        let text = "Najpierw konta dostępne bez kary, potem wcześniejsze z 19% "
-            + "(IKE/PPK/PPE przed 60), na końcu IKZE przed 65 (skala).";
+        const ikeAge = "{cfg:accounts.ike.min_withdrawal_age}";
+        const ikzeAge = "{cfg:accounts.ikze.min_withdrawal_age}";
+        let text = "Kolejność wypłat z kont:\n"
+            + "- najpierw konta dostępne bez kary,\n"
+            + `- potem IKE, PPK i PPE przed ${ikeAge}. rokiem życia, z podatkiem Belki od zysku,\n`
+            + `- na końcu IKZE przed ${ikzeAge}. rokiem życia, w całości do PIT według skali.\n\n`;
         text += early
-            ? " W tym planie IKZE jest opodatkowane wcześniej, a IKE/PPK schodzą później."
-            : " W tym planie nie wymuszamy wcześniejszego zwrotu IKZE — najpierw schodzą IKE/PPK i konta dostępne. Jeśli portfel nie wystarcza, plan może odblokować IKZE wcześniej.";
+            ? "W tym planie IKZE wypłacasz wcześniej, a IKE i PPK później."
+            : "W tym planie IKZE nie jest wypłacane przed czasem — najpierw idą IKE, PPK i konta dostępne. "
+                + "Jeśli portfel nie wystarczy, plan sięgnie po IKZE wcześniej.";
+        text += "\n\n";
         text += tax
-            ? " W obrębie progu najpierw konta najtańsze podatkowo (np. OKI, IKE po 60)."
+            ? `Wśród kont z tej samej grupy najpierw te z najniższym podatkiem (np. OKI, IKE po ${ikeAge}. roku życia).`
             : roi
-                ? " W obrębie progu najpierw konta z niższym ROI."
-                : " W obrębie progu wypłaty idą proporcjonalnie do sald.";
+                ? "Wśród kont z tej samej grupy najpierw te z niższym zwrotem (ROI)."
+                : "Wśród kont z tej samej grupy wypłaty idą proporcjonalnie do sald.";
         return text;
     }
 
@@ -150,8 +156,8 @@
             const targets = entries.map(([account]) => label(account));
             const tax = Number(projection.early_return_tax_total) || 0;
             const targetLabel = targets.length ? targets.join(" + ") : "konto docelowe";
-            const tipText = `Podatek jednorazowy: ${money(tax)}. Netto ${money(earlyTotal)}${
-                parts.length ? `; reinwestycja: ${parts.join(", ")}` : ""
+            const tipText = `Podatek jednorazowy: ${money(tax)}. Na rękę ${money(earlyTotal)}${
+                parts.length ? `, przeniesione na: ${parts.join(", ")}` : ""
             }.`;
             facts.push(
                 `<span class="chip wz-fact">Wcześniejszy zwrot IKZE: ${money(earlyTotal)} → ${esc(targetLabel)}${tip(tipText)}</span>`
@@ -167,11 +173,11 @@
             const allocated = entries.reduce((sum, [, amount]) => sum + amount, 0);
             let tipText = parts.length
                 ? `Zainwestowano: ${parts.join(", ")}.`
-                : "Brak celu reinwestycji — kwota pozostaje jako obniżenie podatku.";
-            if (parts.length) tipText += " Ulga wraca co roku i powiększa kapitał.";
+                : "Zwrot nie trafia na żadne konto — tylko obniża podatek.";
+            if (parts.length) tipText += " Zwrot wraca co roku i powiększa kapitał.";
             const unallocated = refundTotal - allocated;
             if (parts.length && unallocated > 0.5) {
-                tipText += ` Nierozdysponowane ${money(unallocated)} pozostaje jako obniżenie podatku.`;
+                tipText += ` Pozostałe ${money(unallocated)} tylko obniża podatek.`;
             }
             const targetSuffix = targets.length === 1 ? ` → ${esc(targets[0])}` : "";
             facts.push(
@@ -238,11 +244,11 @@
                 : item.redirect_to_savings === false
                     ? "po zakończeniu zostaje w budżecie"
                     : "po zakończeniu na oszczędności";
-            return `${item.name || "Zobowiązanie"}: ${money(item.monthly)}/mies. od ${from} do ${to} r.ż., ${redirect}.`;
-        }).join(" ");
+            return `- ${item.name || "Zobowiązanie"}: ${money(item.monthly)}/mies. od ${from} do ${to} r.ż., ${redirect}.`;
+        }).join("\n");
         const endLabel = endAges.length ? ` do ${Math.max(...endAges)} r.ż.` : "";
         return [
-            `<span class="chip wz-fact">Zobowiązania: do ${money(peak)}/mies.${endLabel}${tip(`Zobowiązania czasowe są dodatkowym kosztem poza budżetem. Asystent dolicza je do wypłaty w latach ich trwania; w ręcznym Symulatorze budżet to faktyczna kwota po ich opłaceniu. ${details}`)}</span>`
+            `<span class="chip wz-fact">Zobowiązania: do ${money(peak)}/mies.${endLabel}${tip(`Zobowiązania to koszt ponad budżet na życie. Asystent dolicza je do wypłaty w latach ich trwania; w Symulatorze budżet to kwota, która zostaje po ich opłaceniu.\n\n${details}`)}</span>`
         ];
     }
 
@@ -260,7 +266,7 @@
         const detail = Number.isFinite(min)
             ? ` Minimalny budżet: ${money(min)}/mies., średni: ${money(avg)}/mies.`
             : ` Średni budżet: ${money(avg)}/mies.`;
-        return `<span class="chip wz-fact">Budżet na życie: ${label}${tip(`Budżet na życie to kwota do wydania po opłaceniu zobowiązań. Pochodzi z portfela, ZUS i pracy; nie jest samą wypłatą z portfela.${detail} Spadek wypłaty po zakończeniu zobowiązania zobaczysz w tabeli rok po roku.`)}</span>`;
+        return `<span class="chip wz-fact">Budżet na życie: ${label}${tip(`Budżet na życie to kwota do wydania po opłaceniu zobowiązań — z portfela, ZUS i pracy, nie tylko z portfela.\n\n${detail.trim()}\n\nJak zmienia się wypłata po końcu zobowiązania, zobaczysz w tabeli „Rok po roku”.`)}</span>`;
     }
 
     function factsForSimulator(input, projection, summary) {
@@ -279,14 +285,14 @@
         if (Number.isFinite(finalGross) && finalGross > 0.5
             && (!Number.isFinite(finalNet) || Math.abs(finalGross - finalNet) > 0.5)) {
             facts.push(
-                `<span class="chip wz-fact">Na koniec brutto: ${money(finalGross)}${tip("Majątek na koniec horyzontu przed podatkiem wyjścia. Wartość netto jest w kluczowych liczbach.")}</span>`
+                `<span class="chip wz-fact">Na koniec brutto: ${money(finalGross)}${tip("Majątek na koniec planu, zanim zapłacisz podatek od wypłaty wszystkiego. Wartość po podatku jest w kluczowych liczbach.")}</span>`
             );
         }
         if (summary?.tax_efficiency != null) {
             const taxEfficiency = Number(summary.tax_efficiency);
             if (Number.isFinite(taxEfficiency)) {
                 facts.push(
-                    `<span class="chip wz-fact">Efektywność podatkowa: ${pct(taxEfficiency)}${tip("Ile z wypłat i podatków zostaje netto. Liczymy jako wypłaty netto podzielone przez wypłaty netto plus podatki i składki.")}</span>`
+                    `<span class="chip wz-fact">Efektywność podatkowa: ${pct(taxEfficiency)}${tip("Jaka część pieniędzy wypłacanych z planu zostaje Ci na rękę: wypłaty netto podzielone przez wypłaty netto plus podatki i składkę zdrowotną.")}</span>`
                 );
             }
         }

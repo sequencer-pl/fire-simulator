@@ -269,8 +269,8 @@ function wzSyncB2bRows() {
     const costsHint = wzEl("wzB2bCostsHint");
     if (costsHint) {
         costsHint.textContent = form === "ryczalt"
-            ? "Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę."
-            : "Koszty zmniejszają dochód, podatek i podstawę zdrowotnej.";
+            ? "Na ryczałcie koszty nie zmniejszają podatku ani składki zdrowotnej, tylko kwotę na rękę."
+            : "Koszty zmniejszają dochód, a razem z nim podatek i składkę zdrowotną.";
     }
 }
 
@@ -303,7 +303,7 @@ function wzSyncObligationRedirects() {
         const hint = row.querySelector(".obligation-redirect-hint");
         if (hint) {
             hint.textContent = path === 3
-                ? "Zadziała tylko wtedy, gdy po zakończeniu zobowiązania pozostanie etap akumulacji."
+                ? "Zadziała tylko wtedy, gdy zobowiązanie skończy się, zanim przestaniesz odkładać."
                 : "Bez przekierowania uwolniona kwota zostaje w budżecie na życie.";
         }
     });

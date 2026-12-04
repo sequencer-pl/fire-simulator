@@ -347,15 +347,10 @@ function wzBaseHeroData(data) {
         const totalObjective = data.optimization?.objective === "total";
         if (solved.feasible && proj.met && payout > 0) {
             if (totalObjective) {
-                const baseScenario = !data.scenarios?.[wzSelectedScenario]
-                    || wzSelectedScenario === "realne";
-                const sourceNote = baseScenario
-                    ? "Plan jest dobrany pod najwyższą sumę wypłat."
-                    : "Podział i wiek ZUS pochodzą ze scenariusza Realne; ten scenariusz zmienia tylko założenia rynkowe.";
                 return {
                     kicker: escapeHtml(kicker),
                     headline: `Budżet na życie: co najmniej ${fmt(payout)} zł/mies.`,
-                    desc: `Wariant pod najwyższą sumę: łącznie <strong>${fmt(proj.total_withdrawn)} zł</strong> do ${endAge}. roku życia, średnio ${fmt(proj.mean_monthly)} zł/mies. budżetu. ${escapeHtml(sourceNote)}`,
+                    desc: `Wariant pod najwyższą sumę: łącznie <strong>${fmt(proj.total_withdrawn)} zł</strong> do ${endAge}. roku życia, średnio ${fmt(proj.mean_monthly)} zł/mies. budżetu.`,
                 };
             }
             return {
@@ -459,13 +454,16 @@ function wzRenderScenarios(data) {
         : "";
     const crashButtons = wzChoiceHtml('data-crash-mode="off"', "steady", "Bez krachu", !wzCrashMode)
         + wzChoiceHtml('data-crash-mode="on"', "crash", `Krach −${depth}%`, wzCrashMode, crashWarn);
-    const scenarioTip = "Bessa: wyższa inflacja, niższe ROI — na krypto nawet ujemne — i słabsza waloryzacja ZUS. "
-        + "Realne: Twoja konfiguracja bazowa. Hossa: niższa inflacja, wyższe ROI i mocniejsza waloryzacja. "
+    const scenarioTip = "Ten sam plan w trzech wersjach rynku:\n"
+        + "- **Bessa** — wyższa inflacja, niższy zwrot (na krypto nawet ujemny), słabsza waloryzacja ZUS,\n"
+        + "- **Realne** — założenia z Twojej Konfiguracji,\n"
+        + "- **Hossa** — niższa inflacja, wyższy zwrot, mocniejsza waloryzacja ZUS.\n\n"
+        + "Twoje odpowiedzi, podział wpłat i wiek ZUS się nie zmieniają. "
         + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.";
-    const crashTip = `Ten sam plan policzony od nowa, gdy w pierwszym roku FIRE akcje i fundusze tracą ${depth}% `
-        + `(krypto więcej), a przez kolejne ${crash.recovery_years ?? "—"} lat odrabiają stratę. `
-        + "Średni zwrot się nie zmienia — zmienia się kolejność: wypłaty w dołku sprzedają tanio. "
-        + "Lokaty, obligacje, warianty oszczędnościowe i ZUS nie spadają. "
+    const crashTip = `Ten sam plan, ale w pierwszym roku FIRE akcje i fundusze tracą **${depth}%** `
+        + `(krypto więcej), a przez ${crash.recovery_years ?? "—"} lat odrabiają stratę.\n\n`
+        + "Średni zwrot się nie zmienia, tylko kolejność: wypłaty w dołku sprzedają tanio. "
+        + "Lokaty, obligacje, oszczędnościowe IKE/IKZE/OIPE i ZUS nie tracą.\n\n"
         + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
     box.innerHTML = `<div class="wz-picks">
         <div class="wz-pick-group" role="group" aria-label="Scenariusz rynkowy">

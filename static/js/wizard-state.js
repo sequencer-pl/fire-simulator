@@ -53,11 +53,6 @@ const WZ_VEHICLE_LABELS = {
     fund: "Funduszowe",
     savings: "Oszczędnościowe",
 };
-const WZ_VEHICLE_HINTS = {
-    broker: "Akcje/ETF, samodzielne decyzje, wyższe oczekiwane ROI.",
-    fund: "Fundusze lub portfel zarządzany, wyższe opłaty. OIPE jest dziś funduszowe.",
-    savings: "Lokaty, obligacje i fundusze obligacji — bezpieczna część portfela.",
-};
 
 const WZ_SALARY_IDS = new Set([
     "wzEtatSalary",
@@ -363,7 +358,7 @@ function wzManualVehicleFor(wrapper) {
 function wzVehicleOptionsHtml(wrapper) {
     const current = wzManualVehicleFor(wrapper);
     return wzAllowedVehicles(wrapper).map((vehicle) => (
-        `<option value="${vehicle}" title="${escapeHtml(WZ_VEHICLE_HINTS[vehicle] || "")}" ${vehicle === current ? "selected" : ""}>${escapeHtml(wzVehicleLabel(vehicle))}</option>`
+        `<option value="${vehicle}" ${vehicle === current ? "selected" : ""}>${escapeHtml(wzVehicleLabel(vehicle))}</option>`
     )).join("");
 }
 

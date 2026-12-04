@@ -169,7 +169,7 @@
     const METRIC_DEFS = {
         totalNetBenefit: {
             label: "Łącznie na rękę",
-            tip: "Suma wypłat netto w całym horyzoncie plus majątek końcowy netto po podatku wyjścia.",
+            tip: "Suma wypłat na rękę w całym planie plus majątek końcowy netto — po podatku, gdyby na koniec wypłacić wszystko.",
             kind: "money",
             tone: "positive",
         },
@@ -185,43 +185,43 @@
         },
         minMonthly: {
             label: "Minimalny budżet na życie",
-            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań. To najniższy budżet netto w horyzoncie: dochód z portfela, ZUS i pracy minus aktywne zobowiązania. Realna gwarancja, nie średnia.",
+            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań.\n\nTo **najniższy** budżet w całym planie: portfel, ZUS i praca minus zobowiązania. Najgorszy miesiąc, nie średnia.",
             kind: "money",
             suffix: "/mies.",
         },
         minIncome: {
             label: "Minimalna wypłata netto",
-            tip: "Najniższy łączny miesięczny dochód netto z planu (portfel + ZUS + praca) przed zobowiązaniami czasowymi.",
+            tip: "Najniższy miesięczny dochód na rękę z planu (portfel, ZUS i praca), przed odjęciem zobowiązań.",
             kind: "money",
             suffix: "/mies.",
         },
         avgIncome: {
             label: "Średnia wypłata netto",
-            tip: "Średni łączny miesięczny dochód netto z planu (portfel + ZUS + praca) przed zobowiązaniami czasowymi.",
+            tip: "Średni miesięczny dochód na rękę z planu (portfel, ZUS i praca), przed odjęciem zobowiązań.",
             kind: "money",
             suffix: "/mies.",
         },
         avgObligations: {
             label: "Zobowiązania mies.",
-            tip: "Średnia miesięczna kwota aktywnych zobowiązań czasowych w horyzoncie planu.",
+            tip: "Średnia miesięczna kwota zobowiązań w latach, w których trwają.",
             kind: "money",
             suffix: "/mies.",
         },
         portfolioMinMonthly: {
             label: "Minimalna wypłata z portfela",
-            tip: "Najniższa miesięczna wypłata netto z portfela i ZUS w horyzoncie planu — bez części etatu i korekty kredytu. 0 oznacza rok bez wypłat z portfela (np. ZUS albo praca pokrywają życie) lub wyczerpanie portfela.",
+            tip: "Najniższa miesięczna wypłata na rękę z portfela i ZUS — bez pracy na część etatu, przed odjęciem zobowiązań.\n\n0 oznacza rok bez wypłat z portfela (ZUS albo praca pokrywają życie) albo pusty portfel.",
             kind: "money",
             suffix: "/mies.",
         },
         portfolioAvgMonthly: {
             label: "Średnia wypłata z portfela",
-            tip: "Średnia miesięczna wypłata netto z portfela i ZUS w horyzoncie planu. Bez pracy na część etatu i bez korekty kredytu.",
+            tip: "Średnia miesięczna wypłata na rękę z portfela i ZUS — bez pracy na część etatu, przed odjęciem zobowiązań.",
             kind: "money",
             suffix: "/mies.",
         },
         zusMonthly: {
             label: "ZUS mies.",
-            tip: "Miesięczna emerytura ZUS na koniec horyzontu planu. Pokazujemy ją osobno, bo nie jest kapitałem prywatnym.",
+            tip: "Miesięczna emerytura ZUS na koniec planu. Pokazujemy ją osobno, bo to nie są Twoje prywatne oszczędności.",
             kind: "money",
             suffix: "/mies.",
         },
@@ -232,33 +232,33 @@
         },
         avgMonthly: {
             label: "Średni budżet na życie",
-            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań. To średni budżet netto: portfel i ZUS plus praca na część etatu, minus aktywne zobowiązania.",
+            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań.\n\nTo **średni** budżet w planie: portfel, ZUS i praca na część etatu minus zobowiązania.",
             kind: "money",
             suffix: "/mies.",
         },
         finalWealth: {
             label: "Majątek na koniec",
-            tip: "Majątek na koniec horyzontu przed podatkiem od likwidacji kont.",
+            tip: "Majątek na koniec planu, zanim zapłacisz podatek od wypłaty wszystkiego.",
             kind: "money",
         },
         finalWealthNet: {
             label: "Majątek końcowy netto",
-            tip: "Majątek na koniec horyzontu po podatku od likwidacji kont.",
+            tip: "Majątek na koniec planu po podatku, gdyby wypłacić wszystko.",
             kind: "money",
         },
         peakWealth: {
             label: "Szczyt majątku",
-            tip: "Najwyższy łączny stan wszystkich kont w trakcie symulacji.",
+            tip: "Najwyższy łączny stan wszystkich kont w trakcie planu.",
             kind: "money",
         },
         totalTax: {
             label: "Suma podatków",
-            tip: "Łączna kwota podatków po odliczeniu ulg IKZE. Wartość ujemna oznacza oszczędność.",
+            tip: "Łączna kwota podatków po odliczeniu ulgi IKZE. Wartość ujemna oznacza, że ulga była większa niż podatki.",
             kind: "money",
         },
         taxRefund: {
             label: "Zwrot IKZE",
-            tip: "Suma ulg IKZE odliczonych od dochodu w całym okresie.",
+            tip: "Suma zwrotów podatku z wpłat na IKZE w całym planie.",
             kind: "money",
         },
         roiMultiple: {
@@ -268,7 +268,7 @@
         },
         taxEfficiency: {
             label: "Efektywność podatkowa",
-            tip: "Udział wypłat netto w wypłatach netto, podatkach i składce zdrowotnej. Im wyższy, tym mniej oddajesz fiskusowi.",
+            tip: "Jaka część pieniędzy wypłacanych z planu zostaje Ci na rękę: wypłaty netto podzielone przez wypłaty netto plus podatki i składkę zdrowotną. Im wyżej, tym mniej oddajesz w podatkach.",
             kind: "percent",
         },
         initialCapital: {
@@ -278,17 +278,17 @@
         },
         contributions: {
             label: "Wpłaty własne",
-            tip: "Suma wpłat własnych przez cały okres symulacji.",
+            tip: "Suma Twoich wpłat w całym planie.",
             kind: "money",
         },
         years: {
             label: "Lata symulacji",
-            tip: "Liczba lat objętych symulacją.",
+            tip: "Liczba lat objętych planem.",
             kind: "number",
         },
         warnings: {
             label: "Ostrzeżenia",
-            tip: "Liczba ostrzeżeń wygenerowanych podczas symulacji.",
+            tip: "Liczba ostrzeżeń w planie.",
             kind: "number",
         },
     };

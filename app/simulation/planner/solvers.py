@@ -307,8 +307,8 @@ def _append_cash_warning(proj: PlanProjection, data: SimulationInput) -> PlanPro
                 infl = data.config.inflation * 100.0
                 proj.warnings.append(
                     f"Z oszczędności {round(monthly):,} zł/mies. pozostaje w gotówce "
-                    f"— inflacja ({infl:.1f}%/rok) realnie je zjada. Rozważ broker, "
-                    f"lokatę lub obligacje (zaznacz w kroku „Instrumenty”)."
+                    f"— inflacja ({infl:.1f}%/rok) realnie je zjada. Rozważ konto "
+                    f"maklerskie, lokatę albo obligacje w kroku „Jak zaplanować wpłaty?”."
                 )
             break
     return proj

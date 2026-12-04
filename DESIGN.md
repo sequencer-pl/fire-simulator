@@ -140,6 +140,16 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   landing opowiada drogę od pytania do planu — przykładowa odpowiedź, trzy
   pytania przewodnie (linki `/wizard?cel=1|2|3`), kroki, zasady i tryby jako
   krótkie kafle bez akapitów, zawsze zgodne ze słowniczkiem §7.
+- **Treść dymka.** Krótkie akapity w kolejności: co to jest (jedno zdanie) →
+  jak działa → przykład albo gdzie to zmienić. Lista tylko dla wyliczeń
+  (kolejność, stawki, warianty), pogrubienie tylko dla kluczowego pojęcia lub
+  kwoty. Celujemy w ok. 400 znaków. Tekst z JS i `metadata.py` pisze
+  mini-składnią `tipRich` (`sim-utils.js`): pusta linia = akapit, „- ” = lista,
+  `**x**` = pogrubienie. Szablony używają tych samych klas (`.tt-p`,
+  `.tt-list`, `.tt-li`, `<strong>`), nie `<p>`/`<ul>`, bo dymek bywa w akapicie
+  lub etykiecie. Stawki, limity i wieki z configu wstawiamy tokenem
+  `{cfg:ścieżka|pct|zl}` albo `<span data-cfg="ścieżka" data-fmt="pct">` —
+  nigdy liczbą wpisaną w tekst. Zakazane słowa pilnuje `tests/test_copy.py`.
 - **Pytania Asystenta.** Panel kroku zaczyna się pytaniem pisanym zdaniem
   (`.wz-panel-title`, bez wersalików); etykiety pól pod nim są podrzędne. Każdy
   krok ma krótki podtytuł mówiący, po co o to pytamy. Opis kafla to jedno–dwa
@@ -197,11 +207,14 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   Domyślnie wiek, którego dożywa co czwarta osoba w danym wieku i płci.
   Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.
 - **ŚDTŻ** — średnie dalsze trwanie życia z tablicy GUS; ZUS dzieli przez nie
-  kapitał, wyliczając emeryturę. Nie wyznacza horyzontu planu.
+  kapitał, wyliczając emeryturę. Nie wyznacza horyzontu planu. Skrót tylko
+  w słowniczku landingu; w aplikacji piszemy „średnia długość dalszego życia
+  z tablic GUS”.
 - **Profil ryzyka** — limity koncentracji **nowych wpłat** (krypto, rynkowe,
-  bezpieczne); działa na całą pulę, także we wrapperach, nie zmienia istniejącego portfela.
-- **Scenariusz rynkowy** — bessa, realne lub hossa; globalny config plus delty.
-  Nie jest prognozą.
+  bezpieczne); działa na całą pulę, także w IKE/IKZE/OIPE, nie zmienia istniejącego portfela.
+- **Scenariusz rynkowy** — bessa, realne lub hossa: ten sam plan przy innej
+  inflacji, zwrotach i waloryzacji ZUS. Realne to założenia z Konfiguracji.
+  Nie jest prognozą. Pliku planu nie nazywamy scenariuszem — to „plan”.
 - **Test krachu** — przełącznik w wynikach Asystenta: ten sam plan
   przeliczony z krachem w pierwszym roku FIRE i odrobieniem straty w
   kolejnych latach. Nie jest scenariuszem ani prognozą.
@@ -213,11 +226,11 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **Udział konta** — część puli przypisana do konta; suma ≤ 100%.
 - **IKE / IKZE / OIPE** — opakowania podatkowe z limitem wpłat; nie są klasą
   ryzyka — ryzyko wynika z rodzaju inwestycji w środku.
-- **Rodzaj inwestycji (wrapper)** — Maklerskie (akcje/ETF), Funduszowe
+- **Rodzaj inwestycji** — Maklerskie (akcje/ETF), Funduszowe
   (fundusze/portfel zarządzany) albo Oszczędnościowe (lokaty, obligacje,
-  fundusze obligacji); ustala ROI i klasę ryzyka. Jeden wrapper ma jeden
-  dominujący rodzaj; mieszany rachunek modelujemy własnym ROI. Dostępność
-  rodzajów jest konfigurowalna per wrapper (OIPE domyślnie tylko Funduszowe).
+  fundusze obligacji) wewnątrz IKE/IKZE/OIPE; ustala ROI i klasę ryzyka. Jedno
+  konto ma jeden dominujący rodzaj; mieszany rachunek modelujemy własnym ROI.
+  Dostępne rodzaje ustawia Konfiguracja (OIPE domyślnie tylko Funduszowe).
 - **ZUS / wiek ZUS** — publiczna emerytura i wiek, od którego ją pobierasz.
 - **ROI** — średnioroczny zwrot przyjęty w symulacji; założenie scenariuszowe,
   nie prognoza.
@@ -225,7 +238,13 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   są realne, bez przyszłej inflacji.
 - **Netto / „na rękę”** — kwota po podatkach i składkach. W UI mówimy „na rękę”,
   w metrykach „netto”; nie używamy „na czysto”.
-- **Spadek** — minimalny majątek netto na koniec horyzontu w Asystencie
+- **Majątek końcowy netto** — majątek na koniec planu po podatku, gdyby wtedy
+  wypłacić wszystko. Nie piszemy „podatek wyjścia” ani „likwidacja kont”.
+- **Spadek** — minimalny majątek końcowy netto w Asystencie
   (0 = wydać wszystko).
+- **Etap** — odcinek wieku, w którym odkładasz (akumulacja) albo wypłacasz
+  (realizacja). Słowa „akumulacja” i „realizacja” należą do Symulatora;
+  w pytaniach i dymkach Asystenta piszemy „zanim przestaniesz odkładać”,
+  „po FIRE”.
 - **Bufor** — w Symulatorze kwota, która zostaje na koniec etapu realizacji
-  (wypłata PMT jest liczona tak, by dokładnie ją zostawić).
+  (wypłata jest liczona tak, by dokładnie ją zostawić).

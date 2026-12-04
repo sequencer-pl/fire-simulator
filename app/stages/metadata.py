@@ -9,208 +9,213 @@ from typing import Any
 # Canonical processing order for stages.
 STAGE_ORDER = ["akumulacja", "realizacja"]
 
-# Product descriptions and links (tooltip content on card headers).
+# Opisy kont i linki (dymek przy nagłówku karty). Składnia dymków: pusta linia
+# = akapit, „- ” = lista, **x** = pogrubienie, {cfg:ścieżka|pct|zl} = wartość
+# z bieżącego configu (tipRich w static/js/sim-utils.js).
 ACCOUNT_INFO = {
     "broker": {
         "description": (
-            "Zwykły rachunek maklerski. Zyski ze sprzedaży są opodatkowane 19% "
-            "(podatek Belki) od nadwyżki ponad wpłacony kapitał."
+            "Zwykły rachunek maklerski.\n\n"
+            "Od zysku przy sprzedaży płacisz **{cfg:accounts.broker.tax_rate|pct}** "
+            "podatku Belki — od nadwyżki ponad wpłacony kapitał."
         ),
     },
     "lokata": {
         "description": (
-            "Lokata bankowa. Odsetki (zysk) są opodatkowane 19% ryczałtem pobieranym przez bank."
+            "Lokata bankowa. Od odsetek bank pobiera "
+            "{cfg:accounts.lokata.tax_rate|pct} podatku Belki na koniec każdego okresu."
         ),
     },
     "obligacje": {
         "description": (
-            "Obligacje skarbowe. Zyski (odsetki) opodatkowane 19% podatkiem "
-            "Belki. Dla obligacji indeksowanych inflacją (EDO, COI) realna stopa "
-            "zwrotu to marża ponad inflację."
+            "Obligacje skarbowe. Od odsetek płacisz "
+            "{cfg:accounts.obligacje.tax_rate|pct} podatku Belki.\n\n"
+            "W obligacjach indeksowanych inflacją (EDO, COI) realny zwrot to marża "
+            "ponad inflację."
         ),
     },
     "gotowka": {
         "description": (
-            "Gotówka na rachunku, bez oprocentowania. Realnie traci na wartości "
-            "wskutek inflacji (domyślnie -2,5% rocznie)."
+            "Gotówka bez oprocentowania. Realnie traci co roku tyle, ile wynosi "
+            "inflacja ({cfg:inflation|pct})."
         ),
     },
     "ike": {
         "description": (
-            "Indywidualne Konto Emerytalne. Wpłaty objęte rocznym limitem; wypłaty "
-            "po 60. r.ż. są całkowicie zwolnione z podatku od zysków."
+            "Indywidualne Konto Emerytalne, z rocznym limitem wpłat.\n\n"
+            "Po **{cfg:accounts.ike.min_withdrawal_age}. roku życia** wypłacasz bez "
+            "podatku od zysku. Wcześniej płacisz "
+            "{cfg:accounts.ike.early_tax_rate|pct} podatku Belki."
         ),
     },
     "ikze": {
         "description": (
-            "Indywidualne Konto Zabezpieczenia Emerytalnego. Wpłaty odliczane od "
-            "dochodu (bonus podatkowy), wypłaty po 65. r.ż. opodatkowane ryczałtem "
-            "10%; wcześniejszy zwrot — skalą PIT od całej kwoty."
+            "Indywidualne Konto Zabezpieczenia Emerytalnego, z rocznym limitem wpłat.\n"
+            "- wpłaty odliczasz od dochodu, więc co roku płacisz mniej podatku,\n"
+            "- po {cfg:accounts.ikze.min_withdrawal_age}. roku życia płacisz "
+            "{cfg:accounts.ikze.tax_rate|pct} ryczałtu od wypłaty,\n"
+            "- wcześniejsza wypłata trafia w całości do PIT według skali."
         ),
     },
     "oipe": {
         "description": (
-            "OIPE — konto emerytalne o zasadach zbliżonych do IKE: wypłaty po 60. "
-            "r.ż. zwolnione z podatku od zysków, osobny roczny limit wpłat."
+            "Ogólnoeuropejski produkt emerytalny o zasadach jak IKE, z osobnym "
+            "limitem wpłat.\n\n"
+            "Po {cfg:accounts.oipe.min_withdrawal_age}. roku życia wypłacasz bez "
+            "podatku od zysku."
         ),
     },
     "ppk": {
         "description": (
-            "Pracownicze Plany Kapitałowe. Składki pracownika i pracodawcy od "
-            "podstawy wynagrodzenia + dopłaty państwa: 240 zł rocznie i 250 zł "
-            "powitalne. Po 60. r.ż. wypłata bez podatku od zysków."
+            "Pracownicze Plany Kapitałowe. Wpłacasz Ty i pracodawca, a państwo "
+            "dopłaca {cfg:ppk.state_welcoming|zl} na start i "
+            "{cfg:ppk.state_annual|zl} co roku.\n\n"
+            "Po {cfg:accounts.ppk.min_withdrawal_age}. roku życia wypłacasz bez "
+            "podatku od zysku."
         ),
         "url": "https://www.mojeppk.pl/",
     },
     "ppe": {
         "description": (
-            "Pracowniczy Program Emerytalny. Składkę podstawową finansuje "
-            "pracodawca (max 7% wynagrodzenia); uczestnik może dopłacać dodatkową "
-            "składkę w ramach rocznego limitu."
+            "Pracowniczy Program Emerytalny. Składkę podstawową płaci pracodawca, "
+            "do {cfg:ppe.max_employer_pct|pct} pensji. Możesz dopłacać składkę "
+            "dodatkową do rocznego limitu.\n\n"
+            "Po {cfg:accounts.ppe.min_withdrawal_age}. roku życia wypłacasz bez "
+            "podatku od zysku."
         ),
-        "url": "https://www.mojeppk.pl/",
     },
     "oki_inw": {
         "description": (
-            "OKI inwestycyjne (od 2027) — rachunek, w którym zamiast podatku Belki "
-            "od zysków płacisz roczny podatek od wartości aktywów ponad wspólny limit "
-            "zwolnienia dla wszystkich kont OKI. W ramach tego limitu mniejsza część "
-            "może przypadać na aktywa oszczędnościowe. Wypłaty w każdym wieku bez "
-            "podatku od zysku. Stawki i limity: Konfiguracja."
+            "OKI inwestycyjne (od 2027). Zamiast podatku Belki płacisz co roku "
+            "podatek od wartości konta ponad wspólny limit zwolnienia wszystkich "
+            "OKI ({cfg:accounts.oki_inw.asset_exemption|zl}).\n\n"
+            "Wypłaty w każdym wieku bez podatku od zysku. Stawki zmienisz "
+            "w Konfiguracji."
         ),
     },
     "oki_osk": {
         "description": (
-            "OKI oszczędnościowe (od 2027) — lokaty i obligacje skarbowe na rachunku "
-            "OKI. W ramach wspólnego limitu OKI zwolniona jest tylko część "
-            "oszczędnościowa do własnego progu; nadwyżka podlega rocznemu podatkowi "
-            "od wartości aktywów. Stawki i limity: Konfiguracja."
+            "OKI oszczędnościowe (od 2027): lokaty i obligacje skarbowe na koncie "
+            "OKI.\n\n"
+            "We wspólnym limicie OKI część oszczędnościowa jest zwolniona tylko do "
+            "{cfg:accounts.oki_osk.asset_exemption|zl}. Od nadwyżki płacisz co roku "
+            "podatek od wartości aktywów."
         ),
     },
     "krypto": {
         "description": (
-            "Kryptowaluty. 19% od zysku przy sprzedaży za złotówki (PIT-38, FIFO); "
-            "zamiany krypto→krypto są neutralne podatkowo."
+            "Kryptowaluty. Od zysku przy sprzedaży za złotówki płacisz "
+            "{cfg:accounts.krypto.tax_rate|pct} podatku. Zamiana jednej "
+            "kryptowaluty na inną nie jest opodatkowana."
         ),
     },
     "zus": {
         "description": (
-            "ZUS — obowiązkowy system emerytalny. Składki 19,52% podstawy, kapitał "
-            "waloryzowany; emerytura wyliczana z kapitału i tablic dalszego trwania "
-            "życia (ŚDTŻ)."
+            "Obowiązkowy system emerytalny. Na Twoje konto trafia "
+            "{cfg:zus.skladka_rate|pct} podstawy, a kapitał co roku rośnie "
+            "o waloryzację.\n\n"
+            "Emerytura to zebrany kapitał podzielony przez średnią długość dalszego "
+            "życia z tablic GUS."
         ),
         "url": "https://www.zus.pl/",
     },
     "nieruchomosc": {
         "description": (
-            "Nieruchomość inwestycyjna (na wynajem lub pod wzrost wartości). "
-            "Niepodzielne aktywo: jej wartość rośnie wg realnego ROI, czynsz najmu "
-            "(opodatkowany ryczałtem 8,5% do 100 tys. zł/rok i 12,5% powyżej) "
-            "zasila portfel w akumulacji lub wypłaty w realizacji, a opcjonalnie "
-            "można ją spieniężyć w wybranym wieku (0% PIT po 5 latach)."
+            "Nieruchomość na wynajem albo pod wzrost wartości. Nie da się jej "
+            "sprzedawać po kawałku.\n"
+            "- wartość rośnie o realny zwrot (ROI),\n"
+            "- czynsz po ryczałcie od najmu zasila portfel, gdy odkładasz, albo "
+            "wypłaty, gdy z niego żyjesz,\n"
+            "- możesz ją sprzedać w wybranym wieku, bez PIT po 5 latach od zakupu."
         ),
     },
 }
 
-# Short descriptive hints for form fields (tooltip text next to field labels).
+# Krótkie podpowiedzi pól (dymek przy etykiecie pola).
 FIELD_HINTS = {
-    "custom_name": (
-        "Opcjonalna własna nazwa konta (np. „Lokata mBank”, „XTB — ETF”, „IBKR — Akcje”, "
-        "„Kawalerka Kraków”), wyświetlana w tabelach i na wykresach."
-    ),
-    "starting_balance": "Saldo zgromadzone na starcie etapu (przenoszone między etapami).",
-    "annual_contribution": "Dopłata wnoszona co roku (równymi ratami przez cały etap).",
-    "buffer": "Kwota, która zostaje na koncie po etapie (nie jest wypłacana).",
+    "starting_balance": "Saldo na początku etapu. Kolejny etap przejmuje je sam.",
+    "annual_contribution": "Wpłata roczna, w równych ratach przez cały etap.",
+    "buffer": "Kwota, która zostaje na koncie na koniec etapu i nie jest wypłacana.",
     "monthly_base": (
-        "Miesięczne wynagrodzenie brutto — podstawa wymiaru składek "
-        "(ZUS/PPK/PPE) lub dochodu do wyliczenia oszczędności podatkowej (IKZE)."
+        "Miesięczna pensja brutto. Od niej liczymy składki ZUS, PPK i PPE oraz "
+        "ulgę z IKZE."
     ),
-    "employee_pct": "Wpłata pracownika (% podstawy, ustawowo min. 2%).",
-    "employer_pct": "Wpłata pracodawcy (% podstawy, min. 1,5%, max 4%).",
+    "employee_pct": "Twoja wpłata, w % pensji brutto.",
+    "employer_pct": "Wpłata pracodawcy, w % pensji brutto.",
     "state_topups": (
-        "Dopłaty państwa: 240 zł rocznie + 250 zł powitalne w pierwszym roku akumulacji."
+        "Dopłaty państwa: {cfg:ppk.state_welcoming|zl} na start "
+        "i {cfg:ppk.state_annual|zl} co roku."
     ),
-    "starting_balance_ofe": "Zgromadzony kapitał w OFE.",
-    "ofe_member": "Członek OFE: część składki (2,92 pkt) trafia do OFE i rośnie wg ROI.",
-    "waloryzacja_skladek": "Roczna waloryzacja składek zgromadzonych w ZUS.",
-    "waloryzacja_swiadczenia": "Roczna waloryzacja wypłacanego świadczenia emerytalnego.",
-    "monthly_pension": "Świadczenie miesięczne; 0 = wylicz z kapitału i tablic ŚDTŻ.",
-    "asset_exemption": (
-        "Próg zwolnienia w OKI. Konta OKI dzielą wspólny limit 100 000 zł; "
-        "w jego ramach część oszczędnościowa (lokaty/obligacje) do 25 000 zł."
+    "starting_balance_ofe": "Kapitał zebrany w OFE.",
+    "ofe_member": (
+        "W OFE część składki ({cfg:zus.ofe_rate|pct} podstawy) trafia do funduszu "
+        "i rośnie o jego zwrot (ROI)."
     ),
+    "waloryzacja_skladek": "O ile co roku rośnie kapitał zebrany w ZUS.",
+    "waloryzacja_swiadczenia": "O ile co roku rośnie wypłacana emerytura.",
     "cost_basis_enabled": (
-        "Zaznacz, jeśli znasz koszty zakupu (cenę nabycia). "
-        "Dzięki temu podatek 19% naliczany jest tylko od zysku, "
-        "a nie od całej kwoty wypłaty."
+        "Zaznacz, jeśli znasz cenę zakupu. Wtedy podatek liczymy tylko od zysku, "
+        "a nie od całej wypłaty."
     ),
-    "cost_basis": ("Łączny koszt zakupu (wpłacony kapitał) — podatek zapłacisz tylko od różnicy."),
+    "cost_basis": "Łączna kwota wpłacona na zakup. Podatek zapłacisz tylko od nadwyżki.",
     "rental_income_monthly": (
-        "Miesięczny przychód z wynajmu (po kosztach administracyjnych, przed ryczałtem). "
-        "Silnik automatycznie potrąca ryczałt 8,5% (12,5% powyżej 100 tys. zł/rok)."
+        "Miesięczny czynsz po opłatach administracyjnych, przed podatkiem. "
+        "Ryczałt od najmu plan potrąci sam."
     ),
     "liquidation_age": (
-        "Opcjonalny wiek sprzedaży nieruchomości (0 = nie sprzedawaj, czerp czynsz). "
-        "W podanym wieku cała wartość nieruchomości zasila płynny portfel z 0% PIT."
+        "Wiek sprzedaży nieruchomości. 0 = nie sprzedajesz, tylko pobierasz czynsz. "
+        "W podanym wieku cała wartość trafia do portfela, bez PIT."
     ),
 }
 
+_ROI_REAL = "Średni roczny zwrot ponad inflację"
+
+
+def _roi_wrapper_hint(account: str) -> str:
+    return (
+        f"{_ROI_REAL}, brutto — przed podatkiem od wypłaty. Po "
+        f"{{cfg:accounts.{account}.min_withdrawal_age}}. roku życia ten podatek "
+        "zwykle wynosi 0."
+    )
+
+
+_ROI_BELKA = f"{_ROI_REAL}, brutto — przed Belką. Podatek od zysku plan nalicza przy wypłacie."
+
 ROI_HINTS = {
-    "broker": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed Belką. "
-        "Podatek 19% od zysku silnik nalicza przy wypłacie."
-    ),
-    "krypto": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed Belką. "
-        "Podatek 19% od zysku silnik nalicza przy wypłacie."
-    ),
-    "obligacje": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed Belką. "
-        "Podatek 19% od zysku silnik nalicza przy wypłacie."
-    ),
+    "broker": _ROI_BELKA,
+    "krypto": _ROI_BELKA,
+    "obligacje": _ROI_BELKA,
     "lokata": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed Belką. "
-        "Belka 19% rozliczana co okres; silnik przelicza nominalnie i urealnia."
+        f"{_ROI_REAL}, brutto — przed Belką. Belkę plan pobiera na koniec "
+        "każdego okresu lokaty."
     ),
-    "ike": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed podatkiem "
-        "od wypłaty. Po 60. r.ż. zwykle 0%."
-    ),
+    "ike": _roi_wrapper_hint("ike"),
     "ikze": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed ryczałtem "
-        "10% (po 65. r.ż.) lub skalą PIT (przed 65.)."
+        f"{_ROI_REAL}, brutto. Podatek od wypłaty: "
+        "{cfg:accounts.ikze.tax_rate|pct} ryczałtu po "
+        "{cfg:accounts.ikze.min_withdrawal_age}. roku życia, wcześniej skala PIT."
     ),
-    "ppk": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed podatkiem "
-        "od wypłaty. Po 60. r.ż. zwykle 0%."
-    ),
-    "ppe": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed podatkiem "
-        "od wypłaty. Po 60. r.ż. zwykle 0%."
-    ),
-    "oipe": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed podatkiem "
-        "od wypłaty. Po 60. r.ż. zwykle 0%."
-    ),
+    "ppk": _roi_wrapper_hint("ppk"),
+    "ppe": _roi_wrapper_hint("ppe"),
+    "oipe": _roi_wrapper_hint("oipe"),
     "oki_inw": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed rocznym "
-        "podatkiem od aktywów (0,85%)."
+        f"{_ROI_REAL}, brutto — przed rocznym podatkiem od wartości aktywów "
+        "(stawka w Konfiguracji)."
     ),
     "oki_osk": (
-        "Roczna stopa zwrotu realna (ponad inflacją), brutto — przed rocznym "
-        "podatkiem od aktywów (0,85%)."
+        f"{_ROI_REAL}, brutto — przed rocznym podatkiem od wartości aktywów "
+        "(stawka w Konfiguracji)."
     ),
-    "zus": "ROI części kapitału w OFE; reszta kapitału ZUS rośnie przez waloryzację.",
+    "zus": "Zwrot części kapitału w OFE. Reszta kapitału w ZUS rośnie o waloryzację.",
     "nieruchomosc": (
-        "Realna zmiana wartości rynkowej samej nieruchomości (ponad inflacją). "
-        "Przychód z wynajmu podaj w osobnym polu."
+        "Realna zmiana wartości samej nieruchomości, ponad inflację. Czynsz "
+        "podaj w osobnym polu."
     ),
 }
 
 STAGE_META: dict[str, dict[str, Any]] = {
     "akumulacja": {
         "label": "Akumulacja",
-        "description": "Etap akumulacji kapitału - oszczędzanie i inwestowanie",
         "type": "accumulation",
         "available_accounts": {
             "broker": {
@@ -263,8 +268,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Limit roczny ustawowy — "
-                            "przekroczenie to błąd konfiguracji."
+                            "Wpłata roczna, do ustawowego limitu (wartość "
+                            "w Konfiguracji)."
                         ),
                     },
                     "roi": {
@@ -283,9 +288,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": "savings", "label": "Oszczędnościowe"},
                         ],
                         "hint": (
-                            "Co jest w środku opakowania. Maklerskie i funduszowe "
-                            "zmieniają wartość w zdarzeniach rynkowych (krach), "
-                            "oszczędnościowe (lokaty, obligacje) nie. ROI ustawiasz osobno."
+                            "W co inwestujesz wewnątrz konta. Maklerskie i funduszowe "
+                            "tracą w krachu i zyskują w hossie, oszczędnościowe "
+                            "(lokaty, obligacje) nie. Zwrot (ROI) ustawiasz osobno."
                         ),
                     },
                 },
@@ -304,8 +309,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Limit roczny zależy od formy "
-                            "zatrudnienia (etat albo działalność), wartości: Konfiguracja."
+                            "Wpłata roczna. Limit zależy od formy pracy: etat "
+                            "albo działalność (wartości w Konfiguracji)."
                         ),
                     },
                     "monthly_base": {
@@ -325,7 +330,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": (
                             "Od formy opodatkowania zależy ulga IKZE. Na skali wpłata "
                             "obniża dochód, więc ulga zależy od progu. Na liniowym "
-                            "i ryczałcie zwrot to stawka podatku razy wpłata."
+                            "i ryczałcie zwrot to Twoja stawka razy wpłata."
                         ),
                     },
                     "ikze_lump_sum_rate": {
@@ -359,10 +364,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": "none", "label": "Nie reinwestuj"},
                         ],
                         "hint": (
-                            "Wybierz konto, na które ma trafiać zwrot z ulgi IKZE. "
-                            "Konto zostanie automatycznie dodane do etapu, a część "
-                            "jego wpływów będzie pochodziła z tego zwrotu. IKE/OIPE "
-                            "przyjmą zwrot tylko do wysokości rocznego limitu wpłat. "
+                            "Konto, na które co roku trafia zwrot podatku z IKZE. "
+                            "Jeśli go nie ma w etapie, dodamy je.\n\n"
+                            "IKE i OIPE przyjmą zwrot tylko do rocznego limitu. "
                             "„Nie reinwestuj” oznacza, że ulga tylko obniża podatek."
                         ),
                     },
@@ -382,9 +386,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": "savings", "label": "Oszczędnościowe"},
                         ],
                         "hint": (
-                            "Co jest w środku opakowania. Maklerskie i funduszowe "
-                            "zmieniają wartość w zdarzeniach rynkowych (krach), "
-                            "oszczędnościowe (lokaty, obligacje) nie. ROI ustawiasz osobno."
+                            "W co inwestujesz wewnątrz konta. Maklerskie i funduszowe "
+                            "tracą w krachu i zyskują w hossie, oszczędnościowe "
+                            "(lokaty, obligacje) nie. Zwrot (ROI) ustawiasz osobno."
                         ),
                     },
                 },
@@ -403,8 +407,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Limit roczny ustawowy — "
-                            "przekroczenie to błąd konfiguracji."
+                            "Wpłata roczna, do ustawowego limitu (wartość "
+                            "w Konfiguracji)."
                         ),
                     },
                     "roi": {
@@ -430,8 +434,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. Powyżej wspólnego limitu OKI "
-                            "(100 000 zł) płacisz podatek od wartości aktywów od nadwyżki."
+                            "Wpłata roczna. Powyżej wspólnego limitu OKI "
+                            "({cfg:accounts.oki_inw.asset_exemption|zl}) płacisz co roku "
+                            "podatek od wartości nadwyżki."
                         ),
                     },
                     "roi": {
@@ -457,8 +462,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dopłata wnoszona co roku. W ramach wspólnego limitu OKI "
-                            "zwolnienie części oszczędnościowej wynosi 25 000 zł."
+                            "Wpłata roczna. We wspólnym limicie OKI część "
+                            "oszczędnościowa jest zwolniona do "
+                            "{cfg:accounts.oki_osk.asset_exemption|zl}."
                         ),
                     },
                     "roi": {
@@ -483,7 +489,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Dopłata roczna",
                         "type": "number",
                         "step": 1000,
-                        "hint": "Dopłata roczna (kupno kryptowalut za złotówki).",
+                        "hint": "Wpłata roczna (zakup kryptowalut za złotówki).",
                     },
                     "roi": {
                         "label": "ROI",
@@ -570,8 +576,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1,
                         "percent": True,
                         "hint": (
-                            "Składka podstawowa finansowana przez pracodawcę "
-                            "(% podstawy, ustawowo max 7%)."
+                            "Składka podstawowa pracodawcy, w % pensji brutto "
+                            "(najwyżej {cfg:ppe.max_employer_pct|pct})."
                         ),
                     },
                     "annual_contribution": {
@@ -579,7 +585,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Dodatkowa składka uczestnika wnoszona rocznie (limit roczny ustawowy)."
+                            "Twoja dodatkowa składka roczna, do ustawowego limitu."
                         ),
                     },
                     "roi": {
@@ -645,9 +651,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": 60, "label": "60 mies."},
                         ],
                         "hint": (
-                            "Długość pojedynczej lokaty. Belka jest pobierana "
-                            "na koniec każdego okresu, a odsetki doliczane do "
-                            "kapitału (kapitalizacja)."
+                            "Długość jednej lokaty. Na koniec każdego okresu bank "
+                            "pobiera Belkę, a resztę odsetek dolicza do kapitału."
                         ),
                     },
                 },
@@ -673,8 +678,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1,
                         "percent": True,
                         "hint": (
-                            "Roczna stopa zwrotu realna (ponad inflacją). Dla obligacji "
-                            "indeksowanych (EDO, COI) wpisz realną marżę ponad inflację (np. 2%)."
+                            "Średni roczny zwrot ponad inflację. Dla obligacji "
+                            "indeksowanych (EDO, COI) wpisz marżę ponad inflację (np. 2%)."
                         ),
                     },
                     "cost_basis_enabled": {
@@ -698,7 +703,10 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Kapitał dziś",
                         "type": "number",
                         "step": 1000,
-                        "hint": "Zgromadzony kapitał emerytalny (dane z eZUS).",
+                        "hint": (
+                            "Kapitał na koncie i subkoncie ZUS "
+                            "(sprawdzisz na PUE ZUS albo w mObywatelu)."
+                        ),
                     },
                     "starting_balance_ofe": {
                         "label": "Kapitał OFE",
@@ -742,7 +750,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Wartość obecna",
                         "type": "number",
                         "step": 10000,
-                        "hint": "Obecna wartość rynkowa nieruchomości inwestycyjnej (zł).",
+                        "hint": "Dzisiejsza wartość rynkowa nieruchomości.",
                     },
                     "rental_income_monthly": {
                         "label": "Przychód z najmu (mies.)",
@@ -769,7 +777,6 @@ STAGE_META: dict[str, dict[str, Any]] = {
     },
     "realizacja": {
         "label": "Realizacja",
-        "description": "Etap realizacji zysków - wypłaty PMT (annuitet)",
         "type": "withdrawal",
         "available_accounts": {
             "broker": {
@@ -970,9 +977,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": 60, "label": "60 mies."},
                         ],
                         "hint": (
-                            "Długość pojedynczej lokaty. Belka jest pobierana "
-                            "na koniec każdego okresu, a odsetki doliczane do "
-                            "kapitału (kapitalizacja)."
+                            "Długość jednej lokaty. Na koniec każdego okresu bank "
+                            "pobiera Belkę, a resztę odsetek dolicza do kapitału."
                         ),
                     },
                     "buffer": {
@@ -992,8 +998,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1,
                         "percent": True,
                         "hint": (
-                            "Roczna stopa zwrotu realna (ponad inflacją). Dla obligacji "
-                            "indeksowanych (EDO, COI) wpisz realną marżę ponad inflację (np. 2%)."
+                            "Średni roczny zwrot ponad inflację. Dla obligacji "
+                            "indeksowanych (EDO, COI) wpisz marżę ponad inflację (np. 2%)."
                         ),
                     },
                     "buffer": {
@@ -1011,9 +1017,10 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Płeć",
                         "type": "gender",
                         "hint": (
-                            "Płeć wpływa na powszechny wiek emerytalny ZUS "
-                            "(60 r.ż. kobiety / 65 r.ż. mężczyźni) — używana do "
-                            "weryfikacji wypłat emerytury przed wiekiem emerytalnym."
+                            "Od płci zależy ustawowy wiek emerytalny: "
+                            "{cfg:zus.wiek_emerytalny_k} lat dla kobiet, "
+                            "{cfg:zus.wiek_emerytalny_m} dla mężczyzn. Plan ostrzeże, "
+                            "jeśli emerytura zacznie się wcześniej."
                         ),
                     },
                     "monthly_pension": {
@@ -1021,8 +1028,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1000,
                         "hint": (
-                            "Świadczenie miesięczne. 0 = wylicz z kapitału i tablic "
-                            "dalszego trwania życia (ŚDTŻ)."
+                            "Emerytura miesięczna. 0 = policz z kapitału "
+                            "i średniej długości dalszego życia z tablic GUS."
                         ),
                     },
                     "waloryzacja_swiadczenia": {

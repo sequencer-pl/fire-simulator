@@ -279,14 +279,14 @@ function renderVerdict(sims) {
 
     let leadHtml = "";
     if (Math.abs(diffRunner) < 1) {
-        leadHtml = `Scenariusze <strong>${escapeHtml(winner.sim.name)}</strong> oraz <strong>${escapeHtml(runnerUp.sim.name)}</strong> przynoszą identyczną łączną korzyść netto (<strong>${fmtMoney(winner.netBenefit)}</strong>).`;
+        leadHtml = `Plany <strong>${escapeHtml(winner.sim.name)}</strong> oraz <strong>${escapeHtml(runnerUp.sim.name)}</strong> przynoszą identyczną łączną korzyść netto (<strong>${fmtMoney(winner.netBenefit)}</strong>).`;
     } else {
         const pctPart = pctRunner != null ? ` (${pctRunner >= 0 ? "+" : ""}${fmtPct(pctRunner)})` : "";
         const vsThird =
             sims.length > 2 && diffWorst > diffRunner + 1
                 ? ` oraz o <strong>${fmtSignedMoney(diffWorst)}</strong> więcej niż „${escapeHtml(worst.sim.name)}”`
                 : "";
-        leadHtml = `Scenariusz <strong>${escapeHtml(winner.sim.name)}</strong> przynosi łącznie <strong>${fmtMoney(winner.netBenefit)}</strong> na rękę (suma wypłat netto + majątek końcowy netto) — to o <strong>${fmtSignedMoney(diffRunner)}</strong>${pctPart} więcej niż „${escapeHtml(runnerUp.sim.name)}”${vsThird}.`;
+        leadHtml = `Plan <strong>${escapeHtml(winner.sim.name)}</strong> daje łącznie <strong>${fmtMoney(winner.netBenefit)}</strong> na rękę — to o <strong>${fmtSignedMoney(diffRunner)}</strong>${pctPart} więcej niż „${escapeHtml(runnerUp.sim.name)}”${vsThird}.`;
     }
 
     const avgDelta = bestAvg.avg - secondAvg.avg;
@@ -298,30 +298,30 @@ function renderVerdict(sims) {
             <div class="cmp-verdict-head">
                 <div class="cmp-verdict-title-row">
                     <span class="cmp-swatch" style="--series:${winner.color}" aria-hidden="true"></span>
-                    <span class="chip chip-success">${iconSvg("check")}Najkorzystniejszy scenariusz</span>
+                    <span class="chip chip-success">${iconSvg("check")}Najkorzystniejszy plan</span>
                     <h3 class="cmp-verdict-winner">${escapeHtml(winner.sim.name)}</h3>
-                    ${tipHtml("Głównym kryterium oceny jest łączna korzyść netto w dzisiejszej sile nabywczej: suma wszystkich wypłat na rękę w trakcie symulacji powiększona o majątek końcowy netto (po potrąceniu podatku wyjścia z kont).")}
+                    ${tipHtml("Plany porównujemy po łącznej korzyści netto, w dzisiejszej sile nabywczej:\n- suma wszystkich wypłat na rękę w całym planie,\n- plus majątek końcowy netto — po podatku, gdyby na koniec wypłacić wszystko.")}
                 </div>
                 <p class="cmp-verdict-lead">${leadHtml}</p>
             </div>
             <div class="metric-grid is-wide cmp-verdict-metrics">
                 <div class="metric is-positive">
-                    <span class="metric-label">${tipLabelHtml("Łącznie na rękę (Lider)", "Suma wypłat netto z całego okresu + majątek końcowy netto po podatku wyjścia.")}</span>
+                    <span class="metric-label">${tipLabelHtml("Łącznie na rękę (Lider)", "Suma wypłat na rękę w całym planie plus majątek końcowy netto (po podatku, gdyby na koniec wypłacić wszystko).")}</span>
                     <span class="metric-value">${fmtMoney(winner.netBenefit)}</span>
                     <span class="cmp-verdict-sub">${escapeHtml(winner.sim.name)}${diffRunner >= 1 ? ` · ${fmtSignedMoney(diffRunner)} vs #2` : ""}</span>
                 </div>
                 <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najwyższy średni budżet na życie", "Scenariusz zapewniający najwyższy średni miesięczny budżet po zobowiązaniach w latach realizacji.")}</span>
+                    <span class="metric-label">${tipLabelHtml("Najwyższy średni budżet na życie", "Plan z najwyższym średnim miesięcznym budżetem na życie (po zobowiązaniach) w latach wypłat.")}</span>
                     <span class="metric-value">${bestAvg.avg > 0 ? fmtMoney(bestAvg.avg) + "/mies." : "—"}</span>
                     <span class="cmp-verdict-sub">${bestAvg.avg > 0 ? `${escapeHtml(bestAvg.sim.name)}${avgDelta >= 1 ? ` · ${fmtSignedMoney(avgDelta)}/mies. vs #2` : ""}` : "Brak etapu wypłat"}</span>
                 </div>
                 <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najwyższy majątek na koniec", "Majątek pozostały na koniec planu po odliczeniu podatku wyjścia.")}</span>
+                    <span class="metric-label">${tipLabelHtml("Najwyższy majątek na koniec", "Majątek na koniec planu po podatku, gdyby wypłacić wszystko.")}</span>
                     <span class="metric-value">${fmtMoney(bestFinal.finalNet)}</span>
                     <span class="cmp-verdict-sub">${escapeHtml(bestFinal.sim.name)}${finalDelta >= 1 ? ` · ${fmtSignedMoney(finalDelta)} vs #2` : ""}</span>
                 </div>
                 <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najniższe podatki", "Scenariusz z najniższą łączną sumą zapłaconych podatków (po odliczeniu ulg IKZE).")}</span>
+                    <span class="metric-label">${tipLabelHtml("Najniższe podatki", "Plan z najniższą sumą zapłaconych podatków, po odliczeniu ulgi IKZE.")}</span>
                     <span class="metric-value">${fmtMoney(bestTax.tax)}</span>
                     <span class="cmp-verdict-sub">${escapeHtml(bestTax.sim.name)}${taxSaved >= 1 ? ` · o ${fmtMoney(taxSaved)} mniej niż max` : ""}</span>
                 </div>
@@ -365,7 +365,7 @@ function renderCards(sims) {
         if (isWinner) {
             rankBadge = `<span class="chip chip-success" title="Najwyższa łączna korzyść netto (wypłaty + majątek końcowy netto)">${iconSvg("check")}Najkorzystniejsza</span>`;
         } else if (hasDistinctWinner && diffToWinner < -0.5) {
-            rankBadge = `<span class="chip" title="Różnica w łącznej korzyści netto względem najlepszego scenariusza">${fmtSignedMoney(diffToWinner)} vs lider</span>`;
+            rankBadge = `<span class="chip" title="Różnica w łącznej korzyści netto względem najlepszego planu">${fmtSignedMoney(diffToWinner)} vs lider</span>`;
         }
 
         card.innerHTML = `
@@ -421,14 +421,14 @@ const METRIC_GROUPS = [
                 label: "Łączna korzyść netto",
                 money: true,
                 better: "max",
-                hint: "Główny wskaźnik opłacalności: suma wszystkich wypłat netto w trakcie symulacji + majątek końcowy netto po podatku wyjścia.",
+                hint: "Główny wskaźnik: suma wypłat na rękę w całym planie plus majątek końcowy netto (po podatku, gdyby na koniec wypłacić wszystko).",
             },
             {
                 key: "roi_mult",
                 label: "Mnożnik kapitału",
                 mult: true,
                 better: "max",
-                hint: "Ile razy łączna korzyść netto (wypłaty + majątek końcowy netto) przewyższa wpłacony kapitał własny (kapitał początkowy + wpłaty).",
+                hint: "Ile razy łączna korzyść netto przewyższa Twoje pieniądze: kapitał na start plus wpłaty.",
             },
         ],
     },
@@ -440,21 +440,21 @@ const METRIC_GROUPS = [
                 label: "Suma wypłat netto",
                 money: true,
                 better: "max",
-                hint: "Łączna kwota wypłacona na rękę (po podatku i składce zdrowotnej ZUS) ze wszystkich kont.",
+                hint: "Łączna kwota wypłacona na rękę ze wszystkich kont, po podatku i składce zdrowotnej.",
             },
             {
                 key: "avg_income",
                 label: "Średni dochód netto",
                 money: true,
                 better: "max",
-                hint: "Średni miesięczny dochód netto z planu (portfel + ZUS + praca) przed zobowiązaniami czasowymi.",
+                hint: "Średni miesięczny dochód na rękę z planu (portfel, ZUS i praca), przed odjęciem zobowiązań.",
             },
             {
                 key: "avg_monthly",
                 label: "Średni budżet na życie",
                 money: true,
                 better: "max",
-                hint: "Średni miesięczny budżet po odjęciu zobowiązań czasowych.",
+                hint: "Średni miesięczny budżet na życie, po odjęciu zobowiązań.",
             },
         ],
     },
@@ -466,21 +466,21 @@ const METRIC_GROUPS = [
                 label: "Szczytowy",
                 money: true,
                 better: "max",
-                hint: "Najwyższy łączny stan wszystkich kont w trakcie symulacji.",
+                hint: "Najwyższy łączny stan wszystkich kont w trakcie planu.",
             },
             {
                 key: "final_wealth",
                 label: "Końcowy brutto",
                 money: true,
                 better: "max",
-                hint: "Majątek na koniec symulacji przed podatkiem od likwidacji kont.",
+                hint: "Majątek na koniec planu, zanim zapłacisz podatek od wypłaty wszystkiego.",
             },
             {
                 key: "final_wealth_net",
                 label: "Końcowy netto",
                 money: true,
                 better: "max",
-                hint: "Majątek po podatku wyjścia: IKZE 10% po 65 r.ż. (skala przed), IKE 0%, broker 19% od zysku.",
+                hint: "Majątek na koniec planu po podatku, gdyby wypłacić wszystko — według zasad każdego konta i wieku na koniec planu.",
             },
         ],
     },
@@ -492,21 +492,21 @@ const METRIC_GROUPS = [
                 label: "Suma podatków",
                 money: true,
                 better: "min",
-                hint: "Łączna kwota podatków (po odliczeniu ulg IKZE). Ujemna wartość oznacza, że ulgi przewyższyły podatki.",
+                hint: "Łączna kwota podatków po odliczeniu ulgi IKZE. Wartość ujemna oznacza, że ulga była większa niż podatki.",
             },
             {
                 key: "total_tax_refund",
                 label: "Zwrot z ulgi IKZE",
                 money: true,
                 better: "max",
-                hint: "Suma ulg podatkowych z wpłat na IKZE w całym okresie akumulacji.",
+                hint: "Suma zwrotów podatku z wpłat na IKZE w całym planie.",
             },
             {
                 key: "tax_eff",
                 label: "Efektywność podatkowa",
                 pct: true,
                 better: "max",
-                hint: "Udział wypłat netto w sumie wypłat brutto (netto + podatek). Im wyższy, tym mniej oddajesz fiskusowi.",
+                hint: "Jaka część pieniędzy wypłacanych z planu zostaje Ci na rękę: wypłaty netto podzielone przez wypłaty netto plus podatki i składkę zdrowotną. Im wyżej, tym mniej oddajesz w podatkach.",
             },
         ],
     },
@@ -518,28 +518,28 @@ const METRIC_GROUPS = [
                 label: "Kapitał początkowy",
                 money: true,
                 better: null,
-                hint: "Suma sald startowych wszystkich kont (pierwsze wystąpienie chronologicznie).",
+                hint: "Suma sald wszystkich kont na starcie planu.",
             },
             {
                 key: "total_user_contributions",
                 label: "Wpłaty własne",
                 money: true,
                 better: null,
-                hint: "Suma wpłat własnych (roczne + PPK pracownicze) przez cały okres symulacji.",
+                hint: "Suma Twoich wpłat w całym planie, razem z Twoją częścią PPK.",
             },
             {
                 key: "years",
                 label: "Lata symulacji",
                 money: false,
                 better: null,
-                hint: "Liczba lat objętych symulacją.",
+                hint: "Liczba lat objętych planem.",
             },
             {
                 key: "warnings",
                 label: "Ostrzeżenia",
                 money: false,
                 better: "min",
-                hint: "Liczba ostrzeżeń wygenerowanych podczas symulacji.",
+                hint: "Liczba ostrzeżeń w planie.",
             },
         ],
     },
@@ -885,8 +885,8 @@ function renderMilestones(sims) {
     headRow2.innerHTML = sims
         .map(
             () =>
-                `<th class="amount cmp-col-sub">${tip("Majątek", "Łączna wartość wszystkich kont.")}</th>` +
-                `<th class="amount cmp-col-sub">${tip("Wypłata mies.", "Miesięczna wypłata netto (po podatku).")}</th>` +
+                `<th class="amount cmp-col-sub">${tip("Majątek", "Łączna wartość wszystkich kont na koniec roku.")}</th>` +
+                `<th class="amount cmp-col-sub">${tip("Wypłata mies.", "Miesięczna wypłata na rękę, po podatku.")}</th>` +
                 `<th class="amount cmp-col-sub">${tip("Podatek", "Suma podatków zapłaconych w danym roku.")}</th>`
         )
         .join("");

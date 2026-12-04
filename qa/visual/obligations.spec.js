@@ -128,11 +128,11 @@ test("Symulator: resize nie przywraca gwarancji solvera", async ({ page }) => {
         .map((item) => item.text)
         .join(" "));
     const before = await milestoneText();
-    expect(before).toContain("nie spada automatycznie");
+    expect(before).toContain("nie spada sama");
     await page.setViewportSize({ width: 1279, height: 900 });
     await page.waitForTimeout(400);
     const after = await milestoneText();
-    expect(after).toContain("nie spada automatycznie");
+    expect(after).toContain("nie spada sama");
     expect(after).not.toContain("wraca do poziomu budżetu");
 });
 

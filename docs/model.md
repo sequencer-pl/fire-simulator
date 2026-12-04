@@ -129,7 +129,8 @@ progów przychodu, a do netto trafia jej średnia miesięczna. 50% zapłaconej
 zdrowotnej odlicza się od przychodu. Model nie rozdziela FP/FS od składek
 społecznych — znane uproszczenie o małym wpływie.
 
-Ulga na start i preferencyjny ZUS są opcjonalne. Plany podają liczbę
+Ulga na start (6 miesięcy bez składek społecznych, art. 18 ustawy Prawo
+przedsiębiorców) i preferencyjny ZUS (kolejne 24 miesiące) są opcjonalne. Plany podają liczbę
 pozostałych miesięcy (`b2b_zus_months_left`); model uśrednia podstawę na
 horyzoncie akumulacji, a potem przechodzi na duży ZUS. Mały ZUS Plus wpisuje
 się jako własną podstawę. Dobrowolne chorobowe obniża gotówkę i podstawę

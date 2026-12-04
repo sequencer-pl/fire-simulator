@@ -601,7 +601,9 @@ function wzRenderIkzeRefundNote(entries) {
         "Gotówka",
     ].join(" → ");
     note.innerHTML = `${iconSvg("info")}<span>Ulga IKZE wraca co roku i jest reinwestowana.${tipHtml(
-        `Kolejność: ${order}. IKE i OIPE tylko do rocznego limitu. Zwrot trafia na konto docelowe, jeśli jest w planie; inaczej tylko obniża podatek. To dodatkowy kapitał poza miesięczną pulą.`
+        "Zwrot podatku z wpłat na IKZE to dodatkowy kapitał, ponad miesięczną pulę.\n\n"
+        + `Kolejność kont, na które trafia: ${order}. IKE i OIPE przyjmą go tylko do rocznego limitu.\n\n`
+        + "Bez takiego konta w planie zwrot tylko obniża podatek."
     )}</span>`;
 }
 
@@ -661,16 +663,6 @@ function wzRenderSuggestion() {
             </div>`;
     }).join("");
 
-    if (note) {
-        const parts = [];
-        if (pool > 0) parts.push(`Pula: ${fmtMoney(pool)}/mies.`);
-        if (wzEmployment() === "b2b") {
-            parts.push("Na B2B limit IKZE jest wyższy niż na etacie.");
-        } else if (entries.some(([account]) => account === "ikze")) {
-            parts.push("Wpłaty na IKZE odliczasz od podatku dochodowego.");
-        }
-        parts.push("Możesz przełączyć się na tryb Ręczny i zmienić udziały produktów.");
-        note.textContent = parts.join(" ");
-    }
+    if (note) note.textContent = pool > 0 ? `Pula: ${fmtMoney(pool)}/mies.` : "";
 }
 

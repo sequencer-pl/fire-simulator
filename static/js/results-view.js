@@ -21,7 +21,7 @@
         const titleHtml = kind === "withdrawals"
             ? tip(
                 title,
-                "Wykres pokazuje wypłaty netto z kont i ZUS. Zobowiązania czasowe są pokazane osobno, pod wykresami, jako koszt — nie jako źródło pieniędzy. Szczegóły roku znajdziesz w tabeli „Rok po roku”."
+                "Wypłaty na rękę z kont i ZUS, rok po roku.\n\nZobowiązania są pod wykresami, jako koszt, a nie źródło pieniędzy. Szczegóły każdego roku znajdziesz w tabeli „Rok po roku”."
             )
             : esc(title);
         return `<section class="wz-chart-card" data-results-chart-card="${kind}" aria-labelledby="${titleId}">
@@ -57,13 +57,13 @@
                 ${numbersHtml}
                 <div id="wzFacts" class="wz-fact-row" data-results-facts></div>
                 <div class="wz-notes hidden" data-results-notes>
-                    <h4 class="wz-plan-subhead">${tip("Na co uważać", "Konsekwencje planu, które warto znać, ale które nie podważają wyniku — np. podatek przy wypłacie z IKE przed 60. rokiem życia.")}</h4>
+                    <h4 class="wz-plan-subhead">${tip("Na co uważać", "Skutki planu, które warto znać, choć nie podważają wyniku — np. podatek od wypłaty z IKE przed {cfg:accounts.ike.min_withdrawal_age}. rokiem życia.")}</h4>
                     <div data-results-notes-list></div>
                 </div>
             </section>
             <section class="wz-result-card" data-results-section="plan-time">
                 <h3 class="wz-section-title">
-                    ${tip("Twój plan w czasie", "Górna oś pokazuje etapy życia. Pasek kont pokazuje, z których kont pochodzą wpłaty i wypłaty w danym wieku. Kliknij etap albo pasek, aby zobaczyć szczegóły.")}
+                    ${tip("Twój plan w czasie", "Górna oś to etapy życia. Pasek kont pokazuje, na które konta wpłacasz i z których wypłacasz w danym wieku.\n\nKliknij etap albo pasek, aby zobaczyć szczegóły.")}
                 </h3>
                 <div data-results-plan-time></div>
                 <div class="wz-gantt-tip hidden" id="wzGanttTip" role="tooltip">
@@ -95,7 +95,7 @@
             </section>
             <section class="wz-result-card" data-results-section="year-table">
                 <h3 class="wz-section-title">
-                    ${tip("Rok po roku", "Majątek prywatny: suma sald na koniec roku bez ZUS i OFE; ZUS pokazujemy w osobnej kolumnie. Kwoty są brutto — majątek końcowy netto jest po podatku wyjścia. Wiersz po horyzoncie pokazuje tylko ZUS — majątek prywatny jest poza modelem.")}
+                    ${tip("Rok po roku", "**Majątek** to suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS i OFE. ZUS ma osobną kolumnę.\n\nMajątek końcowy netto w kluczowych liczbach to wartość po podatku, gdyby na koniec wypłacić wszystko.\n\nWiersz po horyzoncie pokazuje już tylko ZUS — prywatnego majątku plan dalej nie liczy.")}
                 </h3>
                 <div id="wzYearTable" data-results-year-table></div>
             </section>

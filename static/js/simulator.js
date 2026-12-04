@@ -618,16 +618,16 @@ function renderConfigView() {
         configNumberField("kwota_wolna", "Kwota wolna od podatku", USER_CONFIG.kwota_wolna, "Kwota wolna od podatku w skali PIT."),
         configNumberField("prog", "Próg I", USER_CONFIG.prog, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
         configNullableNumberField("prog2", "Próg II (3 progi)", USER_CONFIG.prog2, "Drugi próg skali 3-progowej. Puste = skala 2-progowa."),
-        configPercentField("rate_lower", "Stawka niższa", USER_CONFIG.rate_lower, "Stawka podatku do progu I (12%)."),
+        configPercentField("rate_lower", "Stawka niższa", USER_CONFIG.rate_lower, "Stawka podatku do progu I."),
         configNullablePercentField("rate_middle", "Stawka środkowa", USER_CONFIG.rate_middle, "Stawka między progiem I a II. Puste = skala 2-progowa."),
         configPercentField("rate_upper", "Stawka wyższa", USER_CONFIG.rate_upper, "Stawka podatku powyżej najwyższego progu."),
         configNumberField("kup", "Koszty uzyskania przychodu", USER_CONFIG.kup, "Roczne koszty uzyskania przychodu pracownika."),
         configNumberField("kup_50_limit", "Limit 50% KUP", USER_CONFIG.kup_50_limit, "Roczny limit przychodów, do którego przysługują 50% koszty autorskie."),
         configPercentField("danina_rate", "Danina solidarnościowa", USER_CONFIG.danina_rate, "Stawka daniny solidarnościowej od nadwyżki dochodu ponad próg daniny."),
-        configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Roczna inflacja — jedyne źródło dla całej symulacji. Używana do wyliczenia nominalnego podatku Belki/OKI z realnego ROI oraz realnej erozji gotówki (wyniki zawsze w dzisiejszych zł)."),
+        configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Jedno założenie o inflacji dla całego planu. Kwoty w wynikach są zawsze w dzisiejszych złotych.\n\nOd inflacji zależą podatek Belki i OKI (liczony od zysku nominalnego) oraz to, ile realnie traci gotówka."),
         configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
-        configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to 19% stopy referencyjnej NBP z 31 października roku poprzedniego (nie mniej niż 0,1%). Model przyjmuje tę stopę jako stałą na cały horyzont."),
-        configNullablePercentField("prog_indexation", "Indeksacja progów PIT", USER_CONFIG.prog_indexation, "Roczna nominalna waloryzacja kwoty wolnej, progów, KUP i progu daniny. Puste = równa inflacji (progi stałe realnie). 0% = progi zamrożone nominalnie, czyli realnie maleją co roku o inflację.", { zeroIsNull: false }),
+        configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to {cfg:oki_nbp_tax_rate|pct} stopy referencyjnej NBP z 31 października roku poprzedniego, nie mniej niż {cfg:oki_rate_floor|pct}. Plan przyjmuje tę stopę na cały horyzont."),
+        configNullablePercentField("prog_indexation", "Indeksacja progów PIT", USER_CONFIG.prog_indexation, "O ile co roku rosną nominalnie kwota wolna, progi, KUP i próg daniny.\n- puste = tyle co inflacja, progi realnie stałe,\n- 0% = progi zamrożone, realnie maleją co roku o inflację.", { zeroIsNull: false }),
     ], skalaBadge));
 
     root.appendChild(configSection("Limity rocznych wpłat", [
@@ -648,54 +648,54 @@ function renderConfigView() {
         const profile = USER_CONFIG.risk_profiles?.[key] || {};
         riskFields.push(
             configPercentField(`risk_profiles.${key}.max_crypto`, `${label} — max krypto`, profile.max_crypto ?? 0, "Maksymalny udział nowych wpłat w krypto dla tego profilu."),
-            configPercentField(`risk_profiles.${key}.max_market`, `${label} — max rynkowe`, profile.max_market ?? 0, "Maksymalny udział nowych wpłat w aktywach rynkowych — łącznie w IKE/IKZE/OIPE i kontach taxable."),
-            configPercentField(`risk_profiles.${key}.max_single_taxable`, `${label} — max pojedyncze`, profile.max_single_taxable ?? 0, "Maksymalny udział nowych wpłat w jednym rynkowym koncie taxable."),
-            configPercentField(`risk_profiles.${key}.min_safe`, `${label} — min safe`, profile.min_safe ?? 0, "Minimalny udział nowych wpłat w aktywach bezpiecznych — łącznie z bezpiecznymi wariantami IKE/IKZE/OIPE."),
+            configPercentField(`risk_profiles.${key}.max_market`, `${label} — max rynkowe`, profile.max_market ?? 0, "Maksymalny udział nowych wpłat w aktywach rynkowych — łącznie w IKE/IKZE/OIPE i zwykłych kontach."),
+            configPercentField(`risk_profiles.${key}.max_single_taxable`, `${label} — max pojedyncze`, profile.max_single_taxable ?? 0, "Maksymalny udział nowych wpłat w jednym zwykłym koncie rynkowym, np. maklerskim."),
+            configPercentField(`risk_profiles.${key}.min_safe`, `${label} — min bezpieczne`, profile.min_safe ?? 0, "Minimalny udział nowych wpłat w aktywach bezpiecznych — łącznie z oszczędnościowymi IKE/IKZE/OIPE."),
         );
     }
     root.appendChild(configSection("Profile ryzyka — limity nowych wpłat", riskFields));
 
     const vehicleFields = [
-        configPercentField("wrapper_vehicles.broker.default_roi", "Maklerskie — ROI", USER_CONFIG.wrapper_vehicles?.broker?.default_roi ?? 0.05, "Domyślne realne ROI dla samodzielnego inwestowania w akcje/ETF wewnątrz IKE/IKZE/OIPE."),
-        configPercentField("wrapper_vehicles.fund.default_roi", "Funduszowe — ROI", USER_CONFIG.wrapper_vehicles?.fund?.default_roi ?? 0.045, "Domyślne realne ROI dla funduszy i portfeli zarządzanych. OIPE jest dziś funduszowe (Finax), z opłatą ok. 0,9% rocznie."),
-        configPercentField("wrapper_vehicles.savings.default_roi", "Oszczędnościowe — ROI", USER_CONFIG.wrapper_vehicles?.savings?.default_roi ?? 0.018, "Domyślne realne ROI dla lokat, obligacji i funduszy obligacji wewnątrz IKE, IKZE i OIPE."),
+        configPercentField("wrapper_vehicles.broker.default_roi", "Maklerskie — ROI", USER_CONFIG.wrapper_vehicles?.broker?.default_roi ?? 0.05, "Domyślny realny zwrot (ROI) z samodzielnego inwestowania w akcje i ETF wewnątrz IKE, IKZE i OIPE."),
+        configPercentField("wrapper_vehicles.fund.default_roi", "Funduszowe — ROI", USER_CONFIG.wrapper_vehicles?.fund?.default_roi ?? 0.045, "Domyślny realny zwrot (ROI) funduszy i portfeli zarządzanych. Wpisz go już po opłatach za zarządzanie."),
+        configPercentField("wrapper_vehicles.savings.default_roi", "Oszczędnościowe — ROI", USER_CONFIG.wrapper_vehicles?.savings?.default_roi ?? 0.018, "Domyślny realny zwrot (ROI) z lokat, obligacji i funduszy obligacji wewnątrz IKE, IKZE i OIPE."),
         configWrapperOptionsField("ike", "IKE — dostępne rodzaje", "Zaznacz rodzaje inwestycji, które chcesz dopuścić w IKE."),
         configWrapperOptionsField("ikze", "IKZE — dostępne rodzaje", "Zaznacz rodzaje inwestycji, które chcesz dopuścić w IKZE."),
-        configWrapperOptionsField("oipe", "OIPE — dostępne rodzaje", "Domyślnie tylko funduszowe (Finax). W przyszłości możesz tu włączyć maklerskie lub oszczędnościowe."),
+        configWrapperOptionsField("oipe", "OIPE — dostępne rodzaje", "Domyślnie tylko funduszowe, bo tak działa dziś OIPE w Polsce. Gdy pojawią się inne, włączysz je tutaj."),
     ];
     root.appendChild(configSection("Rodzaje inwestycji w IKE/IKZE/OIPE", vehicleFields));
 
     root.appendChild(configSection("PPK — parametry", [
-        configPercentField("ppk.employee_pct", "Wpłata pracownika", USER_CONFIG.ppk.employee_pct, "Domyślną stawkę pracownika ustawia Konfiguracja; ustawowe minima i limity zależą od przepisów."),
+        configPercentField("ppk.employee_pct", "Wpłata pracownika", USER_CONFIG.ppk.employee_pct, "Domyślna wpłata pracownika w nowych planach, w % pensji brutto."),
         configPercentField("ppk.employer_pct", "Wpłata pracodawcy", USER_CONFIG.ppk.employer_pct, "Ustawowo min. 1,5%, max 4% wynagrodzenia."),
-        configPercentField("ppk.max_total_pct", "Limit sumy wpłat", USER_CONFIG.ppk.max_total_pct, "Ustawowy limit łącznej sumy wpłat pracownika i pracodawcy (8%)."),
+        configPercentField("ppk.max_total_pct", "Limit sumy wpłat", USER_CONFIG.ppk.max_total_pct, "Ustawowy limit sumy wpłat pracownika i pracodawcy, w % pensji brutto."),
         configNumberField("ppk.state_welcoming", "Dopłata powitalna", USER_CONFIG.ppk.state_welcoming, "Jednorazowa dopłata państwa w pierwszym roku oszczędzania w PPK."),
         configNumberField("ppk.state_annual", "Dopłata roczna", USER_CONFIG.ppk.state_annual, "Coroczna dopłata państwa, gdy suma wpłat podstawowych w roku osiągnie próg z ustawy (3,5% z 6× płacy minimalnej)."),
     ]));
 
     root.appendChild(configSection("PPE — parametry", [
-        configPercentField("ppe.employer_pct", "Wpłata pracodawcy", USER_CONFIG.ppe.employer_pct, "Realistyczna składka podstawowa pracodawcy (domyślnie 3,5%; max 7%)."),
-        configPercentField("ppe.max_employer_pct", "Limit składki podstawowej", USER_CONFIG.ppe.max_employer_pct, "Ustawowy limit składki podstawowej pracodawcy (7% wynagrodzenia)."),
+        configPercentField("ppe.employer_pct", "Wpłata pracodawcy", USER_CONFIG.ppe.employer_pct, "Typowa składka podstawowa pracodawcy, domyślna w nowych planach."),
+        configPercentField("ppe.max_employer_pct", "Limit składki podstawowej", USER_CONFIG.ppe.max_employer_pct, "Ustawowy limit składki podstawowej pracodawcy, w % pensji brutto."),
     ]));
 
     root.appendChild(configSection("ZUS — parametry", [
-        configPercentField("zus.skladka_rate", "Składka emerytalna", USER_CONFIG.zus.skladka_rate, "Część składki na ubezpieczenie emerytalne (19,52% podstawy)."),
-        configPercentField("zus.ofe_rate", "Część składki do OFE", USER_CONFIG.zus.ofe_rate, "Punkt procentowy składki trafiający do OFE dla członków OFE (2,92 pkt)."),
+        configPercentField("zus.skladka_rate", "Składka emerytalna", USER_CONFIG.zus.skladka_rate, "Część podstawy, która co miesiąc trafia na Twoje konto emerytalne w ZUS."),
+        configPercentField("zus.ofe_rate", "Część składki do OFE", USER_CONFIG.zus.ofe_rate, "Część podstawy, która u członków OFE trafia do funduszu zamiast do ZUS."),
         configNumberField("zus.limit_base_annual", "Limit rocznej podstawy (30×)", USER_CONFIG.zus.limit_base_annual, "Roczna podstawa wymiaru składek (30× przeciętne wynagrodzenie; 0 = brak limitu)."),
         configPercentField("zus.waloryzacja_skladek", "Waloryzacja składek", USER_CONFIG.zus.waloryzacja_skladek, "Roczna waloryzacja kapitału zgromadzonego w ZUS."),
         configPercentField("zus.waloryzacja_swiadczenia", "Waloryzacja świadczenia", USER_CONFIG.zus.waloryzacja_swiadczenia, "Roczna waloryzacja wypłacanej emerytury."),
-        configNumberField("zus.wiek_emerytalny_k", "Wiek emerytalny — kobiety", USER_CONFIG.zus.wiek_emerytalny_k, "Powszechny wiek emerytalny kobiet (60 r.ż. od 1.10.2017)."),
-        configNumberField("zus.wiek_emerytalny_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.wiek_emerytalny_m, "Powszechny wiek emerytalny mężczyzn (65 r.ż. od 1.10.2017)."),
+        configNumberField("zus.wiek_emerytalny_k", "Wiek emerytalny — kobiety", USER_CONFIG.zus.wiek_emerytalny_k, "Powszechny wiek emerytalny kobiet (od 1.10.2017)."),
+        configNumberField("zus.wiek_emerytalny_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.wiek_emerytalny_m, "Powszechny wiek emerytalny mężczyzn (od 1.10.2017)."),
         configNumberField("zus.min_emerytura", "Emerytura minimalna", USER_CONFIG.zus.min_emerytura, "Najniższa gwarantowana emerytura. Model jej nie dopłaca — tylko ostrzega, gdy emerytura z kapitału jest niższa."),
     ]));
 
     root.appendChild(configSection("Długowieczność", [
-        configNumberField("longevity.growth_months_per_year", "Wydłużenie życia (mies./rok)", USER_CONFIG.longevity.growth_months_per_year, "O ile miesięcy rocznie wydłuża się prognozowane życie. Wpływa na wysokość emerytury ZUS (dłuższa tabela ŚDTŻ) i domyślny horyzont w Asystencie."),
-        configPercentField("longevity.plan_survival_probability", "Horyzont: odsetek dożywających", USER_CONFIG.longevity.plan_survival_probability ?? 0.25, "Domyślny horyzont Asystenta to wiek, którego dożywa taki odsetek osób w Twoim wieku i płci (tablica GUS z wydłużeniem życia). 50% = mediana: połowa osób żyje dłużej niż plan. Mniej = ostrożniej, dłuższy horyzont i niższa wypłata."),
+        configNumberField("longevity.growth_months_per_year", "Wydłużenie życia (mies./rok)", USER_CONFIG.longevity.growth_months_per_year, "O ile miesięcy co rok wydłuża się prognozowane życie.\n\nDłuższe życie to niższa emerytura ZUS (kapitał dzieli się na więcej lat) i dłuższy domyślny horyzont w Asystencie."),
+        configPercentField("longevity.plan_survival_probability", "Horyzont: odsetek dożywających", USER_CONFIG.longevity.plan_survival_probability ?? 0.25, "Domyślny horyzont Asystenta to wiek, którego dożywa taki odsetek osób w Twoim wieku i płci (tablice GUS z wydłużaniem życia).\n- 50% = mediana: połowa osób żyje dłużej niż plan,\n- mniej = ostrożniej: dłuższy plan i niższa wypłata."),
     ]));
 
     root.appendChild(configSection("Test krachu", [
-        configPercentField("crash.depth", "Głębokość krachu", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE, gdy w wynikach Asystenta włączysz test krachu. Krypto traci więcej (mnożnik z konfiguracji), lokaty, obligacje i ZUS się nie zmieniają."),
+        configPercentField("crash.depth", "Głębokość krachu", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE, gdy w wynikach Asystenta włączysz test krachu.\n\nKrypto traci {cfg:crash.high_risk_multiplier}× tyle. Lokaty, obligacje i ZUS się nie zmieniają."),
         configNumberField("crash.recovery_years", "Lata odrabiania straty", USER_CONFIG.crash.recovery_years, "Przez tyle lat po krachu rynek odrabia stratę, aż saldo bez wypłat wróci na ścieżkę bez krachu. Dłużej = trudniej dla planu, bo wypłaty dłużej sprzedają tanio."),
     ]));
 
@@ -974,14 +974,14 @@ function renderAccountRulesCard(key, rules) {
     });
 
     const body = card.querySelector(".account-rules-body");
-    body.appendChild(configPercentField("accounts." + key + ".default_roi", "Domyślne ROI (realne)", rules.default_roi ?? 0.04, "Domyślna realna stopa zwrotu (ponad inflacją) dla tego konta w Asystencie i przy dodawaniu nowego kafelka."));
+    body.appendChild(configPercentField("accounts." + key + ".default_roi", "Domyślne ROI (realne)", rules.default_roi ?? 0.04, "Domyślny zwrot ponad inflację dla tego konta — w Asystencie i w nowej karcie konta w Symulatorze."));
     body.appendChild(configSelect("accounts." + key + ".tax_model", "Model podatkowy", rules.tax_model, TAX_MODEL_LABELS, "Sposób opodatkowania wypłat z konta."));
-    body.appendChild(configPercentField("accounts." + key + ".tax_rate", "Stawka ryczałtowa", rules.tax_rate, "Stawka podatku od zysku/całości po osiągnięciu docelowego wieku."));
+    body.appendChild(configPercentField("accounts." + key + ".tax_rate", "Stawka ryczałtowa", rules.tax_rate, "Stawka podatku od wypłaty (od zysku albo od całości) od wieku z pola „Wiek zmiany zasad”."));
     body.appendChild(configSelect("accounts." + key + ".tax_basis", "Podstawa", rules.tax_basis, TAX_BASIS_LABELS, "Podstawa opodatkowania ryczałtem: zysk albo cała wypłata."));
-    body.appendChild(configNumberField("accounts." + key + ".min_withdrawal_age", "Wiek zmiany reżimu", rules.min_withdrawal_age, "Wiek, od którego wypłaty nie są już objęte reżimem „przed wiekiem” (np. 60 dla IKE, 65 dla IKZE)."));
-    body.appendChild(configSelect("accounts." + key + ".early_tax_model", "Model przed wiekiem", rules.early_tax_model, TAX_MODEL_LABELS, "Opodatkowanie wypłat przed osiągnięciem docelowego wieku (np. skala PIT dla IKZE)."));
-    body.appendChild(configPercentField("accounts." + key + ".early_tax_rate", "Stawka przed wiekiem", rules.early_tax_rate, "Stawka podatku obowiązująca przed osiągnięciem docelowego wieku."));
-    body.appendChild(configNumberField("accounts." + key + ".asset_exemption", "Próg zwolnienia aktywów", rules.asset_exemption, "Kwota, poniżej której aktywa nie podlegają corocznemu podatkowi od wartości."));
+    body.appendChild(configNumberField("accounts." + key + ".min_withdrawal_age", "Wiek zmiany zasad", rules.min_withdrawal_age, "Od tego wieku obowiązuje stawka ryczałtowa konta. Wcześniej — zasady „przed wiekiem”."));
+    body.appendChild(configSelect("accounts." + key + ".early_tax_model", "Model przed wiekiem", rules.early_tax_model, TAX_MODEL_LABELS, "Jak opodatkowane są wypłaty przed wiekiem zmiany zasad (np. IKZE: skala PIT)."));
+    body.appendChild(configPercentField("accounts." + key + ".early_tax_rate", "Stawka przed wiekiem", rules.early_tax_rate, "Stawka podatku przed wiekiem zmiany zasad."));
+    body.appendChild(configNumberField("accounts." + key + ".asset_exemption", "Próg zwolnienia aktywów", rules.asset_exemption, "Do tej kwoty konto nie płaci corocznego podatku od wartości aktywów."));
 
     return card;
 }

@@ -29,7 +29,7 @@
         <h2>
             <span class="tip-label-row">
                 <span class="tip-label-text">Jakiego planu dziś szukasz?</span>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wybierz pytanie przewodnie. W kolejnych krokach zadamy Ci tylko te pytania, które są potrzebne do wyliczenia odpowiedzi w Twojej sytuacji życiowej.</span></span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde pytanie prowadzi do innej odpowiedzi: budżetu na życie, potrzebnej wpłaty albo wieku FIRE.</span><span class="tt-p">Dalej zapytamy tylko o to, czego potrzebujemy do wyliczenia.</span></span></span>
             </span>
         </h2>
         <p class="subtitle">Kilka minut i kilka kroków. Możesz wrócić w każdej chwili.</p>
@@ -66,7 +66,7 @@
                     <label class="field-label-lg">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Płeć</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Ustawowy wiek emerytalny w Polsce to 60 lat dla kobiet i 65 lat dla mężczyzn. Od tego wieku do Twojego planu dołącza dożywotnie świadczenie z ZUS.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Płeć wyznacza ustawowy wiek emerytalny: <strong><span data-cfg="zus.wiek_emerytalny_k">…</span> lat</strong> dla kobiet i <strong><span data-cfg="zus.wiek_emerytalny_m">…</span> lat</strong> dla mężczyzn. Od tego wieku plan dolicza dożywotnią emeryturę ZUS.</span><span class="tt-p">Od płci zależy też domyślny horyzont planu.</span></span></span>
                         </span>
                     </label>
                     <div class="segmented">
@@ -78,7 +78,7 @@
                     <label class="field-label-lg" for="wzAge">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Ile masz obecnie lat?</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Twój obecny wiek wyznacza początek osi czasu symulacji.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Od tego wieku zaczyna się Twój plan, liczony rok po roku.</span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -97,7 +97,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Jak dziś zarabiasz?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">W zależności od wyboru zapytamy Cię w następnym kroku o pensję i PPK (dla etatu), o formę opodatkowania i składkę ZUS (dla B2B) albo przejdziemy od razu do posiadanego kapitału.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Od formy pracy zależą podatek, składki ZUS i przyszła emerytura.</span><span class="tt-p">W następnym kroku zapytamy tylko o to, co jej dotyczy.</span></span></span>
                 </span>
             </h3>
             <div class="wz-paths wz-choice-cards" id="wzEmploymentCards">
@@ -132,7 +132,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Wynagrodzenie</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślnie podajesz kwotę brutto rocznie, żeby uwzględnić premie, 13. pensję, nadgodziny i zmienne bonusy kwartalne. Plan i tak używa średniej miesięcznej. Jeśli podasz netto, brutto wyliczymy z uwzględnieniem PPK i skali PIT. Uwaga: nieregularna premia może zawyżyć podstawę PPK/ZUS w modelu. Domyślna kwota jest tylko przykładem — wpisz swoje wynagrodzenie.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę <strong>brutto rocznie</strong>, razem z premiami, 13. pensją i nadgodzinami. Plan przeliczy ją na średnią miesięczną.</span><span class="tt-p">Wolisz netto? Brutto wyliczymy ze skali PIT, składek i PPK.</span><span class="tt-p">Duża, nieregularna premia może zawyżyć podstawę PPK i ZUS. Kwota domyślna to tylko przykład.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice">
@@ -170,7 +170,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy obecnie wpłacasz do PPK lub PPE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">PPK i PPE to niezależne programy. Możesz mieć PPK lub PPE także z byłej pracy — kapitał zostaje, a nowe wpłaty zwykle się kończą. Wybierz stan dla każdego programu; salda z obecnej i byłej pracy wpiszesz w kroku „Zgromadzony kapitał”. Stawki pokazujemy z konfiguracji i możesz je zmienić pod ołówkiem. W PPK domyślnie pracownik odkłada 2%, pracodawca 1,5%, a państwo dopłaca 250 zł + 240 zł/rok. W PPE domyślnie przyjmujemy 3,5% od pracodawcy (max 7%).</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span></span></span>
                 </span>
             </h3>
             <div class="wz-payroll-grid">
@@ -224,12 +224,12 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Jak rozliczasz podatek dochodowy?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Forma opodatkowania wpływa na wyliczenie kwoty „na rękę” oraz na zwrot podatku z wpłat na IKZE (limit dla B2B: <span id="wzB2bIkzeLimit">zgodnie z Konfiguracją</span>). Na liniowym odliczasz 19%, na ryczałcie — swoją stawkę ryczałtu, a na skali — 12% lub 32%.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Forma opodatkowania zmienia kwotę na rękę i zwrot podatku z wpłat na IKZE.</span><span class="tt-p">Zwrot to wpłata razy Twoja stawka: liniowa, ryczałtu albo stawka progu na skali.</span><span class="tt-p">Limit IKZE na B2B: <span id="wzB2bIkzeLimit">wartość z Konfiguracji</span>.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="ryczalt" checked /> Ryczałt ewidencjonowany</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="skala" /> Skala podatkowa (12% / 32%)</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="skala" /> Skala podatkowa</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="liniowy" /> Podatek liniowy (19%)</label>
             </div>
 
@@ -237,7 +237,7 @@
                 <label class="field-label-lg">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Stawka ryczałtu</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Najczęstsze stawki: 5,5% (wytwórczość / budowlanka), 8,5% (usługi / analiza), 12% (IT / programowanie), 14% (architekci / inżynierowie / medycy), 15% (doradztwo / zarządzanie).</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Najczęstsze stawki:</span><span class="tt-list"><span class="tt-li">5,5% — wytwórczość, budowlanka,</span><span class="tt-li">8,5% — usługi, analiza,</span><span class="tt-li">12% — IT, programowanie,</span><span class="tt-li">14% — architekci, inżynierowie, medycy,</span><span class="tt-li">15% — doradztwo, zarządzanie.</span></span></span></span>
                     </span>
                 </label>
                 <div class="segmented is-auto is-compact">
@@ -254,7 +254,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Jaką składkę ZUS obecnie płacisz?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Na B2B składka emerytalna ZUS liczona jest od zadeklarowanej podstawy, a nie od całego przychodu. Przy „Dużym ZUS” podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Do kapitału emerytalnego ZUS trafia z tego ok. <span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie, a łącznie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego) — dlatego prywatny portfel FIRE jest na B2B szczególnie ważny! Ulga na start obejmuje pierwsze 24 miesiące działalności; po tym okresie wraca duży ZUS. Mały ZUS Plus wpisz jako „Własną podstawę”.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Na B2B składki ZUS liczy się od zadeklarowanej podstawy, nie od przychodu. Przy dużym ZUS podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>.</span><span class="tt-p">Na Twoją przyszłą emeryturę trafia z tego ok. <strong><span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie</strong>, a wszystkie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego). Dlatego na B2B własny portfel jest szczególnie ważny.</span><span class="tt-p">Ulga na start to pierwsze 6 miesięcy działalności bez składek społecznych. Potem przez 24 miesiące możesz płacić preferencyjny ZUS. Mały ZUS Plus wpisz jako „Własną podstawę”.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
@@ -283,7 +283,7 @@
                     <label class="field-label-lg" for="wzB2bZusMonths">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Ile miesięcy zostało do końca ulgi/preferencyjnego?</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">0 oznacza pełny ZUS. Ulgę rozkładamy na cały horyzont, a po niej plan przechodzi na duży ZUS.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Ile miesięcy ulgi albo preferencyjnego ZUS Ci zostało. 0 oznacza duży ZUS od razu.</span><span class="tt-p">Pozostałe miesiące ulgi plan uśrednia z dużym ZUS na cały okres pracy.</span></span></span>
                         </span>
                     </label>
                     <div class="num-control">
@@ -312,7 +312,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Ile zarabiasz miesięcznie na B2B?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj przychód z faktur (brutto) i osobno koszty firmowe. Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę. Na liniowym i skali koszty zmniejszają dochód. Możesz też podać kwotę „na rękę” po ZUS i podatku.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj przychód z faktur i osobno koszty firmowe. Wolisz prościej? Podaj kwotę na rękę, po ZUS i podatku.</span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice wz-grid-single">
@@ -341,7 +341,7 @@
                     <label class="field-label-lg" for="wzB2bCosts">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Koszty miesięczne (zł)</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip" id="wzB2bCostsHint">Na ryczałcie koszty nie zmniejszają podatku ani progu zdrowotnej — obniżają tylko kwotę na rękę.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip" id="wzB2bCostsHint">Na ryczałcie koszty nie zmniejszają podatku ani składki zdrowotnej, tylko kwotę na rękę.</span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -366,7 +366,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Stan konta i subkonta w ZUS sprawdzisz na PUE ZUS („Informacja o stanie konta”) lub w mObywatelu. Jeśli nie znasz kwoty, wybierz „Nie znam” — naliczymy składki od dziś do końca pracy. Kapitał jest waloryzowany i w wieku emerytalnym dzielony przez ŚDTŻ.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz na PUE ZUS („Informacja o stanie konta”) albo w mObywatelu.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
@@ -394,7 +394,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy należysz do OFE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Członkostwo w OFE oznacza, że część Twojej przyszłej składki emerytalnej (2,92 pkt proc.) trafia do OFE, a reszta jest waloryzowana w ZUS. Saldo znajdziesz w serwisie swojego OFE.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
@@ -428,7 +428,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Ile obecnie odkładasz miesięcznie na inwestycje?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj łączną kwotę, którą co miesiąc przeznaczasz na oszczędności i inwestycje (poza obowiązkowym ZUS i PPK potrącanych z pensji).</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Łączna kwota, którą co miesiąc odkładasz i inwestujesz. Bez składek ZUS i PPK potrącanych z pensji.</span></span>
                 </span>
             </h3>
             <div class="wz-grid">
@@ -454,7 +454,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy spłacasz coś przez określony czas?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kredyt, alimenty, czynsz, czesne. To dodatkowy koszt poza budżetem na życie. Przed FIRE finansuje go pensja, ale nie zmienia zadeklarowanej wpłaty — ogranicza budżet konsumpcyjny. Po FIRE portfel wypłaca budżet plus zobowiązanie, a po jego zakończeniu wypłata wraca do samego budżetu. Jeśli zobowiązanie kończy się przed FIRE i zaznaczysz przekierowanie, Asystent doda etap akumulacji z uwolnioną kwotą.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Kredyt, alimenty, czynsz, czesne — koszt ponad budżet na życie.</span><span class="tt-list"><span class="tt-li"><strong>przed FIRE</strong> płaci je pensja: wpłata się nie zmienia, mniej zostaje na bieżące wydatki,</span><span class="tt-li"><strong>po FIRE</strong> portfel wypłaca budżet plus zobowiązanie, a po jego końcu wraca do samego budżetu.</span></span><span class="tt-p">Jeśli zobowiązanie skończy się przed FIRE, uwolnioną kwotę możesz dołożyć do oszczędzania.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno" id="wzObligationsSwitch">
@@ -487,7 +487,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Konta emerytalne z ulgą podatkową</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Każde z tych kont możesz mieć tylko jedno (limit ustawowy). IKE i OIPE dają 0% podatku Belki po 60. r.ż., a IKZE pozwala odliczać wpłaty od podatku już dziś (zwrot PIT) i płacić tylko 10% ryczałtu po 65. r.ż. Dla IKE/IKZE/OIPE ROI zależy od rodzaju inwestycji wybranego w kroku planowania; tutaj możesz je nadpisać dla całego salda. OIPE jest dziś dostępne tylko w wersji funduszowej.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span></span></span>
                 </span>
             </h3>
             <div class="pill-grid" id="wzSheltersPicker"></div>
@@ -499,7 +499,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Bezpieczne oszczędności</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Masz kilka lokat w różnych bankach albo kilka serii obligacji (np. EDO i TOS) o różnym oprocentowaniu? Kliknij przycisk wielokrotnie, aby dodać osobne pozycje z własną nazwą i własnym realnym ROI. ROI jest wstępnie wypełnione wartością z Konfiguracji — możesz je zmienić tylko dla tego planu.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Masz kilka lokat albo serii obligacji (np. EDO i TOS)? Dodaj każdą osobno, z własną nazwą i średnim rocznym zwrotem (ROI).</span><span class="tt-p">ROI podpowiadamy z Konfiguracji; zmiana tutaj dotyczy tylko tego planu.</span></span></span>
                 </span>
             </h3>
             <div class="btn-row wz-add-buttons">
@@ -515,7 +515,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Inwestycje rynkowe</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Konto maklerskie („Broker”) to opakowanie podatkowe (19% podatku Belki od zysku przy wypłacie). Możesz dodać osobno np. „XTB — ETF Świat” z ROI 5% oraz „IBKR — Akcje spółek” z ROI 7%. ROI jest wstępnie wypełnione wartością z Konfiguracji — możesz je zmienić tylko dla tego planu.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Konto maklerskie to zwykły rachunek: od zysku przy wypłacie płacisz <span data-cfg="accounts.broker.tax_rate" data-fmt="pct">…</span> podatku Belki.</span><span class="tt-p">Różne rachunki dodaj osobno, np. „ETF świat” z ROI 5% i „Akcje spółek” z ROI 7%. ROI podpowiadamy z Konfiguracji; zmiana dotyczy tylko tego planu.</span></span></span>
                 </span>
             </h3>
             <div class="btn-row wz-add-buttons">
@@ -532,7 +532,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy masz nieruchomość inwestycyjną?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Uwzględnij wyłącznie nieruchomość „nadmiarową” (inwestycyjną). Mieszkanie, w którym sam mieszkasz, obniża Twoje koszty życia, ale nie wypłaca co miesiąc gotówki. Nieruchomość na wynajem generuje czynsz (opodatkowany ryczałtem 8,5%/12,5%), a opcjonalnie może zostać sprzedana w wybranym wieku z 0% PIT</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Wpisz tylko nieruchomość inwestycyjną. Mieszkanie, w którym mieszkasz, obniża koszty życia, ale nie daje gotówki.</span><span class="tt-p">Najem daje czynsz opodatkowany ryczałtem. Nieruchomość możesz też sprzedać w wybranym wieku, bez podatku dochodowego.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
@@ -562,7 +562,7 @@
                         <label class="field-label-lg" for="wzReRent">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">Przychód z wynajmu miesięcznie (zł/mies.)</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Kwota odstępnego dla Ciebie (po opłatach do spółdzielni/mediach, przed ryczałtem 8,5%). Przed FIRE czynsz netto powiększa Twoje inwestycje, a na FIRE działa jak druga emerytura zmniejszająca wypłaty z portfela!</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Czynsz po opłatach (spółdzielnia, media), przed ryczałtem — podatek doliczy plan.</span><span class="tt-p">Przed FIRE czynsz zasila inwestycje, a po FIRE działa jak druga emerytura i zmniejsza wypłaty z portfela.</span></span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -578,7 +578,7 @@
                         <label class="field-label-lg" for="wzReLiqAge">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">Wiek ewentualnej sprzedaży nieruchomości (0 = nie sprzedawaj)</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Jeśli wpiszesz 0, nieruchomość do końca planu wypłaca czynsz najmu i zachowuje swoją wartość. Jeśli wpiszesz np. 65, w wieku 65 lat mieszkanie zostanie sprzedane (0% PIT), a gotówka zasili Twój portfel inwestycyjny na wypłaty.</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-list"><span class="tt-li"><strong>0</strong> — nieruchomość do końca planu daje czynsz i zachowuje wartość,</span><span class="tt-li"><strong>wiek, np. 65</strong> — w tym wieku ją sprzedajesz, a pieniądze trafiają do portfela.</span></span></span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -599,7 +599,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">PPK / PPE</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wpisz salda z obecnej i byłej pracy. Saldo z byłego PPE nadal rośnie z ROI, nawet jeśli nie trafiają do niego nowe składki. Bieżące wpłaty i stawki ustawiasz w kroku zatrudnienia, jeśli dotyczy.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span></span>
                 </span>
             </h3>
             <div class="wz-grid">
@@ -639,7 +639,7 @@
                 <label class="field-label-lg" for="wzTarget">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Docelowy budżet na życie po zobowiązaniach (zł/mies.)</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Portfel, ZUS i ewentualna praca mają zapewniać co najmniej tę kwotę po odjęciu aktywnych zobowiązań. W latach z zobowiązaniem portfel wypłaci więcej: budżet + zobowiązanie. Po jego zakończeniu wypłata wraca do samego budżetu.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Tyle chcesz mieć co miesiąc na życie — z portfela, ZUS i ewentualnej pracy — po opłaceniu zobowiązań.</span><span class="tt-p">W latach z zobowiązaniem portfel wypłaci więcej: budżet plus zobowiązanie.</span></span></span>
                     </span>
                 </label>
                 <div class="wz-slider">
@@ -681,7 +681,7 @@
                         <label class="field-label-lg" for="wzSemiAge">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">W jakim wieku chcesz przejść na część etatu / lżejszą pracę?</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wiek rozpoczęcia okresu przejściowego (Coast lub Barista FIRE). Musi być większy niż Twój obecny wiek i mniejszy niż wiek całkowitego zakończenia pracy. W tym okresie nie modelujemy nowych wpłat PPK/PPE — istniejące salda rosną z ROI; ZUS z części etatu jest uwzględniony.</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Od tego wieku pracujesz na część etatu (Coast albo Barista FIRE). Wiek musi wypaść po dzisiejszym i przed pełnym FIRE.</span><span class="tt-p">W tym czasie nie liczymy nowych wpłat PPK i PPE, ale zebrane salda dalej rosną. Składki ZUS z części etatu liczymy.</span></span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -697,7 +697,7 @@
                         <label class="field-label-lg" for="wzSemiNet">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">Ile będziesz wtedy zarabiać na rękę (netto, zł/mies.)?</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">W Barista FIRE ta kwota pomniejsza miesięczne wypłaty z Twojego portfela (np. potrzebujesz 6 000 zł, zarabiasz 4 500 zł na części etatu → z portfela wypłacasz tylko 1 500 zł/mies.). Dodatkowo z tej pracy nadal płyną składki do ZUS!</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W Barista FIRE pensja z części etatu zmniejsza wypłaty z portfela.</span><span class="tt-p">Przykład: potrzebujesz 6 000 zł, zarabiasz 4 500 zł → z portfela bierzesz 1 500 zł/mies.</span><span class="tt-p">Z tej pracy nadal płyną składki do ZUS.</span></span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -713,7 +713,7 @@
                         <label class="field-label-lg" for="wzSemiSavings">
                             <span class="tip-label-row">
                                 <span class="tip-label-text">Ile będziesz odkładać miesięcznie w okresie Coast FIRE? (0 zł = konsumujesz całą pensję)</span>
-                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">W klasycznym Coast FIRE wpisujesz 0 zł — całą mniejszą pensję wydajesz na bieżąco, a wcześniej zbudowany portfel rośnie sam z procentu składanego. Możesz też wpisać mniejszą kwotę (np. 500 zł/mies.).</span></span>
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W klasycznym Coast FIRE wpisujesz 0 zł: pensję wydajesz na bieżąco, a zebrany portfel rośnie sam.</span><span class="tt-p">Możesz też dalej odkładać mniejszą kwotę, np. 500 zł/mies.</span></span></span>
                             </span>
                         </label>
                         <div class="wz-slider">
@@ -735,7 +735,7 @@
                     <label class="field-label-lg" for="wzRe">
                         <span class="tip-label-row">
                             <span class="tip-label-text" id="wzReLabel">W jakim wieku chcesz całkowicie zakończyć pracę zarobkową (pełne FIRE)?</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Od tego wieku przestajesz pracować zarobkowo i utrzymujesz się wyłącznie ze swojego portfela inwestycyjnego, najmu oraz (po osiągnięciu 60/65 lat) z emerytury ZUS.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Od tego wieku nie pracujesz zarobkowo. Żyjesz z portfela i najmu, a od wieku emerytalnego także z ZUS.</span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -751,7 +751,7 @@
                     <label class="field-label-lg" for="wzPlanEnd">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Do jakiego wieku plan ma gwarantować budżet?</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślnie wiek, którego dożywa co czwarta osoba w Twoim wieku i płci (tablica GUS z prognozowanym wzrostem długowieczności). Plan do średniej długości życia zostawiałby bez oszczędności co drugą osobę. Odsetek zmienisz w Konfiguracji. Po tym wieku nadal wypłacana jest dożywotnia emerytura z ZUS.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie to wiek, którego dożywa <span data-cfg="longevity.plan_survival_probability" data-fmt="pct">…</span> osób w Twoim wieku i płci (tablice GUS z wydłużaniem życia).</span><span class="tt-p">Plan do średniej długości życia zostawiłby bez pieniędzy co drugą osobę. Odsetek zmienisz w Konfiguracji.</span><span class="tt-p">Po tym wieku ZUS dalej wypłaca dożywotnią emeryturę.</span></span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -767,7 +767,7 @@
                     <label class="field-label-lg" for="wzBequest">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Ile ma zostać na koniec planu? (netto; 0 = wydać wszystko)</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Minimalny majątek netto po podatku wyjścia, jaki ma zostać na koniec planu. Asystent szuka najwyższego budżetu na życie przy tym ograniczeniu. 0 zł oznacza, że plan może wydać cały kapitał.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Ile ma zostać na koniec planu, po podatku od wypłaty wszystkiego.</span><span class="tt-p">Asystent szuka najwyższego budżetu na życie, który to zostawi. 0 zł oznacza, że plan może wydać wszystko.</span></span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -786,7 +786,7 @@
     <!-- KROK: PODZIAŁ WPŁAT (RĘCZNY / AUTO) -->
     <section class="card wz-step hidden" data-step-id="strategia">
         <h2 id="wzPlanningTitle">Jak zaplanować wpłaty?</h2>
-        <p class="subtitle" id="wzPlanningSubtitle">Oddaj dobór asystentowi albo ustaw podział sam.</p>
+        <p class="subtitle" id="wzPlanningSubtitle">Oddaj dobór Asystentowi albo ustaw podział sam.</p>
 
         <div class="card-inset wz-panel" id="wzPlanningModePanel">
             <h3 class="eyebrow wz-panel-title">Kto ustala podział wpłat?</h3>
@@ -811,7 +811,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Jak inwestować nowe wpłaty?</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil określa docelowy udział bezpiecznych, rynkowych i krypto w nowych wpłatach — także wewnątrz IKE/IKZE/OIPE. Nie zmienia istniejącego portfela. Rodzaj inwestycji w IKE, IKZE i OIPE dobieramy do profilu. Nadwyżka ponad limity pojedynczych kont trafia do gotówki.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Profil wyznacza, jaka część nowych wpłat trafia do bezpiecznych, rynkowych i krypto — także wewnątrz IKE, IKZE i OIPE. Obecny portfel zostaje bez zmian.</span><span class="tt-p">Rodzaj inwestycji w IKE, IKZE i OIPE dobieramy do profilu. To, co nie zmieści się w limitach kont, trafia do gotówki.</span></span></span>
                     </span>
                 </h3>
                 <div class="wz-paths wz-choice-cards" id="wzRiskProfileCards">
@@ -840,7 +840,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Co jest dla Ciebie ważniejsze?</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">„Stały budżet” maksymalizuje najniższy miesięczny budżet na życie. „Wyższa suma” wybiera wariant z największą sumą wypłat w horyzoncie.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Oba cele liczą ten sam plan, ale Asystent wybiera inny wariant wieku rozpoczęcia ZUS.</span><span class="tt-p">Stały budżet patrzy na najgorszy miesiąc planu. Wyższa suma — na wszystkie wypłaty razem, więc budżet w niektórych latach bywa niższy.</span></span></span>
                     </span>
                 </h3>
                 <div class="wz-paths wz-choice-cards" role="radiogroup" aria-label="Priorytet optymalizacji">
@@ -865,7 +865,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Możesz zacząć od propozycji</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni edytor startowym podziałem. To tylko punkt wyjścia — możesz zmienić każdy udział.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni podział startowymi udziałami. To tylko punkt wyjścia — każdy udział zmienisz.</span></span>
                     </span>
                 </h3>
                 <p class="field-hint wz-seed-status" id="wzSeedStatus" aria-live="polite"></p>
@@ -891,7 +891,7 @@
                     <label class="field-label-lg" for="wzRetirement">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Wiek rozpoczęcia pobierania emerytury ZUS</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Domyślnie ustawowy wiek emerytalny: 60 lat dla kobiet, 65 lat dla mężczyzn.</span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie ustawowy wiek emerytalny: <span data-cfg="zus.wiek_emerytalny_k">…</span> lat dla kobiet i <span data-cfg="zus.wiek_emerytalny_m">…</span> dla mężczyzn.</span><span class="tt-p">Później znaczy wyższa emerytura: kapitał dłużej rośnie i dzieli się na krótsze dalsze życie.</span></span></span>
                         </span>
                     </label>
                     <div class="wz-slider">
@@ -910,7 +910,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text" id="wzSuggestTitle">Twój podział wpłat</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Przy IKE, IKZE i OIPE wybierz rodzaj inwestycji: maklerskie, funduszowe albo oszczędnościowe. Rodzaj ustala domyślne ROI całego konta; jeśli łączysz kilka rodzajów na jednym koncie, wpisz własne ROI w kroku „Kapitał”. OIPE jest dziś dostępne tylko w wersji funduszowej. Kwota, której nie przypiszesz, trafia do gotówki.</span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Kwota, której nie przypiszesz, trafia do gotówki.</span><span class="tt-p">W IKE, IKZE i OIPE wybierasz rodzaj inwestycji:</span><span class="tt-list"><span class="tt-li"><strong>maklerskie</strong> — akcje i ETF, samodzielne decyzje,</span><span class="tt-li"><strong>funduszowe</strong> — fundusze albo portfel zarządzany, wyższe opłaty,</span><span class="tt-li"><strong>oszczędnościowe</strong> — lokaty, obligacje, fundusze obligacji.</span></span><span class="tt-p">Rodzaj ustala domyślny ROI konta. Łączysz kilka rodzajów? Wpisz własny ROI w kroku „Kapitał”. OIPE jest dziś tylko funduszowe.</span><span class="tt-p">Wpłaty na IKZE obniżają podatek, a na B2B limit IKZE jest wyższy. Udziały kont zmienisz w trybie Ręcznym.</span></span></span>
                     </span>
                 </h3>
                 <p class="wz-suggest-note" id="wzTaxTipNote"></p>

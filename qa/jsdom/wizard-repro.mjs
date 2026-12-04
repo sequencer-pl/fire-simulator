@@ -600,7 +600,7 @@ const harness = `
             && document.querySelectorAll("#wzTimeline .wz-timeline-segment").length === 2
             && document.querySelectorAll("#wzFlowsGantt .wz-gantt-row").length >= 3
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
-            && document.getElementById("wzPolicyTipText").textContent.includes("Najpierw");
+            && document.getElementById("wzPolicyTipText").textContent.includes("najpierw konta dostępne");
     });
     check("test krachu: plan z krachem dociągany w tle, wybór w trakcie pokazuje loader", () => {
         const basePlan = wzPlan;
@@ -821,10 +821,10 @@ const harness = `
             && headers.includes("ZUS (kapitał)")
             && text(firstRow, "zus").startsWith("450")
             && text(post, "wealth") === "—"
-            && !host.textContent.includes("majątek prywatny jest poza modelem")
+            && !host.textContent.includes("prywatnego majątku plan dalej nie liczy")
             && document.getElementById("wzYearTable")?.previousElementSibling
                 ?.querySelector(".tooltip")?.textContent
-                .includes("majątek prywatny jest poza modelem");
+                .includes("prywatnego majątku plan dalej nie liczy");
         host.remove();
         return ok;
     });
@@ -995,7 +995,7 @@ const harness = `
         return Boolean(wizard && simulator)
             && wizard.text.includes("wraca do poziomu budżetu")
             && !wizard.text.includes("Uwalnia")
-            && simulator.text.includes("nie spada automatycznie")
+            && simulator.text.includes("nie spada sama")
             && !simulator.text.includes("pozostaje na poziomie celu");
     });
     check("adnotacja zobowiązania na FIRE nie obiecuje spadku wypłaty", () => {
