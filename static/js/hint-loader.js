@@ -3,7 +3,7 @@
 // Wymaga: helpers.js (escapeHtml), icons.js (iconSvg).
 
 (function () {
-    const INTERVAL_MS = 6000;
+    const INTERVAL_MS = 8000;
     // Osobna kolejka na każdą listę podpowiedzi, wspólna dla wszystkich loaderów.
     const bags = new WeakMap();
 

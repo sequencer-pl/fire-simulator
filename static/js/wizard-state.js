@@ -171,7 +171,7 @@ const WZ_PLAN_LOADER_TIPS = [
     // Wpłaty a procent składany
 
     "Na starcie wpłaty biją stopę zwrotu. Dołożenie 1 000 zł do 1 000 zł to +100%. Żaden uczciwy fundusz tyle nie obiecuje.",
-    "Przy milionie w portfelu 2% zwrotu to 20 000 zł rocznie. Odkładając po 1 000 zł miesięcznie, zbierasz to prawie dwa lata.",
+    "Przy milionie w portfelu 8% zwrotu to 80 000 zł rocznie. Odkładając po 1 000 zł miesięcznie, zbierasz to prawie 7 lat.",
     "Przy małym kapitale liczy się każda wpłata. Przy dużym — każdy ułamek procenta.",
     "Pierwszy milion zbudują głównie Twoje wpłaty. Kolejne — w coraz większej części procent składany.",
 ];
