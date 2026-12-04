@@ -1184,6 +1184,47 @@ const harness = `
             && document.getElementById("wzHeroAnswer").textContent.length > 0;
     });
 
+    check("dymek: tekst jest escapowany", () => {
+        const html = tipRich("<script>x</script> & <b>");
+        return !html.includes("<script>") && html.includes("&lt;script&gt;") && !html.includes("<b>");
+    });
+    check("dymek: akapity, lista i pogrubienie", () => {
+        const LF = String.fromCharCode(10);
+        const html = tipRich("Co to jest **IKE**." + LF + LF + "Kolejność:" + LF + "- gotówka" + LF + "- IKE");
+        const box = document.createElement("span");
+        box.innerHTML = html;
+        return box.querySelectorAll(".tt-p").length === 2
+            && box.querySelectorAll(".tt-li").length === 2
+            && box.querySelector("strong")?.textContent === "IKE";
+    });
+    check("dymek: jeden akapit bez dodatkowego opakowania", () => {
+        return tipRich("Krótko.") === "Krótko.";
+    });
+    check("dymek: liczby z configu i odświeżenie po zmianie", () => {
+        const previous = _tipConfigSource;
+        const cfg = { accounts: { ike: { min_withdrawal_age: 60, early_tax_rate: 0.19 } }, limits: { ike_annual: 28260 } };
+        setTipConfig(() => cfg);
+        const box = document.createElement("span");
+        box.innerHTML = tipRich("Po {cfg:accounts.ike.min_withdrawal_age}. r.ż., wcześniej {cfg:accounts.ike.early_tax_rate|pct}, limit {cfg:limits.ike_annual|zl}.");
+        document.body.appendChild(box);
+        const first = box.textContent;
+        cfg.accounts.ike.min_withdrawal_age = 55;
+        fillConfigRefs(document);
+        const second = box.textContent;
+        box.remove();
+        setTipConfig(previous);
+        const NBSP = String.fromCharCode(160);
+        return first.replaceAll(NBSP, " ") === "Po 60. r.ż., wcześniej 19%, limit 28 260 zł."
+            && second.startsWith("Po 55.");
+    });
+    check("dymek: brak configu nie wstawia pustej liczby", () => {
+        const previous = _tipConfigSource;
+        setTipConfig(null);
+        const html = tipRich("Wiek {cfg:zus.wiek_emerytalny_k}.");
+        setTipConfig(previous);
+        return html.includes('data-cfg="zus.wiek_emerytalny_k"') && html.includes("…");
+    });
+
     const failed = results.filter((r) => !r.ok);
     const NL = String.fromCharCode(10);
     console.log(NL + "=== FIRE wizard.js — harness jsdom ===");

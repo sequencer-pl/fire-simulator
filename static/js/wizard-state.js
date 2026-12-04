@@ -570,6 +570,7 @@ async function wzLoadAccountConfig() {
     }
 
     wzAccountConfig = config;
+    setTipConfig(() => wzAccountConfig);
     const growth = Number(config?.longevity?.growth_months_per_year);
     if (Number.isFinite(growth)) wzLongevityGrowth = growth;
     const survival = Number(config?.longevity?.plan_survival_probability);

@@ -1146,6 +1146,37 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     box-shadow: var(--shadow-pop);
 }
 
+/* Akapity i listy w dymku (tipRich w sim-utils.js albo wprost w szablonie).
+   Spany zamiast <p>/<ul>, bo dymek bywa wewnątrz akapitu i etykiety. */
+.tooltip .tt-p,
+.tooltip .tt-list,
+.tooltip .tt-li {
+    display: block;
+}
+
+.tooltip .tt-p + .tt-p,
+.tooltip .tt-p + .tt-list,
+.tooltip .tt-list + .tt-p,
+.tooltip .tt-list + .tt-list {
+    margin-top: var(--sp-2);
+}
+
+.tooltip .tt-li {
+    position: relative;
+    padding-left: var(--sp-3);
+}
+
+.tooltip .tt-li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--text-3);
+}
+
+.tooltip strong {
+    font-weight: 600;
+}
+
 .tip .tooltip a {
     color: var(--primary-text);
     text-decoration: underline;

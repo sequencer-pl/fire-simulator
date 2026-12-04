@@ -1,11 +1,97 @@
 // sim-utils.js — Pure utility functions
 // (escapeHtml jest wspólny — helpers.js z base.html)
 
+// --- Liczby z configu w dymkach ---
+// Strona rejestruje swój bieżący config (obiekt albo funkcję zwracającą
+// obiekt). Dymki nie powtarzają stawek ani limitów: odwołują się do ścieżki
+// w configu, a wartość wpisuje fillConfigRefs — także po zmianie Konfiguracji.
+let _tipConfigSource = null;
+
+function setTipConfig(source) {
+    _tipConfigSource = source || null;
+    fillConfigRefs(document);
+}
+
+function _tipConfig() {
+    return typeof _tipConfigSource === "function" ? _tipConfigSource() : _tipConfigSource;
+}
+
+function configValue(path) {
+    return String(path)
+        .split(".")
+        .reduce((node, key) => (node == null ? undefined : node[key]), _tipConfig());
+}
+
+// fmt: "pct" (0.19 → 19%), "zl" (kwota), domyślnie liczba (wiek, mnożnik).
+function fmtConfigValue(value, fmt) {
+    const num = Number(value);
+    if (value == null || value === "" || !Number.isFinite(num)) return "";
+    if (fmt === "pct") {
+        return (num * 100).toLocaleString("pl-PL", { maximumFractionDigits: 2 }) + "%";
+    }
+    if (fmt === "zl") return fmtMoney(num);
+    return num.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+}
+
+function fillConfigRefs(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll("[data-cfg]").forEach((el) => {
+        const text = fmtConfigValue(configValue(el.dataset.cfg), el.dataset.fmt);
+        if (text) el.textContent = text;
+    });
+}
+
+function _cfgRefHtml(path, fmt) {
+    const text = fmtConfigValue(configValue(path), fmt) || "…";
+    const fmtAttr = fmt ? ` data-fmt="${fmt}"` : "";
+    return `<span data-cfg="${path}"${fmtAttr}>${text}</span>`;
+}
+
+// Treść dymka z prostego tekstu. Najpierw escapowanie, potem mini-składnia:
+// pusta linia = nowy akapit, linie od „- ” = lista, **x** = pogrubienie,
+// {cfg:ścieżka|fmt} = wartość z configu. Bloki to <span>, bo dymek bywa
+// w akapicie albo etykiecie, gdzie <p> i <ul> rozbiłyby znaczniki.
+function tipRich(text) {
+    const html = escapeHtml(text ?? "")
+        .replace(/\{cfg:([\w.]+)(?:\|(pct|zl|num))?\}/g, (_, path, fmt) => _cfgRefHtml(path, fmt))
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    const blocks = [];
+    html.split(/\n\s*\n/).forEach((block) => {
+        let para = [];
+        let items = [];
+        const flushPara = () => {
+            if (para.length) blocks.push(`<span class="tt-p">${para.join(" ")}</span>`);
+            para = [];
+        };
+        const flushList = () => {
+            if (items.length) {
+                blocks.push(`<span class="tt-list">${items.map((i) => `<span class="tt-li">${i}</span>`).join("")}</span>`);
+            }
+            items = [];
+        };
+        block.split("\n").map((line) => line.trim()).filter(Boolean).forEach((line) => {
+            if (line.startsWith("- ")) {
+                flushPara();
+                items.push(line.slice(2));
+            } else {
+                flushList();
+                para.push(line);
+            }
+        });
+        flushPara();
+        flushList();
+    });
+    if (blocks.length === 1 && blocks[0].startsWith('<span class="tt-p">')) {
+        return blocks[0].slice('<span class="tt-p">'.length, -"</span>".length);
+    }
+    return blocks.join("");
+}
+
 function tipHtml(text, url, icon = "?") {
     const link = url
-        ? ` <a href="${url}" target="_blank" rel="noopener">Więcej…</a>`
+        ? ` <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Więcej…</a>`
         : "";
-    return ` <span class="tip" tabindex="0" aria-label="Wyjaśnienie">${icon}<span class="tooltip">${escapeHtml(text)}${link}</span></span>`;
+    return ` <span class="tip" tabindex="0" aria-label="Wyjaśnienie">${icon}<span class="tooltip">${tipRich(text)}${link}</span></span>`;
 }
 
 function tipLabelHtml(label, description, url, icon = "?") {

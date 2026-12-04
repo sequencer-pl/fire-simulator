@@ -494,6 +494,7 @@ async function initConfig() {
         }
         PRESETS = loadPresetList();
         if (!CONFIG) CONFIG = structuredClone(USER_CONFIG);
+        setTipConfig(() => CONFIG || USER_CONFIG);
         applyZusWaloryzacjaDefaults();
         renderConfigView();
         initTipAnchoring();
@@ -596,6 +597,7 @@ function saveConfigNow() {
 function scheduleConfigSave() {
     _configSaveDirty = true;
     _configSaveDirty = !persistConfigLocal();
+    fillConfigRefs(document);
 }
 
 function flushConfigSave() {
