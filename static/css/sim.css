@@ -4,8 +4,11 @@
 
 .stage-block,
 .event-block {
+    --accent: var(--text-3);
     position: relative;
-    background: var(--surface);
+    background:
+        radial-gradient(60% 45% at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+        var(--surface);
     border: 1px solid var(--border);
     border-left: 3px solid var(--text-3);
     border-radius: var(--r-lg);
@@ -13,11 +16,11 @@
     margin-bottom: var(--sp-4);
 }
 
-.stage-block.stage-akumulacja { border-left-color: var(--stage-accum); }
-.stage-block.stage-realizacja { border-left-color: var(--stage-real); }
+.stage-block.stage-akumulacja { --accent: var(--stage-accum); border-left-color: var(--accent); }
+.stage-block.stage-realizacja { --accent: var(--stage-real); border-left-color: var(--accent); }
 
 /* Zdarzenie: ta sama karta co etap, niebieski akcent; treść bez ramki wiersza. */
-.event-block { border-left-color: var(--stage-event); }
+.event-block { --accent: var(--stage-event); border-left-color: var(--accent); }
 
 .event-block .obligation-row {
     padding: 0;
@@ -59,6 +62,8 @@
     margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)) var(--sp-4);
     padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
     border-bottom: 1px solid var(--border);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent, var(--text-3)) 10%, transparent), transparent 60%);
     cursor: grab;
     user-select: none;
 }
@@ -107,12 +112,8 @@
     border-bottom: 1px solid var(--border);
 }
 
-.account-card-icon {
-    display: inline-flex;
-    color: var(--primary);
-}
-
-.account-card-icon .icon { width: 18px; height: 18px; }
+/* Ikona konta jako odznaka w kolorze konta (tak jak na wykresach). */
+.account-card-icon .icon { width: 16px; height: 16px; }
 
 .account-card-header h4 {
     flex: 1;

@@ -223,7 +223,7 @@ function createAccountCard(stageType, accountKey, accountData) {
 
     card.innerHTML = `
         <div class="account-card-header">
-            <span class="account-card-icon">${accountIconFor(accountKey)}</span>
+            <span class="account-card-icon icon-badge" style="--accent: var(--acct-${String(accountKey).split(":")[0].replace(/_/g, "-")}, var(--primary))" aria-hidden="true">${accountIconFor(accountKey)}</span>
             <h4>${headerTip}</h4>
             ${addInstanceBtnHtml}
             <button type="button" class="btn btn-ghost btn-icon btn-sm remove-account-btn" title="Usuń konto" aria-label="Usuń konto ${escapeHtml(meta.label)}">${iconSvg("x")}</button>

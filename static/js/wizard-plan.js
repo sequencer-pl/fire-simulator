@@ -406,7 +406,7 @@ function wzBaseHeroData(data) {
                 label: "Odkładaj co miesiąc",
                 value: fmt(savings),
                 unit: "zł/mies.",
-                icon: "save",
+                icon: "gotowka",
                 stats: [share, ...wzHeroStats(input, { fire })],
                 desc: `Tyle wystarczy, aby utrzymać budżet na życie <strong>${fmt(target)} zł/mies.</strong> przez cały horyzont planu.`,
             };

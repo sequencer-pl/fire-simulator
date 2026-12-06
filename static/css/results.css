@@ -75,8 +75,13 @@
     padding: var(--sp-5);
     border: 1px solid var(--border);
     border-radius: var(--r-lg);
-    background: var(--surface);
 }
+
+.wz-result-card:not(.accent-card) { background: var(--surface); }
+
+.wz-result-card.accent-card.is-accum { --accent: var(--stage-accum); }
+.wz-result-card.accent-card.is-real { --accent: var(--stage-real); }
+.wz-result-card.accent-card.is-event { --accent: var(--stage-event); }
 
 .wz-section-title {
     margin: 0 0 var(--sp-2);
@@ -360,7 +365,7 @@
 }
 
 .ig-tile {
-    --ig-accent: var(--stage-real);
+    --accent: var(--stage-real);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -370,10 +375,10 @@
     border: 1px solid var(--border);
     border-radius: var(--r-lg);
     background:
-        linear-gradient(90deg, var(--ig-accent), transparent 75%) top / 100% 2px no-repeat,
+        linear-gradient(90deg, var(--accent), transparent 75%) top / 100% 2px no-repeat,
         radial-gradient(
             120% 90% at 100% 0%,
-            color-mix(in srgb, var(--ig-accent) 13%, transparent),
+            color-mix(in srgb, var(--accent) 13%, transparent),
             transparent 60%
         ),
         var(--surface-2);
@@ -383,11 +388,11 @@
 .ig-tile.is-balance,
 .ig-tile.is-wealth { grid-column: span 2; }
 
-.ig-tile.is-budget { --ig-accent: var(--stage-real); }
-.ig-tile.is-balance { --ig-accent: var(--stage-accum); }
-.ig-tile.is-sources { --ig-accent: var(--acct-zus); }
-.ig-tile.is-wealth { --ig-accent: var(--primary); }
-.ig-tile.is-tax { --ig-accent: var(--stage-event); }
+.ig-tile.is-budget { --accent: var(--stage-real); }
+.ig-tile.is-balance { --accent: var(--stage-accum); }
+.ig-tile.is-sources { --accent: var(--acct-zus); }
+.ig-tile.is-wealth { --accent: var(--primary); }
+.ig-tile.is-tax { --accent: var(--stage-event); }
 
 .ig-head {
     display: flex;
@@ -400,18 +405,6 @@
     text-transform: uppercase;
 }
 
-.ig-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    flex: 0 0 auto;
-    border-radius: var(--r-sm);
-    color: var(--ig-accent, var(--primary));
-    background: color-mix(in srgb, var(--ig-accent, var(--primary)) 16%, transparent);
-}
-
-.ig-icon .icon { width: 15px; height: 15px; }
 
 .ig-big {
     color: var(--text);
@@ -712,7 +705,7 @@
 
 /* Odpowiedź dodatkowa nad kaflami (ścieżka 3: budżet możliwy w tym wieku). */
 .ig-callout {
-    --ig-accent: var(--stage-real);
+    --accent: var(--stage-real);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

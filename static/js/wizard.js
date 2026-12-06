@@ -729,10 +729,25 @@ function wzInitActionIcons() {
     });
 }
 
+// Odznaki ikon: przy tytule kroku i w kafelkach wyboru (data-icon w HTML).
+function wzInitBadges() {
+    document.querySelectorAll(".wz-step[data-icon] > h2").forEach((title) => {
+        if (title.querySelector(".icon-badge")) return;
+        title.classList.add("title-with-badge");
+        const icon = title.closest(".wz-step").dataset.icon;
+        title.insertAdjacentHTML("afterbegin", `<span class="icon-badge is-lg" aria-hidden="true">${iconSvg(icon)}</span>`);
+    });
+    document.querySelectorAll(".wz-path[data-icon]").forEach((card) => {
+        if (card.querySelector(".wz-path-icon")) return;
+        card.insertAdjacentHTML("beforeend", `<span class="icon-badge wz-path-icon" aria-hidden="true">${iconSvg(card.dataset.icon)}</span>`);
+    });
+}
+
 function wzInit() {
     if (wzInitialized) return;
     wzInitialized = true;
     wzInitActionIcons();
+    wzInitBadges();
 
     const scope = document.querySelector(".wizard") || document;
     if (typeof initTipAnchoring === "function") initTipAnchoring();

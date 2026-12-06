@@ -285,6 +285,47 @@
     .metric-grid.is-wide .metric { flex-basis: 150px; }
 }
 
+/* --- Odznaka ikony i akcent karty ----------------------------------------
+   Wspólny sznyt wyników i kroków: ikona w zaokrąglonym kwadracie w kolorze
+   znaczenia oraz karta z cienkim paskiem gradientu u góry i delikatną
+   poświatą. Kolor ustawia `--accent` (domyślnie fiolet interakcji). */
+.icon-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--accent, var(--primary)) 16%, transparent);
+    color: color-mix(in srgb, var(--accent, var(--primary)) 70%, var(--text));
+}
+
+.icon-badge .icon { width: 15px; height: 15px; }
+
+.icon-badge.is-lg {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-md);
+}
+
+.icon-badge.is-lg .icon { width: 19px; height: 19px; }
+
+.accent-card {
+    --accent: var(--primary);
+    --accent-base: var(--surface);
+    background:
+        linear-gradient(90deg, var(--accent), transparent 70%) top / 100% 2px no-repeat,
+        radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+        var(--accent-base);
+}
+
+/* Tytuł z odznaką: ikona przed tekstem, wyrównana do pierwszej linii. */
+.title-with-badge {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+}
+
 /* --- Banery --------------------------------------------------------------- */
 
 .banner {

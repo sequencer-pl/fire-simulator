@@ -88,6 +88,14 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   odstępy daje `.btn-row`.
 - `.card`, `.card-head`, `.card-title`, `.card-sub`, `.card-inset`.
 - `.metric`, `.metric-grid`, `.is-positive | .is-negative`; `.banner` + wariant.
+- `.icon-badge` (+ `.is-lg`) — ikona w zaokrąglonym kwadracie; kolor z
+  `--accent` rodzica (domyślnie fiolet). Stoi przed tytułem kroku Asystenta,
+  sekcji wyników i „Etapy” (`.title-with-badge`), w rogu kafla wyboru
+  (`.wz-path[data-icon]`) i w nagłówku karty konta (kolor konta).
+- `.accent-card` — karta z paskiem gradientu u góry i delikatną poświatą
+  w kolorze `--accent`: kroki Asystenta i sekcje wyników (akcent znaczenia:
+  plan w czasie = akumulacja, wykresy = realizacja, rok po roku = zdarzenie).
+  Karty etapów i zdarzeń mają tę samą poświatę i podbarwiony uchwyt.
 - `.segmented`, `.seg-option`, `.segmented-stack`; `.wz-paths`, `.wz-path`,
   `.wz-choice-cards`.
 - `.pill-toggle`, `.pill-grid`, `.chip` (+ `-accum | -real | -warn | -primary`).

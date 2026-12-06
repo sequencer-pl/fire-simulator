@@ -46,7 +46,7 @@
         const items = (stats || []).filter((stat) => stat && stat.value);
         if (!items.length) return "";
         return `<ul class="wz-hero-stats">${items.map((stat) => `<li>
-                <span class="wz-hero-stat-icon" aria-hidden="true">${window.iconSvg(stat.icon || "info")}</span>
+                <span class="icon-badge" aria-hidden="true">${window.iconSvg(stat.icon || "info")}</span>
                 <span><span class="wz-hero-stat-label">${esc(stat.label)}</span>
                 <strong>${esc(stat.value)}</strong></span>
             </li>`).join("")}</ul>`;

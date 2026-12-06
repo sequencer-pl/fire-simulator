@@ -14,6 +14,12 @@
         return esc(title);
     }
 
+    // Odznaka ikony przed tytułem sekcji wyników (wspólny sznyt z krokami).
+    function badge(icon) {
+        const svg = typeof window.iconSvg === "function" ? window.iconSvg(icon) : "";
+        return `<span class="icon-badge is-lg" aria-hidden="true">${svg}</span>`;
+    }
+
     function chartCard(kind, title) {
         const containerId = kind === "withdrawals" ? "wzWithdrawalsChart" : "wzCapitalChart";
         const legendId = kind === "withdrawals" ? "wzWithdrawalsLegend" : "wzCapitalLegend";
@@ -52,8 +58,8 @@
                 <div id="wzPlanWhy" class="hidden" data-results-why></div>
                 <div id="wzWarnings" class="wz-warnings" data-results-warnings aria-live="polite"></div>
             </section>
-            <section class="wz-result-card" data-results-section="metrics">
-                <h3 class="wz-section-title" data-results-numbers-title>Kluczowe liczby</h3>
+            <section class="wz-result-card accent-card" data-results-section="metrics">
+                <h3 class="wz-section-title title-with-badge" data-results-numbers-title>${badge("bolt")}<span>Kluczowe liczby</span></h3>
                 ${numbersHtml}
                 <div id="wzFacts" class="wz-fact-row" data-results-facts></div>
                 <div class="wz-notes hidden" data-results-notes>
@@ -61,9 +67,9 @@
                     <div data-results-notes-list></div>
                 </div>
             </section>
-            <section class="wz-result-card" data-results-section="plan-time">
-                <h3 class="wz-section-title">
-                    ${tip("Twój plan w czasie", "Górna oś to etapy życia. Pasek kont pokazuje, na które konta wpłacasz i z których wypłacasz w danym wieku.\n\nKliknij etap albo pasek, aby zobaczyć szczegóły.")}
+            <section class="wz-result-card accent-card is-accum" data-results-section="plan-time">
+                <h3 class="wz-section-title title-with-badge">
+                    ${badge("calendar")}${tip("Twój plan w czasie", "Górna oś to etapy życia. Pasek kont pokazuje, na które konta wpłacasz i z których wypłacasz w danym wieku.\n\nKliknij etap albo pasek, aby zobaczyć szczegóły.")}
                 </h3>
                 <div data-results-plan-time></div>
                 <div class="wz-gantt-tip hidden" id="wzGanttTip" role="tooltip">
@@ -71,9 +77,9 @@
                     <div id="wzGanttTipBody"></div>
                 </div>
             </section>
-            <section class="wz-result-card" data-results-section="charts">
+            <section class="wz-result-card accent-card is-real" data-results-section="charts">
                 <div class="wz-section-head">
-                    <h3 class="wz-section-title">Wykresy</h3>
+                    <h3 class="wz-section-title title-with-badge">${badge("chart")}<span>Wykresy</span></h3>
                     <button type="button" class="pill-toggle hidden" id="wzChartMilestonesToggle" aria-pressed="true">
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
                         <span id="wzChartMilestonesToggleLabel">Ukryj kamienie milowe</span>
@@ -93,9 +99,9 @@
                     <div id="wzChartMilestoneTipBody"></div>
                 </div>
             </section>
-            <section class="wz-result-card" data-results-section="year-table">
-                <h3 class="wz-section-title">
-                    ${tip("Rok po roku", "**Majątek** to suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS i OFE. ZUS ma osobną kolumnę.\n\nMajątek końcowy netto w kluczowych liczbach to wartość po podatku, gdyby na koniec wypłacić wszystko.\n\nWiersz po horyzoncie pokazuje już tylko ZUS — prywatnego majątku plan dalej nie liczy.")}
+            <section class="wz-result-card accent-card is-event" data-results-section="year-table">
+                <h3 class="wz-section-title title-with-badge">
+                    ${badge("list")}${tip("Rok po roku", "**Majątek** to suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS i OFE. ZUS ma osobną kolumnę.\n\nMajątek „na koniec” w kluczowych liczbach jest już po podatku od wypłaty wszystkiego.\n\nWiersz po horyzoncie pokazuje już tylko ZUS — prywatnego majątku plan dalej nie liczy.")}
                 </h3>
                 <div id="wzYearTable" data-results-year-table></div>
             </section>

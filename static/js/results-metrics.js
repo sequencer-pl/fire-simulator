@@ -28,7 +28,7 @@
     function tileHtml({ kind, icon, label, tip, body }) {
         return `<article class="ig-tile is-${kind}">
             <header class="ig-head">
-                <span class="ig-icon" aria-hidden="true">${window.iconSvg(icon)}</span>
+                <span class="icon-badge" aria-hidden="true">${window.iconSvg(icon)}</span>
                 <span class="ig-label">${labelHtml(label, tip)}</span>
             </header>
             ${body}
@@ -308,7 +308,7 @@
     function calloutHtml(callout) {
         if (!callout) return "";
         return `<div class="ig-callout">
-            <span class="ig-icon" aria-hidden="true">${window.iconSvg("bolt")}</span>
+            <span class="icon-badge" aria-hidden="true">${window.iconSvg("bolt")}</span>
             <span class="ig-label">${labelHtml(callout.label, callout.tip)}</span>
             <strong class="ig-callout-value">${esc(callout.formatted)}</strong>
         </div>`;

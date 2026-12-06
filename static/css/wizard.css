@@ -208,6 +208,21 @@
 
 .wz-path-title { font-weight: 650; }
 
+/* Ikona kafla w prawym górnym rogu; zaznaczony kafel podświetla ją. */
+.wz-path[data-icon] { padding-right: calc(var(--sp-4) + 36px); }
+
+.wz-path-icon {
+    position: absolute;
+    top: var(--sp-4);
+    right: var(--sp-4);
+    transition: background var(--t-fast), color var(--t-fast);
+}
+
+.wz-path:has(input:checked) .wz-path-icon {
+    background: var(--grad-action);
+    color: var(--on-primary);
+}
+
 .wz-path-desc {
     font-size: var(--fs-sm);
     color: var(--text-2);
@@ -787,17 +802,6 @@
 
 .wz-hero-stats li > span:last-child { display: grid; }
 
-.wz-hero-stat-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-sm);
-    background: var(--primary-soft);
-    color: var(--primary-text);
-}
-
-.wz-hero-stat-icon .icon { width: 15px; height: 15px; }
 
 .wz-hero-stat-label {
     color: var(--text-3);
