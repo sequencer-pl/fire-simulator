@@ -378,7 +378,7 @@ function wzBaseHeroData(data) {
                 unit: "zł/mies.",
                 icon: "target",
                 stats,
-                desc: "Co najmniej tyle wydasz co miesiąc po zobowiązaniach — z portfela, ZUS i ewentualnej pracy na część etatu.",
+                desc: "Co najmniej tyle co miesiąc zostaje Ci na życie po zobowiązaniach — z portfela, ZUS i ewentualnej pracy na część etatu.",
             };
         }
         return {

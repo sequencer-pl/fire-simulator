@@ -249,7 +249,7 @@ function simulatorHero(data, summary) {
                 zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
                 { icon: "calendar", label: "Horyzont", value: `do ${end} lat` },
             ],
-            desc: `Średnio tyle wydasz co miesiąc${afterObligations}. Na koniec zostaje <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}`,
+            desc: `Średnio tyle co miesiąc zostaje Ci na życie${afterObligations}. Majątek na koniec: <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}`,
         };
     }
     return {
