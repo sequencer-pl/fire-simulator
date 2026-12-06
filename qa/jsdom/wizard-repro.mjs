@@ -758,6 +758,17 @@ const harness = `
             // Bez wypłat z ZUS nie ma kafla źródeł wypłat.
             && !document.querySelector("#wzMetrics .ig-tile.is-sources");
     });
+    check("nagłówek: źródła budżetu tylko te, które są w planie", () => {
+        const real = (start, accounts, extra = {}) => ({ stage_type: "realizacja", start_age: start, accounts, ...extra });
+        const full = ResultsSummary.incomeSourcesText({ stages: [real(55, { broker: {} })] });
+        const withZus = ResultsSummary.incomeSourcesText({ stages: [real(55, { broker: {} }), real(65, { zus: {} })] });
+        const barista = ResultsSummary.incomeSourcesText({
+            stages: [real(50, { broker: {} }, { part_time_net_monthly: 2000 }), real(65, { zus: {} })],
+        });
+        return full === "z portfela"
+            && withZus === "z portfela i ZUS"
+            && barista === "z portfela, ZUS i pracy na część etatu";
+    });
     check("fakty: brak metryki budżetu nie pokazuje 0 zł", () => {
         const html = ResultsSummary.budgetFact(
             { obligations: [{ monthly: 100, start_age: 40, end_age: 50 }] },

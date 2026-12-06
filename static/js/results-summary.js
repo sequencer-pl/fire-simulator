@@ -29,6 +29,19 @@
         return stage?.start_age ?? null;
     }
 
+    // Skąd jest budżet w tym planie: portfel zawsze, ZUS i praca na część
+    // etatu (Coast/Barista) tylko wtedy, gdy są w etapach.
+    function incomeSourcesText(input) {
+        const stages = input?.stages || [];
+        const partTime = stages.some((stage) => (Number(stage.part_time_net_monthly) || 0) > 0
+            || (Number(stage.part_time_gross_monthly) || 0) > 0);
+        const sources = ["portfela"];
+        if (zusStartAge(input) != null) sources.push("ZUS");
+        if (partTime) sources.push("pracy na część etatu");
+        if (sources.length === 1) return "z portfela";
+        return `z ${sources.slice(0, -1).join(", ")} i ${sources[sources.length - 1]}`;
+    }
+
     function heroStatsHtml(stats) {
         const items = (stats || []).filter((stat) => stat && stat.value);
         if (!items.length) return "";
@@ -320,6 +333,7 @@
         render,
         renderHero,
         zusStartAge,
+        incomeSourcesText,
         renderWarnings,
         renderMetrics,
         renderFacts,
