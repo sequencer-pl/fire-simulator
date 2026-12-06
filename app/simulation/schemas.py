@@ -366,6 +366,7 @@ class ResultSummary(BaseModel):
     payout_years: int = 0
     tax_efficiency: float | None = None
     roi_multiple: float | None = None
+    private_multiple: float | None = None
     initial_capital: float = 0.0
     total_user_contributions: float = 0.0
     years: int = 0

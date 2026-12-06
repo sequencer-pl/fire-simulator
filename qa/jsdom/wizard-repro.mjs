@@ -582,9 +582,19 @@ const harness = `
             summary: {
                 min_monthly: 5000,
                 avg_monthly: 5500,
+                max_monthly: 6000,
                 min_monthly_portfolio: 4100,
                 avg_monthly_portfolio: 4700,
                 total_withdrawn: 600000,
+                total_withdrawn_private: 600000,
+                payout_years: 11,
+                peak_wealth: 1000000,
+                final_wealth_net: 12,
+                initial_capital: 0,
+                total_user_contributions: 480000,
+                private_multiple: 1.5,
+                tax_efficiency: 98,
+                total_tax: 10000,
                 end_age: 65,
             },
             projection: {
@@ -673,7 +683,7 @@ const harness = `
         wzSelectedScenario = "realne";
         wzRenderResult(wzPlan);
         return document.getElementById("wzHeroAnswer").textContent.includes("5")
-            && document.querySelectorAll("#wzMetrics .metric-grid.is-tiles .metric").length === 8
+            && document.querySelectorAll("#wzMetrics .ig-grid .ig-tile").length === 4
             && document.querySelectorAll("#wzTimeline .wz-timeline-segment").length === 2
             && document.querySelectorAll("#wzFlowsGantt .wz-gantt-row").length >= 3
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
@@ -732,20 +742,21 @@ const harness = `
         }
         return ok;
     });
-    check("metryki: min/średnia to budżet na życie, portfel osobno z summary", () => {
+    check("kluczowe liczby: infografika z gotowych wartości summary i wykresu", () => {
         wzRenderResult(wzPlan);
-        const metricByLabel = (label) => [...document.querySelectorAll("#wzMetrics .metric")]
-            .find((node) => node.textContent.includes(label));
-        const min = metricByLabel("Minimalny budżet na życie");
-        const avg = metricByLabel("Średni budżet na życie");
-        const portfolio = metricByLabel("Minimalna wypłata z portfela");
-        return Boolean(min && avg && portfolio)
-            && min.textContent.includes("5")
-            && min.textContent.includes("000")
-            && avg.textContent.includes("5")
-            && avg.textContent.includes("500")
-            && portfolio.textContent.includes("4")
-            && portfolio.textContent.includes("100");
+        const tile = (kind) => document.querySelector("#wzMetrics .ig-tile.is-" + kind)?.textContent || "";
+        const budget = tile("budget");
+        const columns = document.querySelectorAll("#wzMetrics .ig-tile.is-budget .ig-col").length;
+        return budget.includes("5500")
+            && budget.includes("od 5000")
+            && budget.includes("6000")
+            && columns === 11
+            && tile("balance").includes("×1,5")
+            // Kilkanaście złotych na koniec to szum, nie zapas.
+            && tile("wealth").includes("≈ 0 zł")
+            && tile("tax").includes("98%")
+            // Bez wypłat z ZUS nie ma kafla źródeł wypłat.
+            && !document.querySelector("#wzMetrics .ig-tile.is-sources");
     });
     check("fakty: brak metryki budżetu nie pokazuje 0 zł", () => {
         const html = ResultsSummary.budgetFact(

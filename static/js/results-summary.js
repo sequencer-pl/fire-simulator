@@ -22,25 +22,6 @@
         return typeof window.tipHtml === "function" ? window.tipHtml(text) : "";
     }
 
-    function metricsFor(planView) {
-        const metrics = [
-            window.ResultsModel.metric(planView, "avgMonthly"),
-            window.ResultsModel.metric(planView, "totalWithdrawnPrivate"),
-            window.ResultsModel.metric(planView, "minMonthly"),
-            window.ResultsModel.metric(planView, "portfolioMinMonthly", {
-                label: "Minimalna wypłata z portfela",
-            }),
-            window.ResultsModel.metric(planView, "finalWealthNet"),
-            window.ResultsModel.metric(planView, "taxAndHealth", { label: "Podatki i składki" }),
-        ];
-        if ((planView?.summary?.zus_monthly ?? 0) > 0) {
-            metrics.push(window.ResultsModel.metric(planView, "zusMonthly"));
-        } else {
-            metrics.push(window.ResultsModel.metric(planView, "peakWealth", { label: "Majątek szczytowy" }));
-        }
-        return metrics;
-    }
-
     function renderHero(container, hero) {
         if (!container) return;
         if (!hero) {
@@ -62,10 +43,10 @@
         });
     }
 
-    // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze: kafle.
-    function renderMetrics(container, metrics, summary) {
+    // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze.
+    function renderMetrics(container, planView) {
         if (!container) return;
-        container.innerHTML = window.ResultsMetrics.tilesHtml(metrics, summary);
+        container.innerHTML = window.ResultsMetrics.infographicHtml(planView);
     }
 
     function renderFacts(container, facts) {
@@ -263,36 +244,16 @@
 
     function factsForSimulator(input, projection, summary) {
         const obligationChips = obligationFacts(input);
-        const facts = ikzeFacts(projection).concat(obligationChips);
+        // Szczyt majątku, efektywność podatkowa i ulga IKZE są w kluczowych liczbach.
+        const facts = ikzeFacts(projection, { refund: false }).concat(obligationChips);
         const budget = budgetFact(input, summary);
         if (budget) facts.push(budget);
-        const peak = Number(summary?.peak_wealth);
-        if (Number.isFinite(peak) && peak > 0 && (summary?.zus_monthly ?? 0) > 0) {
-            facts.push(
-                `<span class="chip wz-fact">Majątek szczytowy: ${money(peak)}${tip("Najwyższy majątek prywatny w trakcie planu, brutto. Nie zawiera ZUS — ten pokazujemy osobno.")}</span>`
-            );
-        }
         const finalGross = Number(summary?.final_wealth);
         const finalNet = Number(summary?.final_wealth_net);
         if (Number.isFinite(finalGross) && finalGross > 0.5
             && (!Number.isFinite(finalNet) || Math.abs(finalGross - finalNet) > 0.5)) {
             facts.push(
                 `<span class="chip wz-fact">Na koniec brutto: ${money(finalGross)}${tip("Majątek na koniec planu, zanim zapłacisz podatek od wypłaty wszystkiego. Wartość po podatku jest w kluczowych liczbach.")}</span>`
-            );
-        }
-        if (summary?.tax_efficiency != null) {
-            const taxEfficiency = Number(summary.tax_efficiency);
-            if (Number.isFinite(taxEfficiency)) {
-                facts.push(
-                    `<span class="chip wz-fact">Efektywność podatkowa: ${pct(taxEfficiency)}${tip("Jaka część pieniędzy wypłacanych z planu zostaje Ci na rękę: wypłaty netto podzielone przez wypłaty netto plus podatki i składkę zdrowotną.")}</span>`
-                );
-            }
-        }
-        const taxRefund = Number(summary?.total_tax_refund);
-        if (Number.isFinite(taxRefund) && taxRefund > 0.5
-            && !(Number(projection?.ikze_refund_total) > 0.5)) {
-            facts.push(
-                `<span class="chip wz-fact">Zwrot IKZE: ${money(taxRefund)}${tip("Suma ulgi podatkowej z wpłat na IKZE w całym planie.")}</span>`
             );
         }
         const policy = projection?.withdrawal_policy || input?.withdrawal_policy;
@@ -312,18 +273,13 @@
         renderWarnings(hero("warnings"), critical);
         renderNotes(hero("notes"), notes);
         if (hero("metrics")) {
-            renderMetrics(
-                hero("metrics"),
-                view.metrics || metricsFor(view.planView),
-                view.planView?.summary,
-            );
+            renderMetrics(hero("metrics"), view.planView);
         }
         renderFacts(hero("facts"), view.facts);
         renderWhy(hero("why"), view.why);
     }
 
     window.ResultsSummary = {
-        metricsFor,
         factsForSimulator,
         obligationFacts,
         budgetFact,

@@ -122,6 +122,11 @@ def build_summary(
     contributions = total_user_contributions(input_data)
     invested = initial + contributions
     roi_multiple = total_net_benefit / invested if invested > 0 else None
+    # Mnożnik bez ZUS: ile na rękę daje portfel (wypłaty i majątek końcowy
+    # netto) na każdą złotówkę kapitału początkowego i wpłat własnych.
+    private_multiple = (
+        (private_total + result.final_wealth_net) / invested if invested > 0 else None
+    )
 
     return ResultSummary(
         final_wealth=result.final_wealth,
@@ -154,6 +159,9 @@ def build_summary(
         payout_years=len(payout_years),
         tax_efficiency=round(tax_efficiency, 2) if tax_efficiency is not None else None,
         roi_multiple=round(roi_multiple, 4) if roi_multiple is not None else None,
+        private_multiple=(
+            round(private_multiple, 4) if private_multiple is not None else None
+        ),
         initial_capital=initial,
         total_user_contributions=contributions,
         years=len(years),

@@ -39,12 +39,7 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await expect(page.locator("#wzFacts")).toContainText("Zobowiązania");
     await expect(page.locator("#wzFacts")).toContainText("Alimenty");
     await expect(page.locator("#wzStageSummary .stage-line")).toHaveCount(5);
-    await expect(page.locator("#wzMetrics .metric").first()).toContainText(
-        "Średni budżet na życie"
-    );
-    await expect(page.locator("#wzMetrics")).toContainText("Suma wypłat z portfela");
-    await expect(page.locator("#wzMetrics")).toContainText("Średni budżet na życie");
-    await expect(page.locator("#wzMetrics")).toContainText("Minimalny budżet na życie");
+    await expect(page.locator("#wzMetrics .ig-tile.is-budget .ig-col")).not.toHaveCount(0);
 });
 
 test("Symulator: nie dolicza drugi raz przekierowania z Asystenta", async ({ page }) => {

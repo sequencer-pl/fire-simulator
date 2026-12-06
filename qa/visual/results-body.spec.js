@@ -68,7 +68,7 @@ test("Dymek w kaflu Kluczowe liczby nie jest przycinany przez kontener", async (
         );
     }, PLAN);
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
-    const tip = page.locator("#wzMetrics .metric").first().locator(".tip");
+    const tip = page.locator("#wzMetrics .ig-tile").first().locator(".tip");
     await tip.scrollIntoViewIfNeeded();
     await tip.hover();
     const tooltip = tip.locator(".tooltip");
@@ -151,7 +151,8 @@ test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) =>
     await page.locator("#simulateBtn").click();
     await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
-    await expect(page.locator("#wzMetrics .metric")).toHaveCount(7);
+    await expect(page.locator("#wzMetrics .ig-tile.is-budget")).toHaveCount(1);
+    await expect(page.locator("#wzMetrics .ig-tile.is-wealth .ig-spark")).toHaveCount(1);
     await expect(page.locator("[data-results-plan-time] .wz-gantt-row")).not.toHaveCount(0);
     await expect(page.locator("[data-results-plan-time] .stage-line")).not.toHaveCount(0);
     await expect(page.locator("#wzAccountFlows tbody tr")).not.toHaveCount(0);

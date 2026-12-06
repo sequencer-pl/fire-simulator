@@ -103,7 +103,7 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - `.action-bar` (+ `-left | -center | -right`).
 - `.table-wrap` + `table`; `.tip` + `.tooltip`; `.stage-dot`, `.stage-label`,
   `.progress`.
-- Wspólne klocki wyników: `ResultsMetrics` (`.metric-grid`, kafle `tilesHtml`), `ResultsBanners`
+- Wspólne klocki wyników: `ResultsMetrics` (infografika `infographicHtml`, `.ig-*`), `ResultsBanners`
   (`.banner`), `ResultsSection` (`.res-section-head`), `ResultsPlanTime`
   (timeline + Etapy + Gantt), `ResultsTable` (rok po roku). Ekrany komponują
   je w swoich układach.
@@ -154,10 +154,13 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   (`.wz-panel-title`, bez wersalików); etykiety pól pod nim są podrzędne. Każdy
   krok ma krótki podtytuł mówiący, po co o to pytamy. Opis kafla to jedno–dwa
   krótkie zdania w pierwszej osobie użytkownika; liczby i mechanika idą do `.tip`.
-- **Kluczowe liczby.** Asystent i Symulator pokazują je tymi samymi kaflami
-  (`ResultsMetrics.tilesHtml`, `.metric-grid.is-tiles`). Kafel odpowiedzi
-  (`.is-answer`) zajmuje cały rząd. Infografika w kaflu (`.metric-viz`) to
-  tylko cienki pasek proporcji z legendą, zbudowany z gotowych sum z API.
+- **Kluczowe liczby.** Asystent i Symulator pokazują tę samą infografikę
+  (`ResultsMetrics.infographicHtml`, `.ig-grid`): kafle budżetu (słupki
+  wypłat rok po roku), wpłat i wypłat (mnożnik portfela), źródeł wypłat,
+  majątku (krzywa ze szczytem) i podatków. Odpowiedzi na pytanie ścieżki nie
+  powtarzamy — jest w nagłówku wyniku. Każdy kafel ma akcent `--ig-accent`
+  zgodny ze znaczeniem koloru, a wykres w nim to `role="img"` z opisem.
+  Rysujemy tylko gotowe wartości z API; kafel bez danych znika.
   Asystent pokazuje nad kaflami chip wybranego wariantu.
 - **Domyślne wartości.** Najbardziej prawdopodobna opcja jest zaznaczona; opcje
   szeregujemy od najczęstszej, chyba że naturalna kolejność jest inna.

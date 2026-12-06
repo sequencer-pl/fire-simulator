@@ -187,7 +187,7 @@ function renderResults(data) {
     window.ResultsSummary.render(root, {
         hero: simulatorHero(data, summary),
         warnings: data.warnings || [],
-        metrics: window.ResultsSummary.metricsFor(planView),
+        planView,
         facts: window.ResultsSummary.factsForSimulator(
             lastInput,
             data.projection || null,

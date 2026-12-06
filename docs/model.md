@@ -256,6 +256,10 @@ Wszystkie ekrany biorą metryki z `app/simulation/summary.py` (`ResultSummary`):
 - **Mnożnik kapitału** = łączna korzyść netto / (kapitał początkowy + wpłaty
   własne). Wpłaty własne liczymy tylko w akumulacji; obejmują dopłaty do
   gotówki, ale nie składki ZUS.
+- **Mnożnik portfela** (kafel „Wpłaty a wypłaty”) = (wypłaty netto z portfela
+  + majątek końcowy netto) / (kapitał początkowy + wpłaty własne). Bez ZUS,
+  więc mówi, ile na rękę daje każda wpłacona złotówka; dopłaty pracodawcy
+  i państwa do PPK oraz ulga IKZE go zwiększają.
 - **Majątek szczytowy** = najwyższa suma sald kont prywatnych (początek lub
   koniec roku), bez kapitału ZUS i OFE — tak jak kolumna „Majątek” w tabeli.
   Kapitału ZUS nie da się wypłacić, więc nie jest majątkiem do wydania.

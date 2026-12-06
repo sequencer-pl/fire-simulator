@@ -520,75 +520,28 @@ function wzRenderWaiting(root, waiting) {
 }
 
 // Kafel odpowiedzi na pytanie ścieżki: budżet, oszczędności albo wiek FIRE.
-function wzAnswerTile(data, path) {
-    const fmt = (value) => `${Math.round(value).toLocaleString("pl-PL")} zł/mies.`;
-    const scenario = data.scenarios?.[wzSelectedScenario];
-    const labels = {
-        1: ["Budżet na życie", "Najniższy miesięczny budżet na życie po zobowiązaniach od startu FIRE do końca horyzontu."],
-        2: ["Odkładaj", "Miesięczne oszczędności potrzebne, aby utrzymać docelowy budżet na życie."],
-        3: ["Wiek FIRE", "Najwcześniejszy wiek, od którego plan utrzymuje docelowy budżet na życie."],
-    };
-    const [label, tip] = labels[path] || labels[1];
-    let formatted = "—";
-    let tone = "";
-    if (scenario && wzScenarioInfeasible(scenario, path)) {
-        formatted = path === 3 ? "po emeryturze" : "nieosiągalne";
-        tone = "muted";
-    } else if (scenario && path === 1) {
-        formatted = fmt(scenario.payout_monthly);
-    } else if (scenario && path === 2) {
-        formatted = fmt(scenario.savings_monthly);
-    } else if (scenario) {
-        formatted = `${scenario.retire_early_age} lat`;
-    }
-    return { key: "answer", label, tip, formatted, tone, answer: true };
-}
-
 // Kluczowe liczby wybranego wariantu — tego samego, co wykresy i tabele
-// poniżej. Porównanie wariantów jest w porównywarce.
+// poniżej. Odpowiedź na pytanie ścieżki jest w nagłówku wyniku, więc tutaj
+// jej nie powtarzamy. Porównanie wariantów jest w porównywarce.
 function wzRenderNumbers(data) {
     const box = document.querySelector("[data-results-compare]");
     if (!box) return;
     const path = data.path || wzCurrentPath();
     const view = window.ResultsModel.fromWizard(data, wzSelectedScenario);
-    const metricKeys = ["avgMonthly", "portfolioMinMonthly", "totalWithdrawnPrivate", "peakWealth", "finalWealthNet", "taxAndHealth"];
-    const hasAnswer = Boolean(data.scenarios?.[wzSelectedScenario]);
-    if (path !== 1 || !hasAnswer) metricKeys.splice(1, 0, "minMonthly");
-    if ((view.summary?.zus_monthly ?? 0) > 0) metricKeys.push("zusMonthly");
-    const overrides = {
-        portfolioMinMonthly: { label: "Minimalna wypłata z portfela" },
-        peakWealth: { label: "Majątek szczytowy" },
-        taxAndHealth: { label: "Podatki i składki" },
-    };
-    const metrics = [];
-    if (hasAnswer) metrics.push(wzAnswerTile(data, path));
     // Ścieżka 3: wyższy budżet możliwy w tym samym wieku FIRE. Backend liczy
     // go tylko dla głównego wariantu (assumptions z wzCollectAnswers) bez krachu.
     const affordable = Number(data.solved?.affordable_monthly) || 0;
-    if (path === 3 && affordable > 0 && wzSelectedScenario === "realne" && !data.crash_mode) {
-        metrics.push({
-            key: "affordable",
+    const callout = path === 3 && affordable > 0 && wzSelectedScenario === "realne" && !data.crash_mode
+        ? {
             label: "W tym wieku stać Cię na",
             tip: "Wiek FIRE liczymy w pełnych latach, więc przy Twoim celu część pieniędzy zostaje na koniec planu.\n\nTyle możesz wydawać co miesiąc, przechodząc na FIRE w tym samym wieku.",
             formatted: `${window.ResultsModel.fmtMoney(affordable)}/mies.`,
-        });
-    }
-    metricKeys.forEach((metricKey) => {
-        metrics.push(window.ResultsModel.metric(view, metricKey, overrides[metricKey] || {}));
-    });
-    const refund = Number(view.projection?.ikze_refund_total) || 0;
-    if (refund > 0.5) {
-        metrics.push({
-            key: "ikzeRefund",
-            label: "Ulga IKZE",
-            tip: "Suma zwrotów podatku z wpłat na IKZE w całym planie, reinwestowana zgodnie z planem.",
-            formatted: window.ResultsModel.fmtMoney(refund),
-        });
-    }
+        }
+        : null;
     const variant = `${WZ_SCENARIO_LABELS[wzSelectedScenario] || wzSelectedScenario}${data.crash_mode ? " · krach" : ""}`;
     const icon = iconSvg(data.crash_mode ? "crash" : WZ_SCENARIO_ICONS[wzSelectedScenario]);
     box.innerHTML = `<div class="wz-metrics-variant"><span class="chip">${icon}${escapeHtml(variant)}</span></div>`
-        + window.ResultsMetrics.tilesHtml(metrics, view.summary);
+        + window.ResultsMetrics.infographicHtml(view, { callout });
 }
 
 // Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.

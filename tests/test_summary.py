@@ -59,6 +59,11 @@ def test_summary_derived_metrics_are_consistent():
     assert summary.avg_monthly is not None and summary.avg_monthly > 0
     assert summary.tax_efficiency is not None
     assert summary.roi_multiple is not None
+    invested = summary.initial_capital + summary.total_user_contributions
+    assert summary.private_multiple == pytest.approx(
+        (summary.total_withdrawn_private + summary.final_wealth_net) / invested, abs=0.001
+    )
+    assert summary.private_multiple < summary.roi_multiple
 
 
 def test_summary_separates_income_from_lifestyle_after_obligations():
