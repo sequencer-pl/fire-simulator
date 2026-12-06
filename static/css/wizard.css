@@ -717,6 +717,132 @@
 
 .wz-hero-desc strong { color: var(--text); }
 
+/* Duża odpowiedź: liczba w gradiencie marki, odznaka z ikoną pytania
+   i mini-statystyki (FIRE, ZUS, horyzont). */
+.wz-hero-answer.is-big {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-6);
+    padding: var(--sp-6) var(--sp-6) var(--sp-6) calc(var(--sp-6) + 3px);
+    background:
+        radial-gradient(60% 120% at 100% 50%, var(--glow-real), transparent 70%),
+        radial-gradient(50% 90% at 0% 0%, var(--glow-primary), transparent 70%),
+        var(--surface-2);
+}
+
+.wz-hero-main { min-width: 0; }
+
+.wz-hero-label {
+    color: var(--text-2);
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.wz-hero-value {
+    width: fit-content;
+    max-width: 100%;
+    margin: var(--sp-1) 0 var(--sp-2);
+    background: var(--grad-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: var(--fs-2xl);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    transform-origin: left center;
+    animation: wz-hero-pop 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wz-hero-unit {
+    margin-left: var(--sp-2);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.wz-hero-answer.is-big .wz-hero-desc { margin-top: 0; max-width: 62ch; }
+
+.wz-hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin: var(--sp-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wz-hero-stats li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    line-height: 1.2;
+}
+
+.wz-hero-stats li > span:last-child { display: grid; }
+
+.wz-hero-stat-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    background: var(--primary-soft);
+    color: var(--primary-text);
+}
+
+.wz-hero-stat-icon .icon { width: 15px; height: 15px; }
+
+.wz-hero-stat-label {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.wz-hero-stats strong {
+    color: var(--text);
+    font-size: var(--fs-sm);
+}
+
+.wz-hero-badge {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    border-radius: var(--r-pill);
+    background:
+        radial-gradient(circle, var(--surface-2) 58%, transparent 59%),
+        conic-gradient(from 210deg, var(--primary), var(--stage-real), var(--primary));
+    color: var(--text);
+    box-shadow: 0 0 40px var(--glow-real);
+}
+
+.wz-hero-badge .icon { width: 44px; height: 44px; }
+
+@keyframes wz-hero-pop {
+    from { opacity: 0; transform: translateY(4px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wz-hero-value { animation: none; }
+}
+
+@media (max-width: 640px) {
+    .wz-hero-answer.is-big {
+        grid-template-columns: minmax(0, 1fr);
+        padding: var(--sp-5) var(--sp-4) var(--sp-5) calc(var(--sp-4) + 3px);
+    }
+    .wz-hero-badge { display: none; }
+    .wz-hero-stats li { flex: 1 1 calc(50% - var(--sp-2)); }
+}
+
 /* Pasek wyboru nad wynikiem: scenariusz rynkowy i test krachu, bez liczb. */
 .wz-picks {
     display: flex;

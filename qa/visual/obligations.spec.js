@@ -24,8 +24,14 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await expect(page.locator("#simHorizonAge")).toHaveCount(0);
     await expect(page.locator("#simMortgageMonthly")).toHaveCount(0);
 
-    await page.locator("#addEventBtn").click();
-    await page.locator('#eventKindMenu [data-event-kind="obligation"]').click();
+    // Na wąskim ekranie trzy przyciski dodawania zastępuje jedno menu „Dodaj”.
+    if (await page.locator("#addMenuBtn").isVisible()) {
+        await page.locator("#addMenuBtn").click();
+        await page.locator('#addMenu [data-add-event="obligation"]').click();
+    } else {
+        await page.locator("#addEventBtn").click();
+        await page.locator('#eventKindMenu [data-event-kind="obligation"]').click();
+    }
     const row = page.locator('#stages-container .event-block[data-event-kind="obligation"]').first();
     await row.locator(".obligation-name").fill("Alimenty");
     await row.locator(".obligation-monthly").fill("2000");
@@ -141,7 +147,7 @@ test("Symulator: odrzuca stary draft bez nowej semantyki", async ({ page }) => {
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
     await expect(page.locator("#stages-container .stage-block")).toHaveCount(0);
-    await expect(page.locator("#wizardDraftBar")).toBeHidden();
+    await expect(page.locator("#simSourceChip")).toBeHidden();
 });
 
 test("Symulator: 20 etapów + przekierowanie nadal ma 20 grup logicznych", async ({ page }) => {
@@ -254,7 +260,7 @@ test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", as
         await page.locator("#wzNextBtn").click();
     }
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
-    await expect(page.locator("#wzHeroAnswer")).toContainText("budżet na życie po zobowiązaniach");
+    await expect(page.locator("#wzHeroAnswer")).toContainText("po zobowiązaniach");
     await expect(page.locator("#wzFacts")).toContainText("Zobowiązania");
     await expect(page.locator("#wzFacts")).toContainText("Alimenty");
     await expect(page.locator("#wzFacts")).toContainText("Budżet na życie");

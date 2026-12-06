@@ -115,10 +115,10 @@ def test_compare_evaluate_runs_without_session(client):
 def test_simulator_restore_links_use_single_wizard(client):
     resp = client.get("/sim")
     assert resp.status_code == 200
-    assert 'id="wizardDraftBackLink"' in resp.text
+    assert 'id="simSourceChip"' in resp.text
 
     js = (ROOT / "static/js/simulator.js").read_text(encoding="utf-8")
-    assert 'const restoreHref = "/wizard?restore=1";' in js
+    assert '"/wizard?restore=1"' in js
     assert "loadedDraftSource" not in js
     assert "wizard-v1" not in js
 

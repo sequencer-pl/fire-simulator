@@ -293,6 +293,14 @@ body[data-section="konfiguracja"] .nav-item[data-nav="konfiguracja"] {
     background: var(--primary-soft);
 }
 
+/* Plan z Asystenta w Symulatorze: „Asystent” wraca do wyniku (strzałka). */
+.nav-item.has-return {
+    color: var(--primary-text);
+    box-shadow: inset 0 0 0 1px var(--primary-line);
+}
+
+.nav-item.has-return:hover { color: var(--text); }
+
 /* Średnie ekrany: etykiety znikają, zostają ikony z podpowiedzią w title/aria-label. */
 @media (max-width: 1024px) and (min-width: 641px) {
     .nav-item {
@@ -362,6 +370,8 @@ body[data-section="konfiguracja"] .nav-item[data-nav="konfiguracja"] {
     }
 
     .tabbar a .icon { width: 22px; height: 22px; }
+
+    .tabbar a.has-return { color: var(--primary-text); }
 
     body[data-section="porownywarka"] .tabbar a[data-nav="porownywarka"],
     body[data-section="edytor"] .tabbar a[data-nav="edytor"],

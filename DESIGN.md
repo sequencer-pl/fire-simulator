@@ -96,7 +96,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - `.wz-cap-pill` — kafel konta w kroku kapitału: „+” dodaje, ptaszek znaczy
   „dodane”, licznik ×N przy kontach wielokrotnych.
 - `.wz-hero-answer` — odpowiedź planu z akcentem `--grad-hero` i paskiem
-  `--grad-brand`; `.banner` jest tylko dla stanu.
+  `--grad-brand`; `.banner` jest tylko dla stanu. Wariant `.is-big`: duża
+  liczba w `--grad-brand`, odznaka z ikoną pytania i mini-statystyki
+  `.wz-hero-stats` (FIRE, ZUS, horyzont); plan do korekty zostaje zdaniem.
 - Akcje kroku (wstecz, powrót do zapisu, kosz, eksport) to ikony w `.action-bar`,
   nie banery nad treścią.
 - `.num-control`, `.range`, `.field`, `.field-label`, `.field-hint`.
@@ -181,6 +183,13 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - **Loader długich obliczeń.** `hint-loader.js`: pasek postępu i rotowana
   podpowiedź „Warto wiedzieć”. Pokazujemy go zamiast wyniku, który jeszcze
   się liczy; dane dociągane w tle nie przesuwają układu.
+- **Dodawanie w Symulatorze.** Szeroki pasek akcji ma trzy przyciski z
+  etykietą (etap akumulacji, etap realizacji, zdarzenie). Do 640 px zastępuje
+  je jeden „Dodaj” z menu `.add-menu`: każda pozycja ma akcent typu karty
+  i krótki opis. Same kolorowe plusy bez tekstu nie są czytelne.
+- **Plan z Asystenta w Symulatorze.** Bez banera nad etapami: chip
+  `#simSourceChip` „Z Asystenta” przy nagłówku „Etapy” z dymkiem, a pozycja
+  „Asystent” w menu (`.has-return`, strzałka) wraca do wyniku.
 - **Tabele i Gantt.** Sticky etykiety, własny scroll poziomy, czytelne nagłówki;
   na mobile tabela może zamienić się w karty wierszy.
 

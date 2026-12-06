@@ -307,6 +307,43 @@ function simGatherEvents() {
         .filter(Boolean);
 }
 
+// Wąski ekran: jeden przycisk „Dodaj” z opisanym menu zamiast trzech plusów.
+// Pozycje wywołują te same akcje co przyciski na szerokim pasku.
+function simInitAddMenu() {
+    const button = document.getElementById("addMenuBtn");
+    const menu = document.getElementById("addMenu");
+    if (!button || !menu) return;
+    const setOpen = (open) => {
+        menu.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
+        if (!open) return;
+        menu.querySelectorAll("[data-add-click]").forEach((item) => {
+            item.disabled = Boolean(document.getElementById(item.dataset.addClick)?.disabled);
+        });
+        menu.querySelector(".add-menu-item:not(:disabled)")?.focus();
+    };
+    button.addEventListener("click", () => setOpen(menu.hidden));
+    menu.addEventListener("click", (event) => {
+        const item = event.target.closest(".add-menu-item");
+        if (!item) return;
+        setOpen(false);
+        if (item.dataset.addClick) {
+            document.getElementById(item.dataset.addClick)?.click();
+            return;
+        }
+        document.querySelector(`#eventKindMenu [data-event-kind="${item.dataset.addEvent}"]`)?.click();
+    });
+    document.addEventListener("click", (event) => {
+        if (menu.hidden || event.target.closest("#addMenu, #addMenuBtn")) return;
+        setOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menu.hidden) return;
+        setOpen(false);
+        button.focus();
+    });
+}
+
 // Menu rodzajów nad przyciskiem „Zdarzenie” na dolnym pasku.
 function simInitEvents() {
     const container = simStagesContainer();
@@ -339,6 +376,7 @@ function simInitEvents() {
     });
     // Zmiana wieku przestawia kartę dopiero po wyjściu z niej (także karty
     // etapu, której start zmienia miejsce zdarzeń wokół).
+    simInitAddMenu();
     container.addEventListener("focusout", (event) => {
         const block = event.target.closest?.(".stage-block, .event-block");
         if (!block || block.contains(event.relatedTarget)) return;

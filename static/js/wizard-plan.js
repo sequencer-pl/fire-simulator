@@ -330,6 +330,17 @@ function wzCrashHeroNote(data) {
     return `Bez krachu: ${before} lat (${signed(diff)} ${wzFormatYears(Math.abs(diff)).replace(/^\d+ /, "")}).`;
 }
 
+// Mini-statystyki nagłówka: start FIRE, start ZUS i horyzont planu.
+function wzHeroStats(input, { fire = null, end = null } = {}) {
+    const zus = window.ResultsSummary.zusStartAge(input);
+    const horizon = end ?? wzInputHorizonAge(input);
+    return [
+        fire != null ? { icon: "rocket", label: "FIRE", value: `od ${fire} lat` } : null,
+        zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
+        horizon != null ? { icon: "calendar", label: "Horyzont", value: `do ${horizon} lat` } : null,
+    ];
+}
+
 function wzBaseHeroData(data) {
     const fmt = (value) => (value == null ? "—" : Math.round(value).toLocaleString("pl-PL"));
     const path = data.path || wzCurrentPath();
@@ -346,17 +357,28 @@ function wzBaseHeroData(data) {
         const endAge = wzInputHorizonAge(input) ?? wzInt("wzPlanEnd", 85);
         const totalObjective = data.optimization?.objective === "total";
         if (solved.feasible && proj.met && payout > 0) {
+            const stats = wzHeroStats(input, { fire: reAge, end: endAge });
             if (totalObjective) {
                 return {
                     kicker: escapeHtml(kicker),
                     headline: `Budżet na życie: co najmniej ${fmt(payout)} zł/mies.`,
-                    desc: `Wariant pod najwyższą sumę: łącznie <strong>${fmt(proj.total_withdrawn)} zł</strong> do ${endAge}. roku życia, średnio ${fmt(proj.mean_monthly)} zł/mies. budżetu.`,
+                    label: "Budżet na życie, co najmniej",
+                    value: fmt(payout),
+                    unit: "zł/mies.",
+                    icon: "target",
+                    stats,
+                    desc: `Wariant pod najwyższą sumę: łącznie <strong>${fmt(proj.total_withdrawn)} zł</strong>, średnio ${fmt(proj.mean_monthly)} zł/mies. budżetu.`,
                 };
             }
             return {
                 kicker: escapeHtml(kicker),
                 headline: `Budżet na życie: ${fmt(payout)} zł/mies.`,
-                desc: `Od ${reAge}. do ${endAge}. roku życia Twój budżet na życie po zobowiązaniach wyniesie co najmniej <strong>${fmt(payout)} zł/mies.</strong> — portfel, ZUS i ewentualna praca na część etatu.`,
+                label: "Budżet na życie",
+                value: fmt(payout),
+                unit: "zł/mies.",
+                icon: "target",
+                stats,
+                desc: "Co najmniej tyle wydasz co miesiąc po zobowiązaniach — z portfela, ZUS i ewentualnej pracy na część etatu.",
             };
         }
         return {
@@ -374,10 +396,19 @@ function wzBaseHeroData(data) {
             const pct = solved.savings_pct != null
                 ? ` (${solved.savings_pct.toLocaleString("pl-PL")}% pensji netto)`
                 : "";
+            const fire = solved.retire_early_age ?? input?.retire_early_age ?? wzInt("wzRe", 55);
+            const share = solved.savings_pct != null
+                ? { icon: "scale", label: "Pensji netto", value: `${solved.savings_pct.toLocaleString("pl-PL")}%` }
+                : null;
             return {
                 kicker: escapeHtml(kicker),
                 headline: `Odkładaj ${fmt(savings)} zł/mies.${pct}`,
-                desc: `Tyle wystarczy odkładać, aby osiągnąć docelowy budżet na życie <strong>${fmt(target)} zł/mies.</strong> przez cały wybrany horyzont czasowy.`,
+                label: "Odkładaj co miesiąc",
+                value: fmt(savings),
+                unit: "zł/mies.",
+                icon: "save",
+                stats: [share, ...wzHeroStats(input, { fire })],
+                desc: `Tyle wystarczy, aby utrzymać budżet na życie <strong>${fmt(target)} zł/mies.</strong> przez cały horyzont planu.`,
             };
         }
         return {
@@ -396,6 +427,15 @@ function wzBaseHeroData(data) {
         return {
             kicker: escapeHtml(kicker),
             headline: `W wieku ${re} lat (za ${wzFormatYears(yearsLeft)})`,
+            label: "Wiek FIRE",
+            value: String(re),
+            unit: "lat",
+            icon: "calendar",
+            stats: [
+                { icon: "clock", label: "Za", value: wzFormatYears(yearsLeft) },
+                { icon: "target", label: "Budżet", value: `${fmt(target)} zł/mies.` },
+                ...wzHeroStats(input, {}),
+            ],
             desc: `To najwcześniejszy wiek przejścia na FIRE z gwarancją budżetu na życie co najmniej <strong>${fmt(target)} zł/mies.</strong> po zobowiązaniach.`,
         };
     }

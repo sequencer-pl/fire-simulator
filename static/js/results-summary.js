@@ -22,6 +22,25 @@
         return typeof window.tipHtml === "function" ? window.tipHtml(text) : "";
     }
 
+    // Wiek startu emerytury ZUS z etapów planu (etap realizacji z kontem zus).
+    function zusStartAge(input) {
+        const stage = (input?.stages || []).find((item) => item.stage_type === "realizacja"
+            && Object.keys(item.accounts || {}).some((key) => key === "zus" || key.startsWith("zus:")));
+        return stage?.start_age ?? null;
+    }
+
+    function heroStatsHtml(stats) {
+        const items = (stats || []).filter((stat) => stat && stat.value);
+        if (!items.length) return "";
+        return `<ul class="wz-hero-stats">${items.map((stat) => `<li>
+                <span class="wz-hero-stat-icon" aria-hidden="true">${window.iconSvg(stat.icon || "info")}</span>
+                <span><span class="wz-hero-stat-label">${esc(stat.label)}</span>
+                <strong>${esc(stat.value)}</strong></span>
+            </li>`).join("")}</ul>`;
+    }
+
+    // Nagłówek wyniku. Z `value` — duża liczba z odznaką i mini-statystykami;
+    // bez niej (np. plan do korekty) — zwykły nagłówek zdaniem.
     function renderHero(container, hero) {
         if (!container) return;
         if (!hero) {
@@ -29,10 +48,23 @@
             container.className = "wz-hero-answer hidden";
             return;
         }
-        container.className = `wz-hero-answer${hero.warn ? " is-warn" : ""}`;
-        container.innerHTML = `<div class="wz-hero-kicker">${hero.kicker || ""}</div>
-            <div class="wz-hero-headline">${hero.headline || ""}</div>
-            <div class="wz-hero-desc">${hero.desc || ""}</div>`;
+        const big = hero.value != null && !hero.warn;
+        container.className = `wz-hero-answer${hero.warn ? " is-warn" : ""}${big ? " is-big" : ""}`;
+        if (!big) {
+            container.innerHTML = `<div class="wz-hero-kicker">${hero.kicker || ""}</div>
+                <div class="wz-hero-headline">${hero.headline || ""}</div>
+                <div class="wz-hero-desc">${hero.desc || ""}</div>`;
+            return;
+        }
+        const unit = hero.unit ? `<span class="wz-hero-unit">${esc(hero.unit)}</span>` : "";
+        container.innerHTML = `<div class="wz-hero-main">
+                <div class="wz-hero-kicker">${hero.kicker || ""}</div>
+                <div class="wz-hero-label">${esc(hero.label || "")}</div>
+                <div class="wz-hero-value">${esc(hero.value)}${unit}</div>
+                <div class="wz-hero-desc">${hero.desc || ""}</div>
+                ${heroStatsHtml(hero.stats)}
+            </div>
+            <div class="wz-hero-badge" aria-hidden="true">${window.iconSvg(hero.icon || "target")}</div>`;
     }
 
     function renderWarnings(container, warnings) {
@@ -287,6 +319,7 @@
         policyText,
         render,
         renderHero,
+        zusStartAge,
         renderWarnings,
         renderMetrics,
         renderFacts,

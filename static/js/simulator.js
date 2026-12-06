@@ -236,10 +236,20 @@ function simulatorHero(data, summary) {
     const afterObligations = avgObligations > 0.5 ? ", po opłaceniu zobowiązań" : "";
 
     if (monthly > 0 && start != null && end != null) {
+        const zus = window.ResultsSummary.zusStartAge(lastInput);
         return {
             kicker: "TWÓJ PLAN",
             headline: `Budżet na życie: średnio ${fmt(monthly)}/mies.`,
-            desc: `Od ${start}. do ${end}. roku życia${afterObligations}. Na koniec zostaje <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}`,
+            label: "Budżet na życie, średnio",
+            value: Math.round(monthly).toLocaleString("pl-PL"),
+            unit: "zł/mies.",
+            icon: "target",
+            stats: [
+                { icon: "rocket", label: "Wypłaty", value: `od ${start} lat` },
+                zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
+                { icon: "calendar", label: "Horyzont", value: `do ${end} lat` },
+            ],
+            desc: `Średnio tyle wydasz co miesiąc${afterObligations}. Na koniec zostaje <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}`,
         };
     }
     return {
@@ -412,25 +422,44 @@ function applyWizardDraftIfPresent() {
     }
 }
 
+let simWizardReturn = false;
+
+// Plan z Asystenta: chip „Z Asystenta” przy etapach (szczegóły w dymku)
+// i „Asystent” w menu, który wraca do wyniku zamiast zaczynać od nowa.
 function showWizardDraftBanner() {
-    const bar = document.getElementById("wizardDraftBar");
-    if (bar) bar.classList.remove("hidden");
-    const restoreHref = "/wizard?restore=1";
-    const draftBack = document.getElementById("wizardDraftBackLink");
-    if (draftBack) draftBack.href = restoreHref;
-    const back = document.getElementById("backToWizardBtn");
-    if (back) {
-        back.hidden = false;
-        back.href = restoreHref;
-        back.title = "Wróć do Asystenta, aby zmienić dane";
-        back.setAttribute("aria-label", "Wróć do Asystenta");
-    }
+    simWizardReturn = true;
+    simSyncWizardSource();
 }
 
 function clearWizardDraft() {
     localStorage.removeItem(WIZARD_DRAFT_KEY);
-    const back = document.getElementById("backToWizardBtn");
-    if (back) back.hidden = true;
+    simWizardReturn = false;
+    simSyncWizardSource();
+}
+
+function simSyncWizardSource() {
+    const baked = typeof loadedRedirectsApplied !== "undefined" && loadedRedirectsApplied;
+    document.getElementById("simSourceChip")?.classList.toggle("hidden", !(simWizardReturn || baked));
+    document.getElementById("simWizardReturnHint")?.classList.toggle("hidden", !simWizardReturn);
+    document.getElementById("simRedirectsBakedHint")?.classList.toggle("hidden", !baked);
+    document.querySelectorAll('[data-nav="asystent"]').forEach((link) => {
+        if (!link.dataset.homeHref) {
+            link.dataset.homeHref = link.getAttribute("href") || "/wizard";
+            link.dataset.homeLabel = link.querySelector("span")?.textContent || "Asystent";
+        }
+        const active = simWizardReturn;
+        link.classList.toggle("has-return", active);
+        link.setAttribute("href", active ? "/wizard?restore=1" : link.dataset.homeHref);
+        const label = active ? "Wróć do wyniku Asystenta" : link.dataset.homeLabel;
+        link.title = label;
+        link.setAttribute("aria-label", label);
+        const icon = link.querySelector("svg");
+        if (icon) icon.outerHTML = iconSvg(active ? "arrowLeft" : "bolt");
+        const text = link.querySelector("span");
+        if (text && link.classList.contains("nav-item")) {
+            text.textContent = active ? "Wróć do Asystenta" : link.dataset.homeLabel;
+        }
+    });
 }
 
 // --- Tryby: Symulator / Konfiguracja ---
@@ -1595,10 +1624,7 @@ function populateStages(inputData) {
         ? Number(inputData.monthly_gross)
         : null;
     loadedRedirectsApplied = Boolean(inputData.redirects_applied);
-    document.getElementById("simRedirectsBakedHint")?.classList.toggle(
-        "hidden",
-        !loadedRedirectsApplied
-    );
+    simSyncWizardSource();
     if (inputData.config) CONFIG = backfillConfig(inputData.config);
     if (inputData.gender) setGender(inputData.gender);
     resetStartingBalanceValues();

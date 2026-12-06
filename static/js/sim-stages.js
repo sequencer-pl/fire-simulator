@@ -1020,7 +1020,6 @@ function initStageEventHandlers(container) {
         if (typeof loadedInflation !== "undefined") loadedInflation = null;
         if (typeof loadedMonthlyGross !== "undefined") loadedMonthlyGross = null;
         if (typeof loadedRedirectsApplied !== "undefined") loadedRedirectsApplied = false;
-        document.getElementById("simRedirectsBakedHint")?.classList.add("hidden");
         if (typeof switchToConfig === "function") switchToConfig();
         if (typeof clearWizardDraft === "function") clearWizardDraft();
         updateStageButtons(container);

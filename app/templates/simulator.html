@@ -8,10 +8,6 @@
         <div id="stageTypesData" class="hidden" data-stage-types='{{ stage_types | tojson }}'></div>
         <!-- ====== SYMULATOR ====== -->
         <div id="simulatorView">
-            <div id="wizardDraftBar" class="banner banner-info hidden">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                <div class="banner-body">Konfiguracja wczytana z Asystenta. Sprawdź etapy i kliknij „Symuluj”, żeby zobaczyć wyniki — albo <a href="/wizard?restore=1" id="wizardDraftBackLink">wróć do Asystenta</a>, aby zmienić dane.</div>
-            </div>
             <div id="emptyState" class="empty-state">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                 <h3>Zbuduj plan etap po etapie</h3>
@@ -24,10 +20,20 @@
             <form id="simForm" novalidate>
                 <div id="simConfigSection" class="sim-config-section">
                     <div id="stagesHead" class="stages-head hidden">
-                        <h3 class="section-title">Etapy</h3>
+                        <div class="stages-title">
+                            <h3 class="section-title">Etapy</h3>
+                            <span id="simSourceChip" class="chip chip-primary hidden">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                Z Asystenta
+                                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">
+                                    <span class="tt-p">Ten plan pochodzi z Asystenta. Sprawdź etapy i kliknij <strong>Symuluj</strong>, żeby zobaczyć wyniki.</span>
+                                    <span class="tt-p" id="simWizardReturnHint">Odpowiedzi zmienisz w Asystencie — przycisk ze strzałką w menu wraca do Twojego wyniku.</span>
+                                    <span class="tt-p hidden" id="simRedirectsBakedHint">Plan ma już doliczone przekierowania zobowiązań. Ich zmiana wymaga ponownego przeliczenia planu w Asystencie.</span>
+                                </span></span>
+                            </span>
+                        </div>
                         <button type="button" id="clearStagesBtn" class="btn btn-ghost btn-sm" title="Usuń wszystkie etapy">Wyczyść</button>
                     </div>
-                    <p id="simRedirectsBakedHint" class="field-hint hidden">Ten plan pochodzi z Asystenta i ma już doliczone przekierowania zobowiązań. Zmiany przekierowań wymagają ponownego przeliczenia planu w Asystencie.</p>
                     <div id="stages-container"></div>
                 </div>
             </form>
@@ -51,6 +57,18 @@
                             </div>
                         </div>
                     </div>
+                    <div class="add-menu-wrap">
+                        <button type="button" id="addMenuBtn" class="btn btn-secondary btn-sm" aria-haspopup="true" aria-expanded="false" aria-controls="addMenu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Dodaj</span></button>
+                        <div id="addMenu" class="add-menu" role="group" aria-label="Dodaj do planu" hidden>
+                            <span class="add-menu-group">Etap</span>
+                            <button type="button" class="add-menu-item is-accum" data-add-click="addAccumulationBtn"><span class="add-menu-dot" aria-hidden="true"></span><span class="add-menu-text"><strong>Akumulacja</strong><span>Pracujesz i odkładasz</span></span></button>
+                            <button type="button" class="add-menu-item is-real" data-add-click="addRealizationBtn"><span class="add-menu-dot" aria-hidden="true"></span><span class="add-menu-text"><strong>Realizacja</strong><span>Wypłacasz z portfela</span></span></button>
+                            <span class="add-menu-group">Zdarzenie</span>
+                            <button type="button" class="add-menu-item is-event" data-add-event="market"><span class="add-menu-dot" aria-hidden="true"></span><span class="add-menu-text"><strong>Zmiana rynku</strong><span>Krach albo hossa w danym wieku</span></span></button>
+                            <button type="button" class="add-menu-item is-event" data-add-event="cash"><span class="add-menu-dot" aria-hidden="true"></span><span class="add-menu-text"><strong>Wydatek lub wpływ</strong><span>Jednorazowa kwota, np. remont albo spadek</span></span></button>
+                            <button type="button" class="add-menu-item is-event" data-add-event="obligation"><span class="add-menu-dot" aria-hidden="true"></span><span class="add-menu-text"><strong>Koszt miesięczny przez okres</strong><span>Np. kredyt albo alimenty</span></span></button>
+                        </div>
+                    </div>
                     <button type="button" id="exportSimBtn" class="btn btn-secondary" hidden title="Eksportuj plan jako .sim.json">Eksportuj JSON</button>
                 </div>
                 <div class="action-bar-center" id="formActionsStatus"></div>
@@ -61,10 +79,6 @@
                     </label>
                     <input type="file" id="importSimInput" accept=".sim.json" hidden />
                     <button type="button" id="simulateBtn" class="btn btn-primary">Symuluj</button>
-                    <a href="/wizard?restore=1" id="backToWizardBtn" class="btn btn-ghost btn-sm" title="Wróć do Asystenta, aby zmienić dane" aria-label="Wróć do Asystenta" hidden>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M5.1 13a8 8 0 1 0 2.3-5.7L3 10"/></svg>
-                        <span class="btn-label-long">Wróć do Asystenta</span>
-                    </a>
                     <button type="button" id="editConfigBtn" class="btn btn-primary" title="Wróć do edycji etapów" hidden>Edytuj etapy</button>
                 </div>
             </div>

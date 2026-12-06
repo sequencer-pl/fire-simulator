@@ -219,6 +219,15 @@
 
 .stages-head .section-title { margin: 0; }
 
+.stages-title {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+
+#simSourceChip .tip { margin-left: 2px; }
+
 /* --- Pasek akcji: stany ------------------------------------------------------------ */
 
 .add-stage-btns {
@@ -228,15 +237,13 @@
 }
 
 .form-actions.config-collapsed .add-stage-btns,
+.form-actions.config-collapsed .add-menu-wrap,
 .form-actions.config-collapsed #importSimBtn,
 .form-actions.config-collapsed #simulateBtn { display: none; }
 
 .form-actions.config-collapsed #exportSimBtn,
 .form-actions.config-collapsed #editConfigBtn { display: inline-flex; }
 
-/* Powrót do Asystenta jest dostępny w widoku wyników; w edytorze ten sam
-   link jest w banerze u góry, a pasek jest zbyt wąski na dodatkowy tekst. */
-.form-actions:not(.config-collapsed) #backToWizardBtn { display: none; }
 
 /* --- Wyniki ------------------------------------------------------------------------- */
 
@@ -470,27 +477,11 @@
        Etykieta jest w `aria-label`/`title`, więc czytniki i long-press jej nie gubią. */
     .form-actions #importSimBtn { width: var(--control-h-sm); padding: 0; }
     .form-actions #importSimBtn .import-label { display: none; }
-    .form-actions #backToWizardBtn { width: var(--control-h-sm); padding: 0; }
-    .form-actions #backToWizardBtn .btn-label-long { display: none; }
     .form-actions .action-bar-center { display: none; }
     .form-actions { grid-template-columns: auto 1fr; }
     .form-actions .btn { padding: 0 var(--sp-2); }
     .form-actions .action-bar-left,
     .form-actions .action-bar-right { flex-wrap: nowrap; }
-}
-
-@media (max-width: 480px) {
-    /* Trzy przyciski dodawania obok importu i „Symuluj” mieszczą się tylko
-       jako kolorowe plusy (34 px) z aria-label/title — kolor mówi, co dodają. */
-    .add-stage-btns { gap: var(--sp-1); }
-    .add-stage-btns > .btn,
-    .event-menu-wrap > .btn {
-        width: var(--control-h-sm);
-        padding: 0;
-        justify-content: center;
-    }
-    .add-stage-btns > .btn .btn-label-short,
-    .event-menu-wrap > .btn .btn-label-short { display: none; }
 }
 
 @media (max-width: 359px) {
@@ -546,6 +537,102 @@
     width: auto;
     padding: 0 var(--sp-3);
     justify-content: flex-start;
+}
+
+/* Menu „Dodaj” na wąskim ekranie: etapy i zdarzenia z krótkim opisem,
+   akcent koloru jak na kartach (pomarańcz, turkus, niebieski). */
+.add-menu-wrap { display: none; }
+
+.add-menu {
+    position: absolute;
+    right: var(--sp-2);
+    bottom: calc(100% + var(--sp-2));
+    left: var(--sp-2);
+    z-index: 70;
+    display: grid;
+    gap: 2px;
+    padding: var(--sp-2);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-pop);
+}
+
+.add-menu[hidden] { display: none; }
+
+.add-menu-group {
+    padding: var(--sp-2) var(--sp-2) var(--sp-1);
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.add-menu-item {
+    --add-accent: var(--stage-event);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    width: 100%;
+    min-height: 48px;
+    padding: var(--sp-2);
+    border: 0;
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.add-menu-item:hover,
+.add-menu-item:focus-visible {
+    background: var(--surface-hover);
+    outline: none;
+}
+
+.add-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.add-menu-item.is-accum { --add-accent: var(--stage-accum); }
+.add-menu-item.is-real { --add-accent: var(--stage-real); }
+
+.add-menu-dot {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    border: 1px solid color-mix(in srgb, var(--add-accent) 45%, transparent);
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--add-accent) 14%, transparent);
+}
+
+.add-menu-dot::after {
+    content: "+";
+    color: var(--add-accent);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.add-menu-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+}
+
+.add-menu-text strong { font-size: var(--fs-sm); }
+
+.add-menu-text > span {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+}
+
+@media (max-width: 640px) {
+    .add-stage-btns { display: none; }
+    .add-menu-wrap { display: block; }
+    .form-actions .add-menu-wrap .btn { padding: 0 var(--sp-3); }
 }
 
 /* Na wąskim ekranie menu kotwiczy się do całego paska, nie do przycisku. */
