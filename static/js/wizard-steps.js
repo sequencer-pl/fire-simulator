@@ -67,7 +67,11 @@ function wzRenderStepLabels(order, index) {
     map.style.setProperty("--wz-steps", String(order.length));
     map.innerHTML = order.map((step, i) => {
         const label = WZ_STEP_LABELS[step] || step;
-        const state = i < index ? "is-done" : i === index ? "is-current" : "is-upcoming";
+        const state = [
+            i < index ? "is-done" : i === index ? "is-current" : "is-upcoming",
+            i === index - 1 ? "is-prev" : "",
+            i === index + 1 ? "is-next" : "",
+        ].filter(Boolean).join(" ");
         const mark = i < index ? iconSvg("check") : "";
         return `<li class="${state}"><span class="wz-step-label">${mark}<span class="wz-step-label-text">${escapeHtml(label)}</span></span></li>`;
     }).join("");

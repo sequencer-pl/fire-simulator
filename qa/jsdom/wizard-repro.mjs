@@ -127,6 +127,10 @@ const harness = `
         const ok = items.length === 9
             && items[0].classList.contains("is-done")
             && items[1].classList.contains("is-current")
+            // Sąsiedzi bieżącego kroku (na mobile widoczni po bokach).
+            && items[0].classList.contains("is-prev")
+            && items[2].classList.contains("is-next")
+            && document.querySelectorAll("#wzStepLabels li.is-prev, #wzStepLabels li.is-next").length === 2
             && document.getElementById("wzProgressBar").getAttribute("aria-valuemax") === "9";
         wzShowStep("cel", false);
         return ok;

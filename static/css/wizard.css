@@ -63,14 +63,30 @@
     background: var(--primary-soft);
 }
 
-/* Poniżej ~1000 px etykiety nie mieszczą się obok siebie — zostaje sam
-   bieżący krok. */
+/* Poniżej ~1000 px etykiety nie mieszczą się obok siebie: bieżący krok
+   na środku, sąsiednie przygaszone po bokach. Pierwszy i ostatni krok mają
+   pusty bok — widać, że przed nimi albo za nimi nic już nie ma. */
 @media (max-width: 1000px) {
-    .wz-step-labels { display: block; }
+    .wz-step-labels {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--sp-2);
+    }
     .wz-step-labels li { display: none; }
-    .wz-step-labels li.is-current {
+    .wz-step-labels li.is-prev,
+    .wz-step-labels li.is-current,
+    .wz-step-labels li.is-next {
         display: flex;
-        justify-content: flex-start;
+        grid-row: 1;
+    }
+    .wz-step-labels li.is-prev { grid-column: 1; justify-content: flex-start; }
+    .wz-step-labels li.is-current { grid-column: 2; justify-content: center; }
+    .wz-step-labels li.is-next { grid-column: 3; justify-content: flex-end; }
+    .wz-step-labels li.is-prev .wz-step-label,
+    .wz-step-labels li.is-next .wz-step-label {
+        padding-inline: 0;
+        color: var(--text-3);
+        opacity: 0.7;
     }
 }
 
