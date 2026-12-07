@@ -1,6 +1,7 @@
 """Simulation state, input validation and per-year account settings."""
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.simulation.config import (
     TaxConfig,
@@ -8,6 +9,7 @@ from app.simulation.config import (
     base_account_key,
 )
 from app.simulation.schemas import (
+    AccountConfig,
     CashEvent,
     MarketEvent,
     SimulationInput,
@@ -26,7 +28,7 @@ class SimulationState:
     account_rois: dict[str, float] = field(default_factory=dict)
     asset_exemptions: dict[str, float] = field(default_factory=dict)
     all_accounts: set[str] = field(default_factory=set)
-    computed: dict[int, dict] = field(default_factory=dict)
+    computed: dict[int, dict[str, Any]] = field(default_factory=dict)
     early_returned: set[str] = field(default_factory=set)
     forfeited: set[str] = field(default_factory=set)
     zus_pensions: dict[str, float] = field(default_factory=dict)
@@ -121,7 +123,7 @@ def init_state(data: SimulationInput) -> SimulationState:
             if base_name == "zus" and cfg.starting_balance_ofe > 0 and cfg.ofe_member:
                 balances.setdefault("zus:ofe", cfg.starting_balance_ofe)
 
-    computed: dict[int, dict] = {}
+    computed: dict[int, dict[str, Any]] = {}
     early_returned: set[str] = set()
     forfeited: set[str] = set()
     zus_pensions: dict[str, float] = {}
@@ -170,7 +172,7 @@ def init_state(data: SimulationInput) -> SimulationState:
 
 
 def pick_liquid_target(
-    stage_accounts: dict,
+    stage_accounts: dict[str, AccountConfig],
     preferred_bases: tuple[str, ...] = ("broker", "bonds", "deposit", "oki_inw", "cash"),
 ) -> str | None:
     """First liquid account present in the stage, by base-key preference."""

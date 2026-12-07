@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 import app.simulation.planner as P
+from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.config import default_config
 from app.simulation.engine import simulate
 from app.simulation.planner import (
@@ -12,7 +13,6 @@ from app.simulation.planner import (
     suggest_allocations,
 )
 from app.simulation.schemas import SimulationInput, StageInput, TemporaryObligation
-from app.simulation.summary import lifestyle_monthly_net
 from tests.planner_support import answers, plan
 
 

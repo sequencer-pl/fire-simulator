@@ -1,5 +1,7 @@
 """One simulation year of the active stages: contributions, payouts, real estate."""
 
+from typing import Any
+
 from app.core.pmt import pmt
 from app.core.roi import effective_roi
 from app.core.tax import rental_lump_tax
@@ -28,7 +30,7 @@ STAGE_LABELS = {"accumulation": "Akumulacja", "withdrawal": "Realizacja"}
 
 
 def _accumulation_year(
-    balances: dict[str, float], accounts: dict[str, dict]
+    balances: dict[str, float], accounts: dict[str, dict[str, Any]]
 ) -> tuple[dict[str, float], dict[str, float]]:
     """One year of growth plus contributions; returns (balances, withdrawals)."""
     new_balances: dict[str, float] = {}
@@ -46,7 +48,7 @@ def _withdrawal_year(
     age: int,
     end_age: int,
     balances: dict[str, float],
-    accounts: dict[str, dict],
+    accounts: dict[str, dict[str, Any]],
     desired_withdrawal: float | None = None,
 ) -> tuple[dict[str, float], dict[str, float]]:
     """One year of payouts; returns (balances, withdrawals).

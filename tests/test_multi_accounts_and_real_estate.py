@@ -1,3 +1,4 @@
+from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.engine import simulate
 from app.simulation.schemas import (
     AccountConfig,
@@ -5,7 +6,6 @@ from app.simulation.schemas import (
     StageInput,
     TemporaryObligation,
 )
-from app.simulation.summary import lifestyle_monthly_net
 
 
 def test_multiple_lokata_and_broker_instances_with_custom_names():

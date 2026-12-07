@@ -1,5 +1,7 @@
 """Account growth: periodic-tax deposits and passive growth outside stages."""
 
+from typing import Any
+
 from app.core.inflation import cumulative_factor, fisher_nominal
 from app.core.roi import effective_roi, periodic_net_roi
 from app.simulation.config import (
@@ -12,7 +14,7 @@ from app.simulation.engine.state import SimulationState
 def accumulate_periodic(
     state: SimulationState,
     name: str,
-    cfg: dict,
+    cfg: dict[str, Any],
     age: int,
 ) -> float:
     """Accumulate an account whose gains are taxed every term (deposit).
@@ -72,7 +74,9 @@ def accumulate_periodic(
     return tax_nom / factor_end if factor_end else tax_nom
 
 
-def deposit_net_roi(name: str, rules: AccountRules, cfg: dict, inflation: float = 0.0) -> float:
+def deposit_net_roi(
+    name: str, rules: AccountRules, cfg: dict[str, Any], inflation: float = 0.0
+) -> float:
     return periodic_net_roi(
         name,
         rules.tax_rate,
@@ -85,7 +89,7 @@ def deposit_net_roi(name: str, rules: AccountRules, cfg: dict, inflation: float 
 def _accumulate_periodic_multi_year(
     state: SimulationState,
     name: str,
-    cfg: dict,
+    cfg: dict[str, Any],
     roi_real: float,
     tax_rate: float,
     term_months: int,

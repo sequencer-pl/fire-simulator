@@ -45,4 +45,4 @@ def periodic_net_roi(
     interest = gross_factor - 1
     net_nominal_factor = gross_factor - interest * tax_rate
     net_real_factor = net_nominal_factor / (1 + inflation) ** term_years
-    return net_real_factor ** (1 / term_years) - 1
+    return float(net_real_factor ** (1 / term_years) - 1)

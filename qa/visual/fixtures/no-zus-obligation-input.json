@@ -365,7 +365,7 @@
         "early_tax_basis": "full",
         "asset_exemption": 100000.0,
         "asset_group": "oki",
-        "asset_class": "inwestycyjne",
+        "asset_class": "investment",
         "risk_class": "market",
         "default_roi": 0.03
       },
@@ -380,7 +380,7 @@
         "early_tax_basis": "full",
         "asset_exemption": 25000.0,
         "asset_group": "oki",
-        "asset_class": "oszczednosciowe",
+        "asset_class": "savings",
         "risk_class": "safe",
         "default_roi": 0.01
       },

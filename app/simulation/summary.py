@@ -5,6 +5,8 @@ and the comparison view. Screens do not compute their own versions of these
 metrics.
 """
 
+from typing import Any
+
 from app.core.base import resolve_base
 from app.simulation.cashflow import (
     lifestyle_monthly_net,
@@ -62,7 +64,7 @@ def _logical_name(name: str) -> str:
 
 def logical_stage_summaries(
     input_data: SimulationInput, result: SimulationResult
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """One row per logical stage (planner splits merged by ``origin_stage_id``)."""
     years_by_age = {year.age: year for year in result.years}
     groups: dict[str, list[StageInput]] = {}
@@ -82,7 +84,7 @@ def logical_stage_summaries(
                     accounts.append(label)
         start_age = min(stage.start_age for stage in group)
         end_age = max(stage.end_age for stage in group)
-        row: dict = {
+        row: dict[str, Any] = {
             "label": STAGE_LABELS[first.stage_type],
             "name": _logical_name(first.name),
             "start_age": start_age,
@@ -138,9 +140,7 @@ def realization_window(input_data: SimulationInput) -> tuple[int, int]:
     return 0, 0
 
 
-def build_summary(
-    input_data: SimulationInput, result: SimulationResult
-) -> ResultSummary:
+def build_summary(input_data: SimulationInput, result: SimulationResult) -> ResultSummary:
     """Build a consistent set of metrics from the engine result."""
     years = result.years
     payout_years = [year for year in years if year.annual_withdrawal > 0]
@@ -148,9 +148,7 @@ def build_summary(
     if not last_age and payout_years:
         first_age = min(year.age for year in payout_years)
         last_age = max(year.age for year in payout_years) + 1
-    window_years = [
-        year for year in years if first_age <= year.age < last_age
-    ] or payout_years
+    window_years = [year for year in years if first_age <= year.age < last_age] or payout_years
     # X = total net income before obligations. The living budget is X minus
     # active obligations; the backend computes both, the front end shows them.
     income_values = [total_net_income_monthly(input_data, year) for year in window_years]
@@ -163,9 +161,7 @@ def build_summary(
     avg_monthly = sum(lifestyle_values) / len(lifestyle_values) if lifestyle_values else None
     min_monthly = min(lifestyle_values) if lifestyle_values else None
     max_monthly = max(lifestyle_values) if lifestyle_values else None
-    avg_obligations = (
-        sum(obligation_values) / len(obligation_values) if obligation_values else None
-    )
+    avg_obligations = sum(obligation_values) / len(obligation_values) if obligation_values else None
     avg_monthly_portfolio = (
         sum(portfolio_values) / len(portfolio_values) if portfolio_values else None
     )
@@ -180,9 +176,7 @@ def build_summary(
 
     tax_denominator = result.total_withdrawn + result.total_tax + result.total_health
     tax_efficiency = (
-        min(100.0, result.total_withdrawn / tax_denominator * 100)
-        if tax_denominator > 0
-        else None
+        min(100.0, result.total_withdrawn / tax_denominator * 100) if tax_denominator > 0 else None
     )
 
     initial = initial_capital(input_data)
@@ -213,9 +207,7 @@ def build_summary(
         avg_income=round(avg_income, 2) if avg_income is not None else None,
         min_income=round(min_income, 2) if min_income is not None else None,
         max_income=round(max_income, 2) if max_income is not None else None,
-        avg_obligations=(
-            round(avg_obligations, 2) if avg_obligations is not None else None
-        ),
+        avg_obligations=(round(avg_obligations, 2) if avg_obligations is not None else None),
         avg_monthly_portfolio=(
             round(avg_monthly_portfolio, 2) if avg_monthly_portfolio is not None else None
         ),
@@ -226,9 +218,7 @@ def build_summary(
         payout_years=len(payout_years),
         tax_efficiency=round(tax_efficiency, 2) if tax_efficiency is not None else None,
         roi_multiple=round(roi_multiple, 4) if roi_multiple is not None else None,
-        private_multiple=(
-            round(private_multiple, 4) if private_multiple is not None else None
-        ),
+        private_multiple=(round(private_multiple, 4) if private_multiple is not None else None),
         initial_capital=initial,
         total_user_contributions=contributions,
         years=len(years),

@@ -41,5 +41,29 @@ python_version = "3.12"
 show_error_codes = true
 exclude = ["tests/"]
 
+# Strict typing (per-module form of --strict), extended module by module;
+# planner, optimizer and web are next.
+[[tool.mypy.overrides]]
+module = [
+    "app.core.*",
+    "app.simulation.engine.*",
+    "app.simulation.cashflow",
+    "app.simulation.config",
+    "app.simulation.constants",
+    "app.simulation.longevity",
+    "app.simulation.salary",
+    "app.simulation.schemas",
+    "app.simulation.summary",
+    "app.simulation.tablica_sdtz",
+    "app.simulation.zus",
+]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]

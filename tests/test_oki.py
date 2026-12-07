@@ -21,11 +21,11 @@ def test_oki_default_rules():
     assert inw.tax_model == "assets"
     assert inw.asset_exemption == 100_000
     assert inw.asset_group == "oki"
-    assert inw.asset_class == "inwestycyjne"
+    assert inw.asset_class == "investment"
     osk = cfg.accounts["oki_osk"]
     assert osk.tax_model == "assets"
     assert osk.asset_exemption == 25_000
-    assert osk.asset_class == "oszczednosciowe"
+    assert osk.asset_class == "savings"
 
 
 def test_oki_accumulation_like_broker():

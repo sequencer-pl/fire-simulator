@@ -8,6 +8,7 @@ from app.simulation.engine.pension import ensure_reinvestment_account
 from app.simulation.engine.state import SimulationState, pick_liquid_target
 from app.simulation.engine.tax import apply_tax, withdrawal_tax_cost
 from app.simulation.schemas import (
+    AccountConfig,
     MarketEvent,
     SimulationInput,
     StageInput,
@@ -63,7 +64,7 @@ def _market_event_factor(event: MarketEvent, exposure: float, age: int) -> float
     shocked = max(0.01, 1.0 + event.change * exposure)
     if offset == 0:
         return shocked
-    return shocked ** (-1.0 / event.recovery_years)
+    return float(shocked ** (-1.0 / event.recovery_years))
 
 
 def apply_market_events(state: SimulationState, age: int) -> None:
@@ -132,7 +133,7 @@ def _cash_event_inflow(
     all_stages: list[StageInput],
 ) -> None:
     """An inflow goes to the stage's first liquid account (or to cash)."""
-    stage_accounts: dict = {}
+    stage_accounts: dict[str, AccountConfig] = {}
     for si in active_stages:
         stage_accounts.update(si.accounts)
     target = pick_liquid_target(stage_accounts, _CASH_EVENT_INFLOW_ORDER)

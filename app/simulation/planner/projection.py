@@ -1,5 +1,10 @@
 """Stage and phase metrics, projection chart — presentation of the engine result."""
 
+from app.simulation.cashflow import (
+    lifestyle_monthly_net,
+    obligations_monthly,
+    total_net_income_monthly,
+)
 from app.simulation.config import base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.engine import simulate
@@ -14,12 +19,7 @@ from app.simulation.planner.models import (
 )
 from app.simulation.planner.stages import _monthly_contribution, _tl
 from app.simulation.schemas import SimulationInput, SimulationResult, StageInput
-from app.simulation.summary import (
-    lifestyle_monthly_net,
-    obligations_monthly,
-    realization_window,
-    total_net_income_monthly,
-)
+from app.simulation.summary import realization_window
 
 
 def _logical_stage_name(name: str) -> str:

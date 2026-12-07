@@ -1,5 +1,7 @@
 """Year-by-year simulation loop and result assembly."""
 
+from typing import Any
+
 from app.simulation.cashflow import (
     extra_income_monthly,
     lifestyle_monthly_net,
@@ -49,7 +51,7 @@ from app.simulation.zus import (
 
 
 def _assemble_years(
-    computed: dict[int, dict],
+    computed: dict[int, dict[str, Any]],
     data: SimulationInput,
 ) -> tuple[list[YearResult], float, float, float]:
     sorted_ages = sorted(computed.keys())

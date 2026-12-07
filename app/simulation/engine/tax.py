@@ -4,10 +4,7 @@ from copy import deepcopy
 
 from app.core.inflation import cumulative_factor
 from app.core.tax import scale_tax, solidarity_levy
-from app.simulation.config import (
-    TaxConfig,
-    base_account_key,
-)
+from app.simulation.config import AccountRules, TaxConfig, base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.engine.state import SimulationState, years_since_start
 from app.simulation.salary import etat_annual_social
@@ -135,11 +132,11 @@ def compute_exit_tax(state: SimulationState, age: int) -> float:
     return sum(tax.values())
 
 
-def _asset_class_of(rules) -> str:
+def _asset_class_of(rules: AccountRules | None) -> str:
     """Classifies an account within an OKI group: savings or investment."""
     if rules and rules.asset_class:
         return rules.asset_class
-    return "inwestycyjne"
+    return "investment"
 
 
 def apply_asset_tax(
@@ -173,12 +170,8 @@ def apply_asset_tax(
         groups.setdefault(rules.asset_group or account, []).append(account)
 
     for members in groups.values():
-        savings = [
-            a for a in members if _asset_class_of(config.get_account_rules(a)) == "oszczednosciowe"
-        ]
-        invested = [
-            a for a in members if _asset_class_of(config.get_account_rules(a)) != "oszczednosciowe"
-        ]
+        savings = [a for a in members if _asset_class_of(config.get_account_rules(a)) == "savings"]
+        invested = [a for a in members if _asset_class_of(config.get_account_rules(a)) != "savings"]
         rate = config.oki_rate_at(calendar_year if calendar_year is not None else config.year)
 
         def _avg(account: str) -> float:
@@ -217,7 +210,14 @@ def apply_asset_tax(
             _deduct_asset_tax(balances, merged_tax, a, i_tax, _avg(a), invested_avg)
 
 
-def _deduct_asset_tax(balances, merged_tax, account, total_tax, avg, group_avg) -> None:
+def _deduct_asset_tax(
+    balances: dict[str, float],
+    merged_tax: dict[str, float],
+    account: str,
+    total_tax: float,
+    avg: float,
+    group_avg: float,
+) -> None:
     """Deducts the account's share of the asset value tax."""
     if total_tax <= 0 or group_avg <= 0:
         return

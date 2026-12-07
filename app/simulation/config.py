@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -81,7 +81,8 @@ class AccountRules(BaseModel):
     early_tax_basis: str = "full"  # "gains" | "full" ("flat" only)
     asset_exemption: float = 0.0
     asset_group: str | None = None  # accounts with the same asset_group share a common limit
-    asset_class: str | None = None  # "inwestycyjne" | "oszczednosciowe" w ramach grupy
+    # Class within an exemption group (OKI): investment or savings.
+    asset_class: Literal["investment", "savings"] | None = None
     risk_class: str = "market"  # safe | market | high | wrapper | illiquid
     default_roi: float = 0.04  # default real rate of return (above inflation)
 
@@ -106,12 +107,9 @@ def default_account_rules() -> dict[str, AccountRules]:
         "broker": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="market", default_roi=0.035
         ),
-        "crypto": AccountRules(
-            tax_model="flat", tax_rate=0.19, risk_class="high", default_roi=0.0
-        ),
+        "crypto": AccountRules(tax_model="flat", tax_rate=0.19, risk_class="high", default_roi=0.0),
         "deposit": AccountRules(
-            tax_model="flat", tax_rate=0.19, tax_periodic=True,
-            risk_class="safe", default_roi=0.01
+            tax_model="flat", tax_rate=0.19, tax_periodic=True, risk_class="safe", default_roi=0.01
         ),
         "bonds": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="safe", default_roi=0.015
@@ -170,7 +168,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             tax_model="assets",
             asset_exemption=100_000,
             asset_group="oki",
-            asset_class="inwestycyjne",
+            asset_class="investment",
             risk_class="market",
             default_roi=0.03,
         ),
@@ -178,14 +176,12 @@ def default_account_rules() -> dict[str, AccountRules]:
             tax_model="assets",
             asset_exemption=25_000,
             asset_group="oki",
-            asset_class="oszczednosciowe",
+            asset_class="savings",
             risk_class="safe",
             default_roi=0.01,
         ),
         "zus": AccountRules(tax_model="scale", risk_class="wrapper", default_roi=0.03),
-        "real_estate": AccountRules(
-            tax_model="none", risk_class="illiquid", default_roi=0.01
-        ),
+        "real_estate": AccountRules(tax_model="none", risk_class="illiquid", default_roi=0.01),
     }
 
 
@@ -361,15 +357,9 @@ WRAPPER_VEHICLE_KEYS = ("broker", "fund", "savings")
 
 def default_wrapper_vehicles() -> dict[str, WrapperVehicle]:
     return {
-        "broker": WrapperVehicle(
-            label="Maklerskie", risk_class="market", default_roi=0.035
-        ),
-        "fund": WrapperVehicle(
-            label="Funduszowe", risk_class="market", default_roi=0.03
-        ),
-        "savings": WrapperVehicle(
-            label="Oszczędnościowe", risk_class="safe", default_roi=0.01
-        ),
+        "broker": WrapperVehicle(label="Maklerskie", risk_class="market", default_roi=0.035),
+        "fund": WrapperVehicle(label="Funduszowe", risk_class="market", default_roi=0.03),
+        "savings": WrapperVehicle(label="Oszczędnościowe", risk_class="safe", default_roi=0.01),
     }
 
 
@@ -409,10 +399,19 @@ def default_scenarios() -> ScenarioConfig:
             zus_contribution_indexation_delta=-0.010,
             zus_pension_indexation_delta=-0.010,
             account_roi_deltas={
-                "broker": -0.035, "ike": -0.035, "ikze": -0.035, "oipe": -0.035,
-                "ppk": -0.025, "ppe": -0.025, "oki_inw": -0.025, "oki_osk": -0.010,
-                "bonds": -0.010, "deposit": -0.010, "crypto": -0.080,
-                "zus": -0.020, "real_estate": -0.010,
+                "broker": -0.035,
+                "ike": -0.035,
+                "ikze": -0.035,
+                "oipe": -0.035,
+                "ppk": -0.025,
+                "ppe": -0.025,
+                "oki_inw": -0.025,
+                "oki_osk": -0.010,
+                "bonds": -0.010,
+                "deposit": -0.010,
+                "crypto": -0.080,
+                "zus": -0.020,
+                "real_estate": -0.010,
             },
             wrapper_roi_deltas={"broker": -0.035, "fund": -0.025, "savings": -0.010},
         ),
@@ -422,10 +421,19 @@ def default_scenarios() -> ScenarioConfig:
             zus_contribution_indexation_delta=0.005,
             zus_pension_indexation_delta=0.010,
             account_roi_deltas={
-                "broker": 0.030, "ike": 0.030, "ikze": 0.030, "oipe": 0.030,
-                "ppk": 0.025, "ppe": 0.025, "oki_inw": 0.030, "oki_osk": 0.015,
-                "bonds": 0.010, "deposit": 0.012, "crypto": 0.080,
-                "zus": 0.020, "real_estate": 0.015,
+                "broker": 0.030,
+                "ike": 0.030,
+                "ikze": 0.030,
+                "oipe": 0.030,
+                "ppk": 0.025,
+                "ppe": 0.025,
+                "oki_inw": 0.030,
+                "oki_osk": 0.015,
+                "bonds": 0.010,
+                "deposit": 0.012,
+                "crypto": 0.080,
+                "zus": 0.020,
+                "real_estate": 0.015,
             },
             wrapper_roi_deltas={"broker": 0.030, "fund": 0.025, "savings": 0.012},
         ),
@@ -478,9 +486,7 @@ class TaxConfig(BaseModel):
     oki_rate_floor: float = 0.001
     risk_profiles: dict[str, RiskProfile] = Field(default_factory=default_risk_profiles)
     scenarios: ScenarioConfig = Field(default_factory=default_scenarios)
-    wrapper_vehicles: dict[str, WrapperVehicle] = Field(
-        default_factory=default_wrapper_vehicles
-    )
+    wrapper_vehicles: dict[str, WrapperVehicle] = Field(default_factory=default_wrapper_vehicles)
     wrapper_vehicle_options: dict[str, list[str]] = Field(
         default_factory=default_wrapper_vehicle_options
     )
@@ -519,7 +525,7 @@ class TaxConfig(BaseModel):
             return 1.0
         return ((1 + self.threshold_indexation) / (1 + self.inflation)) ** years
 
-    def scale_kwargs(self, years: int = 0) -> dict:
+    def scale_kwargs(self, years: int = 0) -> dict[str, Any]:
         """PIT scale parameters to pass straight to scale_tax().
 
         ``years`` — years since the simulation start; thresholds and the
@@ -589,7 +595,7 @@ BUILTIN_PRESET_YEARS: dict[str, int] = {
 }
 
 
-def get_builtin_preset(name: str) -> dict | None:
+def get_builtin_preset(name: str) -> dict[str, Any] | None:
     year = BUILTIN_PRESET_YEARS.get(name)
     if year is None:
         return None

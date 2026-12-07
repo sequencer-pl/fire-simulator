@@ -3,12 +3,12 @@
 import pytest
 
 import app.simulation.planner as P
+from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.config import default_config
 from app.simulation.engine import simulate
 from app.simulation.planner import (
     WizardAnswers,
 )
-from app.simulation.summary import lifestyle_monthly_net
 from tests.planner_support import answers, plan
 
 
@@ -96,7 +96,7 @@ def test_b2b_sickness_does_not_change_zus_base():
 
 
 def _lifestyle_series(result, data):
-    from app.simulation.summary import lifestyle_monthly_net, realization_window
+    from app.simulation.summary import realization_window
 
     start, end = realization_window(data)
     return [

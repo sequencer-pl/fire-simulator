@@ -1,5 +1,7 @@
 """Pension wrappers: PPK/PPE contributions and refunds, IKZE relief and early return."""
 
+from typing import Any
+
 from app.core.base import resolve_base
 from app.core.tax import scale_tax, solidarity_levy
 from app.simulation.config import (
@@ -196,7 +198,9 @@ IKZE_REINVEST_ORDER = (
 )
 
 
-def _ikze_refund_targets(cfg, si: StageInput, order: tuple[str, ...] | None = None) -> list[str]:
+def _ikze_refund_targets(
+    cfg: AccountConfig, si: StageInput, order: tuple[str, ...] | None = None
+) -> list[str]:
     """Accounts that may receive the IKZE relief refund, in order."""
     setting = cfg.ikze_refund_target
     if setting in ("", "none"):
@@ -377,7 +381,7 @@ def apply_ikze_savings(
 
 def accumulate_ppk(
     state: SimulationState,
-    cfg: dict,
+    cfg: dict[str, Any],
     monthly_gross: float,
     age: int,
 ) -> None:
@@ -434,7 +438,7 @@ def accumulate_ppk(
 
 def accumulate_ppe(
     state: SimulationState,
-    cfg: dict,
+    cfg: dict[str, Any],
     monthly_gross: float,
     age: int,
 ) -> None:

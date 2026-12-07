@@ -2,10 +2,11 @@
 
 import pytest
 
+from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.engine import simulate
 from app.simulation.planner import WizardAnswers, plan
 from app.simulation.schemas import TemporaryObligation
-from app.simulation.summary import build_summary, lifestyle_monthly_net
+from app.simulation.summary import build_summary
 
 BASE = dict(
     gender="m",
