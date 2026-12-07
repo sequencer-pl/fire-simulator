@@ -68,8 +68,9 @@ niezależnie nadpiszą to samo ROI.
 
 ## Otwarte pytania na przyszłość
 
-- **Broker vs OKI inwestycyjne — do przeglądu.** Obecnie Broker ma wyższą wagę
-  w `STRATEGY_MIX` (45–50%) niż OKI inw. (15%). Uzasadnienie: wyższe założone
+- **Broker vs OKI inwestycyjne — do przeglądu.** Obecnie Broker stoi przed
+  OKI inw. w `STRATEGY_OVERFLOW_ORDER` (dawniej wyższa waga w `STRATEGY_MIX`;
+  procenty nie sterują już wpłatami). Uzasadnienie: wyższe założone
   ROI brokera (5,0% vs 4,5%) i podatek Belki dopiero przy wyjściu, podczas gdy
   OKI rozlicza podatek od aktywów corocznie. To założenie modelu, nie uniwersalna
   prawda rynkowa — wagi, ROI i opodatkowanie wymagają osobnej weryfikacji.

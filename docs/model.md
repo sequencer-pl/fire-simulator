@@ -338,7 +338,7 @@ użytkownika, nie osobny typ.
 - **Wydatek lub wpływ** (`CashEvent`, `_apply_cash_events`). Kwota w
   dzisiejszych złotych na początku roku. Wydatek jest netto: pokrywają go
   najpierw konta z najniższym krańcowym podatkiem od wypłaty, przy remisie
-  zwykłe przed IKE/OIPE/OKI; podatek liczy `_apply_tax` (także koszt
+  zwykłe przed IKE/OIPE/OKI; podatek liczy `apply_tax` (także koszt
   nabycia i Belka od nominalnego zysku). Wydatku nie pokrywają ZUS,
   nieruchomość, IKZE, PPK i PPE — częściowa wypłata ma tam własne reguły.
   Wpływ trafia na pierwsze płynne konto etapu (albo gotówkę) jako koszt
