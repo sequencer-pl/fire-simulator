@@ -77,6 +77,8 @@ def _solve_stage_targets(
         )
 
     result = simulate(working, None)
+    # True when stage targets changed after ``result`` was computed.
+    stale = False
     for _ in range(max(1, max_iter)):
         changed = False
         for index, stage in enumerate(stages):
@@ -208,12 +210,13 @@ def _solve_stage_targets(
             changed = True
 
         if not changed or all(bool(state["stalled"]) for state in states):
+            stale = changed
             break
         result = simulate(working, None)
 
     data.stages = working.stages
-    # Każdy zwrócony wynik musi odpowiadać dokładnie targetom w ``data``.
-    return simulate(data, None)
+    # The returned result must match the targets stored in ``data`` exactly.
+    return simulate(data, None) if stale else result
 
 
 def _evaluate_with_result(
@@ -601,21 +604,21 @@ def _policy_score(proj: PlanProjection) -> tuple[bool, float, float]:
 
 def _best_policy(
     data: SimulationInput, target: float | None, bequest: float = 0.0
-) -> tuple[SimulationInput, PlanProjection]:
+) -> tuple[SimulationInput, PlanProjection, SimulationResult]:
     """Compares withdrawal orders: deferred IKZE vs early IKZE return."""
-    best: tuple[tuple[bool, float, float], SimulationInput, PlanProjection] | None = None
+    best: (
+        tuple[tuple[bool, float, float], SimulationInput, PlanProjection, SimulationResult]
+        | None
+    ) = None
     for policy in WIZARD_POLICIES:
-        candidate = data.model_copy(
-            update={"withdrawal_policy": policy}, deep=True
-        )
-        proj = _append_cash_warning(
-            _evaluate(candidate, target, bequest), candidate
-        )
+        candidate = data.model_copy(update={"withdrawal_policy": policy}, deep=True)
+        proj, result = _evaluate_with_result(candidate, target, bequest)
+        proj = _append_cash_warning(proj, candidate)
         score = _policy_score(proj)
         if best is None or score > best[0]:
-            best = (score, candidate, proj)
+            best = (score, candidate, proj, result)
     assert best is not None
-    return best[1], best[2]
+    return best[1], best[2], best[3]
 
 
 def _plan_single(
@@ -628,14 +631,13 @@ def _plan_single(
         # bequest; a literal 0 would fall back to PMT and drain the portfolio.
         display_payout = payout if payout > 0 else 0.01
         _bake_realization_targets(data, display_payout)
-        data, proj = _best_policy(data, display_payout, a.bequest_target)
+        data, proj, result = _best_policy(data, display_payout, a.bequest_target)
         if data.withdrawal_policy != "defer_tier":
             payout, feasible = _solve_payout(data, a.bequest_target)
             display_payout = payout if payout > 0 else 0.01
             _bake_realization_targets(data, display_payout)
-            proj = _append_cash_warning(
-                _evaluate(data, display_payout, a.bequest_target), data
-            )
+            proj, result = _evaluate_with_result(data, display_payout, a.bequest_target)
+            proj = _append_cash_warning(proj, data)
         note = ""
         if not feasible:
             note = (
@@ -643,7 +645,6 @@ def _plan_single(
                 f"{a.bequest_target:,.0f} zł na koniec horyzontu. "
                 "Obniż spadek, wydłuż horyzont lub zwiększ oszczędności."
             )
-        _, result = _evaluate_with_result(data, display_payout, a.bequest_target)
         return data, proj, PlanSolved(feasible=feasible, note=note), result
 
     if target is None or target <= 0:
@@ -657,7 +658,7 @@ def _plan_single(
         amount, feasible = _solve_savings(a, target)
         data = _vary_savings(a, amount)
         _bake_realization_targets(data, target)
-        data, proj = _best_policy(data, target, a.bequest_target)
+        data, proj, result = _best_policy(data, target, a.bequest_target)
         net = _answers_net_monthly(a)
         pct = None
         if net is not None and net > 0:
@@ -676,7 +677,6 @@ def _plan_single(
                 "oszczędności — rozważ późniejsze FIRE, niższy budżet lub "
                 "bardziej agresywną strategię."
             )
-        _, result = _evaluate_with_result(data, target, a.bequest_target)
         return (
             data,
             proj,
@@ -698,17 +698,16 @@ def _plan_single(
             "pracy do pełnego wieku emerytalnego. Rozważ niższy budżet, "
             "większe oszczędności lub agresywniejszą strategię."
         )
-        _, result = _evaluate_with_result(data, target)
+        proj, result = _evaluate_with_result(data, target)
         return (
             data,
-            _append_cash_warning(_evaluate(data, target), data),
+            _append_cash_warning(proj, data),
             PlanSolved(feasible=False, note=note),
             result,
         )
     data = _vary_re(a, re)
     _bake_realization_targets(data, target)
-    data, proj = _best_policy(data, target, a.bequest_target)
-    _, result = _evaluate_with_result(data, target, a.bequest_target)
+    data, proj, result = _best_policy(data, target, a.bequest_target)
     return (
         data,
         proj,
