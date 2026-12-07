@@ -12,7 +12,7 @@ projected linearly by ``longevity.growth_months_per_year`` (default 1.5
 months/year); this is an assumption, not an official GUS table.
 """
 
-# {wiek w latach: miesiące dalszego trwania życia}
+# {age in years: remaining life expectancy in months}
 TABLICA_SDTZ = {
     30: 594.8,
     31: 583.3,

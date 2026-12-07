@@ -1,8 +1,8 @@
-"""Wspólne metryki prezentacyjne dla wszystkich ekranów wyników.
+"""Shared presentation metrics for every results screen.
 
-Ten moduł jest jedynym źródłem prawdy dla liczb pokazywanych w Asystencie,
-Symulatorze i Porównywarce. Ekrany nie liczą już własnych wersji
-``total_net_benefit``, ``avg_monthly``, ``tax_efficiency`` ani ``roi_multiple``.
+The single source of truth for the numbers shown in the wizard, the simulator
+and the comparison view. Screens do not compute their own versions of these
+metrics.
 """
 
 from app.core.base import resolve_base
@@ -112,7 +112,7 @@ def logical_stage_summaries(
 
 
 def initial_capital(input_data: SimulationInput) -> float:
-    """Suma sald startowych kont (pierwsze wystąpienie chronologicznie)."""
+    """Sum of starting balances (first occurrence of each account, by age)."""
     seen: set[str] = set()
     total = 0.0
     for stage in sorted(input_data.stages, key=lambda s: s.start_age or 0):
@@ -124,7 +124,7 @@ def initial_capital(input_data: SimulationInput) -> float:
 
 
 def realization_window(input_data: SimulationInput) -> tuple[int, int]:
-    """Wiekowy przedział realizacji planu (prawy koniec ekskluzywny)."""
+    """Age range of the plan's withdrawal (end exclusive)."""
     stages = [
         stage
         for stage in input_data.stages
@@ -141,7 +141,7 @@ def realization_window(input_data: SimulationInput) -> tuple[int, int]:
 def build_summary(
     input_data: SimulationInput, result: SimulationResult
 ) -> ResultSummary:
-    """Zbuduj spójny zestaw metryk z wyniku silnika."""
+    """Build a consistent set of metrics from the engine result."""
     years = result.years
     payout_years = [year for year in years if year.annual_withdrawal > 0]
     first_age, last_age = realization_window(input_data)
@@ -151,8 +151,8 @@ def build_summary(
     window_years = [
         year for year in years if first_age <= year.age < last_age
     ] or payout_years
-    # X = łączny dochód netto przed zobowiązaniami. Budżet na życie to X minus
-    # aktywne zobowiązania; obie serie liczy backend, front tylko je pokazuje.
+    # X = total net income before obligations. The living budget is X minus
+    # active obligations; the backend computes both, the front end shows them.
     income_values = [total_net_income_monthly(input_data, year) for year in window_years]
     lifestyle_values = [lifestyle_monthly_net(input_data, year) for year in window_years]
     obligation_values = [obligations_monthly(input_data, year.age) for year in window_years]
@@ -189,8 +189,8 @@ def build_summary(
     contributions = total_user_contributions(input_data)
     invested = initial + contributions
     roi_multiple = total_net_benefit / invested if invested > 0 else None
-    # Mnożnik bez ZUS: ile na rękę daje portfel (wypłaty i majątek końcowy
-    # netto) na każdą złotówkę kapitału początkowego i wpłat własnych.
+    # Multiple without ZUS: take-home from the portfolio (payouts and final net
+    # wealth) per zloty of starting capital and own contributions.
     private_multiple = (
         (private_total + result.final_wealth_net) / invested if invested > 0 else None
     )

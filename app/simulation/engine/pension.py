@@ -28,8 +28,8 @@ def process_ikze_returns(
     force_early = state.withdrawal_policy.startswith("early_")
     # One-time IKZE early return before qualifying age (e.g. 65):
     # Combined scale tax on IKZE balance + ZUS pension for the year,
-    # prorated proportionally. Po opodatkowaniu całe netto opuszcza IKZE;
-    # run_year reinwestuje je w konto docelowe (nie zostaje w IKZE).
+    # prorated proportionally. After tax the whole net leaves IKZE;
+    # run_year reinvests it into a target account (it does not stay in IKZE).
     ikze_accounts: list[tuple[str, float]] = []
     for si in active_stages:
         if si.stage_type != "withdrawal":
@@ -113,8 +113,8 @@ def process_ppk_forfeits(
     basis_employee = state.basis_employee
     config = state.config
     forfeited = state.forfeited
-    # Zwrot PPK przed 60 r.ż.: dopłaty państwa przepadają, 30% środków z wpłat
-    # pracodawcy idzie do ZUS, reszta zostaje na koncie (Belka od zysku).
+    # PPK refund before 60: state top-ups are forfeited, 30% of the employer
+    # money goes to ZUS, the rest stays on the account (Belka on gains).
     for si in active_stages:
         if si.stage_type != "withdrawal":
             continue
@@ -131,8 +131,8 @@ def process_ppk_forfeits(
                 if a == "zus" or base_account_key(a) == "real_estate":
                     continue
                 r = config.get_account_rules(a)
-                # Przed PPK silnik sięga po konta dostępne i IKE/OIPE
-                # (tańsze przed progiem wieku), więc też one odsuwają zwrot.
+                # Before PPK the engine taps available accounts and IKE/OIPE
+                # (cheaper before the age threshold), so they defer the refund too.
                 cheaper_early = (
                     r is not None
                     and r.early_tax_model != "scale"
@@ -170,7 +170,7 @@ def process_ppk_forfeits(
                 )
                 balances[acc] = max(0.0, bal * fraction)
                 basis[acc] = total_basis * fraction
-                # Bez ZUS w planie przekazana część po prostu znika z portfela.
+                # Without ZUS in the plan the transferred part just leaves the portfolio.
                 if to_zus > 0 and "zus" in state.all_accounts:
                     balances["zus"] = balances.get("zus", 0.0) + to_zus
                     year_start_balances["zus"] = year_start_balances.get("zus", 0.0) + to_zus
@@ -182,10 +182,9 @@ def process_ppk_forfeits(
                 forfeited.add(acc)
 
 
-# Kolejność reinwestycji zwrotu IKZE (ulgi i wcześniejszego zwrotu). To
-# jednorazowa, duża kwota: automat nie może wpakować jej w krypto tylko
-# dlatego, że jest jedynym wolnym kontem. Najpierw bezpieczne/likwidne cele,
-# potem broker, na końcu gotówka.
+# Reinvestment order for IKZE money (tax relief and early return). It is a
+# large one-off amount: the automation must not put it into crypto just because
+# that is the only open account. Safe/liquid targets first, then broker, cash last.
 IKZE_REINVEST_ORDER = (
     "ike",
     "oipe",
@@ -198,7 +197,7 @@ IKZE_REINVEST_ORDER = (
 
 
 def _ikze_refund_targets(cfg, si: StageInput, order: tuple[str, ...] | None = None) -> list[str]:
-    """Lista kont, na które może trafić zwrot ulgi IKZE (w kolejności)."""
+    """Accounts that may receive the IKZE relief refund, in order."""
     setting = cfg.ikze_refund_target
     if setting in ("", "none"):
         return []
@@ -215,7 +214,7 @@ def _ikze_refund_targets(cfg, si: StageInput, order: tuple[str, ...] | None = No
 
 
 def _ikze_refund_room(target: str, si: StageInput, state: SimulationState) -> float:
-    """Wolne miejsce w rocznym limicie wpłat (IKE/OIPE); reszta bez limitu."""
+    """Room left in the annual contribution limit (IKE/OIPE); others are unlimited."""
     if target not in si.accounts:
         return 0.0
     cfg = si.accounts[target]
@@ -236,7 +235,7 @@ def ensure_reinvestment_account(
     all_stages: list[StageInput],
     age: int,
 ) -> None:
-    """Dodaje konto docelowe do etapu i przyszłych etapów portfelowych."""
+    """Add the target account to this stage and to later portfolio stages."""
     if target in stage.accounts:
         return
     rules = state.config.get_account_rules(target)
@@ -265,11 +264,11 @@ def reinvest_early_return(
     age: int,
     year_start_balances: dict[str, float],
 ) -> None:
-    """Reinwestuje netto z wcześniejszego zwrotu IKZE w konto docelowe.
+    """Reinvest the net of an early IKZE return into a target account.
 
-    Kolejność jak przy zwrocie ulgi IKZE (IKE/OIPE do limitu, potem obligacje,
-    lokata, OKI oszczędnościowe, broker, gotówka). Kwota jest już po podatku;
-    zwiększa basis, więc przyszła Belka liczy się tylko od zysku.
+    Same order as the IKZE relief refund (IKE/OIPE up to the limit, then bonds,
+    deposit, OKI savings, broker, cash). The amount is already after tax; it
+    raises the basis, so future Belka applies to gains only.
     """
     if amount <= 1e-9:
         return
@@ -390,10 +389,10 @@ def accumulate_ppk(
     accumulation. Everything is included in the cost basis (basis) — for
     Belka tax on withdrawals before age 60.
 
-    Zwrot przed 60 r.ż. (ustawa o PPK): wpłaty własne wracają w całości,
-    z wpłat pracodawcy 30% trafia na konto w ZUS, a 70% do uczestnika;
-    dopłaty państwa wracają do Funduszu Pracy. Dlatego koszt jest śledzony
-    osobno dla pracownika (``basis_employee``) i pracodawcy
+    Refund before 60 (PPK act): own contributions come back in full, 30% of
+    the employer contributions go to the ZUS account and 70% to the member;
+    state top-ups return to Fundusz Pracy. That is why the basis is tracked
+    separately for the employee (``basis_employee``) and the employer
     (``state.basis_employer``).
     """
     balances = state.balances
@@ -414,8 +413,8 @@ def accumulate_ppk(
         )
         if emp_contrib + employer_contrib >= threshold:
             state_topup += ppk_cfg.state_annual
-        # Powitalna przysługuje przy pierwszym przystąpieniu; jeśli konto ma
-        # już saldo (np. z byłej pracy), nie dublujemy jej w modelu.
+        # The welcome payment is granted on first enrolment; if the account
+        # already has a balance (e.g. from a previous job) we do not repeat it.
         if (
             "ppk" not in welcomed
             and cfg.get("starting_balance", 0.0) <= 0
@@ -444,9 +443,9 @@ def accumulate_ppe(
     The 7% base limit is enforced via a warning in collect_warnings —
     the engine calculates from the given value.
 
-    Cała składka trafia na konto PPE. Przekazanie 30% składek podstawowych
-    do ZUS dotyczy wyłącznie zwrotu przy likwidacji programu, którego model
-    nie symuluje.
+    The whole contribution goes to the PPE account. The 30% transfer of basic
+    contributions to ZUS applies only to a refund on programme liquidation,
+    which the model does not simulate.
     """
     balances = state.balances
     basis = state.basis

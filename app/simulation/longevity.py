@@ -1,14 +1,15 @@
-"""Domyślny horyzont planu: wiek, którego dożywa zadany odsetek osób.
+"""Default plan horizon: the age a given share of people survives to.
 
-Plan wydający portfel do zera w wieku równym średniej długości życia
-zostawia bez środków około połowę osób. Horyzont liczymy więc z przeżycia:
-domyślnie wiek, którego dożywa 25% osób w danym wieku i płci.
+A plan that spends the portfolio down at the average life expectancy leaves
+about half of people without money. So the horizon comes from survival: by
+default the age that a configured share of people of a given age and gender
+reaches.
 
-Rozkład przeżycia to model Gompertza (śmiertelność rośnie wykładniczo
-z wiekiem) ze stałym nachyleniem dla płci. Parametr poziomu dopasowujemy
-tak, żeby oczekiwane dalsze trwanie życia równało się tablicy GUS,
-powiększonej o założony wzrost długowieczności. To przybliżenie — wystarcza,
-bo decyduje o wieku z dokładnością do roku, a nie o kwotach.
+Survival follows a Gompertz model (mortality grows exponentially with age)
+with a fixed slope per gender. The level parameter is fitted so that the
+expected remaining lifetime matches the GUS table, extended by the assumed
+longevity growth. It is an approximation — enough, because it sets an age to
+within a year, not amounts.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import Literal
 
 Gender = Literal["m", "f"]
 
-# Średnie dalsze trwanie życia (lata) wg wieku i płci — GUS, tablica 2024.
+# Life expectancy (years) by age and gender — GUS, 2024 table.
 LIFE_EXPECTANCY_2024: dict[Gender, dict[int, float]] = {
     "m": {
         16: 59.4, 17: 58.4, 18: 57.4, 19: 56.5, 20: 55.5,
@@ -57,9 +58,9 @@ LIFE_EXPECTANCY_2024: dict[Gender, dict[int, float]] = {
     },
 }
 
-# Nachylenie Gompertza (tempo wzrostu śmiertelności z wiekiem). Przy nim
-# model odtwarza typowe dla Polski prawdopodobieństwo dożycia 90 lat przez
-# 65-latka: ok. 15–17% dla mężczyzn i ok. 30–33% dla kobiet.
+# Gompertz slope (how fast mortality grows with age). With it the model
+# reproduces the typical Polish probability of a 65-year-old reaching 90:
+# about 15–17% for men and 30–33% for women.
 GOMPERTZ_SLOPE: dict[Gender, float] = {"m": 0.09, "f": 0.11}
 
 MIN_AGE = min(LIFE_EXPECTANCY_2024["m"])
@@ -69,7 +70,7 @@ MAX_PLAN_END = 120
 
 
 def _survival(level: float, slope: float, age: int, years: float) -> float:
-    """P(dożycie wieku age + years | dożyty wiek age) w modelu Gompertza."""
+    """P(reaching age + years | alive at age) in the Gompertz model."""
     return math.exp(-level / slope * math.exp(slope * age) * (math.exp(slope * years) - 1.0))
 
 
@@ -89,10 +90,10 @@ def _fit_level(expectancy: float, slope: float, age: int) -> float:
 
 
 def life_expectancy(gender: Gender, age: int, growth_months_per_year: float) -> float:
-    """Dalsze trwanie życia z tablicy GUS powiększone o wzrost długowieczności.
+    """GUS life expectancy extended by longevity growth.
 
-    Przybliżenie kohortowe: każdy pozostały rok życia wydłuża się
-    o ``growth_months_per_year`` miesięcy.
+    Cohort approximation: each remaining year of life gets longer by
+    ``growth_months_per_year`` months.
     """
     table = LIFE_EXPECTANCY_2024[gender]
     years = table[min(MAX_AGE, max(MIN_AGE, age))]
@@ -103,7 +104,7 @@ def life_expectancy(gender: Gender, age: int, growth_months_per_year: float) -> 
 def plan_end_age(
     gender: Gender, age: int, growth_months_per_year: float, survival: float
 ) -> int:
-    """Wiek, którego dożywa ``survival`` osób w wieku ``age`` (zaokrąglony)."""
+    """Age reached by a ``survival`` share of people aged ``age`` (rounded)."""
     slope = GOMPERTZ_SLOPE[gender]
     ref_age = min(MAX_AGE, max(MIN_AGE, age))
     level = _fit_level(life_expectancy(gender, age, growth_months_per_year), slope, ref_age)
@@ -116,7 +117,7 @@ def plan_end_age(
 def plan_end_table(
     growth_months_per_year: float, survival: float
 ) -> dict[Gender, dict[int, int]]:
-    """Domyślny horyzont dla każdej płci i wieku z tablicy (dla frontu)."""
+    """Default horizon for every gender and age in the table (for the front end)."""
     return {
         gender: {
             age: plan_end_age(gender, age, growth_months_per_year, survival)

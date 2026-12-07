@@ -91,7 +91,7 @@ async def compare(request: Request):
 
 @router.get("/wizard", response_class=HTMLResponse)
 async def wizard(request: Request):
-    """Jedyny Asystent FIRE — prowadzi przez drzewo krótkich pytań."""
+    """The FIRE wizard — a tree of short questions."""
     return templates.TemplateResponse(
         request,
         "wizard.html",
@@ -229,7 +229,7 @@ async def api_plan_end(
     growth: float = Query(default=1.5, ge=0.0, le=5.0),
     survival: float = Query(default=0.25, ge=0.05, le=0.5),
 ):
-    """Domyślny horyzont planu dla każdej płci i wieku (Asystent)."""
+    """Default plan horizon for every gender and age (wizard)."""
     return plan_end_table(round(growth, 3), round(survival, 3))
 
 
@@ -243,7 +243,7 @@ async def api_presets():
 
 
 
-# --- Porównywarka JSON (stateless) ---
+# --- Comparison (stateless JSON) ---
 
 
 class CompareEvaluateItem(BaseModel):

@@ -1,18 +1,17 @@
 def pmt(rate: float, nper: int, pv: float, fv: float = 0.0, when: int = 0) -> float:
-    """
-    Oblicza ratę annuitetu (wypłatę roczną) - wierna kopia Excel PMT.
+    """Annuity payment (annual withdrawal) — a faithful copy of Excel PMT.
 
     PMT(rate, nper, pv, [fv], [type])
 
     Args:
-        rate: stopa procentowa za okres (np. 0.02 = 2%)
-        nper: liczba okresów
-        pv: wartość bieżąca (saldo, z minusem jak w Excelu)
-        fv: wartość przyszła (bufor, domyślnie 0)
-        when: 0 = na koniec okresu, 1 = na początek
+        rate: interest rate per period (e.g. 0.02 = 2%)
+        nper: number of periods
+        pv: present value (balance, negative as in Excel)
+        fv: future value (buffer, default 0)
+        when: 0 = end of period, 1 = beginning
 
     Returns:
-        Wysokość raty (wypłaty rocznej)
+        Payment amount (annual withdrawal)
     """
     if nper <= 0:
         return 0.0

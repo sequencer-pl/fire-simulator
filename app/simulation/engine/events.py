@@ -13,14 +13,14 @@ from app.simulation.schemas import (
     StageInput,
 )
 
-# Udział konta w zdarzeniu rynkowym wg klasy ryzyka (AccountRules.risk_class).
-# Wrappery (IKE/IKZE/OIPE/PPK/PPE) idą za rynkiem, chyba że ``vehicle`` wskazuje
-# wariant bezpieczny; aktywa wysokiego ryzyka mają mnożnik z TaxConfig.crash.
+# Account exposure to a market event by risk class (AccountRules.risk_class).
+# Wrappers (IKE/IKZE/OIPE/PPK/PPE) follow the market unless ``vehicle`` picks a
+# safe variant; high-risk assets use the multiplier from TaxConfig.crash.
 _EVENT_EXPOSURE_BY_RISK = {"safe": 0.0, "illiquid": 0.0, "market": 1.0, "wrapper": 1.0}
 
 
-# Konta, z których wolno pokryć jednorazowy wydatek. Bez ZUS, nieruchomości
-# i kont, których częściowa wypłata ma własne reguły (IKZE, PPK, PPE).
+# Accounts that may fund a one-off expense. Excludes ZUS, real estate and
+# accounts whose partial payout has its own rules (IKZE, PPK, PPE).
 _CASH_EVENT_EXCLUDED = {"zus", "zus:ofe", "real_estate", "ikze", "ppk", "ppe"}
 
 
@@ -51,11 +51,11 @@ def event_exposures(data: SimulationInput, config: TaxConfig) -> dict[str, float
 
 
 def _market_event_factor(event: MarketEvent, exposure: float, age: int) -> float:
-    """Mnożnik salda w danym roku: zmiana w roku zdarzenia, potem jej odwrócenie.
+    """Balance multiplier for a year: the change in the event year, then its reversal.
 
-    Rok zdarzenia: × (1 + c·e). Każdy z K kolejnych lat: × (1 + c·e)^(−1/K),
-    na dodatek do zwykłego ROI, więc bez wypłat saldo po K+1 latach wraca na
-    ścieżkę bez zdarzenia. K = 0: zmiana trwała.
+    Event year: × (1 + c·e). Each of the next K years: × (1 + c·e)^(−1/K) on
+    top of the regular ROI, so without withdrawals the balance returns to the
+    no-event path after K+1 years. K = 0: the change is permanent.
     """
     offset = age - event.age
     if offset < 0 or offset > event.recovery_years or exposure <= 0:
@@ -67,8 +67,8 @@ def _market_event_factor(event: MarketEvent, exposure: float, age: int) -> float
 
 
 def apply_market_events(state: SimulationState, age: int) -> None:
-    """Przeszacowanie sald na początku roku. Koszt nabycia się nie zmienia,
-    więc podatki od zysku i od aktywów same reagują na zmianę cen."""
+    """Revalue balances at the start of the year. The cost basis does not
+    change, so gains and asset taxes react to the price change on their own."""
     for event in state.market_events:
         for name, balance in state.balances.items():
             if balance <= 0:
@@ -79,11 +79,11 @@ def apply_market_events(state: SimulationState, age: int) -> None:
 
 
 def _cash_event_outflow(state: SimulationState, amount: float, age: int) -> tuple[float, float]:
-    """Pokrywa wydatek netto z portfela; zwraca (wypłacone netto, podatek).
+    """Cover a net expense from the portfolio; returns (net paid, tax).
 
-    Najpierw konta z najniższym podatkiem od wypłaty, przy remisie konta
-    zwykłe przed IKE/OIPE/OKI. Brutto szacujemy krańcowym podatkiem konta,
-    a faktyczny podatek (i koszt nabycia) liczy ``apply_tax``.
+    Accounts with the lowest withdrawal tax go first; on a tie regular
+    accounts go before IKE/OIPE/OKI. Gross is estimated with the account's
+    marginal tax; ``apply_tax`` computes the actual tax (and cost basis).
     """
     sources = []
     for name, balance in state.balances.items():
@@ -131,7 +131,7 @@ def _cash_event_inflow(
     active_stages: list[StageInput],
     all_stages: list[StageInput],
 ) -> None:
-    """Wpływ trafia na pierwsze płynne konto etapu (albo na gotówkę)."""
+    """An inflow goes to the stage's first liquid account (or to cash)."""
     stage_accounts: dict = {}
     for si in active_stages:
         stage_accounts.update(si.accounts)
@@ -151,7 +151,7 @@ def _cash_event_inflow(
 def apply_cash_events(
     state: SimulationState, age: int, all_stages: list[StageInput]
 ) -> tuple[float, float]:
-    """Jednorazowe przepływy roku; zwraca (przepływ netto ze znakiem, podatek)."""
+    """One-off cash flows of the year; returns (signed net flow, tax)."""
     flow = 0.0
     tax = 0.0
     active = [si for si in all_stages if si.start_age <= age < si.end_age]

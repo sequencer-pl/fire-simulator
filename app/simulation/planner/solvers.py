@@ -1,4 +1,4 @@
-"""Solvery Asystenta: cel budżetu, maks. wypłata, oszczędności, wiek FIRE."""
+"""Wizard solvers: budget target, max payout, savings, FIRE age."""
 
 from app.simulation.engine import simulate
 from app.simulation.planner.allocation import (
@@ -27,15 +27,14 @@ def _solve_stage_targets(
     target: float,
     max_iter: int = 30,
 ) -> SimulationResult:
-    """Ustaw cele brutto etapów realizacji tak, by budżet po zobowiązaniach
-    był co najmniej równy ``target``.
+    """Set gross targets of withdrawal stages so the budget after obligations
+    is at least ``target``.
 
-    Etapy realizacji są wcześniej dzielone na granicach zobowiązań, więc
-    wewnątrz segmentu aktywne zobowiązania są stałe. Solver prowadzi osobny
-    bracket dla każdego segmentu: nie zakłada, że budżet reaguje liniowo na
-    brutto, i nie przerywa przy budżecie zero. To ostatnie jest ważne przy
-    Baricie, gdzie portfel zaczyna wypłacać dopiero po przekroczeniu pensji
-    z części etatu.
+    Withdrawal stages are split at obligation boundaries beforehand, so active
+    obligations are constant within a segment. The solver keeps a separate
+    bracket per segment: it does not assume the budget responds linearly to
+    gross, and it does not stop at a zero budget. The latter matters for
+    Barista, where the portfolio starts paying only above the part-time pay.
     """
     working = data.model_copy(deep=True)
     stages = [
@@ -55,8 +54,8 @@ def _solve_stage_targets(
     for stage in stages:
         active = _stage_obligations_average(working, stage)
         part_time = stage.part_time_gross_monthly
-        # Start powyżej progu pensji z części etatu. Bez tego portfel może
-        # wypłacać zero i wyglądać na niewykonalny mimo dużego kapitału.
+        # Start above the part-time pay. Otherwise the portfolio may pay zero
+        # and look infeasible despite large capital.
         stage.withdrawal_target_gross_monthly = max(
             1.0,
             target + active,
@@ -170,9 +169,9 @@ def _solve_stage_targets(
                     and gross < last_gross - 0.01
                     and actual <= last_actual + 0.01
                 ):
-                    # Niższe brutto nie obniża już budżetu (np. ZUS/praca
-                    # pokrywają go niezależnie od portfela). Dalsze kręcenie
-                    # w dół nic nie da.
+                    # Lower gross no longer lowers the budget (e.g. ZUS/work
+                    # cover it regardless of the portfolio). Going further
+                    # down changes nothing.
                     state["stalled"] = True
                     continue
                 state["high"] = gross
@@ -241,8 +240,8 @@ def _evaluate(
     return _evaluate_with_result(data, target, bequest, grossup_iter)[0]
 
 
-# Wypłatę pokazujemy w pełnych złotych; dokładniejsza bisekcja to tylko
-# dodatkowe pełne symulacje.
+# The payout is shown in whole zloty; a finer bisection only costs extra
+# full simulations.
 PAYOUT_TOLERANCE = 0.5
 
 
@@ -302,19 +301,19 @@ def _solve_payout(
     return (lo, True) if lo > 0 else (0.0, False)
 
 
-# Zapas budżetu na ścieżce 3 to informacja, nie cel planu: dokładność
-# do 10 zł wystarcza i oszczędza pełne przeliczenia.
+# The path-3 budget surplus is information, not a plan target: 10 zł precision
+# is enough and saves full recomputations.
 SURPLUS_TOLERANCE = 10.0
 
 
 def _solve_affordable_above(
     data: SimulationInput, target: float, bequest: float = 0.0
 ) -> float | None:
-    """Najwyższy stały budżet przy już wyliczonym wieku FIRE (ścieżka 3).
+    """Highest constant budget at an already solved FIRE age (path 3).
 
-    Wiek FIRE to pełne lata, więc przy samym celu część kapitału zostaje na
-    koniec planu. Szukamy w górę od celu, który plan już spełnia. ``None``,
-    gdy zapas jest mniejszy niż tolerancja.
+    FIRE age is whole years, so at the bare target some capital is left at
+    the end of the plan. Search upward from the target the plan already
+    meets. ``None`` when the surplus is below the tolerance.
     """
     lo = target
     hi = target * 1.25
@@ -350,7 +349,7 @@ def _append_cash_warning(proj: PlanProjection, data: SimulationInput) -> PlanPro
 def _append_semi_warning(
     proj: PlanProjection, a: WizardAnswers, data: SimulationInput
 ) -> PlanProjection:
-    """Ostrzega, gdy wybrane Coast/Barista nie zmieściło się przed FIRE."""
+    """Warn when the chosen Coast/Barista phase does not fit before FIRE."""
     if not a.semi_fire_enabled:
         return proj
     if a.semi_fire_mode == "coast":
@@ -394,7 +393,7 @@ def _append_coast_warning(
     a: WizardAnswers,
     target: float | None,
 ) -> PlanProjection:
-    """Coast nie wypłaca z portfela — pensja musi pokryć życie."""
+    """Coast does not draw from the portfolio — pay must cover living costs."""
     if not a.semi_fire_enabled or a.semi_fire_mode != "coast":
         return proj
     reference = target if target and target > 0 else proj.min_monthly
@@ -450,7 +449,7 @@ def _vary_re(a: WizardAnswers, re: int) -> SimulationInput:
 def _max_concurrent_obligations(
     a: WizardAnswers, start_age: float, end_age: float
 ) -> float:
-    """Najwyższa suma zobowiązań aktywnych równolegle w oknie realizacji."""
+    """Highest sum of obligations active at the same time in the withdrawal window."""
     if end_age <= start_age:
         return 0.0
     obligations = a.obligations
@@ -479,7 +478,7 @@ def _savings_upper_bound(a: WizardAnswers, target: float) -> float:
     re = float(a.retire_early_age if a.retire_early_age is not None else retirement)
     horizon = max(1.0, float(a.plan_end_age) - re)
     window = max(0.1, re - float(a.age_now))
-    # Portfel musi finansować budżet ORAZ zobowiązania aktywne w realizacji.
+    # The portfolio must fund the budget AND obligations active during withdrawal.
     effective_target = target + _max_concurrent_obligations(
         a, re, float(a.plan_end_age)
     )
@@ -505,9 +504,9 @@ def _solve_savings(a: WizardAnswers, target: float) -> tuple[float, bool]:
 
     hi = _savings_upper_bound(a, target)
     if not meets(hi):
-        # Najpierw sprawdź, czy pułap nie jest po prostu za niski (np. duże
-        # zobowiązania). Dopiero potem schodź w dół — bardzo wysokie
-        # oszczędności mogą być gorsze przez podatek od aktywów OKI.
+        # First check whether the cap is simply too low (e.g. large
+        # obligations). Only then go down — very high savings may do worse
+        # because of the OKI asset tax.
         original_hi = hi
         expanded = hi
         found_above = False
@@ -543,13 +542,13 @@ def _solve_re(a: WizardAnswers, target: float) -> tuple[int | None, bool]:
     """Earliest FIRE age whose projected payout meets target (binary search)."""
     low = a.age_now + 1
     if a.semi_fire_enabled and a.semi_fire_age is not None:
-        # Częściowe FIRE kończy się przed pełnym FIRE — nie szukamy re, przy
-        # którym etap Barista/Coast zostałby po cichu pominięty.
+        # Partial FIRE ends before full FIRE — do not search an age at which
+        # the Barista/Coast stage would be silently dropped.
         low = max(low, int(a.semi_fire_age) + 1)
     high = int(a.plan_end_age) - 1
     if high < low:
-        # Barista/Coast wypada poza zadeklarowanym horyzontem — nie szukamy
-        # rozwiązania, które wymagałoby wydłużenia planu.
+        # Barista/Coast falls outside the declared horizon — do not look for a
+        # solution that would require a longer plan.
         return None, False
     if not _evaluate(_vary_re(a, high), target, a.bequest_target).met:
         return None, False
@@ -594,7 +593,7 @@ WIZARD_POLICIES = (
 
 
 def _policy_score(proj: PlanProjection) -> tuple[bool, float, float]:
-    """Najpierw spełnienie celu, potem wartość netto (wypłaty + majątek netto)."""
+    """Meeting the target first, then net value (payouts + net wealth)."""
     return (
         bool(proj.met),
         proj.total_withdrawn + proj.final_wealth_net,

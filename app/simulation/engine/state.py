@@ -21,7 +21,7 @@ class SimulationState:
     balances: dict[str, float] = field(default_factory=dict)
     basis: dict[str, float] = field(default_factory=dict)
     basis_employee: dict[str, float] = field(default_factory=dict)
-    # Część kosztu PPK z wpłat pracodawcy (przy zwrocie 30% idzie do ZUS).
+    # Employer part of the PPK basis (on a refund 30% of it goes to ZUS).
     basis_employer: dict[str, float] = field(default_factory=dict)
     account_rois: dict[str, float] = field(default_factory=dict)
     asset_exemptions: dict[str, float] = field(default_factory=dict)
@@ -173,7 +173,7 @@ def pick_liquid_target(
     stage_accounts: dict,
     preferred_bases: tuple[str, ...] = ("broker", "bonds", "deposit", "oki_inw", "cash"),
 ) -> str | None:
-    """Wybiera pierwsze płynne konto obecne w etapie wg preferencji bazowej."""
+    """First liquid account present in the stage, by base-key preference."""
     for base in preferred_bases:
         for acc in stage_accounts:
             if base_account_key(acc) == base:

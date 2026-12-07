@@ -1,7 +1,7 @@
-"""Test krachu: co się stanie z gotowym planem, gdy rynek spadnie w roku FIRE.
+"""Crash test: what happens to a finished plan when the market falls in the FIRE year.
 
-Cele brutto etapów zostają takie, jak wyliczył solver — sprawdzamy plan,
-a nie liczymy nowego. Jedna dodatkowa symulacja na scenariusz.
+Stage gross targets stay as solved — we test the plan rather than compute a
+new one. One extra simulation per scenario.
 """
 
 from app.simulation.cashflow import lifestyle_monthly_net
@@ -12,9 +12,9 @@ from app.simulation.planner.stages import _tl, crash_at_fire_event
 from app.simulation.schemas import SimulationInput, SimulationResult
 from app.simulation.summary import realization_window
 
-# Konta, których nie da się wydać w trakcie planu: ZUS (renta) i nieruchomość.
+# Accounts that cannot be spent during the plan: ZUS (pension) and real estate.
 _NOT_SPENDABLE = ("zus", "zus:ofe", "real_estate")
-# Portfel uznajemy za wyczerpany poniżej tej kwoty (szum zaokrągleń solvera).
+# Below this amount the portfolio counts as depleted (solver rounding noise).
 _DEPLETED_BELOW = 1_000.0
 
 
@@ -34,7 +34,7 @@ def _depletion_age(result: SimulationResult, start: int, end: int) -> int | None
 
 
 def crash_test(data: SimulationInput, target: float) -> CrashTest | None:
-    """Puszcza ``data`` (z rozwiązanymi celami brutto) z krachem w roku FIRE."""
+    """Run ``data`` (with solved gross targets) with a crash in the FIRE year."""
     start, end = realization_window(data)
     if start >= end or target <= 0:
         return None

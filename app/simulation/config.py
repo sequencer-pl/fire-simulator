@@ -19,7 +19,7 @@ ACCOUNT_LABELS = {
     "zus": "ZUS (emerytura)",
 }
 
-# Konta, których można mieć wiele niezależnych instancji (np. lokata:2, broker:2).
+# Accounts that can have several independent instances (e.g. deposit:2, broker:2).
 MULTI_INSTANCE_ACCOUNTS = (
     "broker",
     "deposit",
@@ -30,21 +30,21 @@ MULTI_INSTANCE_ACCOUNTS = (
 )
 
 
-# Wcześniejsza wypłata z PPK/PPE kosztuje więcej niż Belka od zysku: dopłaty
-# państwa przepadają, a 30% środków od pracodawcy trafia do ZUS. Przed progiem
-# wieku silnik sięga po nie dopiero, gdy zabraknie IKE i OIPE.
+# An early PPK/PPE payout costs more than Belka on gains: state top-ups are
+# forfeited and 30% of the employer money goes to ZUS. Before the age threshold
+# the engine taps them only after IKE and OIPE run out.
 EARLY_PENALTY_ACCOUNTS = frozenset({"ppk", "ppe"})
 
 
 def base_account_key(name: str) -> str:
-    """Zwraca bazowy typ konta (np. 'deposit' dla 'deposit:2', 'zus:ofe' bez zmian)."""
+    """Base account type ('deposit' for 'deposit:2'; 'zus:ofe' unchanged)."""
     if name == "zus:ofe":
         return "zus:ofe"
     return name.split(":", 1)[0]
 
 
 def account_display_label(name: str, custom_name: str = "") -> str:
-    """Czytelna etykieta konta uwzględniająca nazwę własną oraz numer instancji."""
+    """Readable account label, honouring a custom name and the instance number."""
     if custom_name and custom_name.strip():
         return custom_name.strip()
     if name in ACCOUNT_LABELS:
@@ -63,9 +63,9 @@ class AccountRules(BaseModel):
       - "none": no tax
       - "flat": flat-rate tax (tax_rate) on the tax_basis base
       - "scale": income taxed on PIT scale (on the full amount)
-      - "assets": annual asset value tax (OKI) — stawka z
-        ``TaxConfig.oki_rate_at`` od średniego stanu ponad asset_exemption;
-        wypłaty bez Belki.
+      - "assets": annual asset value tax (OKI) — rate from
+        ``TaxConfig.oki_rate_at`` on the average balance above asset_exemption;
+        payouts without Belka.
 
     Before min_withdrawal_age the account withdraws under the "early_*"
     regime (e.g. IKZE before 65 — scale; IKE before 60 — Belka on gains).
@@ -73,17 +73,17 @@ class AccountRules(BaseModel):
 
     tax_model: str = "none"
     tax_rate: float = 0.0
-    tax_basis: str = "gains"  # "gains" | "full" (tylko dla "flat")
+    tax_basis: str = "gains"  # "gains" | "full" ("flat" only)
     tax_periodic: bool = False  # tax deducted during accumulation on each interval
     min_withdrawal_age: int = 0
     early_tax_model: str = "none"
     early_tax_rate: float = 0.0
-    early_tax_basis: str = "full"  # "gains" | "full" (tylko dla "flat")
+    early_tax_basis: str = "full"  # "gains" | "full" ("flat" only)
     asset_exemption: float = 0.0
     asset_group: str | None = None  # accounts with the same asset_group share a common limit
     asset_class: str | None = None  # "inwestycyjne" | "oszczednosciowe" w ramach grupy
     risk_class: str = "market"  # safe | market | high | wrapper | illiquid
-    default_roi: float = 0.04  # domyślna realna stopa zwrotu (ponad inflacją)
+    default_roi: float = 0.04  # default real rate of return (above inflation)
 
 
 class Limits(BaseModel):
@@ -216,10 +216,10 @@ class ZusConfig(BaseModel):
 
 
 class B2bConfig(BaseModel):
-    """Stałe B2B (JDG) na dany rok.
+    """B2B (sole proprietorship) constants for a given year.
 
-    Trzymamy je w configu, bo preset 2027 musi je aktualizować razem z PIT
-    i limitami IKE/IKZE. Wartości 2027 są tam uzupełniane w ``default_config``.
+    Kept in the config because the 2027 preset updates them together with PIT
+    and the IKE/IKZE limits; ``default_config`` fills in the 2027 values.
     """
 
     preferential_base_monthly: float = 1_442.0
@@ -230,18 +230,18 @@ class B2bConfig(BaseModel):
     pension_rent_rate: float = 0.2752
     accident_rate: float = 0.0167
     fp_rate: float = 0.0245
-    # Dobrowolna składka chorobowa B2B (nie buduje kapitału emerytalnego).
+    # Voluntary B2B sickness contribution (does not build pension capital).
     sickness_rate: float = 0.0245
-    # Składka zdrowotna: minimalna oraz progi ryczałtu (przychód roczny).
+    # Health contribution: minimum and lump-sum tax brackets (annual revenue).
     min_health_monthly: float = 432.54
     lump_health_thresholds: tuple[float, float] = (60_000.0, 300_000.0)
     lump_health_amounts: tuple[float, float, float] = (498.35, 830.58, 1_495.04)
-    # True tylko dla presetów, w których kwoty zdrowotnej są projekcją.
+    # True only for presets whose health contribution amounts are a projection.
     health_amounts_projected: bool = False
     linear_health_rate: float = 0.049
     linear_health_deduction_annual: float = 14_100.0
-    # Fundusz Pracy (2,45%) jest obowiązkowy od podstawy równej co najmniej
-    # płacy minimalnej; poniżej progu obowiązują stawki bez FP.
+    # Fundusz Pracy (2.45%) is mandatory for a base of at least the minimum
+    # wage; below it the rates without FP apply.
     min_wage: float = 4_806.0
 
 
@@ -285,17 +285,17 @@ class LongevityConfig(BaseModel):
     """
 
     growth_months_per_year: float = Field(default=1.5, ge=0.0, le=5.0)
-    # Domyślny horyzont Asystenta: wiek, którego dożywa taki odsetek osób
-    # (app/simulation/longevity.py). 0,5 = mediana, mniej = ostrożniej.
+    # Default wizard horizon: the age this share of people survives to
+    # (app/simulation/longevity.py). 0.5 = median, lower = more cautious.
     plan_survival_probability: float = Field(default=0.25, ge=0.05, le=0.5)
 
 
 class CrashConfig(BaseModel):
-    """Zdarzenia rynkowe: domyślny krach Asystenta i mnożnik krypto.
+    """Market events: the wizard's default crash and the crypto multiplier.
 
-    ``depth`` i ``recovery_years`` opisują krach, który Asystent wstawia na
-    start FIRE. ``high_risk_multiplier`` dotyczy każdego zdarzenia rynkowego:
-    aktywa wysokiego ryzyka zmieniają się o tyle razy więcej niż rynek.
+    ``depth`` and ``recovery_years`` describe the crash the wizard places at
+    the start of FIRE. ``high_risk_multiplier`` applies to every market event:
+    high-risk assets move this many times more than the market.
     """
 
     depth: float = Field(default=0.30, ge=0.0, le=0.9)
@@ -304,13 +304,13 @@ class CrashConfig(BaseModel):
 
 
 class RiskProfile(BaseModel):
-    """Limity koncentracji nowych wpłat dla profilu ryzyka.
+    """Concentration limits for new contributions in a risk profile.
 
-    Procenty odnoszą się do miesięcznej puli wpłat (nie do istniejącego
-    portfela). ``max_market`` i ``max_crypto`` dotyczą całej puli — także
-    rynkowych wariantów IKE/IKZE/OIPE — a ``max_single_taxable`` tylko kont
-    taxable. ``min_safe`` liczy bezpieczne aktywa w całej puli, w tym
-    bezpieczne warianty wrapperów.
+    Percentages refer to the monthly contribution pool (not the existing
+    portfolio). ``max_market`` and ``max_crypto`` cover the whole pool —
+    including market variants of IKE/IKZE/OIPE — and ``max_single_taxable``
+    only taxable accounts. ``min_safe`` counts safe assets in the whole pool,
+    safe wrapper variants included.
     """
 
     label: str
@@ -348,7 +348,7 @@ def default_risk_profiles() -> dict[str, RiskProfile]:
 
 
 class WrapperVehicle(BaseModel):
-    """Rodzaj inwestycji wewnątrz opakowania IKE/IKZE/OIPE."""
+    """Investment vehicle inside an IKE/IKZE/OIPE wrapper."""
 
     label: str
     risk_class: Literal["safe", "market"] = "market"
@@ -382,10 +382,10 @@ def default_wrapper_vehicle_options() -> dict[str, list[str]]:
 
 
 class ScenarioModifier(BaseModel):
-    """Delty rynkowe nakładane na globalny config dla bessy/hossy.
+    """Market deltas applied to the global config for bear/bull scenarios.
 
-    Scenariusz zmienia tylko założenia rynkowe (inflacja, ROI, waloryzacja ZUS).
-    Indeksacja progów PIT pozostaje założeniem z configu.
+    A scenario changes market assumptions only (inflation, ROI, ZUS
+    indexation). PIT threshold indexation stays a config assumption.
     """
 
     label: str = ""
@@ -438,23 +438,23 @@ class TaxConfig(BaseModel):
     threshold: float = 120_000
     rate_lower: float = 0.12
     rate_upper: float = 0.32
-    # Trzy progi PIT (wariant ręczny; projekt UD458 zawetowany 27.11.2026):
-    # None = skala 2-progowa.
+    # Third PIT threshold (manual variant; draft UD458 vetoed on 27.11.2026):
+    # None = two-threshold scale.
     threshold2: float | None = None
     rate_middle: float | None = None
-    # Danina solidarnościowa od nadwyżki ponad próg (4% w 2026 i 2027;
-    # 5% tylko jako ręczny wariant — projekt UD458 zawetowany).
+    # Solidarity levy on income above the threshold (4% in 2026 and 2027;
+    # 5% only as a manual variant — draft UD458 vetoed).
     solidarity_levy_threshold: float = 1_000_000
     solidarity_levy_rate: float = 0.04
-    # Składka zdrowotna pracownika (9% podstawy po odjęciu ZUS pracownika).
+    # Employee health contribution (9% of the base after employee ZUS).
     health_rate: float = 0.09
-    # Limit przychodów dla 50% KUP (120k w 2026 i 2027; 130k tylko ręcznie).
+    # Income cap for 50% author costs (120k in 2026 and 2027; 130k manual only).
     author_costs_limit: float = 120_000
     deductible_costs: float = 3600.0
     inflation: float = 0.025
-    # Nominalna indeksacja progów PIT (kwota wolna, progi, KUP, próg daniny).
-    # None = indeksacja równa inflacji (progi stałe realnie); 0.0 = progi
-    # zamrożone nominalnie, więc realnie maleją co roku o inflację.
+    # Nominal indexation of PIT thresholds (tax-free amount, thresholds, KUP,
+    # levy threshold). None = indexed with inflation (constant in real terms);
+    # 0.0 = frozen nominally, so they shrink in real terms by inflation.
     threshold_indexation: float | None = 0.015
     limits: Limits = Field(default_factory=Limits)
     accounts: dict[str, AccountRules] = Field(default_factory=default_account_rules)
@@ -464,9 +464,9 @@ class TaxConfig(BaseModel):
     crash: CrashConfig = Field(default_factory=CrashConfig)
     ppk: PpkConfig = Field(default_factory=PpkConfig)
     ppe: PpeConfig = Field(default_factory=PpeConfig)
-    # OKI (ustawa o OKI): 0,85% ustawowo w 2027; od 2028 19% stopy referencyjnej
-    # NBP z 31 października roku poprzedniego, nie mniej niż 0,1%. Stopa NBP to
-    # założenie stałe na cały horyzont — aktualizuj po obwieszczeniu MF.
+    # OKI (OKI act): statutory 0.85% in 2027; from 2028 19% of the NBP reference
+    # rate as of 31 October of the previous year, at least 0.1%. The NBP rate is
+    # a constant assumption for the whole horizon — update after the MF notice.
     oki_rate_2027: float = 0.0085
     # Private rental lump-sum tax (ustawa o zryczałtowanym podatku dochodowym):
     # lower rate up to the annual revenue threshold, upper rate on the excess.
@@ -486,10 +486,10 @@ class TaxConfig(BaseModel):
     )
 
     def oki_rate_at(self, year: int) -> float:
-        """Stawka podatku od aktywów OKI dla roku kalendarzowego.
+        """OKI asset tax rate for a calendar year.
 
-        2026: brak podatku (OKI startują od 2027). 2027: 0,85%. Od 2028:
-        19% stopy referencyjnej NBP, nie mniej niż ``oki_rate_floor``.
+        2026: no tax (OKI start in 2027). 2027: 0.85%. From 2028: 19% of the
+        NBP reference rate, at least ``oki_rate_floor``.
         """
         if year < 2027:
             return 0.0
@@ -509,21 +509,21 @@ class TaxConfig(BaseModel):
         return self
 
     def threshold_factor(self, years: int = 0) -> float:
-        """Realny mnożnik progów nominalnych po ``years`` latach od startu.
+        """Real multiplier of nominal thresholds ``years`` after the start.
 
-        Progi indeksowane stopą ``threshold_indexation`` w świecie o inflacji
-        ``inflation`` zmieniają się realnie o ((1+idx)/(1+infl))^lata.
-        None = indeksacja równa inflacji, czyli progi stałe realnie (mnożnik 1).
+        Thresholds indexed at ``threshold_indexation`` under ``inflation``
+        change in real terms by ((1+idx)/(1+infl))^years. None = indexed with
+        inflation, i.e. constant in real terms (multiplier 1).
         """
         if self.threshold_indexation is None or years <= 0:
             return 1.0
         return ((1 + self.threshold_indexation) / (1 + self.inflation)) ** years
 
     def scale_kwargs(self, years: int = 0) -> dict:
-        """Parametry skali PIT do przekazania wprost do scale_tax().
+        """PIT scale parameters to pass straight to scale_tax().
 
-        ``years`` — lata od startu symulacji; progi i kwota wolna są
-        przeliczane na wartości realne przez ``threshold_factor``.
+        ``years`` — years since the simulation start; thresholds and the
+        tax-free amount are converted to real values by ``threshold_factor``.
         """
         factor = self.threshold_factor(years)
         return {
@@ -536,7 +536,7 @@ class TaxConfig(BaseModel):
         }
 
     def solidarity_levy_threshold_at(self, years: int = 0) -> float:
-        """Realny próg daniny solidarnościowej po ``years`` latach."""
+        """Real solidarity levy threshold after ``years`` years."""
         return self.solidarity_levy_threshold * self.threshold_factor(years)
 
     def deductible_costs_at(self, years: int = 0) -> float:
@@ -544,7 +544,7 @@ class TaxConfig(BaseModel):
         return self.deductible_costs * self.threshold_factor(years)
 
     def get_account_rules(self, name: str) -> AccountRules | None:
-        """Zwraca reguły konta, wspierając wielokrotne instancje (np. 'deposit:2')."""
+        """Account rules, supporting multiple instances (e.g. 'deposit:2')."""
         if name in self.accounts:
             return self.accounts[name]
         return self.accounts.get(base_account_key(name))
@@ -553,10 +553,10 @@ class TaxConfig(BaseModel):
 def default_config(year: int = 2026) -> TaxConfig:
     cfg = TaxConfig(year=year)
     if year == 2027:
-        # Projekt UD458 (skala 12/24/32%, progi 130/150 tys., danina 5%)
-        # został zawetowany 27.11.2026 i nie został opublikowany. Preset 2027
-        # aktualizuje tylko limity i składki; PIT zostaje taki jak w 2026.
-        # Oficjalne limity MRPiPS na 2027 (Monitor Polski, październik 2026).
+        # Draft UD458 (12/24/32% scale, 130/150k thresholds, 5% levy) was
+        # vetoed on 27.11.2026 and never published. The 2027 preset updates
+        # only limits and contributions; PIT stays as in 2026.
+        # Official MRPiPS limits for 2027 (Monitor Polski, October 2026).
         cfg.limits = Limits(
             ike_annual=30_099.0,
             ikze_annual=12_039.60,
@@ -565,13 +565,13 @@ def default_config(year: int = 2026) -> TaxConfig:
             ppe_additional_annual=45_148.50,
         )
         cfg.zus.limit_base_annual = 300_990.0
-        # 60% × 10 033 zł (przeciętne wynagrodzenie użyte do limitów 2027).
+        # 60% × 10,033 zł (average wage used for the 2027 limits).
         cfg.zus.b2b_base_monthly = 6_019.80
         cfg.b2b = B2bConfig(
             preferential_base_monthly=1_485.0,
             min_health_monthly=445.50,
-            # GUS ogłasza podstawę zdrowotnej ryczałtu dopiero w styczniu
-            # następnego roku; do tego czasu spójna projekcja od 10 033 zł
+            # GUS publishes the lump-sum health base only in January of the
+            # following year; until then a consistent projection from 10,033 zł
             # (60% / 100% / 180% × 9%).
             lump_health_amounts=(541.78, 902.97, 1_625.35),
             health_amounts_projected=True,

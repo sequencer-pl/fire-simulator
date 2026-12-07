@@ -1,11 +1,11 @@
-"""Optymalizator planu Asystenta.
+"""Wizard plan optimizer.
 
-Warstwa nad deterministycznym symulatorem: bierze alokację sugerowaną przez
-planner i sprawdza kilka wariantów wieku rozpoczęcia ZUS. Nie przeszukuje
-przestrzeni alokacji — deterministyczna reguła wypełniania limitów wygrywa
-z nią w pomiarach, a każdy dodatkowy kandydat to pełna symulacja.
+A layer over the deterministic simulator: takes the allocation suggested by
+the planner and checks a few ZUS start age variants. It does not search the
+allocation space — the deterministic limit-filling rule beat such search in
+measurements, and every extra candidate is a full simulation.
 
-Wynik jest sugestią, nie dowodem optimum.
+The result is a suggestion, not a proof of optimality.
 """
 
 from __future__ import annotations
@@ -30,9 +30,9 @@ from app.simulation.schemas import SimulationResult
 
 Objective = Literal["payout", "total"]
 
-# Wiek ZUS sprawdzany względem bazowego (ustawowego lub wskazanego przez
-# użytkownika). Siatka jest zgrubna celowo: przy niepewnym ROI dokładniejszy
-# skan nie zmienia decyzji.
+# ZUS ages checked relative to the base one (statutory or user-chosen). The
+# grid is coarse on purpose: with uncertain ROI a finer scan does not change
+# the decision.
 ZUS_AGE_OFFSETS = (0, 3, 5, 7, 10)
 
 BUCKETS = ("safe", "market", "high")
@@ -278,8 +278,8 @@ def _evaluate_weights(
         deep=True,
     )
     data = build_stages(candidate_answers)
-    # 12 iteracji wystarcza: wynik różni się od pełnych 24/25 o <0,05%,
-    # a porównanie wieków ZUS nie potrzebuje groszowej precyzji.
+    # 12 iterations are enough: the result differs from the full 24/25 by
+    # <0.05%, and comparing ZUS ages does not need grosz precision.
     payout, feasible = _solve_payout(
         data, bequest, bisection_iter=12, grossup_iter=12
     )
@@ -320,11 +320,11 @@ def optimize_plan(
     max_candidates: int = 8,
     search_budget: int = 26,
 ) -> PlanOptimizerResult:
-    """Porównaj bazowy wiek ZUS z kilkoma późniejszymi wariantami.
+    """Compare the base ZUS age with a few later variants.
 
-    Alokacja pochodzi z ``suggest_allocation_plan`` (ta sama reguła, którą
-    widzi użytkownik w Asystencie) i nie jest przeszukiwana. Każdy wariant wieku
-    jest sprawdzany pełnym symulatorem.
+    The allocation comes from ``suggest_allocation_plan`` (the same rule the
+    user sees in the wizard) and is not searched. Every age variant is checked
+    with the full simulator.
     """
     a = _normalize_salary(a)
     config = resolve_config(a)

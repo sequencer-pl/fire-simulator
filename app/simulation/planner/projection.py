@@ -1,4 +1,4 @@
-"""Metryki etapów i faz, wykres projekcji — prezentacja wyniku silnika."""
+"""Stage and phase metrics, projection chart — presentation of the engine result."""
 
 from app.simulation.config import base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
@@ -23,7 +23,7 @@ from app.simulation.summary import (
 
 
 def _logical_stage_name(name: str) -> str:
-    """Usuń techniczny sufiks dodany przy podziale etapu."""
+    """Strip the technical suffix added when a stage is split."""
     for marker in (" (z zobowiązaniem)", " (po zobowiązaniu"):
         if marker in name:
             return name.split(marker, 1)[0]
@@ -33,10 +33,10 @@ def _logical_stage_name(name: str) -> str:
 def _logical_realization_groups(
     stages: list[StageInput],
 ) -> list[tuple[StageInput, int, int, str]]:
-    """Połącz techniczne segmenty w logiczne etapy realizacji.
+    """Merge technical segments into logical withdrawal stages.
 
-    Zwraca ``(pierwszy_segment, start, end, nazwa)`` w kolejności występowania.
-    Etapy bez ``origin_stage_id`` (np. stare importy) pozostają osobno.
+    Returns ``(first_segment, start, end, name)`` in order of appearance.
+    Stages without ``origin_stage_id`` (e.g. from the simulator) stay separate.
     """
     groups: dict[str, list[StageInput]] = {}
     order: list[str] = []
@@ -148,7 +148,7 @@ def _payout_averages(
 def _lifestyle_averages(
     data: SimulationInput, result: SimulationResult, start_age: int, end_age: int
 ) -> tuple[float, float, float, float, float, float]:
-    """Średni dochód netto, budżet, portfel, ZUS, praca i zobowiązania."""
+    """Average net income, budget, portfolio, ZUS, work and obligations."""
     years = [year for year in result.years if start_age <= year.age < end_age]
     if not years:
         return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
@@ -459,7 +459,7 @@ def _phase_metrics(
 def _accumulation_phases(
     data: SimulationInput, result: SimulationResult
 ) -> list[AccumulationPhase]:
-    """Etapy akumulacji per konto — także dla kont, które później znikają."""
+    """Accumulation periods per account — also for accounts that later disappear."""
     phases: list[AccumulationPhase] = []
     years_by_age = {year.age: year for year in result.years}
     first_accum_start = min(
@@ -523,19 +523,19 @@ def _accumulation_phases(
 def _account_phases(
     data: SimulationInput, result: SimulationResult
 ) -> list[AccountPhase]:
-    """Grupuje lata z wypłatami danego konta w zwarte fazy.
+    """Group an account's payout years into contiguous phases.
 
-    Podatek jednorazowy IKZE (zwrot przed 65) jest pokazywany osobno: wypłata
-    w tym roku pochodzi już z kapitału netto, więc nie odejmujemy go drugi raz
-    od miesięcznej kwoty.
+    The one-off IKZE tax (early return) is shown separately: that year's
+    payout already comes from net capital, so it is not deducted again from
+    the monthly amount.
     """
     accum_start: dict[str, int] = {}
     for si in data.stages:
         if si.stage_type != "accumulation":
             continue
         for acc, cfg in si.accounts.items():
-            # Konta dodane w locie po wcześniejszym zwrocie (broker/lokata)
-            # mają zerowe saldo i wpłaty w akumulacji — nie rysuj tam paska.
+            # Accounts added on the fly after an early return (broker/deposit)
+            # have no balance or contributions in accumulation — no bar there.
             funded = cfg.starting_balance > 0 or cfg.annual_contribution > 0
             if acc == "zus":
                 funded = funded or cfg.monthly_base > 0
@@ -601,8 +601,8 @@ def _account_phases(
             if not active:
                 flush(account)
                 continue
-            # Wcześniejszy zwrot IKZE: to jednorazowy podatek, a netto jest
-            # reinwestowane w innym koncie — nie pokazujemy wiersza „0 zł”.
+            # Early IKZE return: a one-off tax with the net reinvested in another
+            # account — do not show a "0 zł" row.
             if gross <= 0.005 and lump > 0.005:
                 flush(account)
                 continue
@@ -698,12 +698,12 @@ def _extend_chart_to_100(
     *,
     max_age: int = 100,
 ) -> PlanProjection:
-    """Dorysuj wykresy do 100 r.ż., nawet gdy horyzont planu jest krótszy.
+    """Extend charts to age 100 even when the plan horizon is shorter.
 
-    Gantt już pokazuje ZUS do 100, bo etap ZUS wystaje poza horyzont. Wykresy
-    korzystają z lat symulacji, więc bez tej dogrywki kończyły się na horyzoncie.
-    Liczymy tylko ciąg dalszy (ZUS + pasywny wzrost portfela) i podmieniamy
-    wyłącznie ``chart`` — metryki planu nadal dotyczą horyzontu.
+    Gantt already shows ZUS to 100 because the ZUS stage extends past the
+    horizon. Charts use simulation years, so without this they ended at the
+    horizon. Only the continuation (ZUS + passive portfolio growth) is
+    computed and only ``chart`` is replaced — plan metrics keep the horizon.
     """
     if data.max_age >= max_age:
         return projection
@@ -732,9 +732,9 @@ def _extend_chart_to_100(
             )
         )
 
-    # Wykres nie może ponownie rozwiązywać planu: targety etapów są już
-    # wypieczone przez solver. Replay z ``None`` zachowuje je i pozwala
-    # wyliczyć wyłącznie kontynuację po horyzoncie.
+    # The chart must not re-solve the plan: stage targets are already baked by
+    # the solver. Replaying with ``None`` keeps them and computes only the
+    # continuation past the horizon.
     try:
         chart_result = simulate(chart_data, None)
     except ValueError:
@@ -764,8 +764,8 @@ def _project(
         for year in result.years
         if start <= year.age < end
     ]
-    # Cel jest budżetem na życie po zobowiązaniach. Metryka jest spełniona,
-    # gdy w żadnym roku realizacji budżet nie spada poniżej celu.
+    # The target is the living budget after obligations. It is met when the
+    # budget does not fall below it in any withdrawal year.
     tolerance = max(0.5, _tl(target)) if target and target > 0 else 0.5
     floor = (target - tolerance) if target and target > 0 else 0.5
     exhaust = None
@@ -837,10 +837,10 @@ def _project(
 def _extend_chart_for_simulator(
     data: SimulationInput, projection: PlanProjection, *, max_age: int = 100
 ) -> PlanProjection:
-    """Dograj sam ZUS po horyzoncie, jeśli etap ZUS wystaje poza symulację.
+    """Append ZUS-only years past the horizon when the ZUS stage extends beyond it.
 
-    Symulator liczy metryki do ``max_age``, ale Gantt pokazuje ZUS do 100.
-    Bez tej dogrywki wykres wypłat kończył się wcześniej niż w Asystencie.
+    The simulator computes metrics up to ``max_age``, but Gantt shows ZUS to
+    100. Without this the payout chart ended earlier than in the wizard.
     """
     if data.max_age >= max_age:
         return projection
@@ -851,8 +851,8 @@ def _extend_chart_for_simulator(
     ]
     if not zus_ends or max(zus_ends) <= data.max_age + 1:
         return projection
-    # Nie przedłużaj wykresu, jeśli po horyzoncie działa jeszcze etap
-    # z portfelem — wtedy limity/cele mogłyby się różnić od oryginału.
+    # Do not extend the chart when a portfolio stage still runs past the
+    # horizon — limits and targets could then differ from the original.
     portfolio_after = any(
         stage.stage_type == "withdrawal"
         and stage.end_age > data.max_age + 1
@@ -870,10 +870,10 @@ def build_projection(
     target: float | None = None,
     bequest: float = 0.0,
 ) -> PlanProjection:
-    """Publiczny wrapper: projekcja prezentacyjna dla dowolnego wyniku.
+    """Presentation projection for any result.
 
-    Używany przez Symulator, żeby pokazać ten sam timeline, Gantt i wykresy
-    co Asystent, bez przechodzenia przez solver kreatora.
+    Used by the simulator to show the same timeline, Gantt and charts as the
+    wizard without going through the wizard solver.
     """
     projection = _project(data, result, target, bequest)
     if target is None or target <= 0:

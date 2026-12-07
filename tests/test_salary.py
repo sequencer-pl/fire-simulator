@@ -245,17 +245,17 @@ def test_etat_net_respects_annual_zus_cap():
 
 
 def test_b2b_social_base_respects_annual_cap():
-    from app.simulation.salary import b2b_zus_base_and_social
+    from app.simulation.salary import b2b_social_monthly
 
-    base, social = b2b_zus_base_and_social("custom", CFG, 25_000)
+    base, social = b2b_social_monthly("custom", CFG, 25_000)
     assert base == pytest.approx(25_000)
     assert social < 25_000 * CFG.b2b.social_rate_full
 
 
 def test_b2b_custom_base_below_minimum_wage_has_no_fundusz_pracy():
-    from app.simulation.salary import b2b_zus_base_and_social
+    from app.simulation.salary import b2b_social_monthly
 
-    base, social = b2b_zus_base_and_social("custom", CFG, 3_500)
+    base, social = b2b_social_monthly("custom", CFG, 3_500)
     assert base == pytest.approx(3_500)
     assert social == pytest.approx(
         base * (CFG.b2b.pension_rent_rate + CFG.b2b.accident_rate), abs=0.01
@@ -264,9 +264,9 @@ def test_b2b_custom_base_below_minimum_wage_has_no_fundusz_pracy():
 
 
 def test_b2b_custom_base_at_minimum_wage_includes_fundusz_pracy():
-    from app.simulation.salary import b2b_zus_base_and_social
+    from app.simulation.salary import b2b_social_monthly
 
-    base, social = b2b_zus_base_and_social("custom", CFG, CFG.b2b.min_wage)
+    base, social = b2b_social_monthly("custom", CFG, CFG.b2b.min_wage)
     assert social == pytest.approx(base * CFG.b2b.social_rate_full, abs=0.01)
 
 

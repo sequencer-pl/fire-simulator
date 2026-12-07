@@ -16,7 +16,7 @@ from app.simulation.zus import (
 
 
 def _first_withdrawal_age(state: SimulationState, name: str) -> int | None:
-    """Pierwszy rok, w którym konto faktycznie płaci (wypłata lub zwrot IKZE)."""
+    """First year the account actually pays out (withdrawal or IKZE return)."""
     ages: list[int] = []
     for age, computed in state.computed.items():
         if computed.get("withdrawal", {}).get(name, 0.0) > 1e-6:

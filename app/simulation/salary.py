@@ -2,7 +2,7 @@
 
 The wizard lets the user declare either gross or net pay. Net is the real
 take-home amount and the base for "% of salary" displays. For B2B the
-conversion depends on the tax form (ryczałt / liniowy / skala) and the ZUS
+conversion depends on the tax form (lump sum / flat / scale) and the ZUS
 base, so the caller passes those explicitly.
 """
 
@@ -13,10 +13,10 @@ MONTHS_PER_YEAR = 12
 
 
 def etat_annual_social(gross_monthly: float, config: TaxConfig) -> tuple[float, float]:
-    """Roczne składki społeczne pracownika: (emerytalna+rentowa, chorobowa).
+    """Employee's annual social contributions: (pension+disability, sickness).
 
-    Emerytalna i rentowa są objęte rocznym limitem 30-krotności; chorobowa
-    (2,45%) nie. Zwracamy kwoty roczne, bo limit jest roczny.
+    Pension and disability contributions are capped by the annual 30x limit;
+    sickness is not. Amounts are annual because the limit is annual.
     """
     annual = max(0.0, gross_monthly) * MONTHS_PER_YEAR
     zus = config.zus
@@ -27,7 +27,7 @@ def etat_annual_social(gross_monthly: float, config: TaxConfig) -> tuple[float, 
 
 
 def etat_taxable_income(gross_monthly: float, config: TaxConfig) -> float:
-    """Roczny dochód etatu do PIT (po składkach społecznych i KUP)."""
+    """Annual employment income for PIT (after social contributions and KUP)."""
     pension_rent, sickness = etat_annual_social(gross_monthly, config)
     annual = max(0.0, gross_monthly) * MONTHS_PER_YEAR
     return max(0.0, annual - pension_rent - sickness - config.deductible_costs)
@@ -38,7 +38,7 @@ def _b2b_base_and_full(
     config: TaxConfig,
     custom_base: float = 5_652.0,
 ) -> tuple[float, bool]:
-    """Podstawa ZUS i flaga pełnych składek (FP) dla danego trybu."""
+    """ZUS base and the full-contributions (FP) flag for the given mode."""
     b2b = config.b2b
     if zus_mode == "startup_relief":
         return 0.0, False
@@ -46,8 +46,8 @@ def _b2b_base_and_full(
         return b2b.preferential_base_monthly, False
     if zus_mode == "custom":
         base = max(0.0, custom_base)
-        # Fundusz Pracy (2,45%) jest obowiązkowy od podstawy równej co najmniej
-        # płacy minimalnej; poniżej progu obowiązują stawki bez FP.
+        # Fundusz Pracy is mandatory for a base of at least the minimum wage;
+        # below it the rates without FP apply.
         return base, base >= b2b.min_wage
     return config.zus.b2b_base_monthly, True
 
@@ -78,26 +78,15 @@ def b2b_social_monthly(
     *,
     sickness: bool = False,
 ) -> tuple[float, float]:
-    """Zwraca (miesięczna podstawa wymiaru, miesięczna składka społeczna ZUS).
+    """Return (monthly contribution base, monthly ZUS social contribution).
 
-    Emerytalna+rentowa są ograniczone rocznym limitem 30-krotności; wypadkowa,
-    chorobowa i Fundusz Pracy liczone są od pełnej podstawy.
+    Pension+disability are capped by the annual 30x limit; accident, sickness
+    and Fundusz Pracy are computed on the full base.
     """
     base, full = _b2b_base_and_full(zus_mode, config, custom_base)
     if base <= 0:
         return 0.0, 0.0
     return base, _b2b_social_for_base(base, full, config, sickness=sickness)
-
-
-def b2b_zus_base_and_social(
-    zus_mode: str,
-    config: TaxConfig,
-    custom_base: float = 5_652.0,
-    *,
-    sickness: bool = False,
-) -> tuple[float, float]:
-    """Kompatybilny wrapper: (podstawa miesięczna, składka społeczna miesięczna)."""
-    return b2b_social_monthly(zus_mode, config, custom_base, sickness=sickness)
 
 
 def b2b_social_timeboxed(
@@ -109,7 +98,7 @@ def b2b_social_timeboxed(
     *,
     sickness: bool = False,
 ) -> tuple[float, float]:
-    """Uśrednia przejściową ulgę na horyzoncie planu.
+    """Average a temporary ZUS relief over the plan horizon.
 
     Relief/preferential ZUS lasts ``months_left`` months, then full ZUS applies.
     """
@@ -134,12 +123,12 @@ def b2b_social_timeboxed(
     )
 
 
-def _ryczalt_health_annual(
+def _lump_sum_health_annual(
     revenue_monthly: float,
     social_monthly: float,
     config: TaxConfig,
 ) -> float:
-    """Roczna zdrowotna ryczałtu z narastającym przekraczaniem progów."""
+    """Annual lump-sum health contribution as revenue crosses the brackets."""
     low, high = config.b2b.lump_health_thresholds
     amounts = config.b2b.lump_health_amounts
     monthly_base = max(0.0, revenue_monthly - social_monthly)
@@ -169,10 +158,10 @@ def b2b_net_from_gross(
     zus_months_left: int = 0,
     zus_horizon_months: int = MONTHS_PER_YEAR,
 ) -> float:
-    """Miesięczna kwota „na czysto” dla B2B z przychodu z faktur.
+    """Monthly B2B take-home amount from invoiced revenue.
 
-    ``costs_monthly`` obniża gotówkę; na ryczałcie nie zmniejsza podstawy
-    podatku ani progu zdrowotnej. Na liniowym/skali zmniejsza dochód.
+    ``costs_monthly`` lowers cash; under the lump sum it does not lower the
+    tax base or the health bracket. Under flat/scale it lowers income.
     """
     rev = max(0.0, revenue_monthly)
     costs = max(0.0, costs_monthly)
@@ -190,7 +179,7 @@ def b2b_net_from_gross(
     annual_social = social_m * MONTHS_PER_YEAR
 
     if tax_form == "lump_sum":
-        annual_health = _ryczalt_health_annual(rev, social_m, config)
+        annual_health = _lump_sum_health_annual(rev, social_m, config)
         health_m = annual_health / MONTHS_PER_YEAR
         taxable = max(0.0, annual_rev - annual_social - 0.5 * annual_health)
         tax_annual = taxable * max(0.0, lump_rate)
@@ -233,7 +222,7 @@ def b2b_gross_from_net(
     zus_months_left: int = 0,
     zus_horizon_months: int = MONTHS_PER_YEAR,
 ) -> float:
-    """Przychód miesięczny na B2B, z którego zostaje ``net_monthly`` na rękę."""
+    """Monthly B2B revenue that leaves ``net_monthly`` take-home."""
     net = max(0.0, net_monthly)
     costs = max(0.0, costs_monthly)
     if net <= 0:
@@ -288,9 +277,9 @@ def net_from_gross(gross_monthly: float, config: TaxConfig, *, ppk_pct: float = 
     annual = gross * MONTHS_PER_YEAR
     pension_rent, sickness = etat_annual_social(gross, config)
     zus_annual = pension_rent + sickness
-    # Podstawa zdrowotnej to bieżące wynagrodzenie pomniejszone o składki
-    # społeczne; przy przekroczeniu limitu 30× emerytalna+rentowa już nie
-    # schodzą, więc zdrowotna liczy się od większej podstawy.
+    # The health base is current pay minus social contributions; past the 30x
+    # limit pension+disability are no longer deducted, so health is computed
+    # on a larger base.
     zus_monthly = zus_annual / MONTHS_PER_YEAR
     health = max(0.0, gross - zus_monthly) * config.health_rate
     annual_income = max(0.0, annual - zus_annual - config.deductible_costs)

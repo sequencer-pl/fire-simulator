@@ -1,8 +1,7 @@
-"""Lekkie limity żądań dla endpointów kosztownych lub podatnych na nadużycia.
+"""Lightweight rate limits for expensive or abuse-prone endpoints.
 
-Aplikacja jest bezstanowa (dane użytkownika zostają w przeglądarce), więc
-licznik in-memory wystarcza. W razie skalowania trzeba go zastąpić
-współdzielonym store'em (Redis itp.).
+The app is stateless (user data stays in the browser), so an in-memory counter
+is enough. Scaling out would need a shared store (Redis etc.).
 """
 
 from __future__ import annotations
@@ -56,8 +55,8 @@ class SlidingWindowLimiter:
 LIMITS: dict[str, SlidingWindowLimiter] = {
     "simulate": SlidingWindowLimiter(limit=30, window_seconds=60),
     "wizard_plan": SlidingWindowLimiter(limit=6, window_seconds=60),
-    # Plan z krachem Asystent dociąga w tle po każdym planie; osobny limit,
-    # żeby nie zjadał budżetu zwykłych przeliczeń.
+    # The wizard fetches the crash plan in the background after every plan;
+    # a separate limit keeps it from eating the regular budget.
     "wizard_crash": SlidingWindowLimiter(limit=6, window_seconds=60),
     "wizard_optimize": SlidingWindowLimiter(limit=3, window_seconds=60),
     "wizard_suggest": SlidingWindowLimiter(limit=20, window_seconds=60),
@@ -68,9 +67,9 @@ LIMITS: dict[str, SlidingWindowLimiter] = {
 def client_ip(request: Request) -> str:
     """Best-effort client IP.
 
-    Poza produkcją ufamy tylko bezpośredniemu połączeniu. W produkcji (Render)
-    bierzemy ostatni wpis X-Forwarded-For — to adres dopisany przez proxy;
-    pierwszy wpis klient może podrobić.
+    Outside production only the direct connection is trusted. In production
+    (Render) the last X-Forwarded-For entry is used — the proxy appends it;
+    the client can forge the first one.
     """
     if os.environ.get("FIRE_ENV") == "production":
         forwarded = request.headers.get("x-forwarded-for")

@@ -165,8 +165,8 @@ def process_stages(
             eff_monthly_target = max(0.0, stage_target - stage_input.part_time_gross_monthly)
             desired_withdrawal = max(0.0, eff_monthly_target * MONTHS_PER_YEAR - zus_net_pension)
 
-        # Barista FIRE / Sabbatical: praca na część etatu w okresie realizacji
-        # nadal odkłada mniejsze składki do ZUS przed osiągnięciem wieku emerytalnego.
+        # Barista FIRE / sabbatical: part-time work during withdrawal still pays
+        # smaller ZUS contributions before the retirement age.
         if (
             stage_input.stage_type == "withdrawal"
             and stage_input.part_time_zus_base > 0
@@ -219,9 +219,9 @@ def process_stages(
                 accumulate_ppe(state, accounts_config["ppe"], monthly_gross, age)
                 processed_accounts.add("ppe")
 
-        # Nieruchomości inwestycyjne (nieruchomosc, nieruchomosc:2, ...):
-        # niepodzielne mury rosną wg ROI, generują czynsz najmu (ryczałt 8,5%/12,5%)
-        # i mogą zostać spieniężone w wybranym wieku (liquidation_age) z 0% PIT.
+        # Investment real estate (real_estate, real_estate:2, ...): indivisible
+        # property grows at ROI, earns rent (rental lump-sum tax) and can be
+        # sold at a chosen age (liquidation_age) without PIT.
         pending_rent_reinvestments: list[tuple[str, float]] = []
         for name in list(accounts_config.keys()):
             if base_account_key(name) != "real_estate":

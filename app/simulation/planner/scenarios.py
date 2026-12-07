@@ -1,4 +1,4 @@
-"""Punkt wejścia ``plan``: ścieżka Asystenta w trzech scenariuszach rynkowych."""
+"""The ``plan`` entry point: a wizard path in three market scenarios."""
 
 from app.simulation.config import WRAPPER_ACCOUNTS, base_account_key
 from app.simulation.planner.allocation import (
@@ -35,7 +35,7 @@ from app.simulation.summary import build_summary
 def _plan_crash_test(
     path: int, data: SimulationInput, proj: PlanProjection, target: float | None
 ) -> CrashTest | None:
-    """Test krachu tylko dla planu, który bez krachu spełnia cel."""
+    """Crash test only for a plan that meets the target without a crash."""
     if not proj.met or data.events:
         return None
     reference = proj.min_monthly if path == 1 else target
@@ -59,11 +59,11 @@ def plan(
     scenarios: bool = True,
     extend_chart: bool = True,
 ) -> WizardPlanResult:
-    """Plan dla jednej ścieżki; ``scenarios=False`` pomija 3 scenariusze rynkowe.
+    """Plan for one path; ``scenarios=False`` skips the 3 market scenarios.
 
-    Asystent zawsze potrzebuje scenariuszy (karty w kroku 6), ale testy i
-    wewnętrzne wywołania, które patrzą tylko na wynik główny, mogą je pominąć —
-    to oszczędza dwa pełne przeliczenia solvera.
+    The wizard always needs scenarios (cards in step 6), but tests and internal
+    calls that look only at the main result may skip them — this saves two
+    full solver runs.
     """
     a = _normalize_salary(a)
     plan_config = _config_for_answers(a)

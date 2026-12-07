@@ -1,15 +1,14 @@
-"""Wspólne przeliczenia dochodu i budżetu na życie.
+"""Shared income and living-budget calculations.
 
-Trzymamy je poza ``summary.py``, bo z tych samych definicji korzysta silnik
-(roczne pola wyniku) i warstwa metryk. Dzięki temu front i backend nie liczą
-budżetu dwiema różnymi metodami.
+Kept outside ``summary.py`` because the engine (yearly result fields) and the
+metrics layer use the same definitions, so the budget is computed one way.
 """
 
 from app.simulation.schemas import SimulationInput, YearResult
 
 
 def extra_income_monthly(input_data: SimulationInput, year: YearResult) -> float:
-    """Dochód z pracy na część etatu w danym roku."""
+    """Part-time work income in a given year."""
     extra_income = 0.0
     for stage in input_data.stages:
         if (
@@ -23,7 +22,7 @@ def extra_income_monthly(input_data: SimulationInput, year: YearResult) -> float
 
 
 def obligations_monthly(input_data: SimulationInput, age: int) -> float:
-    """Suma aktywnych zobowiązań czasowych w danym wieku."""
+    """Sum of temporary obligations active at a given age."""
     return sum(
         obligation.monthly
         for obligation in input_data.obligations
@@ -32,12 +31,12 @@ def obligations_monthly(input_data: SimulationInput, age: int) -> float:
 
 
 def total_net_income_monthly(input_data: SimulationInput, year: YearResult) -> float:
-    """Łączny dochód netto przed zobowiązaniami: portfel + ZUS + praca."""
+    """Total net income before obligations: portfolio + ZUS + work."""
     return year.monthly_withdrawal + extra_income_monthly(input_data, year)
 
 
 def lifestyle_monthly_net(input_data: SimulationInput, year: YearResult) -> float:
-    """Budżet na życie: łączny dochód netto minus aktywne zobowiązania."""
+    """Living budget: total net income minus active obligations."""
     return max(
         0.0,
         total_net_income_monthly(input_data, year)

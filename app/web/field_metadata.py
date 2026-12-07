@@ -9,9 +9,9 @@ from typing import Any
 # Canonical processing order for stages.
 STAGE_ORDER = ["accumulation", "withdrawal"]
 
-# Opisy kont i linki (dymek przy nagłówku karty). Składnia dymków: pusta linia
-# = akapit, „- ” = lista, **x** = pogrubienie, {cfg:ścieżka|pct|zl} = wartość
-# z bieżącego configu (tipRich w static/js/sim-utils.js).
+# Account descriptions and links (tooltip on the card header). Tooltip syntax:
+# blank line = paragraph, "- " = list, **x** = bold, {cfg:path|pct|zl} = value
+# from the current config (tipRich in static/js/sim-utils.js).
 ACCOUNT_INFO = {
     "broker": {
         "description": (
@@ -131,7 +131,7 @@ ACCOUNT_INFO = {
     },
 }
 
-# Krótkie podpowiedzi pól (dymek przy etykiecie pola).
+# Short field hints (tooltip on the field label).
 FIELD_HINTS = {
     "starting_balance": "Saldo na początku etapu. Kolejny etap przejmuje je sam.",
     "annual_contribution": "Wpłata roczna, w równych ratach przez cały etap.",

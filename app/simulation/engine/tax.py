@@ -22,10 +22,10 @@ def ikze_tax_saving(
     years: int = 0,
     limit: float | None = None,
 ) -> float:
-    """Tax saving from IKZE contribution (odliczenie od dochodu/przychodu).
+    """Tax saving from an IKZE contribution (deducted from income or revenue).
 
-    Supports PIT scale (12%/32%), flat 19% (B2B liniowy), and lump-sum (B2B ryczałt).
-    ``limit`` (annual IKZE cap) ogranicza kwotę, od której wolno odliczyć ulgę.
+    Supports the PIT scale, the B2B flat tax and the B2B lump-sum tax.
+    ``limit`` (annual IKZE cap) bounds the deductible amount.
     """
     if ikze_contribution <= 0 or annual_income <= 0:
         return 0.0
@@ -45,7 +45,7 @@ def ikze_tax_saving(
 
 
 def monthly_gross_income(monthly_gross: float, config: TaxConfig, years: int = 0) -> float:
-    """Annual dochód (after employee ZUS and KUP) from monthly gross."""
+    """Annual taxable income (after employee ZUS and KUP) from monthly gross."""
     annual = monthly_gross * MONTHS_PER_YEAR
     pension_rent, sickness = etat_annual_social(monthly_gross, config)
     deductible_costs = config.deductible_costs_at(years)
@@ -53,7 +53,7 @@ def monthly_gross_income(monthly_gross: float, config: TaxConfig, years: int = 0
 
 
 def zus_net_annual(zus_gross: float, config: TaxConfig, years: int = 0) -> float:
-    """Renta ZUS netto: PIT wg skali + 9% składki zdrowotnej od brutto."""
+    """Net ZUS pension: PIT scale plus the health contribution on gross."""
     if zus_gross <= 0:
         return 0.0
     pit = scale_tax(zus_gross, **config.scale_kwargs(years))
@@ -68,10 +68,10 @@ def withdrawal_tax_cost(
     config: TaxConfig,
     age: int,
 ) -> float:
-    """Szacowany efektywny podatek od kolejnej złotówki wypłaty.
+    """Estimated effective tax on the next zloty withdrawn.
 
-    Używany wyłącznie do KOLEJNOŚCI wypłat (nie do liczenia podatku).
-    Niższa wartość = konta, z których warto wypłacać najpierw.
+    Used ONLY to order withdrawals (not to compute tax). A lower value marks
+    accounts worth withdrawing from first.
     """
     rules = config.get_account_rules(account)
     if rules is None or balance <= 0:
@@ -101,7 +101,7 @@ def withdrawal_tax_cost(
 
 
 def private_wealth(balances: dict[str, float]) -> float:
-    """Suma sald kont prywatnych — bez kapitału ZUS i subkonta OFE."""
+    """Sum of private account balances — without ZUS capital and the OFE subaccount."""
     return sum(
         value
         for name, value in balances.items()
@@ -110,16 +110,17 @@ def private_wealth(balances: dict[str, float]) -> float:
 
 
 def compute_exit_tax(state: SimulationState, age: int) -> float:
-    """Podatek od likwidacji wszystkich sald na koniec planu.
+    """Tax on liquidating all balances at the end of the plan.
 
-    Liczony na kopii stanu tym samym `apply_tax`, więc respektuje reżim konta
-    na danym wieku: IKZE po 65 r.ż. = 10% od całości, przed 65 r.ż. = skala PIT,
-    IKE po 60 r.ż. = 0%, broker = 19% od zysku (z basis i wintage'ami inflacji).
+    Computed on a copy of the state with the same `apply_tax`, so it follows
+    each account's regime at that age (e.g. IKZE lump sum after the threshold,
+    PIT scale before it; IKE tax-free after its age; Belka on broker gains
+    with basis and inflation vintages).
     """
     if not state.balances:
         return 0.0
-    # Historia lat i config są tylko czytane przez apply_tax — współdzielimy je
-    # (memo deepcopy), bo ich kopiowanie dominowało czas solvera.
+    # Year history and config are read-only in apply_tax — share them
+    # (deepcopy memo), because copying them dominated solver time.
     shared = {id(state.computed): state.computed, id(state.config): state.config}
     snapshot = deepcopy(state, shared)
     withdrawals = {acc: bal for acc, bal in snapshot.balances.items() if bal > 0}
@@ -245,8 +246,8 @@ def apply_tax(
 
     for account, amount in withdrawals.items():
         if base_account_key(account) == "real_estate":
-            # Podatek ryczałtowy od najmu jest już policzony w periodic_tax,
-            # a sprzedaż nieruchomości po 5 latach jest zwolniona z PIT (0%).
+            # Rental lump-sum tax is already in periodic_tax, and selling real
+            # estate after 5 years is PIT-exempt.
             continue
         rules = config.get_account_rules(account)
         if not rules:
@@ -279,7 +280,7 @@ def apply_tax(
         # model == "flat"
         if basis_key == "full":
             tax[account] = tax.get(account, 0.0) + amount * rate
-        else:  # "gains" — podatek tylko od zysku (Belka)
+        else:  # "gains" — tax on gains only (Belka)
             start_balance = year_start_balances.get(account, 0.0)
             account_basis = basis.get(account, 0.0)
             inflation = getattr(config, "inflation", 0.0) or 0.0

@@ -20,8 +20,8 @@ def _scale_tax_cached(
         return 0.0
     if income <= threshold:
         return max(0.0, income * rate_lower - tax_reducing_amount)
-    # Trzy progi (wariant ręczny; projekt UD458 zawetowany 27.11.2026):
-    # threshold=130k/24% do threshold2=150k, potem 32%.
+    # Three brackets (manual variant; draft UD458 vetoed on 27.11.2026):
+    # rate_middle between threshold and threshold2, rate_upper above.
     if threshold2 is not None and rate_middle is not None and threshold2 > threshold:
         if income <= threshold2:
             base = threshold * rate_lower - tax_reducing_amount

@@ -1,4 +1,4 @@
-"""Stałe Asystenta i modele danych (odpowiedzi kreatora, wyniki planu)."""
+"""Wizard constants and data models (wizard answers, plan results)."""
 
 from typing import Literal
 
@@ -28,13 +28,13 @@ STRATEGY_OVERFLOW_ORDER: dict[str, tuple[str, ...]] = {
     "aggressive": ("broker", "oki_inw", "crypto", "bonds", "deposit"),
 }
 
-# Poniżej tej nadwyżki nie dzielimy na kilka kont — szkoda mnogości wpłat.
+# Below this surplus we do not split across accounts — too many transfers.
 MIX_MIN_ANNUAL = 20_000.0
-# Poniżej tego udziału bezpieczną resztę można zostawić w taxable, jeśli
-# uwolni to IKE dla rynku. Powyżej — IKE przejmuje safe.
+# Below this share the safe remainder may stay in taxable accounts if that
+# frees IKE for market assets. Above it IKE takes the safe part.
 SMALL_SAFE_SHARE = 5.0
-# Próg opłacalności IKZE vs IKE przy reinwestycji zwrotu w IKE/OIPE (10%
-# ryczałtu + ok. 0,5 p.p. opóźnienia zwrotu).
+# IKZE vs IKE break-even when the refund is reinvested in IKE/OIPE (exit
+# lump-sum tax plus about 0.5 pp for the delayed refund).
 IKZE_BREAKEVEN_RATE = 0.105
 
 # Accounts with statutory annual contribution caps (limits in config.limits).
@@ -79,9 +79,9 @@ class WizardAnswers(BaseModel):
     use_zus: bool = True
     ofe_member: bool = False
     use_ppk: bool = False
-    # Saldo PPK/PPE może istnieć bez bieżących wpłat (np. PPE byłego
-    # pracodawcy). ``use_*`` oznacza samo konto, a ``*_contributions`` —
-    # czy w obecnej pracy nadal trafiają do niego składki.
+    # A PPK/PPE balance may exist without current contributions (e.g. PPE of a
+    # former employer). ``use_*`` means the account itself, ``*_contributions``
+    # whether the current job still pays into it.
     ppk_contributions: bool = True
     ppk_employee_pct: float = 0.02
     ppk_employer_pct: float = 0.015
@@ -109,40 +109,40 @@ class WizardAnswers(BaseModel):
     b2b_sickness: bool = False
     # Months of relief/preferential ZUS left; 0 = full ZUS from the start.
     b2b_zus_months_left: int = Field(default=0, ge=0, le=36)
-    # Wewnętrzny horyzont do uśrednienia ulgi; ustawiany w build_stages.
+    # Internal horizon for averaging the relief; set in build_stages.
     b2b_zus_horizon_months: int = Field(default=12, ge=1, le=1200, exclude=True)
 
-    # Sabbatical / Coast FIRE / Barista FIRE (część etatu przed pełnym FIRE):
+    # Sabbatical / Coast FIRE / Barista FIRE (part-time work before full FIRE):
     semi_fire_enabled: bool = False
     semi_fire_mode: Literal["coast", "barista"] = "coast"
     semi_fire_age: int | None = Field(default=None, ge=0, le=110)
     semi_fire_net_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     semi_fire_savings_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
 
-    # Zobowiązania czasowe (kredyt, alimenty, czynsz) i Nieruchomość inwestycyjna:
+    # Temporary obligations (loan, alimony, rent) and investment real estate:
     obligations: list[TemporaryObligation] = Field(default_factory=list, max_length=20)
     real_estate_rental_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     real_estate_liquidation_age: int | None = Field(default=None, ge=0, le=120)
 
-    # Własne nazwy kont (np. {"deposit": "Lokata mBank", "deposit:2": "Lokata PKO"}):
+    # Custom account names (e.g. {"deposit": "Lokata mBank", "deposit:2": "Lokata PKO"}):
     custom_names: dict[str, str] = Field(default_factory=dict)
 
     retire_early_age: int | None = Field(default=None, ge=0, le=110)
     retirement_age: int | None = Field(default=None, ge=0, le=110)
-    # Wiek rozpoczęcia pobierania ZUS. None = wiek ustawowy. Wcześniej niż
-    # ustawowy jest przycinany; później wydłuża etap portfela (deferral).
+    # Age the ZUS pension starts. None = statutory age. Earlier is clamped to
+    # it; later extends the portfolio stage (deferral).
     zus_start_age: int | None = Field(default=None, ge=0, le=110)
     plan_end_age: int = Field(default=DEFAULT_PLAN_END, ge=1, le=120)
-    # Minimalny majątek netto na koniec horyzontu (spadek/rezerwa). Solver
-    # maksymalizuje wypłatę przy tym ograniczeniu; 0 = wydać wszystko.
+    # Minimum net wealth at the end of the horizon (bequest/reserve). The solver
+    # maximizes the payout under this constraint; 0 = spend everything.
     bequest_target: float = Field(default=0.0, ge=0.0, le=1e9)
 
     savings: float = Field(default=1000.0, ge=0.0)
 
-    # Preferencja z kroku „Priorytety” (tylko ścieżka 1): stały budżet
-    # (max-min) albo najwyższa suma wypłat przy stałej miesięcznej kwocie.
+    # Preference from the priorities step (path 1 only): constant budget
+    # (max-min) or the highest total payout at a constant monthly amount.
     optimization_objective: Literal["payout", "total"] = "payout"
-    # Profil ryzyka ogranicza nowe wpłaty (nie istniejący portfel).
+    # The risk profile limits new contributions (not the existing portfolio).
     risk_profile: Literal["cautious", "balanced", "dynamic"] = "balanced"
 
     strategy: Literal["conservative", "balanced", "aggressive", "manual"] = "balanced"
@@ -155,10 +155,10 @@ class WizardAnswers(BaseModel):
     # Monthly-savings shares (%) per allocatable account. Money NOT assigned
     # here (or exceeding a shelter's annual limit) lands in "cash".
     allocations: dict[str, float] = Field(default_factory=dict)
-    # Rodzaj inwestycji wewnątrz IKE/IKZE/OIPE (jeden na wrapper).
+    # Investment vehicle inside IKE/IKZE/OIPE (one per wrapper).
     wrapper_vehicles: dict[str, str] = Field(default_factory=dict)
-    # Przełącznik w wynikach: cały plan liczony z krachem na starcie FIRE
-    # (TaxConfig.crash). Nie jest krokiem kreatora.
+    # Results toggle: the whole plan computed with a crash at the start of FIRE
+    # (TaxConfig.crash). Not a wizard step.
     crash_at_fire: bool = False
 
     @model_validator(mode="after")
@@ -192,10 +192,10 @@ class WizardPlanRequest(BaseModel):
     path: Literal[1, 2, 3]
     target_monthly: float | None = Field(default=None, ge=0.0)
     answers: WizardAnswers
-    # True uruchamia optymalizator wieku ZUS / mixu IKE-IKZE (ścieżka 1).
+    # True runs the ZUS age / IKE-IKZE mix optimizer (path 1).
     optimize: bool = False
-    # False liczy tylko scenariusz z answers.assumptions (np. przełącznik
-    # krachu przelicza wybrany scenariusz, karty zostają z planu bazowego).
+    # False computes only the answers.assumptions scenario (e.g. the crash
+    # toggle recomputes the chosen scenario; cards stay from the base plan).
     scenarios: bool = True
 
     @model_validator(mode="after")
@@ -269,7 +269,7 @@ class PhaseMetric(BaseModel):
     net payout during realization. ``portfolio_monthly`` and ``zus_monthly``
     split the payout into its two sources so the retirement phase can show a
     combined total while the stage metrics still expose the overlapping stages.
-    ``part_time_monthly`` pokazuje dochód z części etatu w fazie Barista.
+    ``part_time_monthly`` is the part-time income in the Barista phase.
     """
 
     key: Literal["accumulation", "bridge", "partial_fire", "retirement_topup", "zus_only"]
@@ -286,7 +286,7 @@ class PhaseMetric(BaseModel):
 
 
 class AccountPhase(BaseModel):
-    """Zwarty okres wypłat z jednego konta (do tabeli i Gantta)."""
+    """Contiguous payout period from one account (for the table and Gantt)."""
 
     account: str
     accumulation_start_age: int | None = None
@@ -307,7 +307,7 @@ class AccountPhase(BaseModel):
 
 
 class AccumulationPhase(BaseModel):
-    """Jeden etap akumulacji danego konta (do Gantta i tabeli)."""
+    """One accumulation period of an account (for Gantt and the table)."""
 
     account: str
     start_age: int
@@ -322,7 +322,7 @@ class AccumulationPhase(BaseModel):
 
 
 class CapitalTransfer(BaseModel):
-    """Transfer kapitału między kontami (np. wcześniejszy zwrot IKZE)."""
+    """Capital transfer between accounts (e.g. an early IKZE return)."""
 
     age: int
     from_account: str
@@ -348,8 +348,8 @@ class ProjectionChart(BaseModel):
 
 
 class PlanProjection(BaseModel):
-    """Wynik planu; ``min_monthly`` i ``mean_monthly`` to budżet na życie
-    po zobowiązaniach, a nie suma wypłat z portfela."""
+    """Plan result; ``min_monthly`` and ``mean_monthly`` are the living budget
+    after obligations, not the sum of portfolio payouts."""
 
     met: bool = False
     target_monthly: float | None = None
@@ -386,15 +386,15 @@ class PlanSolved(BaseModel):
     savings_monthly: float | None = None
     savings_pct: float | None = None
     retire_early_age: int | None = None
-    # Ścieżka 3: najwyższy stały budżet przy wyliczonym wieku FIRE, gdy
-    # wyraźnie przekracza cel (wiek FIRE to pełne lata, więc zostaje zapas).
+    # Path 3: the highest constant budget at the solved FIRE age when it clearly
+    # exceeds the target (FIRE age is whole years, so there is slack).
     affordable_monthly: float | None = None
     feasible: bool = True
     note: str = ""
 
 
 class CrashTest(BaseModel):
-    """Test planu: ten sam plan (cele brutto bez zmian) z krachem w roku FIRE."""
+    """Plan test: the same plan (gross targets unchanged) with a crash in the FIRE year."""
 
     crash_age: int
     depth: float
@@ -438,5 +438,5 @@ class WizardPlanResult(BaseModel):
     scenario_projections: dict[str, PlanProjection] = Field(default_factory=dict)
     scenario_solved: dict[str, PlanSolved] = Field(default_factory=dict)
     crash_test: CrashTest | None = None
-    # Wynik optymalizatora (dict, żeby planner nie importował optimizer.py).
+    # Optimizer output (a dict so the planner does not import optimizer.py).
     optimization: dict | None = None

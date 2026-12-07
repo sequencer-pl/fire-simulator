@@ -1,8 +1,8 @@
-"""Asystent: z odpowiedzi kreatora buduje etapy i rozwiązuje plan.
+"""Wizard planner: builds stages from wizard answers and solves the plan.
 
-Moduły (kolejność zależności): models → allocation → stages → projection
-→ solvers → crash → scenarios. Pakiet re-eksportuje ich nazwy, także prywatne
-używane w testach.
+Modules (dependency order): models → allocation → stages → projection
+→ solvers → crash → scenarios. The package re-exports their names, including
+private ones used in tests.
 """
 
 from app.simulation.config import TaxConfig  # noqa: F401

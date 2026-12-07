@@ -37,23 +37,23 @@ class AccountConfig(BaseModel):
     buffer: float = Field(default=0.0, ge=0.0, le=1e12)
     monthly_pension: float = Field(default=0.0, ge=0.0, le=1e7)
     ikze_limit: str = "employee"
-    # Forma opodatkowania dochodu, od którego odliczana jest wpłata na IKZE:
-    # "scale" = skala PIT (12%/32%), "flat_19" = liniowy 19% (B2B),
-    # "lump_sum" = ryczałt ewidencjonowany wg stawki ikze_lump_sum_rate (B2B).
+    # Tax form of the income the IKZE contribution is deducted from:
+    # "scale" = PIT scale, "flat_19" = B2B flat tax,
+    # "lump_sum" = B2B lump-sum tax at ikze_lump_sum_rate.
     ikze_tax_regime: Literal["scale", "flat_19", "lump_sum"] = "scale"
     ikze_lump_sum_rate: float = Field(default=0.12, ge=0.0, le=0.5)
-    # Roczny dochód do wyliczenia ulgi IKZE na skali PIT. Planner ustawia go
-    # dla etatu/B2B, żeby silnik nie zgadywał podstawy z ``monthly_base``.
+    # Annual income for the IKZE relief on the PIT scale. The planner sets it
+    # for employees and B2B so the engine does not guess it from ``monthly_base``.
     ikze_income_annual: float | None = Field(default=None, ge=0.0, le=1e12)
-    # Gdzie trafia zwrot podatku z ulgi IKZE: "auto", "none" albo konkretne konto
-    # w etapie (w tym sub-konta np. "broker:2", "deposit:2").
+    # Where the IKZE tax refund goes: "auto", "none" or a specific account in
+    # the stage (instances included, e.g. "broker:2", "deposit:2").
     ikze_refund_target: str = "auto"
     base_override_enabled: bool = False
     monthly_base: float = Field(default=0.0, ge=0.0, le=1e9)
     ofe_member: bool = False
     starting_balance_ofe: float = Field(default=0.0, ge=0.0, le=1e12)
-    # Rodzaj inwestycji w IKE/IKZE/OIPE (TaxConfig.wrapper_vehicles). Decyduje
-    # o klasie ryzyka konta w zdarzeniach rynkowych; None = rynek.
+    # Investment vehicle in IKE/IKZE/OIPE (TaxConfig.wrapper_vehicles). Sets the
+    # account's risk class in market events; None = market.
     vehicle: Literal["broker", "fund", "savings"] | None = None
     contribution_indexation: float | None = Field(default=None, ge=-0.99, le=2.0)
     pension_indexation: float | None = Field(default=None, ge=-0.99, le=2.0)
@@ -61,8 +61,8 @@ class AccountConfig(BaseModel):
     employer_pct: float = Field(default=0.015, ge=0.0, le=1.0)
     state_topups: bool = True
     asset_exemption: float | None = Field(default=None, ge=0.0, le=1e12)
-    # Nieruchomość inwestycyjna: miesięczny przychód z najmu (przed ryczałtem 8,5%/12,5%)
-    # oraz opcjonalny wiek sprzedaży nieruchomości (0 lub None = nie sprzedawaj).
+    # Investment real estate: monthly rental revenue (before the rental lump-sum
+    # tax) and an optional sale age (0 or None = never sell).
     rental_income_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     liquidation_age: int | None = Field(default=None, ge=0, le=120)
 
@@ -80,9 +80,9 @@ class AccountConfig(BaseModel):
 class StageInput(BaseModel):
     stage_type: Literal["accumulation", "withdrawal"]
     name: str = Field(default="", max_length=200)
-    # ID logicznego etapu użytkownika. Planner może rozbić realizację na
-    # techniczne segmenty przy granicach zobowiązań — wszystkie dziedziczą
-    # ten identyfikator, żeby fazy i podsumowania mogły je z powrotem scalić.
+    # ID of the user's logical stage. The planner may split withdrawal into
+    # technical segments at obligation boundaries — they all inherit this ID
+    # so phases and summaries can merge them back.
     origin_stage_id: str | None = Field(default=None, max_length=64)
     start_age: int = Field(ge=0, le=119)
     end_age: int = Field(ge=1, le=120)
@@ -133,7 +133,7 @@ class StageInput(BaseModel):
 
 
 class TemporaryObligation(BaseModel):
-    """Czasowe zobowiązanie poza portfelem (kredyt, alimenty, czynsz)."""
+    """Temporary obligation outside the portfolio (loan, alimony, rent)."""
 
     name: str = Field(default="Zobowiązanie", max_length=200)
     monthly: float = Field(default=0.0, ge=0.0, le=1e7)
@@ -149,11 +149,11 @@ class TemporaryObligation(BaseModel):
 
 
 class MarketEvent(BaseModel):
-    """Zmiana wartości aktywów rynkowych na początku roku (krach, hossa).
+    """Change in market asset value at the start of a year (crash, boom).
 
-    ``change`` to zmiana cen (−0,3 = spadek o 30%). Przez ``recovery_years``
-    kolejnych lat zmiana się odwraca, aż bez wypłat saldo wróci na ścieżkę
-    bez zdarzenia; 0 = zmiana trwała.
+    ``change`` is the price change (−0.3 = a 30% drop). Over the next
+    ``recovery_years`` years the change reverses until, without withdrawals,
+    the balance is back on the no-event path; 0 = permanent change.
     """
 
     kind: Literal["market"] = "market"
@@ -164,10 +164,10 @@ class MarketEvent(BaseModel):
 
 
 class CashEvent(BaseModel):
-    """Jednorazowy przepływ na początku roku, w dzisiejszych złotych.
+    """One-off cash flow at the start of a year, in today's zloty.
 
-    ``amount`` < 0 to wydatek opłacony z portfela (netto, po podatku od
-    wypłaty), > 0 to wpływ do portfela (spadek, sprzedaż, premia).
+    ``amount`` < 0 is an expense paid from the portfolio (net, after withdrawal
+    tax); > 0 is an inflow (inheritance, sale, bonus).
     """
 
     kind: Literal["cash"] = "cash"
@@ -180,12 +180,12 @@ SimulationEvent = Annotated[MarketEvent | CashEvent, Field(discriminator="kind")
 
 
 class SimulationInput(BaseModel):
-    # Limit dotyczy etapów logicznych (waliduje go planner). Segmenty solvera
-    # mogą być liczniejsze, bo powstają przy granicach zobowiązań.
+    # The limit applies to logical stages (validated by the planner). Solver
+    # segments can be more numerous, since they split at obligation boundaries.
     stages: list[StageInput] = Field(default_factory=list, max_length=128)
     obligations: list[TemporaryObligation] = Field(default_factory=list, max_length=20)
-    # True, gdy etapy akumulacji zawierają już materializację przekierowania
-    # zobowiązań na oszczędności. Symulator nie może doliczyć jej drugi raz.
+    # True when accumulation stages already include obligations redirected to
+    # savings. The simulator must not add them a second time.
     redirects_applied: bool = False
     max_age: int = Field(
         default=100,
@@ -215,8 +215,7 @@ class SimulationInput(BaseModel):
         le=2.0,
         description="Per-sim inflation override; None = use config.inflation",
     )
-    # Polityka wypłat w etapach realizacji:
-    # Withdrawal policy for realization stages:
+    # Withdrawal policy for withdrawal stages:
     # - defer_tier: liquid accounts and IKE first, IKZE later,
     # - early_tier: tax the whole IKZE at the start of realization before 65
     #   (net is reinvested into the target account).
@@ -245,23 +244,23 @@ class YearResult(BaseModel):
     annual_withdrawal: float = 0.0
     monthly_withdrawal: float = 0.0
     zus_monthly: float = 0.0
-    # Budżet na życie w danym roku: dochód netto + część etatu - zobowiązania.
-    # W akumulacji silnik nie modeluje pensji, więc te pola są tam zerowe.
+    # Living budget for the year: net income + part-time work - obligations.
+    # The engine does not model salary in accumulation, so these are zero there.
     part_time_monthly: float = 0.0
     obligations_monthly: float = 0.0
     lifestyle_monthly: float = 0.0
     tax_paid: float = 0.0
-    # Składka zdrowotna (9%) od emerytury ZUS — nie jest podatkiem, ale
-    # pomniejsza kwotę „na rękę”.
+    # Health contribution on the ZUS pension — not a tax, but it lowers the
+    # take-home amount.
     health_paid: float = 0.0
-    # Przepływy per konto — do prezentacji wypłat z kont (Gantt/tabela).
+    # Per-account flows — for showing account payouts (Gantt/table).
     withdrawals: dict[str, float] = Field(default_factory=dict)
     taxes: dict[str, float] = Field(default_factory=dict)
     health: dict[str, float] = Field(default_factory=dict)
     ending_balances: dict[str, float] = Field(default_factory=dict)
     early_return_tax_by_account: dict[str, float] = Field(default_factory=dict)
-    # Jednorazowe przepływy z zdarzeń: netto ze znakiem (+ wpływ, − wydatek)
-    # i podatek od wypłaty na wydatek. Nie wchodzą do budżetu na życie.
+    # One-off event flows: signed net (+ inflow, − expense) and the withdrawal
+    # tax on expenses. Not part of the living budget.
     event_flow: float = 0.0
     event_tax: float = 0.0
 
@@ -275,15 +274,15 @@ class SimulationResult(BaseModel):
     total_withdrawn: float
     total_tax: float
     total_health: float = 0.0
-    # Wcześniejszy zwrot IKZE: netto po podatku i jego reinwestycja.
+    # Early IKZE return: net after tax and its reinvestment.
     early_return_total: float = 0.0
     early_return_tax_total: float = 0.0
     early_return_allocations: dict[str, float] = Field(default_factory=dict)
-    # Podatek, który zostałby zapłacony przy likwidacji wszystkich sald na
-    # koniec planu (IKZE 10% po 65 r.ż., skala przed; IKE 0%; broker 19% od zysku).
+    # Tax that would be paid on liquidating all balances at the end of the
+    # plan, under each account's regime at that age.
     exit_tax: float = 0.0
     final_wealth_net: float = 0.0
-    # Suma ulg IKZE (dodatnia), żeby nie mylić jej z ujemnym „total_tax".
+    # Total IKZE relief (positive), so it is not confused with a negative total_tax.
     total_tax_refund: float = 0.0
     # Rozbicie zwrotu IKZE po kontach docelowych (np. {"ike": 11304, "broker": 7896}).
     ikze_refund_allocations: dict[str, float] = Field(default_factory=dict)
@@ -292,9 +291,9 @@ class SimulationResult(BaseModel):
 
 
 class ResultSummary(BaseModel):
-    """Wspólne metryki prezentacyjne dla wszystkich ekranów wyników.
+    """Shared presentation metrics for every results screen.
 
-    Wartości pochodzą wyłącznie z silnika; front nie przelicza ich ponownie.
+    Values come from the engine only; the front end does not recompute them.
     """
 
     final_wealth: float

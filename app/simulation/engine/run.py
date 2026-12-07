@@ -156,8 +156,8 @@ def run_year(
     processed_accounts: set[str] = set()
 
     zus_pension = _estimate_zus_pension(state=state, active_stages=active_stages, age=age)
-    # Cel w etapach realizacji jest netto, więc portfel dopłaca tylko do
-    # emerytury ZUS po PIT i składce zdrowotnej.
+    # The withdrawal target is net, so the portfolio only tops up the ZUS
+    # pension after PIT and the health contribution.
     zus_net_pension = zus_net_annual(zus_pension, state.config, years_since_start(state, age))
 
     process_ppk_forfeits(
@@ -199,13 +199,13 @@ def run_year(
                 age=age,
                 year_start_balances=year_start_balances,
             )
-            # Po zwrocie IKZE jest zamknięte; snapshot startowy pokazuje już
-            # stan po opodatkowaniu (netto w koncie docelowym), bez dubletu.
+            # After the return IKZE is closed; the start snapshot already shows
+            # the taxed state (net in the target account), without a duplicate.
             for acc in early_return_net:
                 year_start_balances[acc] = 0.0
 
-    # W roku łącznego opodatkowania IKZE + ZUS udział ZUS jest już policzony —
-    # użyj go, żeby nie dublować kwoty wolnej przy szacowaniu netto.
+    # In the year of joint IKZE + ZUS taxation the ZUS share is already
+    # computed — use it to avoid counting the tax-free amount twice.
     zus_share = early_return_tax.get("zus", 0.0)
     if zus_share > 0 and zus_pension > 0:
         zus_net_pension = max(
@@ -243,9 +243,9 @@ def run_year(
         account_rois=account_rois_for_age(all_stages, age, state.config),
     )
 
-    # Zwrot ulgi IKZE trafia na wybrane konto po zakończeniu roku — w
-    # rzeczywistości przychodzi po rozliczeniu PIT, więc nie pracuje przez
-    # cały rok wpłaty.
+    # The IKZE relief refund reaches the chosen account after the year ends —
+    # in reality it arrives after the PIT settlement, so it does not work
+    # during the contribution year.
     apply_ikze_savings(state, active_stages, monthly_gross, merged_tax, age)
 
     apply_asset_tax(
@@ -281,15 +281,15 @@ def _finalize_result(
     sorted_ages = sorted(state.computed.keys())
     final_balances = state.computed[sorted_ages[-1]]["ending_balances"] if sorted_ages else {}
     final_wealth = round(sum(final_balances.values()), 2)
-    # Salda z ostatniego roku są dostępne na początku kolejnego roku (wiek + 1),
-    # więc podatek wyjścia liczymy już wg reżimu właściwego dla tego wieku.
+    # Final balances are available at the start of the next year (age + 1),
+    # so the exit tax follows the regime for that age.
     exit_age = sorted_ages[-1] + 1 if sorted_ages else 0
     exit_tax = round(compute_exit_tax(state, exit_age), 2) if sorted_ages else 0.0
-    # Szczyt to maksimum z sald na początku i na końcu każdego roku — inaczej
-    # ostatni rok (wpłaty + wzrost) wypadał z pomiaru i „szczyt” bywał niższy
-    # od „majątku na koniec”.
-    # Szczyt liczymy jak kolumnę „Majątek”: tylko konta prywatne. Kapitału
-    # ZUS i OFE nie da się wypłacić, więc nie jest majątkiem do wydania.
+    # Peak is the maximum of start and end balances of every year — otherwise
+    # the last year (contributions + growth) fell out and the peak could be
+    # lower than the final wealth.
+    # Like the wealth column it counts private accounts only: ZUS and OFE
+    # capital cannot be withdrawn, so it is not spendable wealth.
     peak_wealth = max(
         (
             private_wealth(balances)
@@ -383,10 +383,10 @@ def simulate(data: SimulationInput, target: float | None = None) -> SimulationRe
         state.event_exposure = event_exposures(data, state.config)
 
     min_age = min(si.start_age for si in data.stages)
-    # Etapy mogą wystawać poza horyzont planu (np. ZUS do 100 r.ż. w Asystencie).
-    # ``max_age`` jest górnym limitem symulacji: planner ustawia go na
-    # plan_end - 1, a ręczne symulacje mogą go pominąć. Nie dopisujemy lat po
-    # ostatnim etapie.
+    # Stages may extend past the plan horizon (e.g. ZUS to age 100 in the
+    # wizard). ``max_age`` caps the simulation: the planner sets it to
+    # plan_end - 1, manual simulations may omit it. No years are added after
+    # the last stage.
     last_stage_age = max(si.end_age - 1 for si in data.stages)
     max_age = min(data.max_age, last_stage_age)
     if max_age < min_age:

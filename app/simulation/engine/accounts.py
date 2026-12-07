@@ -15,16 +15,16 @@ def accumulate_periodic(
     cfg: dict,
     age: int,
 ) -> float:
-    """Accumulate an account whose gains are taxed every term (lokata).
+    """Accumulate an account whose gains are taxed every term (deposit).
 
-    ROI is REAL brutto (przed Belką) w dzisiejszych zł. Silnik przelicza je
-    Fisherem na nominalne brutto, pobiera Belkę co okres i wraca do realnych
-    złotych. Dzięki temu ROI znaczy to samo co na pozostałych kontach.
+    ROI is REAL and gross (before Belka) in today's zloty. The engine converts
+    it with Fisher to nominal gross, takes Belka every term and converts back
+    to real zloty, so ROI means the same as on other accounts.
 
-    Dla terminów dłuższych niż 12 mies. odsetki kapitalizują się rocznie na
-    brutto, a Belka pobierana jest dopiero na koniec okresu (co term_months
-    mies.). Odroczenie Belki daje realną przewagę (efekt kapitalizacji na
-    brutto), dlatego dłuższe lokaty dają wyższy saldo przy tym samym ROI.
+    For terms longer than 12 months interest compounds yearly on the gross
+    rate and Belka is taken only at term end (every term_months months).
+    Deferring Belka is a real advantage (gross compounding), so longer
+    deposits end with a higher balance at the same ROI.
     """
     balances = state.balances
     config = state.config
@@ -91,16 +91,15 @@ def _accumulate_periodic_multi_year(
     term_months: int,
     age: int,
 ) -> float:
-    """Multi-year lokata (term > 12 mies.): Belka only at term end.
+    """Multi-year deposit (term > 12 months): Belka only at term end.
 
-    Lokata wieloletnia to jeden stały depozyt. Odsetki kapitalizują się
-    corocznie na STAWCE BRUTTO (bez odejmowania Belki), a Belka pobierana
-    jest dopiero na koniec okresu (co term_months mies.). Dzięki temu
-    dłuższy termin = rzadsza Belka = realnie wyższe saldo przy tym samym
-    realnym ROI (efekt odroczenia podatku / kapitalizacji na brutto).
+    A multi-year deposit is one fixed deposit. Interest compounds yearly at
+    the GROSS rate (without deducting Belka) and Belka is taken only at term
+    end (every term_months months). A longer term means rarer Belka and a
+    higher real balance at the same real ROI (tax deferral effect).
 
-    ROI jest realny brutto (przed Belką); silnik przelicza go Fisherem na
-    nominalne brutto, kapitalizuje odsetki i pobiera Belkę na koniec okresu.
+    ROI is real and gross (before Belka); the engine converts it with Fisher
+    to nominal gross, compounds interest and takes Belka at term end.
     """
     balances = state.balances
     config = state.config

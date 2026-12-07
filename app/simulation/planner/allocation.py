@@ -1,4 +1,4 @@
-"""Odpowiedzi → config scenariusza, ROI kont i sugestia alokacji puli wpłat."""
+"""Answers → scenario config, account ROI and the contribution pool allocation suggestion."""
 
 from app.core.tax import scale_tax
 from app.simulation.config import (
@@ -92,14 +92,14 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
 
 
 def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> TaxConfig:
-    """Nakłada delty rynkowe bessy/hossy na globalny (lub zapisany) config."""
+    """Apply bear/bull market deltas to the global (or saved) config."""
     data = config.model_dump()
     inflation = data["inflation"] + modifier.inflation_delta
     data["inflation"] = max(-0.99, min(2.0, inflation))
 
-    # Nominalna indeksacja progów PIT to założenie o polityce fiskalnej, nie
-    # o rynku: scenariusz jej nie zmienia. Realna wartość progów i tak zależy
-    # od inflacji scenariusza (TaxConfig.threshold_factor).
+    # Nominal PIT threshold indexation is a fiscal-policy assumption, not a
+    # market one, so scenarios do not change it. The real value of thresholds
+    # still depends on the scenario's inflation (TaxConfig.threshold_factor).
     data["zus"]["contribution_indexation"] = max(
         0.0,
         min(
@@ -161,7 +161,7 @@ def _vehicle_roi(config: TaxConfig, vehicle: str | None, fallback: float = 0.04)
 
 
 def _wrapper_vehicle(a: WizardAnswers, name: str, config: TaxConfig) -> str | None:
-    """Rodzaj inwestycji dla wrappera: jawny wybór albo sensowny default."""
+    """Investment vehicle for a wrapper: explicit choice or a sensible default."""
     base = base_account_key(name)
     if base not in WRAPPER_ACCOUNTS:
         return None
@@ -202,7 +202,7 @@ def allocation_asset_mix(
     config: TaxConfig,
     allocations: dict[str, float] | None = None,
 ) -> dict[str, float]:
-    """Udział klas aktywów w nowych wpłatach (safe/market/high), w procentach."""
+    """Asset class shares of new contributions (safe/market/high), in percent."""
     mix = {"safe": 0.0, "market": 0.0, "high": 0.0}
     for name, weight in (allocations or a.allocations).items():
         value = max(0.0, float(weight or 0.0))
@@ -245,9 +245,9 @@ def _resolve_allocation(a: WizardAnswers, config, annual_pool: float) -> dict[st
     """Split the discretionary pool by user weights; shelters cap at annual
     limits; whatever is not assigned stays in "cash" (the visible sink).
 
-    Resztki zaokrągleń poniżej 10 zł/mies. nie tworzą konta gotówki — dokładamy
-    je do największego konta bez limitu, żeby nie straszyć użytkownika
-    „2 zł/rok w gotówce”.
+    Rounding leftovers below 10 zł/month do not create a cash account — they
+    go to the largest unlimited account, so the user does not see a stray
+    "2 zł/year in cash".
     """
     alloc: dict[str, float] = {}
     used_by_base: dict[str, float] = {}
@@ -274,7 +274,7 @@ def _resolve_allocation(a: WizardAnswers, config, annual_pool: float) -> dict[st
 
 
 def _ikze_taxable_income(a: WizardAnswers, config: TaxConfig, gross: float) -> float:
-    """Roczny dochód do ulgi IKZE (skala PIT) dla etatu/B2B."""
+    """Annual income for the IKZE relief (PIT scale) for employees and B2B."""
     gross = max(0.0, gross)
     if gross <= 0:
         return 0.0
@@ -295,7 +295,7 @@ def _ikze_taxable_income(a: WizardAnswers, config: TaxConfig, gross: float) -> f
 
 
 def _ikze_deduction_rate(a: WizardAnswers, config: TaxConfig) -> float:
-    """Średnia ulga PIT od wpłaty IKZE (0–1) — do progu IKZE vs IKE."""
+    """Average PIT relief rate on an IKZE contribution (0–1), for IKZE vs IKE."""
     gross = max(0.0, a.gross_monthly)
     if gross <= 0:
         return 0.0
@@ -317,7 +317,7 @@ def _ikze_deduction_rate(a: WizardAnswers, config: TaxConfig) -> float:
 
 
 def _prefer_ikze(a: WizardAnswers, config: TaxConfig) -> bool:
-    """IKZE przed IKE, gdy ulga bije 10% ryczałtu (z reinwestycją w IKE/OIPE)."""
+    """IKZE before IKE when the relief beats the exit lump-sum tax (reinvested in IKE/OIPE)."""
     return _ikze_deduction_rate(a, config) > IKZE_BREAKEVEN_RATE
 
 
@@ -358,7 +358,7 @@ def suggest_priority(a: WizardAnswers, config) -> list[str]:
 
 
 def _target_asset_mix(a: WizardAnswers, config: TaxConfig) -> tuple[float, float, float]:
-    """Cel profilu: (safe, market, high) w procentach całej puli."""
+    """Profile target: (safe, market, high) as percent of the whole pool."""
     profile = config.risk_profiles.get(a.risk_profile) or config.risk_profiles["balanced"]
     high = max(0.0, min(profile.max_crypto * 100.0, 100.0 - profile.min_safe * 100.0))
     market = max(
@@ -373,11 +373,11 @@ def _target_asset_mix(a: WizardAnswers, config: TaxConfig) -> tuple[float, float
 
 
 def _oki_exemption_room(a: WizardAnswers, config: TaxConfig) -> tuple[float, float]:
-    """Wolne miejsce w uldze OKI: (limit łączny, limit oszczędnościowy).
+    """Room left in the OKI exemption: (total limit, savings limit).
 
-    Bierzemy istniejące salda OKI z odpowiedzi użytkownika. To przybliżenie:
-    limit dotyczy średniego rocznego stanu, ale dla sugestii bieżące saldo
-    jest wystarczające i konserwatywne.
+    Uses the existing OKI balances from the answers. An approximation: the
+    limit applies to the average yearly balance, but for a suggestion the
+    current balance is enough and conservative.
     """
     total_limit = max(
         (
@@ -436,9 +436,8 @@ def _add_taxable_market(
                 0.0, oki_rooms.get("total", 0.0) - oki / 100.0 * annual_pool
             )
     if rest > 1e-6:
-        # Profil ogranicza pojedyncze konto taxable. Reszta, której nie da się
-        # ulokować w OKI, trafia do gotówki (widoczny, bezpieczny sink), a nie
-        # ponad limit brokera.
+        # The profile caps a single taxable account. Whatever does not fit in
+        # OKI goes to cash (a visible, safe sink), not above the broker cap.
         amounts["cash"] = amounts.get("cash", 0.0) + rest
 
 
@@ -477,13 +476,12 @@ def _add_taxable_safe(
 def suggest_allocation_plan(
     a: WizardAnswers, config: TaxConfig, annual_pool: float
 ) -> tuple[dict[str, float], dict[str, str]]:
-    """Podział puli wg profilu i limitów wrapperów.
+    """Split the pool by risk profile and wrapper limits.
 
-    Najpierw bezpieczne aktywa wypełniają IKZE (ulga), potem IKE, jeśli IKZE
-    nie mieści całej bezpiecznej części. Reszta IKE idzie na rynek. Dzięki
-    temu rola IKE zależy od limitu IKZE i wielkości puli, a nie od etykiety
-    profilu. Mała pula (< MIX_MIN_ANNUAL) trafia do jednego wrappera, żeby nie
-    mnożyć wpłat.
+    Safe assets fill IKZE first (relief), then IKE if IKZE cannot hold the
+    whole safe part. The rest of IKE goes to the market. So the role of IKE
+    depends on the IKZE limit and pool size, not on the profile label. A small
+    pool (< MIX_MIN_ANNUAL) goes to one wrapper to avoid many transfers.
     """
     if annual_pool <= 0:
         return {}, {}
@@ -535,7 +533,7 @@ def suggest_allocation_plan(
         for name in WRAPPER_ACCOUNTS
     }
 
-    # Specjaliści: IKZE (ulga) i OIPE (jeśli kiedyś dopuści safe) na bezpieczne.
+    # Specialists: IKZE (relief) and OIPE (if it ever allows safe) for safe assets.
     safe_left = safe_target
     for name in ("ikze", "oipe"):
         if safe_left <= 1e-6:
@@ -550,12 +548,12 @@ def suggest_allocation_plan(
             vehicles[name] = "savings"
             safe_left -= take
 
-    # Specjaliści rynkowi: OIPE (funduszowe) przed taxable; IKZE zwykle safe.
+    # Market specialists: OIPE (fund) before taxable; IKZE is usually safe.
     market_left = market_target
 
-    # IKE jest buforem. Najpierw decydujemy, czy dostaje safe, czy market —
-    # dopiero potem wypełniamy OIPE, żeby OIPE nie było preferowane nad IKE
-    # tylko dlatego, że zostało wypełnione wcześniej.
+    # IKE is the buffer. First decide whether it gets safe or market — only
+    # then fill OIPE, so OIPE is not preferred over IKE just because it was
+    # filled earlier.
     if "ike" in caps and caps["ike"] > 1e-6 and "ike" not in vehicles:
         allowed = _allowed_wrapper_vehicles(config, "ike")
         safe_vehicle = "savings" if "savings" in allowed else None
@@ -583,8 +581,8 @@ def suggest_allocation_plan(
                 vehicles["ike"] = safe_vehicle
                 safe_left -= take
 
-    # OIPE (domyślnie funduszowe) dopiero po IKE. IKZE jest zwykle zajęte
-    # przez safe; jeśli nie, może dostać resztę rynku.
+    # OIPE (fund by default) only after IKE. IKZE is usually taken by safe
+    # assets; if not, it may take the rest of the market part.
     for name in ("oipe", "ikze"):
         if market_left <= 1e-6:
             break
@@ -623,7 +621,7 @@ def suggest_allocation_plan(
 
 
 def suggest_allocations(a: WizardAnswers, config, annual_pool: float) -> dict[str, float]:
-    """Backward-compatible wrapper: tylko udziały, bez rodzajów inwestycji."""
+    """Allocation shares only, without investment vehicles."""
     allocations, _vehicles = suggest_allocation_plan(a, config, annual_pool)
     return allocations
 

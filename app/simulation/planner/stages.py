@@ -1,4 +1,4 @@
-"""Budowa etapów symulacji z odpowiedzi Asystenta (``build_stages``)."""
+"""Build simulation stages from wizard answers (``build_stages``)."""
 
 from app.simulation.config import WRAPPER_ACCOUNTS, TaxConfig, base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
@@ -140,7 +140,7 @@ def _build_accum_stage_accounts(
                 if a.b2b_tax_form is not None or a.b2b_zus_mode != "full"
                 else min(gross, config.zus.b2b_base_monthly)
             )
-            # B2B ma zawsze jawną podstawę — także 0 zł przy uldze na start.
+            # B2B always has an explicit base — 0 zł too, under the startup relief.
             zus_base_explicit = True
         else:
             zus_base = gross if employed else 0.0
@@ -163,11 +163,11 @@ def _boost_stage_contributions(
     gross: float,
     a: WizardAnswers,
 ) -> StageInput:
-    """Dodaj uwolnioną kwotę do wpłat etapu, proporcjonalnie do obecnych wpłat.
+    """Add the freed amount to the stage's contributions, proportionally.
 
-    Wpłaty na IKE/IKZE/OIPE nie mogą przekroczyć rocznego limitu. Nadwyżka po
-    dobiciu do limitu trafia proporcjonalnie do pozostałych kont z wolnym
-    miejscem, a dopiero na końcu do gotówki.
+    IKE/IKZE/OIPE contributions cannot exceed the annual limit. The excess
+    goes proportionally to the other accounts with room left, and only then
+    to cash.
     """
     boosted = stage.model_copy(deep=True)
     if extra_monthly <= 0:
@@ -226,10 +226,10 @@ def _split_realization_for_obligations(
     stages: list[StageInput],
     obligations: list[TemporaryObligation],
 ) -> list[StageInput]:
-    """Podziel etapy realizacji na granicach zobowiązań.
+    """Split withdrawal stages at obligation boundaries.
 
-    Dzięki temu każdy segment ma stały zestaw aktywnych zobowiązań, a solver
-    może ustawić osobny cel brutto: budżet + aktywne zobowiązania.
+    Each segment then has a constant set of active obligations, and the solver
+    can set a separate gross target: budget + active obligations.
     """
     active = [
         obligation
@@ -271,10 +271,10 @@ def _split_realization_for_obligations(
 
 
 def _validate_logical_stages(stages: list[StageInput]) -> None:
-    """Waliduj limit etapów użytkownika i nadaj im tożsamość logiczną.
+    """Validate the user stage limit and give stages a logical identity.
 
-    Limit dotyczy etapów przed ekspansją solvera; techniczne segmenty powstają
-    później i nie powinny wywalać walidacji pydantic.
+    The limit applies to stages before the solver expands them; technical
+    segments appear later and must not fail pydantic validation.
     """
     if len(stages) > MAX_LOGICAL_STAGES:
         raise ValueError(
@@ -287,11 +287,11 @@ def _validate_logical_stages(stages: list[StageInput]) -> None:
 
 
 def _has_accumulation_after(stages: list[StageInput], end_age: int) -> bool:
-    """Czy po zakończeniu zobowiązania jest jeszcze etap akumulacji?
+    """Is there still an accumulation stage after the obligation ends?
 
-    To jedyne miejsce, w którym przekierowanie uwolnionej kwoty ma pokrycie
-    we wpłatach. W Baricie akumulacja kończy się na starcie części etatu,
-    a w Coast trwa do pełnego FIRE — decyduje rzeczywisty harmonogram etapów.
+    Only there can the freed amount be redirected into contributions. In
+    Barista accumulation ends when part-time work starts; in Coast it lasts
+    until full FIRE — the actual stage schedule decides.
     """
     return any(
         stage.stage_type == "accumulation" and stage.end_age > end_age
@@ -307,11 +307,11 @@ def _apply_obligation_savings(
     gross: float,
     retirement_age: int,
 ) -> list[StageInput]:
-    """Podziel akumulację po zakończeniu zobowiązań i podnieś wpłaty.
+    """Split accumulation when obligations end and raise contributions.
 
-    Zobowiązania działają w budżecie na życie; dodatkowy etap akumulacji
-    pojawia się tylko wtedy, gdy użytkownik chce przekierować uwolnioną kwotę
-    i zobowiązanie kończy się jeszcze przed etapem realizacji.
+    Obligations act on the living budget; an extra accumulation stage appears
+    only when the user redirects the freed amount and the obligation ends
+    before the withdrawal stage.
     """
     result = list(stages)
     relevant = sorted(
@@ -424,7 +424,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     ):
         if coast_active and a.semi_fire_age is not None:
             semi_age = int(a.semi_fire_age)
-            # Faza 1: pełna praca do semi_age.
+            # Phase 1: full-time work until semi_age.
             phase1_pool_monthly = _savings_monthly(a)
             phase1_alloc = _resolve_allocation(a, config, phase1_pool_monthly * 12.0)
             acc1 = _build_accum_stage_accounts(
@@ -448,7 +448,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     )
                 )
 
-            # Faza 2: Coast FIRE / część etatu od semi_age do re.
+            # Phase 2: Coast FIRE / part-time work from semi_age to re.
             coast_pool = max(0.0, a.semi_fire_savings_monthly) * 12.0
             coast_alloc = _resolve_allocation(a, config, coast_pool) if coast_pool > 0 else {}
             coast_gross = (
