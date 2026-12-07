@@ -355,7 +355,6 @@ function renderCards(sims) {
         card.style.setProperty("--series", c);
 
         const info = [];
-        if (s.from_json) info.push("Plik JSON");
         if (sum.start_age != null && sum.end_age != null) info.push(`${sum.start_age}–${sum.end_age} r.ż.`);
         const effInfl = s.input?.inflation ?? s.input?.config?.inflation;
         if (effInfl != null) info.push(`inflacja ${(effInfl * 100).toFixed(1).replace(".", ",")}%`);
@@ -394,9 +393,7 @@ function renderCards(sims) {
         });
 
         card.querySelector(".cmp-card-open").addEventListener("click", () => {
-            if (s.id != null) {
-                window.location.href = "/sim?id=" + s.id;
-            } else if (s.input) {
+            if (s.input) {
                 localStorage.setItem(
                     WIZARD_DRAFT_KEY,
                     JSON.stringify({ version: WIZARD_DRAFT_VERSION, input: s.input })

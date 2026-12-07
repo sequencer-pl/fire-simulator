@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
@@ -193,13 +193,6 @@ async def landing(request: Request):
     )
 
 
-@router.get("/moje-symulacje")
-@router.get("/login")
-async def legacy_library_routes():
-    """Stare wejścia do biblioteki/logowania prowadzą do Porównywarki."""
-    return RedirectResponse("/compare", status_code=308)
-
-
 @router.get("/sim", response_class=HTMLResponse)
 async def sim(request: Request):
     return templates.TemplateResponse(
@@ -234,13 +227,6 @@ async def wizard(request: Request):
             "stage_types": get_all_stage_types(),
         },
     )
-
-
-@router.get("/wizard-v1")
-@router.get("/wizard-v2")
-async def wizard_legacy():
-    """Stare adresy Asystenta prowadzą do jedynej wersji."""
-    return RedirectResponse("/wizard", status_code=308)
 
 
 # --- Simulation API (existing) ---
@@ -412,11 +398,7 @@ def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request):
         summary["stages"] = _stages_summary(item.input, result)
         items.append(
             {
-                "id": None,
                 "name": item.name.strip() or f"Plik JSON #{idx}",
-                "created_at": None,
-                "updated_at": None,
-                "from_json": True,
                 "input": item.input.model_dump(mode="json"),
                 "result": result.model_dump(mode="json"),
                 "summary": summary,

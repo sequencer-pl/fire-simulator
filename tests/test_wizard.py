@@ -49,13 +49,6 @@ def test_wizard_renders_single_assistant(client):
     assert "wizard-v2" not in text
 
 
-def test_legacy_wizard_routes_redirect_to_canonical_wizard(client):
-    for path in ("/wizard-v1", "/wizard-v2"):
-        resp = client.get(path, follow_redirects=False)
-        assert resp.status_code in (307, 308)
-        assert resp.headers["location"] == "/wizard"
-
-
 def test_wizard_sources_have_no_legacy_v2_prefix():
     for rel in (
         "app/templates/wizard.html",
@@ -67,15 +60,7 @@ def test_wizard_sources_have_no_legacy_v2_prefix():
         assert "v2" not in text, rel
 
     js = (ROOT / "static/js/wizard.js").read_text(encoding="utf-8").lower()
-    js = js.replace("fire.wizardv2state", "").replace("fire.wizardv2plan", "")
     assert "v2" not in js
-
-
-def test_legacy_library_and_login_routes_redirect_to_comparison(client):
-    for path in ("/moje-symulacje", "/login"):
-        resp = client.get(path, follow_redirects=False)
-        assert resp.status_code in (307, 308)
-        assert resp.headers["location"] == "/compare"
 
 
 def test_compare_evaluate_runs_without_session(client):
@@ -108,7 +93,6 @@ def test_compare_evaluate_runs_without_session(client):
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert len(body) == 1
-    assert body[0]["from_json"] is True
     assert body[0]["summary"]["years"] == 10
 
 
