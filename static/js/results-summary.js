@@ -140,8 +140,6 @@
     function policyText(policy) {
         const value = String(policy || "");
         const early = value.startsWith("early");
-        const roi = value.endsWith("_roi");
-        const tax = value.endsWith("_tax");
         const ikeAge = "{cfg:accounts.ike.min_withdrawal_age}";
         const ikzeAge = "{cfg:accounts.ikze.min_withdrawal_age}";
         let text = "Kolejność wypłat z kont:\n"
@@ -153,12 +151,7 @@
             ? "W tym planie IKZE wypłacasz wcześniej, a IKE i PPK później."
             : "W tym planie IKZE nie jest wypłacane przed czasem — najpierw idą konta dostępne, potem IKE, OIPE i PPK. "
                 + "Jeśli portfel nie wystarczy, plan sięgnie po IKZE wcześniej.";
-        text += "\n\n";
-        text += tax
-            ? `Wśród kont z tej samej grupy najpierw te z najniższym podatkiem (np. OKI, IKE po ${ikeAge}. roku życia).`
-            : roi
-                ? "Wśród kont z tej samej grupy najpierw te z niższym zwrotem (ROI)."
-                : "Wśród kont z tej samej grupy wypłaty idą proporcjonalnie do sald.";
+        text += "\n\nWśród kont z tej samej grupy wypłaty idą proporcjonalnie do sald.";
         return text;
     }
 

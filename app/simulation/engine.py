@@ -759,24 +759,6 @@ def _process_stages(
             kwargs: dict = {}
             if desired_withdrawal is not None:
                 kwargs["desired_withdrawal"] = desired_withdrawal
-            if stage_input.stage_type == "realizacja":
-                policy = state.withdrawal_policy if state is not None else "defer_tier"
-                if policy.endswith("_roi"):
-                    kwargs["withdrawal_order"] = "roi_asc"
-                elif policy.endswith("_tax"):
-                    kwargs["withdrawal_order"] = "tax_asc"
-                    kwargs["tax_costs"] = {
-                        name: _withdrawal_tax_cost(
-                            name,
-                            balances.get(name, 0.0),
-                            basis.get(name, 0.0),
-                            config,
-                            age,
-                        )
-                        for name in accounts_to_process
-                    }
-                else:
-                    kwargs["withdrawal_order"] = "proportional"
             result = stage_obj.calculate_year(
                 age=age,
                 end_age=stage_input.end_age,

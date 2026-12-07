@@ -615,12 +615,7 @@ def _policy_score(proj: PlanProjection) -> tuple[bool, float, float]:
 def _best_policy(
     data: SimulationInput, target: float | None, bequest: float = 0.0
 ) -> tuple[SimulationInput, PlanProjection]:
-    """Porównuje kolejność wypłat: odroczenie IKZE vs wcześniejszy zwrot.
-
-    Warianty ``_roi``/``_tax`` zostały wycofane z porównania — różnica wynosiła
-    poniżej 1,5% i mnożyła pełne symulacje przez scenariusze. Silnik nadal je
-    przyjmuje dla zgodności wstecznej zapisanych planów.
-    """
+    """Compares withdrawal orders: deferred IKZE vs early IKZE return."""
     best: tuple[tuple[bool, float, float], SimulationInput, PlanProjection] | None = None
     for policy in WIZARD_POLICIES:
         candidate = data.model_copy(

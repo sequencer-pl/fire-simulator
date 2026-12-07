@@ -92,7 +92,7 @@ kary, potem IKE i OIPE przed progiem, potem PPK i PPE przed progiem, na końcu
 IKZE przed 65. PPK/PPE idą po IKE/OIPE, bo ich zwrot kosztuje więcej niż Belka
 od zysku (dopłaty i 30% od pracodawcy). Zwrot PPK następuje dopiero wtedy, gdy
 konta wcześniejszych grup nie pokrywają rocznej wypłaty. W ramach grupy
-wypłata idzie proporcjonalnie do sald (albo według polityki `_roi`/`_tax`).
+wypłata idzie proporcjonalnie do sald.
 
 PPK, PPE, IKE i OIPE po 60 r.ż. oraz IKZE po 65 r.ż. — stawki docelowe z configu.
 Model nie sprawdza 5-letniego stażu wpłat IKE/IKZE ani warunku rozłożenia
@@ -292,9 +292,9 @@ pola `mortgage_*` mapują się na jeden wpis (zgodność wsteczna).
 
 Asystent porównuje `defer_tier` (odroczenie IKZE do 65) z `early_tier`
 (wcześniejszy zwrot) i wybiera wariant o najwyższej wartości netto
-(`total_withdrawn + final_wealth_net`). Silnik przyjmuje też starsze polityki
-`defer_roi`, `early_roi`, `defer_tax`, `early_tax` dla zgodności zapisanych
-planów. Ulga IKZE obniża podatek w roku wpłaty.
+(`total_withdrawn + final_wealth_net`). Warianty kolejności według ROI
+albo kosztu podatkowego usunęliśmy: zmieniały wynik o mniej niż 1,5%, a mnożyły
+symulacje przez scenariusze. Ulga IKZE obniża podatek w roku wpłaty.
 
 ## 18. Opakowania i profile ryzyka
 

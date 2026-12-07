@@ -216,21 +216,12 @@ class SimulationInput(BaseModel):
         description="Per-sim inflation override; None = use config.inflation",
     )
     # Polityka wypłat w etapach realizacji:
-    # - defer_tier: najpierw konta dostępne/IKE, IKZE później (zachowanie legacy),
-    # - early_tier: wymuś opodatkowanie całości IKZE na starcie realizacji przed 65
-    #   (netto jest reinwestowane w konto docelowe),
-    # - defer_roi / early_roi: jak wyżej, ale w ramach progu podatkowego najpierw
-    #   konta o niższym ROI (chroni wysokostopowe konta dłużej).
-    # "auto" rozwija Asystent; samo simulate() traktuje je jak defer_tier.
-    withdrawal_policy: Literal[
-        "auto",
-        "defer_tier",
-        "early_tier",
-        "defer_roi",
-        "early_roi",
-        "defer_tax",
-        "early_tax",
-    ] = "defer_tier"
+    # Withdrawal policy for realization stages:
+    # - defer_tier: liquid accounts and IKE first, IKZE later,
+    # - early_tier: tax the whole IKZE at the start of realization before 65
+    #   (net is reinvested into the target account).
+    # "auto" is expanded by the wizard; simulate() treats it as defer_tier.
+    withdrawal_policy: Literal["auto", "defer_tier", "early_tier"] = "defer_tier"
     config: TaxConfig = Field(default_factory=default_config)
 
     @model_validator(mode="after")
