@@ -36,7 +36,7 @@ def etat_taxable_income(gross_monthly: float, config: TaxConfig) -> float:
 def _b2b_base_and_full(
     zus_mode: str,
     config: TaxConfig,
-    custom_base: float = 5_652.0,
+    custom_base: float | None = None,
 ) -> tuple[float, bool]:
     """ZUS base and the full-contributions (FP) flag for the given mode."""
     b2b = config.b2b
@@ -45,7 +45,7 @@ def _b2b_base_and_full(
     if zus_mode == "preferential":
         return b2b.preferential_base_monthly, False
     if zus_mode == "custom":
-        base = max(0.0, custom_base)
+        base = max(0.0, config.zus.b2b_base_monthly if custom_base is None else custom_base)
         # Fundusz Pracy is mandatory for a base of at least the minimum wage;
         # below it the rates without FP apply.
         return base, base >= b2b.min_wage
@@ -74,7 +74,7 @@ def _b2b_social_for_base(
 def b2b_social_monthly(
     zus_mode: str,
     config: TaxConfig,
-    custom_base: float = 5_652.0,
+    custom_base: float | None = None,
     *,
     sickness: bool = False,
 ) -> tuple[float, float]:
@@ -94,7 +94,7 @@ def b2b_social_timeboxed(
     months_left: int,
     horizon_months: int,
     config: TaxConfig,
-    custom_base: float = 5_652.0,
+    custom_base: float | None = None,
     *,
     sickness: bool = False,
 ) -> tuple[float, float]:
@@ -152,7 +152,7 @@ def b2b_net_from_gross(
     tax_form: str = "lump_sum",
     lump_rate: float = 0.12,
     zus_mode: str = "full",
-    custom_zus_base: float = 5_652.0,
+    custom_zus_base: float | None = None,
     costs_monthly: float = 0.0,
     sickness: bool = False,
     zus_months_left: int = 0,
@@ -216,7 +216,7 @@ def b2b_gross_from_net(
     tax_form: str = "lump_sum",
     lump_rate: float = 0.12,
     zus_mode: str = "full",
-    custom_zus_base: float = 5_652.0,
+    custom_zus_base: float | None = None,
     costs_monthly: float = 0.0,
     sickness: bool = False,
     zus_months_left: int = 0,
@@ -321,7 +321,7 @@ def salary_preview(
     b2b_tax_form: str | None = None,
     b2b_lump_rate: float = 0.12,
     b2b_zus_mode: str = "full",
-    b2b_custom_zus_base: float = 5_652.0,
+    b2b_custom_zus_base: float | None = None,
     b2b_costs_monthly: float = 0.0,
     b2b_sickness: bool = False,
     b2b_zus_months_left: int = 0,

@@ -104,7 +104,8 @@ class WizardAnswers(BaseModel):
     b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
-    b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
+    # None = the configured standard B2B ZUS base (TaxConfig.zus.b2b_base_monthly).
+    b2b_custom_zus_base: float | None = Field(default=None, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
     # Months of relief/preferential ZUS left; 0 = full ZUS from the start.
@@ -238,7 +239,8 @@ class SalaryPreviewRequest(BaseModel):
     b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
-    b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
+    # None = the configured standard B2B ZUS base (TaxConfig.zus.b2b_base_monthly).
+    b2b_custom_zus_base: float | None = Field(default=None, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
     b2b_zus_months_left: int = Field(default=0, ge=0, le=36)

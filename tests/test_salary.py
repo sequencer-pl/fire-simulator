@@ -130,7 +130,7 @@ def test_b2b_gross_net_round_trip(tax_form, lump_rate, zus_mode, gross):
         tax_form=tax_form,
         lump_rate=lump_rate,
         zus_mode=zus_mode,
-        custom_zus_base=5_652.0,
+        custom_zus_base=CFG.zus.b2b_base_monthly,
     )
     net = b2b_net_from_gross(gross, CFG, **kwargs)
     assert net > 0
@@ -426,3 +426,11 @@ def test_b2b_2027_constants_are_in_config():
         (541.78, 902.97, 1_625.35)
     )
     assert default_config(2026).b2b.health_amounts_projected is False
+
+
+def test_custom_zus_base_defaults_to_configured_standard_base():
+    from app.simulation.salary import b2b_social_monthly
+
+    for cfg in (CFG, default_config(2027)):
+        base, _social = b2b_social_monthly("custom", cfg)
+        assert base == cfg.zus.b2b_base_monthly
