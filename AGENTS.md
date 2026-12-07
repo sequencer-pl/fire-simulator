@@ -1,8 +1,10 @@
 # AGENTS.md — FIRE Simulator
 
 Polski symulator niezależności finansowej. FastAPI + Jinja2 + vanilla JS
-(bez bundlera i TypeScriptu), pytest. UI i komunikaty po polsku; identyfikatory
-w kodzie po angielsku, komentarze i docstringi po polsku.
+(bez bundlera i TypeScriptu), pytest. UI, komunikaty dla użytkownika i README
+po polsku; kod (identyfikatory, pliki, klucze danych, komentarze, docstringi)
+po angielsku — tam, gdzie ma to sens. Nazwy instrumentów prawnych zostają
+(`ike`, `ikze`, `ppk`, `ppe`, `oki`, `oipe`, `zus`, Belka).
 
 **Cel produktu:** pomóc osobie w Polsce zrozumieć, kiedy i za ile może przestać
 pracować, przy prawdziwych polskich zasadach (ZUS, PIT, Belka, IKE/IKZE/PPK/OKI)
@@ -117,8 +119,9 @@ Zasady:
   i presety żyją w `localStorage` (`fire.config`, `fire.presets`); plany to
   pliki `.sim.json` (schema `fire-simulation/v1`), konfiguracje `.config.json`
   (`fire-config/v1`). Stare gołe JSON-y są odrzucane.
-- Usunięte pole configu w starym zapisie jest ignorowane przez pydantic.
-  Zmiana znaczenia pola wymaga migracji albo aliasu w walidatorze.
+- **Przed produkcją nie trzymamy zgodności wstecznej.** Zmiana formatu podbija
+  wersję schematu, a stare zapisy są odrzucane. Nie dodawaj aliasów, migracji
+  ani backfilli; istniejące usuwaj przy okazji.
 - Twarde granice wejścia waliduje `schemas.py` (albo modele w
   `planner/models.py`), nie route'y.
 - Ciężkie endpointy przechodzą przez `check_limit` z `app/web/limits.py`.
