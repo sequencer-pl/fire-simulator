@@ -1,7 +1,7 @@
 import pytest
 from conftest import acc, accumulation_stage, realization_stage
 
-from app.core.tax import danina_solidarnosciowa, scale_tax
+from app.core.tax import danina_solidarnosciowa, rental_lump_tax, scale_tax
 from app.simulation.config import TaxConfig, backfill_tax_config, default_config
 from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput
@@ -757,3 +757,21 @@ def test_peak_wealth_excludes_zus_capital():
     # Kapitału ZUS nie da się wypłacić — szczyt to majątek prywatny,
     # tak samo jak kolumna „Majątek” w tabeli.
     assert result.peak_wealth < 200_000
+
+
+def test_rental_lump_tax_splits_at_threshold():
+    assert rental_lump_tax(0, 100_000, 0.085, 0.125) == 0.0
+    assert rental_lump_tax(60_000, 100_000, 0.085, 0.125) == pytest.approx(5_100)
+    assert rental_lump_tax(150_000, 100_000, 0.085, 0.125) == pytest.approx(14_750)
+
+
+def test_engine_rental_tax_follows_config():
+    cfg = default_config()
+    cfg.rental_lump_rate_lower = 0.10
+    stage = accumulation_stage(
+        {"nieruchomosc": acc(starting_balance=500_000, roi=0.0, rental_income_monthly=2_500)},
+        start=40,
+        end=45,
+    )
+    year = simulate(SimulationInput(stages=[stage], config=cfg)).years[0]
+    assert year.taxes["nieruchomosc"] == pytest.approx(3_000)

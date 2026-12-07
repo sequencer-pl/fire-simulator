@@ -35,6 +35,12 @@ zasad konta (`AccountRules`):
 - **periodycznie** — lokata: Belka pobierana co okres; silnik przelicza ROI na
   nominalne brutto i urealnia,
 - **od aktywów** — OKI (§7),
+- **od czynszu** — nieruchomość: ryczałt od przychodów z najmu prywatnego,
+  stawka niższa do rocznego progu przychodu, wyższa od nadwyżki (ustawa
+  z 20.11.1998 o zryczałtowanym podatku dochodowym; stawki i próg:
+  `rental_lump_threshold`, `rental_lump_rate_*` w configu). Próg liczymy na
+  osobę — podwojenie limitu przy opodatkowaniu całości przez jednego
+  z małżonków pomijamy,
 - **gotówka** — ROI = `-inflacja`.
 
 Przykład lokaty: 5% realnie brutto, inflacja 2,5% → nominalnie ≈7,63%, po Belce

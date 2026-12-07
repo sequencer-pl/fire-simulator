@@ -160,7 +160,9 @@ FIELD_HINTS = {
     "cost_basis": "Łączna kwota wpłacona na zakup. Podatek zapłacisz tylko od nadwyżki.",
     "rental_income_monthly": (
         "Miesięczny czynsz po opłatach administracyjnych, przed podatkiem. "
-        "Ryczałt od najmu plan potrąci sam."
+        "Ryczałt od najmu ({cfg:rental_lump_rate_lower|pct} do "
+        "{cfg:rental_lump_threshold|zl} rocznie, {cfg:rental_lump_rate_upper|pct} "
+        "od nadwyżki) plan potrąci sam."
     ),
     "liquidation_age": (
         "Wiek sprzedaży nieruchomości. 0 = nie sprzedajesz, tylko pobierasz czynsz. "

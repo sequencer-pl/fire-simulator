@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from app.core.base import resolve_base
 from app.core.inflation import cumulative_factor, fisher_nominal
 from app.core.roi import effective_roi, periodic_net_roi
-from app.core.tax import danina_solidarnosciowa, scale_tax
+from app.core.tax import danina_solidarnosciowa, rental_lump_tax, scale_tax
 from app.simulation.cashflow import (
     extra_income_monthly,
     lifestyle_monthly_net,
@@ -708,9 +708,11 @@ def _process_stages(
             rent_m = re_cfg.get("rental_income_monthly", 0.0) or 0.0
             if rent_m > 0 and balances[name] > 0:
                 gross_rent = rent_m * MONTHS_PER_YEAR
-                rent_tax = (
-                    min(gross_rent, 100_000.0) * 0.085
-                    + max(0.0, gross_rent - 100_000.0) * 0.125
+                rent_tax = rental_lump_tax(
+                    gross_rent,
+                    config.rental_lump_threshold,
+                    config.rental_lump_rate_lower,
+                    config.rental_lump_rate_upper,
                 )
                 net_rent = max(0.0, gross_rent - rent_tax)
                 periodic_tax[name] = periodic_tax.get(name, 0.0) + rent_tax

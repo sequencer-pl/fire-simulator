@@ -45,6 +45,15 @@ def danina_solidarnosciowa(
     return (income - danina_prog) * danina_rate
 
 
+def rental_lump_tax(
+    annual_rent: float, threshold: float, rate_lower: float, rate_upper: float
+) -> float:
+    """Private rental lump-sum tax: ``rate_lower`` up to ``threshold``, ``rate_upper`` above."""
+    if annual_rent <= 0:
+        return 0.0
+    return min(annual_rent, threshold) * rate_lower + max(0.0, annual_rent - threshold) * rate_upper
+
+
 def scale_tax(
     income: float,
     *,

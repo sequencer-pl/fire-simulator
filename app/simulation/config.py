@@ -478,6 +478,11 @@ class TaxConfig(BaseModel):
     # NBP z 31 października roku poprzedniego, nie mniej niż 0,1%. Stopa NBP to
     # założenie stałe na cały horyzont — aktualizuj po obwieszczeniu MF.
     oki_rate_2027: float = 0.0085
+    # Private rental lump-sum tax (ustawa o zryczałtowanym podatku dochodowym):
+    # lower rate up to the annual revenue threshold, upper rate on the excess.
+    rental_lump_threshold: float = 100_000
+    rental_lump_rate_lower: float = 0.085
+    rental_lump_rate_upper: float = 0.125
     oki_nbp_reference_rate: float = 0.045
     oki_nbp_tax_rate: float = 0.19
     oki_rate_floor: float = 0.001

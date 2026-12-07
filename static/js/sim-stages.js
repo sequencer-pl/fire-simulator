@@ -464,12 +464,9 @@ function updateStageHints(container) {
                     const rentM = parseFloat(card.querySelector('[data-key="rental_income_monthly"]')?.value) || 0;
                     const liqAge = parseInt(card.querySelector('[data-key="liquidation_age"]')?.value, 10) || 0;
                     if (rentM > 0) {
-                        const grossY = rentM * 12;
-                        const taxY = Math.min(grossY, 100000) * 0.085 + Math.max(0, grossY - 100000) * 0.125;
-                        const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Czynsz z najmu po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. netto${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
+                            text: `Czynsz po ryczałcie od najmu zasila wypłaty${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
                         });
                     }
                     return;
@@ -525,12 +522,9 @@ function updateStageHints(container) {
                     const rentM = parseFloat(card.querySelector('[data-key="rental_income_monthly"]')?.value) || 0;
                     const liqAge = parseInt(card.querySelector('[data-key="liquidation_age"]')?.value, 10) || 0;
                     if (rentM > 0) {
-                        const grossY = rentM * 12;
-                        const taxY = Math.min(grossY, 100000) * 0.085 + Math.max(0, grossY - 100000) * 0.125;
-                        const netM = Math.round((grossY - taxY) / 12);
                         hints.push({
                             level: "info",
-                            text: `Najem netto po ryczałcie ≈ ${netM.toLocaleString("pl-PL")} zł/mies. zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
+                            text: `Czynsz po ryczałcie od najmu zasila płynny portfel${liqAge > 0 ? `; sprzedaż w wieku ${liqAge} lat bez PIT` : ""}.`
                         });
                     }
                     return;
