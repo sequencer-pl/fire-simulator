@@ -7,11 +7,11 @@ import app.simulation.planner as P
 from app.simulation.config import default_config
 from app.simulation.planner import (
     WizardAnswers,
-    _resolve_allocation,
     suggest_allocation_plan,
     suggest_allocations,
     suggest_priority,
 )
+from app.simulation.planner.allocation import _resolve_allocation, _roi
 from tests.planner_support import answers
 
 
@@ -337,9 +337,9 @@ def test_roi_precedence_explicit_over_vehicle_over_default():
         roi_overrides={},
     )
     cfg = default_config()
-    assert P._roi(a, "ike", cfg) == pytest.approx(cfg.wrapper_vehicles["savings"].default_roi)
+    assert _roi(a, "ike", cfg) == pytest.approx(cfg.wrapper_vehicles["savings"].default_roi)
     a.roi_overrides = {"ike": 0.031}
-    assert P._roi(a, "ike", cfg) == pytest.approx(0.031)
+    assert _roi(a, "ike", cfg) == pytest.approx(0.031)
 
 
 def test_oipe_only_fund_by_default_but_configurable():

@@ -7,12 +7,16 @@ import app.simulation.planner as P
 from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.config import default_config
 from app.simulation.engine import simulate
-from app.simulation.planner import (
-    WizardAnswers,
-    _resolve_allocation,
-    suggest_allocations,
+from app.simulation.planner import WizardAnswers, suggest_allocations
+from app.simulation.planner.allocation import _resolve_allocation
+from app.simulation.planner.solvers import (
+    _append_cash_warning,
+    _savings_upper_bound,
+    _solve_savings,
+    _solve_stage_targets,
 )
-from app.simulation.schemas import SimulationInput, StageInput, TemporaryObligation
+from app.simulation.planner.stages import _validate_logical_stages
+from app.simulation.schemas import AccountConfig, SimulationInput, StageInput, TemporaryObligation
 from tests.planner_support import answers, plan
 
 
@@ -150,7 +154,7 @@ def test_solver_returned_input_matches_result_when_infeasible():
         obligations=[TemporaryObligation(name="Zob", monthly=8_000, start_age=55, end_age=60)],
     )
     data = P.build_stages(a)
-    result = P._solve_stage_targets(data, 3_000)
+    result = _solve_stage_targets(data, 3_000)
     replay = simulate(data, None)
     values = [lifestyle_monthly_net(data, year) for year in replay.years if 55 <= year.age < 85]
     assert min(values) == pytest.approx(
@@ -162,7 +166,8 @@ def test_solver_returned_input_matches_result_when_infeasible():
 
 
 def test_coast_warning_flags_deficit_even_without_target():
-    from app.simulation.planner import PlanProjection, _append_coast_warning
+    from app.simulation.planner import PlanProjection
+    from app.simulation.planner.solvers import _append_coast_warning
 
     a = WizardAnswers(
         age_now=40,
@@ -310,7 +315,7 @@ def test_logical_stage_limit_is_checked_before_segments():
         for index in range(21)
     ]
     with pytest.raises(ValueError, match="20 etapów"):
-        P._validate_logical_stages(stages)
+        _validate_logical_stages(stages)
 
 
 def test_simulation_input_rejects_more_than_20_logical_stages():
@@ -359,9 +364,9 @@ def test_savings_upper_bound_includes_realization_obligations():
             )
         ],
     )
-    bound = P._savings_upper_bound(a, 1_000)
+    bound = _savings_upper_bound(a, 1_000)
     assert bound > 48_000
-    amount, feasible = P._solve_savings(a, 1_000)
+    amount, feasible = _solve_savings(a, 1_000)
     assert feasible
     assert amount > 48_000
 
@@ -645,17 +650,17 @@ def test_tiny_cash_contribution_does_not_trigger_warning():
     def project(annual: float):
         data = SimulationInput(
             stages=[
-                P.StageInput(
+                StageInput(
                     stage_type="accumulation",
                     start_age=40,
                     end_age=47,
-                    accounts={"cash": P.AccountConfig(annual_contribution=annual)},
+                    accounts={"cash": AccountConfig(annual_contribution=annual)},
                 )
             ],
             config=default_config(),
         )
         proj = P.PlanProjection()
-        P._append_cash_warning(proj, data)
+        _append_cash_warning(proj, data)
         return proj
 
     assert project(2.0).warnings == []

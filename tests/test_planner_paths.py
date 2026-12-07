@@ -9,6 +9,7 @@ from app.simulation.engine import simulate
 from app.simulation.planner import (
     WizardAnswers,
 )
+from app.simulation.planner.solvers import SURPLUS_TOLERANCE, _evaluate, _solve_re, _vary_re
 from app.simulation.schemas import SimulationInput
 from tests.planner_support import answers, plan
 
@@ -386,16 +387,16 @@ def test_path3_reports_budget_affordable_at_found_fire_age():
     # Wiek FIRE to pełne lata — przy celu zostaje zapas, który plan
     # pokazuje jako wyższy budżet możliwy w tym samym wieku.
     assert affordable is not None and affordable > 6000
-    at_fire = P._vary_re(a, r.solved.retire_early_age)
-    assert P._evaluate(at_fire, affordable).met
-    assert not P._evaluate(at_fire, affordable + 2 * P.SURPLUS_TOLERANCE).met
+    at_fire = _vary_re(a, r.solved.retire_early_age)
+    assert _evaluate(at_fire, affordable).met
+    assert not _evaluate(at_fire, affordable + 2 * SURPLUS_TOLERANCE).met
 
 
 def test_path3_monotonic_in_re():
     a = answers()
     prev = -1.0
     for re in range(31, 66, 5):
-        m = P._evaluate(P._vary_re(a, re), None).min_monthly
+        m = _evaluate(_vary_re(a, re), None).min_monthly
         assert m >= prev
         prev = m
 
@@ -539,4 +540,4 @@ def test_solve_re_rejects_semi_fire_beyond_horizon():
         plan_end_age=85,
         allocations={"broker": 100},
     )
-    assert P._solve_re(a, 5_000) == (None, False)
+    assert _solve_re(a, 5_000) == (None, False)

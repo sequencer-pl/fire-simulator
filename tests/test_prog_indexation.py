@@ -1,12 +1,12 @@
 import pytest
 
-import app.simulation.planner as P
 from app.core.tax import scale_tax
 from app.simulation.config import (
     TaxConfig,
     default_config,
     get_builtin_preset,
 )
+from app.simulation.planner.allocation import _apply_scenario_modifier
 
 INFL = 0.025
 
@@ -90,11 +90,11 @@ def test_default_config_uses_real_threshold_indexation():
 
 def test_bear_scenario_reproduces_expected_market_assumptions():
     cfg = default_config()
-    bear = P._apply_scenario_modifier(cfg, cfg.scenarios.bear)
+    bear = _apply_scenario_modifier(cfg, cfg.scenarios.bear)
     assert bear.inflation == pytest.approx(0.035)
     # Indeksacja progów to założenie fiskalne — scenariusz rynkowy jej nie zmienia.
     assert bear.threshold_indexation == pytest.approx(cfg.threshold_indexation)
-    bull = P._apply_scenario_modifier(cfg, cfg.scenarios.bull)
+    bull = _apply_scenario_modifier(cfg, cfg.scenarios.bull)
     assert bull.threshold_indexation == pytest.approx(cfg.threshold_indexation)
     assert bear.accounts["broker"].default_roi == pytest.approx(0.0)
     assert bear.accounts["crypto"].default_roi == pytest.approx(-0.08)
@@ -107,8 +107,8 @@ def test_bear_scenario_reproduces_expected_market_assumptions():
 
 def test_real_default_sits_between_bear_and_bull():
     real = default_config()
-    bear = P._apply_scenario_modifier(real, real.scenarios.bear)
-    bull = P._apply_scenario_modifier(real, real.scenarios.bull)
+    bear = _apply_scenario_modifier(real, real.scenarios.bear)
+    bull = _apply_scenario_modifier(real, real.scenarios.bull)
     for account in (
         "broker",
         "ppk",

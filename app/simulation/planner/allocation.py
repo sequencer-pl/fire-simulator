@@ -3,6 +3,7 @@
 from app.core.tax import scale_tax
 from app.simulation.config import (
     WRAPPER_ACCOUNTS,
+    RiskProfile,
     ScenarioModifier,
     TaxConfig,
     base_account_key,
@@ -30,7 +31,7 @@ from app.simulation.salary import (
 )
 
 
-def _retirement_age(a: WizardAnswers, config) -> int:
+def _retirement_age(a: WizardAnswers, config: TaxConfig) -> int:
     """Resolve pension age: explicit answer or ZUS default by gender."""
     if a.retirement_age is not None:
         return a.retirement_age
@@ -226,7 +227,7 @@ def _with_basis(name: str) -> bool:
     return base_account_key(name) in ("broker", "bonds", "crypto", "ike", "oipe")
 
 
-def _shelter_cap(a: WizardAnswers, config, name: str) -> float:
+def _shelter_cap(a: WizardAnswers, config: TaxConfig, name: str) -> float:
     base = base_account_key(name)
     limits = config.limits
     if base == "ikze":
@@ -241,7 +242,9 @@ def _shelter_cap(a: WizardAnswers, config, name: str) -> float:
 TINY_CASH_ANNUAL = 120.0
 
 
-def _resolve_allocation(a: WizardAnswers, config, annual_pool: float) -> dict[str, float]:
+def _resolve_allocation(
+    a: WizardAnswers, config: TaxConfig, annual_pool: float
+) -> dict[str, float]:
     """Split the discretionary pool by user weights; shelters cap at annual
     limits; whatever is not assigned stays in "cash" (the visible sink).
 
@@ -340,7 +343,7 @@ def _shelter_order(
     return order
 
 
-def suggest_priority(a: WizardAnswers, config) -> list[str]:
+def suggest_priority(a: WizardAnswers, config: TaxConfig) -> list[str]:
     """Ordered list of accounts the strategy funds — without amounts or shares.
 
     Used by the wizard to show the priority path on strategy cards, so the card
@@ -409,7 +412,7 @@ def _add_taxable_market(
     amounts: dict[str, float],
     share: float,
     annual_pool: float,
-    profile,
+    profile: RiskProfile,
     oki_rooms: dict[str, float] | None = None,
 ) -> None:
     if share <= 1e-6:
@@ -620,7 +623,9 @@ def suggest_allocation_plan(
     return out, vehicles
 
 
-def suggest_allocations(a: WizardAnswers, config, annual_pool: float) -> dict[str, float]:
+def suggest_allocations(
+    a: WizardAnswers, config: TaxConfig, annual_pool: float
+) -> dict[str, float]:
     """Allocation shares only, without investment vehicles."""
     allocations, _vehicles = suggest_allocation_plan(a, config, annual_pool)
     return allocations

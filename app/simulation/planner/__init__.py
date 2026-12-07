@@ -1,137 +1,45 @@
 """Wizard planner: builds stages from wizard answers and solves the plan.
 
 Modules (dependency order): models → allocation → stages → projection
-→ solvers → crash → scenarios. The package re-exports their names, including
-private ones used in tests.
+→ solvers → crash → scenarios. The package exports the public API only;
+tests import internals from the submodules.
 """
 
-from app.simulation.config import TaxConfig  # noqa: F401
-from app.simulation.planner.allocation import (  # noqa: F401
-    TINY_CASH_ANNUAL,
-    _account_present,
-    _add_taxable_market,
-    _add_taxable_safe,
-    _allowed_wrapper_vehicles,
-    _answers_net_monthly,
-    _apply_scenario_modifier,
-    _config_for_answers,
-    _ikze_deduction_rate,
-    _ikze_taxable_income,
-    _investment_used,
-    _normalize_salary,
-    _oki_exemption_room,
-    _prefer_ikze,
-    _resolve_allocation,
-    _retirement_age,
-    _roi,
-    _savings_monthly,
-    _shelter_cap,
-    _shelter_order,
-    _target_asset_mix,
-    _vehicle_risk_class,
-    _vehicle_roi,
-    _with_basis,
-    _wrapper_vehicle,
+from app.simulation.planner.allocation import (
     allocation_asset_mix,
     resolve_config,
     suggest_allocation_plan,
     suggest_allocations,
     suggest_priority,
 )
-from app.simulation.planner.crash import crash_test  # noqa: F401
-from app.simulation.planner.models import (  # noqa: F401
-    ALLOCATABLE_ACCOUNTS,
-    DEFAULT_PLAN_END,
-    IKZE_BREAKEVEN_RATE,
-    MIN_TARGET_MONTHLY,
-    MIX_MIN_ANNUAL,
-    SAVINGS_ACCOUNTS,
-    SMALL_SAFE_SHARE,
-    STRATEGY_OVERFLOW_ORDER,
-    STRATEGY_SHELTER_ORDER,
-    TAX_SHELTER_ACCOUNTS,
-    TAX_SHELTER_FLAG,
-    TAX_SHELTER_ORDER,
-    AccountPhase,
-    AccumulationPhase,
-    CapitalTransfer,
-    CrashTest,
-    PhaseMetric,
+from app.simulation.planner.crash import crash_test
+from app.simulation.planner.models import (
     PlanProjection,
-    PlanSolved,
-    ProjectionChart,
     SalaryPreviewRequest,
-    ScenarioSummary,
-    StageMetric,
     WizardAnswers,
     WizardPlanRequest,
     WizardPlanResult,
     WizardSuggestRequest,
 )
-from app.simulation.planner.projection import (  # noqa: F401
-    _account_phases,
-    _accumulation_phases,
-    _average,
-    _average_obligations,
-    _extend_chart_for_simulator,
-    _extend_chart_to_100,
-    _lifestyle_averages,
-    _logical_realization_groups,
-    _logical_stage_name,
-    _payout_averages,
-    _phase_metrics,
-    _project,
-    _projected_zus_values,
-    _projection_chart,
-    _stage_budget_values,
-    _stage_group_key,
-    _stage_metrics,
-    _stage_obligations_average,
-    _zus_indexation,
-    build_projection,
-)
-from app.simulation.planner.scenarios import (  # noqa: F401
-    SCENARIO_LABELS,
-    estimate_pool_monthly,
-    plan,
-)
-from app.simulation.planner.solvers import (  # noqa: F401
-    PAYOUT_TOLERANCE,
-    SURPLUS_TOLERANCE,
-    WIZARD_POLICIES,
-    _append_b2b_warning,
-    _append_cash_warning,
-    _append_coast_warning,
-    _append_semi_warning,
-    _bake_realization_targets,
-    _best_policy,
-    _evaluate,
-    _evaluate_with_result,
-    _max_concurrent_obligations,
-    _plan_single,
-    _policy_score,
-    _savings_upper_bound,
-    _solve_affordable_above,
-    _solve_payout,
-    _solve_payout_unconstrained,
-    _solve_re,
-    _solve_savings,
-    _solve_stage_targets,
-    _vary_re,
-    _vary_savings,
-)
-from app.simulation.planner.stages import (  # noqa: F401
-    _apply_obligation_savings,
-    _b2b_zus_base,
-    _base_account,
-    _boost_stage_contributions,
-    _build_accum_stage_accounts,
-    _has_accumulation_after,
-    _ikze_regime_for_answers,
-    _monthly_contribution,
-    _split_realization_for_obligations,
-    _tl,
-    _validate_logical_stages,
-    build_stages,
-)
-from app.simulation.schemas import AccountConfig, StageInput  # noqa: F401
+from app.simulation.planner.projection import build_projection
+from app.simulation.planner.scenarios import estimate_pool_monthly, plan
+from app.simulation.planner.stages import build_stages
+
+__all__ = [
+    "PlanProjection",
+    "SalaryPreviewRequest",
+    "WizardAnswers",
+    "WizardPlanRequest",
+    "WizardPlanResult",
+    "WizardSuggestRequest",
+    "allocation_asset_mix",
+    "build_projection",
+    "build_stages",
+    "crash_test",
+    "estimate_pool_monthly",
+    "plan",
+    "resolve_config",
+    "suggest_allocation_plan",
+    "suggest_allocations",
+    "suggest_priority",
+]

@@ -8,6 +8,7 @@ from app.simulation.engine import simulate
 from app.simulation.planner import (
     suggest_allocations,
 )
+from app.simulation.planner.solvers import _plan_single
 from app.simulation.schemas import TemporaryObligation
 from tests.planner_support import answers, plan
 
@@ -318,7 +319,7 @@ def test_barista_replay_matches_projection():
         plan_end_age=85,
         allocations={"broker": 100},
     )
-    data, proj, _solved, result = P._plan_single(1, a)
+    data, proj, _solved, result = _plan_single(1, a)
     replay = simulate(data)
     assert replay.total_withdrawn == pytest.approx(result.total_withdrawn, abs=5.0)
     assert replay.final_wealth == pytest.approx(result.final_wealth, abs=5.0)

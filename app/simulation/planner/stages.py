@@ -1,5 +1,7 @@
 """Build simulation stages from wizard answers (``build_stages``)."""
 
+from typing import Any
+
 from app.simulation.config import WRAPPER_ACCOUNTS, TaxConfig, base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.planner.allocation import (
@@ -29,8 +31,8 @@ from app.simulation.schemas import (
 from app.simulation.summary import realization_window
 
 
-def _base_account(a: WizardAnswers, name: str, starting: float, roi) -> dict:
-    cfg: dict = {
+def _base_account(a: WizardAnswers, name: str, starting: float, roi: float) -> dict[str, Any]:
+    cfg: dict[str, Any] = {
         "starting_balance": starting,
         "roi": roi,
     }

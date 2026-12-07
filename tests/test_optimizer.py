@@ -9,13 +9,8 @@ from app.simulation.optimizer import (
     optimize_plan,
     plan_optimized,
 )
-from app.simulation.planner import (
-    WizardAnswers,
-    _evaluate,
-    _solve_payout,
-    build_stages,
-    suggest_allocation_plan,
-)
+from app.simulation.planner import WizardAnswers, build_stages, suggest_allocation_plan
+from app.simulation.planner.solvers import _evaluate, _solve_payout
 from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
 
 

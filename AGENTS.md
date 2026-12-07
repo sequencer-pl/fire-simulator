@@ -191,7 +191,9 @@ reguła w dwóch ścieżkach, wartości z `config.py` powtórzone w copy UI.
 
 ## 6. Konwencje kodu
 
-- Python: pełne adnotacje typów, pydantic dla DTO, bez zbędnych komentarzy.
+- Python: pełne adnotacje typów (`mypy --strict` dla całego `app/`), pydantic
+  dla DTO, bez zbędnych komentarzy. Pakiety eksportują tylko publiczne API
+  (`__all__`); testy importują funkcje wewnętrzne z podmodułów.
   Plik modułu powyżej ~1000 linii to sygnał do podziału według
   odpowiedzialności.
 - JS: bez frameworków, nazwane funkcje, prefiks modułu (`wz*` w Asystencie).

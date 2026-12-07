@@ -14,19 +14,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.simulation.config import WRAPPER_ACCOUNTS, base_account_key
+from app.simulation.config import WRAPPER_ACCOUNTS, RiskProfile, TaxConfig, base_account_key
 from app.simulation.planner import (
+    PlanProjection,
     WizardAnswers,
     WizardPlanResult,
-    _evaluate_with_result,
-    _normalize_salary,
-    _solve_payout,
     build_stages,
     plan,
     resolve_config,
     suggest_allocation_plan,
 )
-from app.simulation.schemas import SimulationResult
+from app.simulation.planner.allocation import _normalize_salary
+from app.simulation.planner.solvers import _evaluate_with_result, _solve_payout
+from app.simulation.schemas import SimulationResult, YearResult
+from app.simulation.zus import _pension_age
 
 Objective = Literal["payout", "total"]
 
@@ -77,35 +78,29 @@ class PlanOptimizerResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
-def _statutory_age(a: WizardAnswers, config) -> int:
-    return config.zus.retirement_age_f if a.gender == "f" else config.zus.retirement_age_m
-
-
-def _first_zus_monthly(years) -> float:
+def _first_zus_monthly(years: list[YearResult]) -> float:
     for year in years:
         if year.zus_monthly > 0:
             return float(year.zus_monthly)
     return 0.0
 
 
-def _profile(a: WizardAnswers, config):
+def _profile(a: WizardAnswers, config: TaxConfig) -> RiskProfile:
     return config.risk_profiles.get(a.risk_profile) or config.risk_profiles["balanced"]
 
 
-def _risk_class(config, account: str, vehicles: dict[str, str]) -> str:
+def _risk_class(config: TaxConfig, account: str, vehicles: dict[str, str]) -> str:
     base = base_account_key(account)
     if base in WRAPPER_ACCOUNTS:
         vehicle = vehicles.get(base)
-        rules = config.wrapper_vehicles.get(vehicle or "")
-        if rules is not None:
-            return rules.risk_class
-        return "market"
+        wrapper = config.wrapper_vehicles.get(vehicle or "")
+        return wrapper.risk_class if wrapper is not None else "market"
     rules = config.get_account_rules(account)
     return rules.risk_class if rules else "market"
 
 
 def _bucket_totals(
-    weights: dict[str, float], config, vehicles: dict[str, str]
+    weights: dict[str, float], config: TaxConfig, vehicles: dict[str, str]
 ) -> dict[str, float]:
     totals = {bucket: 0.0 for bucket in BUCKETS}
     for account, weight in weights.items():
@@ -118,38 +113,33 @@ def _bucket_totals(
 
 
 def _asset_mix(
-    weights: dict[str, float], config, vehicles: dict[str, str]
+    weights: dict[str, float], config: TaxConfig, vehicles: dict[str, str]
 ) -> dict[str, float]:
     return {
-        key: round(value, 2)
-        for key, value in _bucket_totals(weights, config, vehicles).items()
+        key: round(value, 2) for key, value in _bucket_totals(weights, config, vehicles).items()
     }
 
 
-def _wrapper_capacity(a: WizardAnswers, config, pool_annual: float) -> float:
+def _wrapper_capacity(a: WizardAnswers, config: TaxConfig, pool_annual: float) -> float:
     if pool_annual <= 0:
         return 0.0
     limits = config.limits
     capacity = limits.ike_annual + limits.oipe_annual
-    capacity += (
-        limits.ikze_annual_self_employed
-        if a.employment == "b2b"
-        else limits.ikze_annual
-    )
+    capacity += limits.ikze_annual_self_employed if a.employment == "b2b" else limits.ikze_annual
     return capacity / pool_annual * 100.0
 
 
-def _wrapper_limit_shares(a: WizardAnswers, config, pool_annual: float) -> dict[str, float]:
+def _wrapper_limit_shares(
+    a: WizardAnswers, config: TaxConfig, pool_annual: float
+) -> dict[str, float]:
     limits = config.limits
     if pool_annual <= 0:
         return {name: 0.0 for name in WRAPPER_ACCOUNTS}
     return {
         "ike": limits.ike_annual / pool_annual * 100.0,
-        "ikze": (
-            limits.ikze_annual_self_employed
-            if a.employment == "b2b"
-            else limits.ikze_annual
-        ) / pool_annual * 100.0,
+        "ikze": (limits.ikze_annual_self_employed if a.employment == "b2b" else limits.ikze_annual)
+        / pool_annual
+        * 100.0,
         "oipe": limits.oipe_annual / pool_annual * 100.0,
     }
 
@@ -157,7 +147,7 @@ def _wrapper_limit_shares(a: WizardAnswers, config, pool_annual: float) -> dict[
 def _binding_limits(
     weights: dict[str, float],
     a: WizardAnswers,
-    config,
+    config: TaxConfig,
     pool_annual: float,
     vehicles: dict[str, str],
 ) -> list[str]:
@@ -173,8 +163,7 @@ def _binding_limits(
 
     wrapper_cap = _wrapper_capacity(a, config, pool_annual)
     wrapper_weight = sum(
-        value for account, value in weights.items()
-        if base_account_key(account) in WRAPPER_ACCOUNTS
+        value for account, value in weights.items() if base_account_key(account) in WRAPPER_ACCOUNTS
     )
     if wrapper_cap > 0 and wrapper_weight >= wrapper_cap - 0.5:
         labels.append("limity IKE/IKZE/OIPE")
@@ -224,11 +213,11 @@ def _candidate_from_projection(
     age: int,
     alloc: dict[str, float],
     vehicles: dict[str, str] | None = None,
-    config=None,
+    config: TaxConfig,
     payout: float,
     feasible: bool,
-    proj,
-    result,
+    proj: PlanProjection,
+    result: SimulationResult,
     baseline_zus_age: int,
     baseline_zus_net: float,
     is_baseline: bool = False,
@@ -280,9 +269,7 @@ def _evaluate_weights(
     data = build_stages(candidate_answers)
     # 12 iterations are enough: the result differs from the full 24/25 by
     # <0.05%, and comparing ZUS ages does not need grosz precision.
-    payout, feasible = _solve_payout(
-        data, bequest, bisection_iter=12, grossup_iter=12
-    )
+    payout, feasible = _solve_payout(data, bequest, bisection_iter=12, grossup_iter=12)
     if payout <= 0 or not feasible:
         return None, None
     proj, result = _evaluate_with_result(data, payout, bequest, grossup_iter=12)
@@ -331,7 +318,7 @@ def optimize_plan(
     bequest_value = a.bequest_target if bequest is None else max(0.0, bequest)
     a = a.model_copy(update={"bequest_target": bequest_value}, deep=True)
 
-    statutory = _statutory_age(a, config)
+    statutory = _pension_age(config, a.gender)
     warnings: list[str] = []
     if not a.use_zus:
         base_data = build_stages(a)
@@ -389,9 +376,7 @@ def optimize_plan(
         baseline_zus_net=0.0,
     )
     if baseline_candidate is None:
-        proj, result = _evaluate_with_result(
-            build_stages(a), 0.01, bequest_value
-        )
+        proj, result = _evaluate_with_result(build_stages(a), 0.01, bequest_value)
         warnings.append(
             "Nie znaleziono wariantu spełniającego jednocześnie wypłatę i spadek. "
             "Obniż spadek, wydłuż horyzont lub zwiększ oszczędności."
@@ -421,9 +406,7 @@ def optimize_plan(
             warnings=warnings,
         )
     baseline_candidate.is_baseline = True
-    base_zus_net = (
-        _first_zus_monthly(baseline_result.years) if baseline_result is not None else 0.0
-    )
+    base_zus_net = _first_zus_monthly(baseline_result.years) if baseline_result is not None else 0.0
 
     candidates = [baseline_candidate]
     evaluated = 1
@@ -443,9 +426,7 @@ def optimize_plan(
         if candidate is not None:
             candidates.append(candidate)
 
-    candidates.sort(
-        key=lambda candidate: _candidate_score(candidate, objective), reverse=True
-    )
+    candidates.sort(key=lambda candidate: _candidate_score(candidate, objective), reverse=True)
     recommended = candidates[0]
     if not recommended.met:
         warnings.append(
@@ -529,6 +510,4 @@ def plan_optimized(
         recommended.total_withdrawn = round(result.projection.total_withdrawn, 2)
         recommended.final_wealth_net = round(result.projection.final_wealth_net, 2)
         recommended.withdrawal_policy = result.projection.withdrawal_policy
-    return result.model_copy(
-        update={"optimization": optimization.model_dump(mode="json")}
-    )
+    return result.model_copy(update={"optimization": optimization.model_dump(mode="json")})

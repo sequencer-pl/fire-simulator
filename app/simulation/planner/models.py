@@ -1,6 +1,6 @@
 """Wizard constants and data models (wizard answers, plan results)."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -441,4 +441,4 @@ class WizardPlanResult(BaseModel):
     scenario_solved: dict[str, PlanSolved] = Field(default_factory=dict)
     crash_test: CrashTest | None = None
     # Optimizer output (a dict so the planner does not import optimizer.py).
-    optimization: dict | None = None
+    optimization: dict[str, Any] | None = None

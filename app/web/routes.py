@@ -1,8 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
@@ -12,8 +13,9 @@ from app.simulation.config import (
     default_config,
 )
 from app.simulation.engine import simulate
-from app.simulation.longevity import plan_end_table
+from app.simulation.longevity import Gender, plan_end_table
 from app.simulation.optimizer import (
+    PlanOptimizerResult,
     WizardOptimizeRequest,
     optimize_plan,
     plan_optimized,
@@ -21,6 +23,7 @@ from app.simulation.optimizer import (
 from app.simulation.planner import (
     SalaryPreviewRequest,
     WizardPlanRequest,
+    WizardPlanResult,
     WizardSuggestRequest,
     allocation_asset_mix,
     build_projection,
@@ -56,7 +59,7 @@ def _asset_version() -> str:
 
 
 @router.get("/", response_class=HTMLResponse)
-async def landing(request: Request):
+async def landing(request: Request) -> Response:
     return templates.TemplateResponse(
         request,
         "landing.html",
@@ -67,7 +70,7 @@ async def landing(request: Request):
 
 
 @router.get("/sim", response_class=HTMLResponse)
-async def sim(request: Request):
+async def sim(request: Request) -> Response:
     return templates.TemplateResponse(
         request,
         "simulator.html",
@@ -79,7 +82,7 @@ async def sim(request: Request):
 
 
 @router.get("/compare", response_class=HTMLResponse)
-async def compare(request: Request):
+async def compare(request: Request) -> Response:
     return templates.TemplateResponse(
         request,
         "compare.html",
@@ -90,7 +93,7 @@ async def compare(request: Request):
 
 
 @router.get("/wizard", response_class=HTMLResponse)
-async def wizard(request: Request):
+async def wizard(request: Request) -> Response:
     """The FIRE wizard — a tree of short questions."""
     return templates.TemplateResponse(
         request,
@@ -105,8 +108,8 @@ async def wizard(request: Request):
 # --- Simulation API (existing) ---
 
 
-@router.post("/api/wizard/plan")
-def api_wizard_plan(body: WizardPlanRequest, request: Request):
+@router.post("/api/wizard/plan", response_model=None)
+def api_wizard_plan(body: WizardPlanRequest, request: Request) -> WizardPlanResult:
     check_limit("wizard_crash" if body.answers.crash_at_fire else "wizard_plan", request)
     try:
         if body.optimize and body.path == 1:
@@ -120,8 +123,10 @@ def api_wizard_plan(body: WizardPlanRequest, request: Request):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.post("/api/wizard/optimize")
-def api_wizard_optimize(body: WizardOptimizeRequest, request: Request):
+@router.post("/api/wizard/optimize", response_model=None)
+def api_wizard_optimize(
+    body: WizardOptimizeRequest, request: Request
+) -> PlanOptimizerResult:
     check_limit("wizard_optimize", request)
     try:
         return optimize_plan(
@@ -133,8 +138,8 @@ def api_wizard_optimize(body: WizardOptimizeRequest, request: Request):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.post("/api/wizard/suggest")
-def api_wizard_suggest(body: WizardSuggestRequest, request: Request):
+@router.post("/api/wizard/suggest", response_model=None)
+def api_wizard_suggest(body: WizardSuggestRequest, request: Request) -> dict[str, Any]:
     check_limit("wizard_suggest", request)
     try:
         answers = body.answers
@@ -171,8 +176,8 @@ def api_wizard_suggest(body: WizardSuggestRequest, request: Request):
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.post("/api/wizard/salary")
-def api_wizard_salary(body: SalaryPreviewRequest, request: Request):
+@router.post("/api/wizard/salary", response_model=None)
+def api_wizard_salary(body: SalaryPreviewRequest, request: Request) -> dict[str, Any]:
     check_limit("wizard_salary", request)
     ppk_pct = body.ppk_employee_pct if body.use_ppk else 0.0
     config = body.base_config or default_config()
@@ -196,8 +201,8 @@ def api_wizard_salary(body: SalaryPreviewRequest, request: Request):
     }
 
 
-@router.post("/api/simulate")
-def api_simulate(input_data: SimulationInput, request: Request):
+@router.post("/api/simulate", response_model=None)
+def api_simulate(input_data: SimulationInput, request: Request) -> dict[str, Any]:
     check_limit("simulate", request)
     try:
         result = simulate(input_data)
@@ -209,32 +214,32 @@ def api_simulate(input_data: SimulationInput, request: Request):
     return payload
 
 
-@router.get("/api/stage-types")
-async def api_stage_types():
+@router.get("/api/stage-types", response_model=None)
+async def api_stage_types() -> dict[str, Any]:
     return STAGE_META
 
 
-@router.get("/api/metadata")
-async def api_metadata():
+@router.get("/api/metadata", response_model=None)
+async def api_metadata() -> dict[str, Any]:
     return {"account_labels": ACCOUNT_LABELS, "builtin_presets": list(BUILTIN_PRESET_YEARS.keys())}
 
 
-@router.get("/api/config")
-async def api_config():
+@router.get("/api/config", response_model=None)
+async def api_config() -> dict[str, Any]:
     return default_config().model_dump()
 
 
-@router.get("/api/longevity/plan-end")
+@router.get("/api/longevity/plan-end", response_model=None)
 async def api_plan_end(
-    growth: float = Query(default=1.5, ge=0.0, le=5.0),
-    survival: float = Query(default=0.25, ge=0.05, le=0.5),
-):
+    growth: float = Query(ge=0.0, le=5.0),
+    survival: float = Query(ge=0.05, le=0.5),
+) -> dict[Gender, dict[int, int]]:
     """Default plan horizon for every gender and age (wizard)."""
     return plan_end_table(round(growth, 3), round(survival, 3))
 
 
-@router.get("/api/presets")
-async def api_presets():
+@router.get("/api/presets", response_model=None)
+async def api_presets() -> dict[str, Any]:
     return {
         name: default_config(year).model_dump()
         for name, year in BUILTIN_PRESET_YEARS.items()
@@ -255,10 +260,12 @@ class CompareEvaluatePayload(BaseModel):
     items: list[CompareEvaluateItem] = Field(min_length=1, max_length=4)
 
 
-@router.post("/api/compare/evaluate")
-def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request):
+@router.post("/api/compare/evaluate", response_model=None)
+def api_compare_evaluate(
+    payload: CompareEvaluatePayload, request: Request
+) -> list[dict[str, Any]]:
     check_limit("simulate", request)
-    items = []
+    items: list[dict[str, Any]] = []
     for idx, item in enumerate(payload.items, start=1):
         try:
             result = simulate(item.input)

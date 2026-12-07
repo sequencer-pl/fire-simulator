@@ -117,7 +117,7 @@ def plan(
                 s_crash = main_crash
             else:
                 sa = a.model_copy(deep=True)
-                sa.assumptions = key  # type: ignore[assignment]
+                sa.assumptions = key
                 s_in, s_proj, s_solved, s_result = _plan_single(path, sa, target)
                 s_proj = _append_semi_warning(s_proj, sa, s_in)
                 s_proj = _append_coast_warning(s_proj, sa, target)
@@ -130,7 +130,7 @@ def plan(
             scenario_solved[key] = s_solved
             scenario_summaries[key] = build_summary(s_in, s_result)
             scenarios_out[key] = ScenarioSummary(
-                assumptions=key,  # type: ignore[arg-type]
+                assumptions=key,
                 label=SCENARIO_LABELS[key],
                 feasible=s_solved.feasible and s_proj.met,
                 payout_monthly=round(s_proj.min_monthly) if path == 1 else target,

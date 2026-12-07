@@ -1,9 +1,10 @@
 import os
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.web.routes import router
@@ -33,7 +34,9 @@ app = FastAPI(
 
 
 @app.middleware("http")
-async def add_security_headers(request: Request, call_next):
+async def add_security_headers(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
     response = await call_next(request)
     response.headers.setdefault("Content-Security-Policy", _CSP)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -46,7 +49,9 @@ async def add_security_headers(request: Request, call_next):
 
 
 @app.middleware("http")
-async def reject_cross_origin_writes(request: Request, call_next):
+async def reject_cross_origin_writes(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         origin = request.headers.get("origin")
         host = request.headers.get("host")
@@ -59,7 +64,7 @@ async def reject_cross_origin_writes(request: Request, call_next):
 
 
 @app.get("/healthz")
-async def healthz(_: Request):
+async def healthz(_: Request) -> dict[str, str]:
     """Liveness/readiness probe used by the hosting platform."""
     return {"status": "ok"}
 

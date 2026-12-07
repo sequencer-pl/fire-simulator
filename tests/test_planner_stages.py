@@ -9,6 +9,7 @@ from app.simulation.engine import simulate
 from app.simulation.planner import (
     WizardAnswers,
 )
+from app.simulation.planner.solvers import _plan_single
 from tests.planner_support import answers, plan
 
 
@@ -122,7 +123,7 @@ def test_barista_lifestyle_does_not_overshoot_after_part_time_gross_fix():
         plan_end_age=85,
         allocations={"broker": 100},
     )
-    r = P._plan_single(1, a)
+    r = _plan_single(1, a)
     data, proj = r[0], r[1]
     values = _lifestyle_series(r[3], data)
     assert values
@@ -174,7 +175,8 @@ def test_coast_is_not_reported_as_missing_stage():
 
 
 def test_b2b_warnings_explain_limited_zus_relief():
-    from app.simulation.planner import PlanProjection, _append_b2b_warning
+    from app.simulation.planner import PlanProjection
+    from app.simulation.planner.solvers import _append_b2b_warning
 
     cases = (("startup_relief", "ulga na start"), ("preferential", "mały/preferencyjny"))
     for mode, phrase in cases:
@@ -185,7 +187,8 @@ def test_b2b_warnings_explain_limited_zus_relief():
 
 
 def test_coast_warning_flags_salary_below_target():
-    from app.simulation.planner import PlanProjection, _append_coast_warning
+    from app.simulation.planner import PlanProjection
+    from app.simulation.planner.solvers import _append_coast_warning
 
     answers = WizardAnswers(
         semi_fire_enabled=True,

@@ -1,5 +1,7 @@
 """Stage and phase metrics, projection chart — presentation of the engine result."""
 
+from typing import Any
+
 from app.simulation.cashflow import (
     lifestyle_monthly_net,
     obligations_monthly,
@@ -117,7 +119,7 @@ def _stage_metrics(
         metrics.append(
             StageMetric(
                 name=name,
-                stage_type=stage.stage_type,  # type: ignore[arg-type]
+                stage_type=stage.stage_type,
                 start_age=start_age,
                 end_age=end_age,
                 monthly=round(monthly, 2),
@@ -561,7 +563,7 @@ def _account_phases(
         boundary_ages: set[int] = set()
         if rules and rules.min_withdrawal_age > 0:
             boundary_ages.add(rules.min_withdrawal_age)
-        current: dict | None = None
+        current: dict[str, Any] | None = None
 
         def flush(acc: str) -> None:
             nonlocal current
