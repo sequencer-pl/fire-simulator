@@ -120,8 +120,8 @@ class WizardAnswers(BaseModel):
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
-    # None = stare plany (tryb stały); 0 = pełny ZUS; >0 = ulga przez X mies.
-    b2b_zus_months_left: int | None = Field(default=None, ge=0, le=36)
+    # Months of relief/preferential ZUS left; 0 = full ZUS from the start.
+    b2b_zus_months_left: int = Field(default=0, ge=0, le=36)
     # Wewnętrzny horyzont do uśrednienia ulgi; ustawiany w build_stages.
     b2b_zus_horizon_months: int = Field(default=12, ge=1, le=1200, exclude=True)
 
@@ -255,7 +255,7 @@ class SalaryPreviewRequest(BaseModel):
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
-    b2b_zus_months_left: int | None = Field(default=None, ge=0, le=36)
+    b2b_zus_months_left: int = Field(default=0, ge=0, le=36)
     # Anonymous wizard sessions send their locally saved config here.
     base_config: TaxConfig | None = None
 

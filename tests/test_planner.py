@@ -1886,12 +1886,16 @@ def test_b2b_zus_uses_flat_base():
     assert zus_acc.base_override_enabled is True
 
 
-def test_b2b_ulga_has_zero_zus_base():
-    a = answers(employment="b2b", b2b_tax_form="ryczalt", b2b_zus_mode="ulga")
-    data = P.build_stages(a)
-    zus_acc = data.stages[0].accounts["zus"]
-    assert zus_acc.base_override_enabled is True
-    assert zus_acc.monthly_base == pytest.approx(0.0)
+def test_b2b_ulga_lowers_zus_base_only_for_its_months():
+    def zus_base(mode: str) -> float:
+        a = answers(
+            employment="b2b", b2b_tax_form="ryczalt", b2b_zus_mode=mode, b2b_zus_months_left=6
+        )
+        zus_acc = P.build_stages(a).stages[0].accounts["zus"]
+        assert zus_acc.base_override_enabled is True
+        return zus_acc.monthly_base
+
+    assert 0.0 < zus_base("ulga") < zus_base("duzy")
 
 
 def test_b2b_custom_zero_base_stays_zero():
@@ -2354,16 +2358,6 @@ def test_coast_is_not_reported_as_missing_stage():
     )
     r = plan(1, a)
     assert not any("nie został uwzględniony" in w for w in r.projection.warnings)
-
-
-def test_b2b_ulga_warns_about_time_limit():
-    a = answers(
-        employment="b2b",
-        b2b_tax_form="ryczalt",
-        b2b_zus_mode="ulga",
-    )
-    r = plan(1, a)
-    assert any("ulga na start trwa 6" in w for w in r.projection.warnings)
 
 
 def test_barista_replay_matches_projection():

@@ -102,7 +102,7 @@ def b2b_zus_base_and_social(
 
 def b2b_social_timeboxed(
     zus_mode: str,
-    months_left: int | None,
+    months_left: int,
     horizon_months: int,
     config: TaxConfig,
     custom_base: float = 5_652.0,
@@ -111,11 +111,9 @@ def b2b_social_timeboxed(
 ) -> tuple[float, float]:
     """Uśrednia przejściową ulgę na horyzoncie planu.
 
-    ``months_left is None`` oznacza stare plany: tryb obowiązuje przez cały
-    plan. Dla nowych planów ulga/preferencyjny działa tylko przez podaną
-    liczbę miesięcy, a potem przechodzi na duży ZUS.
+    Relief/preferential ZUS lasts ``months_left`` months, then full ZUS applies.
     """
-    if months_left is None or zus_mode not in ("ulga", "maly"):
+    if zus_mode not in ("ulga", "maly"):
         return b2b_social_monthly(zus_mode, config, custom_base, sickness=sickness)
     horizon = max(1, int(horizon_months))
     months = max(0, min(int(months_left), horizon))
@@ -168,7 +166,7 @@ def b2b_net_from_gross(
     custom_zus_base: float = 5_652.0,
     costs_monthly: float = 0.0,
     sickness: bool = False,
-    zus_months_left: int | None = None,
+    zus_months_left: int = 0,
     zus_horizon_months: int = MONTHS_PER_YEAR,
 ) -> float:
     """Miesięczna kwota „na czysto” dla B2B z przychodu z faktur.
@@ -232,7 +230,7 @@ def b2b_gross_from_net(
     custom_zus_base: float = 5_652.0,
     costs_monthly: float = 0.0,
     sickness: bool = False,
-    zus_months_left: int | None = None,
+    zus_months_left: int = 0,
     zus_horizon_months: int = MONTHS_PER_YEAR,
 ) -> float:
     """Przychód miesięczny na B2B, z którego zostaje ``net_monthly`` na rękę."""
@@ -337,7 +335,7 @@ def salary_preview(
     b2b_custom_zus_base: float = 5_652.0,
     b2b_costs_monthly: float = 0.0,
     b2b_sickness: bool = False,
-    b2b_zus_months_left: int | None = None,
+    b2b_zus_months_left: int = 0,
 ) -> tuple[float, float | None]:
     """Return ``(gross_monthly, net_monthly)`` for the wizard preview.
 

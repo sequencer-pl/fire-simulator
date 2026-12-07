@@ -388,17 +388,9 @@ def test_b2b_timeboxed_zero_months_uses_full_zus():
     assert social == pytest.approx(1_788.29, abs=0.01)
 
 
-def test_b2b_timeboxed_legacy_none_keeps_whole_plan_mode():
-    from app.simulation.salary import b2b_social_timeboxed
-
-    base, social = b2b_social_timeboxed("ulga", None, 12, CFG)
-    assert base == 0.0
-    assert social == 0.0
-
-
-def test_b2b_timeboxed_net_sits_between_legacy_ulga_and_full_zus():
-    legacy = b2b_net_from_gross(
-        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="ulga"
+def test_b2b_timeboxed_net_sits_between_whole_year_ulga_and_full_zus():
+    whole_year = b2b_net_from_gross(
+        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="ulga", zus_months_left=12
     )
     timeboxed = b2b_net_from_gross(
         20_000,
@@ -411,7 +403,7 @@ def test_b2b_timeboxed_net_sits_between_legacy_ulga_and_full_zus():
     full = b2b_net_from_gross(
         20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
     )
-    assert legacy > timeboxed > full
+    assert whole_year > timeboxed > full
 
 
 def test_b2b_2027_constants_are_in_config():

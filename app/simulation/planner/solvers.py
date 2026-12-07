@@ -372,30 +372,17 @@ def _append_semi_warning(
 def _append_b2b_warning(proj: PlanProjection, a: WizardAnswers) -> PlanProjection:
     if a.employment != "b2b":
         return proj
+    months = a.b2b_zus_months_left
     if a.b2b_zus_mode == "ulga":
-        if a.b2b_zus_months_left is None:
-            proj.warnings.append(
-                "B2B: ulga na start trwa 6 miesięcy, a model liczy 0 zł społecznych "
-                "przez cały plan. Ustaw liczbę pozostałych miesięcy albo duży ZUS."
-            )
-        else:
-            months = max(0, min(36, a.b2b_zus_months_left))
-            proj.warnings.append(
-                f"B2B: ulga na start działa przez pierwsze {months} mies. horyzontu, "
-                "potem model przechodzi na duży ZUS."
-            )
+        proj.warnings.append(
+            f"B2B: ulga na start działa przez pierwsze {months} mies. horyzontu, "
+            "potem model przechodzi na duży ZUS."
+        )
     elif a.b2b_zus_mode == "maly":
-        if a.b2b_zus_months_left is None:
-            proj.warnings.append(
-                "B2B: mały/preferencyjny ZUS trwa 24 miesiące, a model liczy go przez "
-                "cały plan. Ustaw liczbę pozostałych miesięcy albo duży ZUS."
-            )
-        else:
-            months = max(0, min(36, a.b2b_zus_months_left))
-            proj.warnings.append(
-                f"B2B: mały/preferencyjny ZUS działa przez pierwsze {months} mies. "
-                "horyzontu, potem model przechodzi na duży ZUS."
-            )
+        proj.warnings.append(
+            f"B2B: mały/preferencyjny ZUS działa przez pierwsze {months} mies. "
+            "horyzontu, potem model przechodzi na duży ZUS."
+        )
     return proj
 
 

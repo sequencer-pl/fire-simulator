@@ -696,7 +696,7 @@ function wzB2bSicknessValue() {
 
 function wzB2bZusMonthsLeft() {
     const mode = wzRadio("wzB2bZusMode", "duzy");
-    if (mode !== "ulga" && mode !== "maly") return null;
+    if (mode !== "ulga" && mode !== "maly") return 0;
     const value = parseInt(wzEl("wzB2bZusMonths")?.value, 10);
     return Number.isFinite(value) ? Math.max(0, Math.min(36, value)) : 0;
 }
