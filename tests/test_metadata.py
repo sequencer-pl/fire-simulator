@@ -1,4 +1,4 @@
-from app.stages.metadata import ROI_HINTS, STAGE_META
+from app.web.field_metadata import ROI_HINTS, STAGE_META
 
 
 def _roi_hint(stage_type: str, account: str) -> str:

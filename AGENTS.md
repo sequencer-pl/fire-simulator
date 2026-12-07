@@ -74,7 +74,15 @@ CI na pushu jest backstopem, nie zamiennikiem lokalnego gate'u.
 
 ```
 app/simulation/   model
-  engine.py         silnik rok po roku: konta, podatki, PPK/PPE, OKI, wypłaty
+  engine/           silnik rok po roku; moduły w kolejności zależności:
+    state.py          SimulationState, walidacja wejścia, init
+    tax.py            podatki wypłat (PIT, Belka, IKZE), OKI, podatek na wyjściu
+    pension.py        PPK/PPE, ulga i wcześniejszy zwrot IKZE
+    accounts.py       lokaty (podatek co okres), wzrost poza etapami
+    stages.py         rok aktywnych etapów: wpłaty, wypłaty, nieruchomości
+    events.py         krachy i zdarzenia gotówkowe
+    plan_warnings.py  ostrzeżenia planu
+    run.py            simulate(): pętla lat i złożenie wyniku
   zus.py            kapitał ZUS, konwersja na emeryturę (tablica_sdtz.py)
   salary.py         pensja brutto/netto, etat i B2B
   cashflow.py       wspólny dochód netto i budżet na życie
@@ -91,9 +99,9 @@ app/simulation/   model
     solvers.py        cel budżetu, maks. wypłata, oszczędności, wiek FIRE
     crash.py          test krachu gotowego planu (jedna symulacja)
     scenarios.py      plan(): trzy scenariusze rynkowe
-app/stages/       etapy (akumulacja, realizacja) i metadane pól Symulatora
 app/core/         helpery: podatek, PMT, ROI, inflacja
-app/web/          FastAPI: routes.py, limits.py (rate limiting)
+app/web/          FastAPI: routes.py, limits.py (rate limiting),
+                  field_metadata.py (opisy kont i pól Symulatora)
 static/js, static/css, app/templates/   front (system wizualny: DESIGN.md)
 qa/jsdom, qa/visual   harness JS i Playwright
 ```

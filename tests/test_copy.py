@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from app.stages.metadata import ACCOUNT_INFO, FIELD_HINTS, ROI_HINTS, STAGE_META
+from app.web.field_metadata import ACCOUNT_INFO, FIELD_HINTS, ROI_HINTS, STAGE_META
 
 ROOT = Path(__file__).resolve().parent.parent
 

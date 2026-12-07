@@ -1,5 +1,5 @@
 from app.simulation.config import default_config
-from app.simulation.engine import SimulationState, _init_state
+from app.simulation.engine.state import SimulationState, init_state
 from app.simulation.schemas import SimulationInput
 from tests.conftest import acc, accumulation_stage, realization_stage
 
@@ -23,7 +23,7 @@ def test_init_state_sorted_wins():
         ],
         config=cfg,
     )
-    state = _init_state(data)
+    state = init_state(data)
     assert state.balances["broker"] == 200
 
 
@@ -62,7 +62,7 @@ def test_monthly_gross_ikze_saving_negative_tax():
 
 
 def test_run_year_pipeline_isolation():
-    from app.simulation.engine import _run_year
+    from app.simulation.engine.run import run_year
 
     cfg = default_config()
     data = SimulationInput(
@@ -76,8 +76,8 @@ def test_run_year_pipeline_isolation():
         max_age=40,
         config=cfg,
     )
-    state = _init_state(data)
-    _run_year(state, 40, 0, data.stages)
+    state = init_state(data)
+    run_year(state, 40, 0, data.stages)
     assert 40 in state.computed
     assert state.computed[40]["starting_balances"]["broker"] == 100000
     assert state.balances["broker"] > 100000
@@ -103,12 +103,12 @@ def test_per_sim_inflation_override():
 
 def test_per_sim_inflation_uses_config_when_none():
     from app.simulation.config import TaxConfig
-    from app.simulation.engine import _init_state
+    from app.simulation.engine.state import init_state
 
     cfg = TaxConfig(inflation=0.03)
     data = SimulationInput(stages=[], config=cfg)
-    state = _init_state(data)
+    state = init_state(data)
     assert state.config.inflation == 0.03
     data2 = SimulationInput(stages=[], inflation=0.01, config=cfg)
-    state2 = _init_state(data2)
+    state2 = init_state(data2)
     assert state2.config.inflation == 0.01

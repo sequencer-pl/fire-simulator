@@ -38,8 +38,7 @@ from app.simulation.planner import (
 from app.simulation.salary import salary_preview
 from app.simulation.schemas import SimulationInput, SimulationResult
 from app.simulation.summary import build_summary
-from app.stages.metadata import STAGE_META
-from app.stages.registry import get_all_stage_types
+from app.web.field_metadata import STAGE_META
 from app.web.limits import check_limit
 
 router = APIRouter()
@@ -200,7 +199,7 @@ async def sim(request: Request):
         "simulator.html",
         {
             "version": _asset_version(),
-            "stage_types": get_all_stage_types(),
+            "stage_types": STAGE_META,
         },
     )
 
@@ -224,7 +223,7 @@ async def wizard(request: Request):
         "wizard.html",
         {
             "version": _asset_version(),
-            "stage_types": get_all_stage_types(),
+            "stage_types": STAGE_META,
         },
     )
 
@@ -338,7 +337,7 @@ def api_simulate(input_data: SimulationInput, request: Request):
 
 @router.get("/api/stage-types")
 async def api_stage_types():
-    return get_all_stage_types()
+    return STAGE_META
 
 
 @router.get("/api/metadata")

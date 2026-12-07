@@ -1,7 +1,6 @@
-"""Klaster ZUS — wyodrębniony z engine.py (waloryzacja, konwersja kapitału, wiek).
+"""ZUS: capital indexation, conversion to pension, statutory retirement age.
 
-Funkcje pozostają wewnętrznymi helperami silnika (importują je moduły engine /
-planner); trzymamy je tu, by trzymać engine.py w czytelnych granicach.
+Helpers used by the engine and the planner.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from app.simulation.schemas import StageInput
 from app.simulation.tablica_sdtz import sdtz_months
 
 if TYPE_CHECKING:
-    from app.simulation.engine import SimulationState
+    from app.simulation.engine.state import SimulationState
 
 
 def _estimate_zus_pension(
