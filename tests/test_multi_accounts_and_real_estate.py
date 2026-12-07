@@ -189,6 +189,7 @@ def test_barista_fire_and_obligation_in_realization():
                 end_age=55,
                 withdrawal_target_gross_monthly=6_000,
                 part_time_net_monthly=3_000,
+                part_time_gross_monthly=3_000,
                 accounts={
                     "gotowka": AccountConfig(roi=0.0),
                 },

@@ -9,7 +9,7 @@ class RealizacjaStage(BaseStage):
     Two modes:
     - default (desired_withdrawal is None): classic PMT annuitization —
       every account pays itself out down to its buffer over the remaining
-      window (used by the editor and legacy stages);
+      window (used by the editor);
     - constant target (desired_withdrawal >= 0): the non-ZUS portfolio pays
       a fixed annual amount (target minus current ZUS pension), distributed
       across accounts proportionally to their balances; leftover keeps

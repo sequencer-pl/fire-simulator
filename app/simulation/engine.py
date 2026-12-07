@@ -559,11 +559,7 @@ def _process_stages(
             and stage_target is not None
             and stage_target > 0
         ):
-            part_time_gross = stage_input.part_time_gross_monthly
-            if part_time_gross <= 0:
-                # Legacy: stare plany nie miały pola brutto.
-                part_time_gross = stage_input.part_time_net_monthly
-            eff_monthly_target = max(0.0, stage_target - part_time_gross)
+            eff_monthly_target = max(0.0, stage_target - stage_input.part_time_gross_monthly)
             desired_withdrawal = max(
                 0.0, eff_monthly_target * MONTHS_PER_YEAR - zus_net_pension
             )

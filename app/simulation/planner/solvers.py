@@ -54,7 +54,7 @@ def _solve_stage_targets(
 
     for stage in stages:
         active = _stage_obligations_average(working, stage)
-        part_time = stage.part_time_gross_monthly or stage.part_time_net_monthly
+        part_time = stage.part_time_gross_monthly
         # Start powyżej progu pensji z części etatu. Bez tego portfel może
         # wypłacać zero i wyglądać na niewykonalny mimo dużego kapitału.
         stage.withdrawal_target_gross_monthly = max(

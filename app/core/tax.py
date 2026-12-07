@@ -76,8 +76,8 @@ def scale_tax(
         prog: first tax threshold above which the middle/higher rate applies.
         rate_lower: rate in bracket I.
         rate_upper: rate in the top bracket.
-        prog2: second threshold for the 3-bracket scale (None = legacy 2 brackets).
-        rate_middle: rate between prog and prog2 (None = legacy 2 brackets).
+        prog2: second threshold for the 3-bracket scale (None = 2-bracket scale).
+        rate_middle: rate between prog and prog2 (None = 2-bracket scale).
 
     Returns:
         Tax due (>= 0).

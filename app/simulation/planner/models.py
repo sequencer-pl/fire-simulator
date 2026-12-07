@@ -161,8 +161,7 @@ class WizardAnswers(BaseModel):
     strategy: Literal["konserwatywna", "zbilansowana", "agresywna", "manualna"] = "zbilansowana"
     assumptions: Literal["konserwatywne", "realne", "optymistyczne"] = "realne"
     life_expectancy_growth_months_per_year: float | None = Field(default=None, ge=0.0, le=5.0)
-    # Server-injected saved config. Wizard endpoints overwrite it from the
-    # user's saved configuration; None keeps the legacy built-in preset path.
+    # User's saved config sent by the wizard; None = built-in default preset.
     base_config: TaxConfig | None = None
     roi_overrides: dict[str, float] = Field(default_factory=dict)
 

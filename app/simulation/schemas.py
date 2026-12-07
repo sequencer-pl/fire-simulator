@@ -111,8 +111,8 @@ class StageInput(BaseModel):
         ge=0.0,
         le=1e8,
         description=(
-            "Miesięczny dochód brutto z pracy na część etatu. Silnik odejmuje go od "
-            "brutto celu wypłaty; 0 = użyj wartości netto (zachowanie legacy)."
+            "Monthly gross part-time income; the engine subtracts it from the gross "
+            "withdrawal target."
         ),
     )
     part_time_zus_base: float = Field(
