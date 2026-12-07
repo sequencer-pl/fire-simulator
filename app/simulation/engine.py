@@ -116,10 +116,8 @@ def _compute_monthly_gross_dochod(
     return max(0.0, annual - pension_rent - sickness - deductible_costs)
 
 
-def _years_since_start(state: SimulationState | None, age: int | None) -> int:
-    """Years elapsed since simulation start (0 when unknown)."""
-    if state is None or age is None:
-        return 0
+def _years_since_start(state: SimulationState, age: int) -> int:
+    """Years elapsed since simulation start."""
     return max(0, age - state.start_age)
 
 
@@ -239,21 +237,16 @@ def _init_state(data: SimulationInput) -> SimulationState:
 
 
 def _process_ikze_returns(
+    state: SimulationState,
     active_stages: list[StageInput],
     age: int,
-    balances: dict[str, float] | None = None,
-    config: TaxConfig | None = None,
-    early_returned: set[str] | None = None,
     zus_pension: float = 0.0,
-    state: SimulationState | None = None,
     target: float | None = None,
 ) -> tuple[dict[str, float], set[str], dict[str, float]]:
-    if state is not None:
-        balances = state.balances
-        config = state.config
-        early_returned = state.early_returned
-    assert balances is not None and config is not None and early_returned is not None
-    force_early = state is not None and state.withdrawal_policy.startswith("early_")
+    balances = state.balances
+    config = state.config
+    early_returned = state.early_returned
+    force_early = state.withdrawal_policy.startswith("early_")
     # One-time IKZE early return before qualifying age (e.g. 65):
     # Combined scale tax on IKZE balance + ZUS pension for the year,
     # prorated proportionally. Po opodatkowaniu całe netto opuszcza IKZE;
@@ -331,32 +324,18 @@ def _process_ikze_returns(
 
 
 def _process_ppk_forfeits(
+    state: SimulationState,
     active_stages: list[StageInput],
     age: int,
-    balances: dict[str, float] | None = None,
-    basis: dict[str, float] | None = None,
-    basis_employee: dict[str, float] | None = None,
-    config: TaxConfig | None = None,
-    forfeited: set[str] | None = None,
-    year_start_balances: dict[str, float] | None = None,
-    state: SimulationState | None = None,
+    year_start_balances: dict[str, float],
     target: float | None = None,
     zus_net_pension: float = 0.0,
 ) -> None:
-    if state is not None:
-        balances = state.balances
-        basis = state.basis
-        basis_employee = state.basis_employee
-        config = state.config
-        forfeited = state.forfeited
-    assert (
-        balances is not None
-        and basis is not None
-        and basis_employee is not None
-        and config is not None
-        and forfeited is not None
-        and year_start_balances is not None
-    )
+    balances = state.balances
+    basis = state.basis
+    basis_employee = state.basis_employee
+    config = state.config
+    forfeited = state.forfeited
     # Zwrot PPK przed 60 r.ż.: dopłaty państwa przepadają, 30% środków z wpłat
     # pracodawcy idzie do ZUS, reszta zostaje na koncie (Belka od zysku).
     for si in active_stages:
@@ -371,7 +350,7 @@ def _process_ppk_forfeits(
         if is_const_target:
             assert stage_target is not None
             desired = max(0.0, stage_target * MONTHS_PER_YEAR - zus_net_pension)
-            early_ret = state.early_returned if state is not None else set()
+            early_ret = state.early_returned
             unlocked_bal = 0.0
             for a in si.accounts:
                 if a == "zus" or base_account_key(a) == "real_estate":
@@ -407,7 +386,7 @@ def _process_ppk_forfeits(
             total_basis = basis.get(acc, 0.0)
             emp_basis = basis_employee.get(acc, 0.0)
             employer_basis = (
-                state.basis_employer.get(acc, 0.0) if state is not None else 0.0
+                state.basis_employer.get(acc, 0.0)
             )
             if total_basis > 0 and emp_basis < total_basis:
                 bal = balances.get(acc, 0.0)
@@ -419,10 +398,10 @@ def _process_ppk_forfeits(
                 balances[acc] = max(0.0, bal * fraction)
                 basis[acc] = total_basis * fraction
                 # Bez ZUS w planie przekazana część po prostu znika z portfela.
-                if to_zus > 0 and state is not None and "zus" in state.all_accounts:
+                if to_zus > 0 and "zus" in state.all_accounts:
                     balances["zus"] = balances.get("zus", 0.0) + to_zus
                     year_start_balances["zus"] = year_start_balances.get("zus", 0.0) + to_zus
-                if state is not None and acc in state.basis_vintages:
+                if acc in state.basis_vintages:
                     state.basis_vintages[acc] = [
                         (v_age, v_amt * fraction)
                         for v_age, v_amt in state.basis_vintages[acc]
@@ -492,41 +471,21 @@ def _withdrawal_tax_cost(
 
 
 def _process_stages(
+    state: SimulationState,
     active_stages: list[StageInput],
     age: int,
-    balances: dict[str, float] | None = None,
-    basis: dict[str, float] | None = None,
-    basis_employee: dict[str, float] | None = None,
-    config: TaxConfig | None = None,
-    account_rois: dict[str, float] | None = None,
-    processed_accounts: set[str] | None = None,
-    zus_pensions: dict[str, float] | None = None,
-    welcomed_ppk: set[str] | None = None,
+    processed_accounts: set[str],
+    all_stages: list[StageInput],
+    year_start_balances: dict[str, float],
     monthly_gross: float = 0.0,
-    state: SimulationState | None = None,
     target: float | None = None,
     zus_net_pension: float = 0.0,
-    all_stages: list[StageInput] | None = None,
-    year_start_balances: dict[str, float] | None = None,
 ) -> tuple[dict[str, float], list[str], dict[str, float]]:
-    if state is not None:
-        balances = state.balances
-        basis = state.basis
-        basis_employee = state.basis_employee
-        config = state.config
-        account_rois = state.account_rois
-        zus_pensions = state.zus_pensions
-        welcomed_ppk = state.welcomed_ppk
-    assert (
-        balances is not None
-        and basis is not None
-        and basis_employee is not None
-        and config is not None
-        and account_rois is not None
-        and processed_accounts is not None
-        and zus_pensions is not None
-        and welcomed_ppk is not None
-    )
+    balances = state.balances
+    basis = state.basis
+    config = state.config
+    account_rois = state.account_rois
+    zus_pensions = state.zus_pensions
     merged_withdrawal: dict[str, float] = {}
     periodic_tax: dict[str, float] = {}
     stage_label_parts: list[str] = []
@@ -544,7 +503,7 @@ def _process_stages(
                 c["min_withdrawal_age"] = acc_rules.min_withdrawal_age
                 c["early_tax_model"] = acc_rules.early_tax_model
                 c["early_returned"] = n in (
-                    state.early_returned if state is not None else set()
+                    state.early_returned
                 )
 
         # Constant-target withdrawal for non-ZUS realization stages (wizard FIRE
@@ -606,8 +565,6 @@ def _process_stages(
                     config=config,
                     retirement_year=(
                         state.start_year + (age - state.start_age)
-                        if state is not None
-                        else config.year
                     ),
                 )
             zus_handled = True
@@ -616,28 +573,10 @@ def _process_stages(
         # Withdrawals go through generic WithdrawalStage (like IKE).
         if stage_input.stage_type == "accumulation":
             if "ppk" in accounts_config:
-                _accumulate_ppk(
-                    accounts_config["ppk"],
-                    balances,
-                    basis,
-                    basis_employee,
-                    config,
-                    welcomed_ppk,
-                    monthly_gross,
-                    age=age,
-                    state=state,
-                )
+                _accumulate_ppk(state, accounts_config["ppk"], monthly_gross, age)
                 processed_accounts.add("ppk")
             if "ppe" in accounts_config:
-                _accumulate_ppe(
-                    accounts_config["ppe"],
-                    balances,
-                    basis,
-                    config,
-                    monthly_gross,
-                    age=age,
-                    state=state,
-                )
+                _accumulate_ppe(state, accounts_config["ppe"], monthly_gross, age)
                 processed_accounts.add("ppe")
 
         # Nieruchomości inwestycyjne (nieruchomosc, nieruchomosc:2, ...):
@@ -655,24 +594,22 @@ def _process_stages(
             liq_age = re_cfg.get("liquidation_age")
             if liq_age is not None and int(liq_age) > 0 and age >= int(liq_age):
                 bal = balances.get(name, 0.0)
-                already_liq = state is not None and name in state.liquidated_real_estate
+                already_liq = name in state.liquidated_real_estate
                 if bal > 0 and not already_liq:
-                    if state is not None:
-                        state.liquidated_real_estate.add(name)
+                    state.liquidated_real_estate.add(name)
                     balances[name] = 0.0
                     if year_start_balances is not None:
                         year_start_balances[name] = 0.0
                     target_acc = _pick_liquid_target(stage_input.accounts)
                     if target_acc is None:
                         target_acc = "broker"
-                        if state is not None and all_stages is not None:
-                            _ensure_reinvestment_account(
-                                stage_input, target_acc, state, all_stages, age
-                            )
-                            if target_acc in stage_input.accounts:
-                                accounts_config[target_acc] = stage_input.accounts[
-                                    target_acc
-                                ].model_dump()
+                        _ensure_reinvestment_account(
+                            stage_input, target_acc, state, all_stages, age
+                        )
+                        if target_acc in stage_input.accounts:
+                            accounts_config[target_acc] = stage_input.accounts[
+                                target_acc
+                            ].model_dump()
                     balances[target_acc] = balances.get(target_acc, 0.0) + bal
                     if year_start_balances is not None:
                         year_start_balances[target_acc] = (
@@ -683,12 +620,10 @@ def _process_stages(
                         t_rules and t_rules.tax_periodic
                     ):
                         basis[target_acc] = basis.get(target_acc, 0.0) + bal
-                        if state is not None:
-                            state.basis_vintages.setdefault(target_acc, []).append(
-                                (age, bal)
-                            )
-                    if state is not None:
-                        state.all_accounts.add(target_acc)
+                        state.basis_vintages.setdefault(target_acc, []).append(
+                            (age, bal)
+                        )
+                    state.all_accounts.add(target_acc)
                 continue
 
             re_roi = re_cfg.get("roi", 0.015)
@@ -732,13 +667,7 @@ def _process_stages(
                 continue
             if stage_input.stage_type == "accumulation":
                 periodic_tax[name] = _accumulate_periodic(
-                    name,
-                    accounts_config[name],
-                    balances,
-                    config,
-                    age,
-                    state.start_age if state is not None else None,
-                    state,
+                    state, name, accounts_config[name], age
                 )
                 processed_accounts.add(name)
                 accounts_config.pop(name)
@@ -774,8 +703,7 @@ def _process_stages(
                     contrib = cfg.get("annual_contribution", 0.0)
                     if contrib:
                         basis[name] = basis.get(name, 0.0) + contrib
-                        if state is not None:
-                            state.basis_vintages.setdefault(name, []).append((age, contrib))
+                        state.basis_vintages.setdefault(name, []).append((age, contrib))
 
         for target_acc, net_rent in pending_rent_reinvestments:
             balances[target_acc] = balances.get(target_acc, 0.0) + net_rent
@@ -784,12 +712,10 @@ def _process_stages(
                 t_rules and t_rules.tax_periodic
             ):
                 basis[target_acc] = basis.get(target_acc, 0.0) + net_rent
-                if state is not None:
-                    state.basis_vintages.setdefault(target_acc, []).append(
-                        (age, net_rent)
-                    )
-            if state is not None:
-                state.all_accounts.add(target_acc)
+                state.basis_vintages.setdefault(target_acc, []).append(
+                    (age, net_rent)
+                )
+            state.all_accounts.add(target_acc)
 
         label = stage_input.name or stage_obj.name
         if label not in seen_labels:
@@ -800,13 +726,10 @@ def _process_stages(
 
 
 def _accumulate_periodic(
+    state: SimulationState,
     name: str,
     cfg: dict,
-    balances: dict[str, float],
-    config: TaxConfig,
-    age: int | None = None,
-    start_age: int | None = None,
-    state: SimulationState | None = None,
+    age: int,
 ) -> float:
     """Accumulate an account whose gains are taxed every term (lokata).
 
@@ -819,6 +742,9 @@ def _accumulate_periodic(
     mies.). Odroczenie Belki daje realną przewagę (efekt kapitalizacji na
     brutto), dlatego dłuższe lokaty dają wyższy saldo przy tym samym ROI.
     """
+    balances = state.balances
+    config = state.config
+    start_age = state.start_age
     rules = config.get_account_rules(name)
     tax_rate = rules.tax_rate if rules else 0.0
     balance = balances.get(name, 0.0)
@@ -833,7 +759,7 @@ def _accumulate_periodic(
 
     if term_months > 12:
         return _accumulate_periodic_multi_year(
-            name, cfg, balances, config, roi_real, tax_rate, term_months, age, start_age, state
+            state, name, cfg, roi_real, tax_rate, term_months, age
         )
 
     intervals = MONTHS_PER_YEAR / term_months
@@ -846,12 +772,8 @@ def _accumulate_periodic(
         balances[name] = balance * (1 + roi_real) + contribution
         return 0.0
 
-    if age is not None and start_age is not None:
-        factor_start = cumulative_factor(inflation, age - start_age)
-        factor_end = cumulative_factor(inflation, age - start_age + 1)
-    else:
-        factor_start = 1.0
-        factor_end = 1 + inflation
+    factor_start = cumulative_factor(inflation, age - start_age)
+    factor_end = cumulative_factor(inflation, age - start_age + 1)
     b_nom = balance * factor_start
     tax_nom = 0.0
     for _ in range(int(intervals)):
@@ -879,16 +801,13 @@ def _periodic_net_roi(
 
 
 def _accumulate_periodic_multi_year(
+    state: SimulationState,
     name: str,
     cfg: dict,
-    balances: dict[str, float],
-    config: TaxConfig,
     roi_real: float,
     tax_rate: float,
     term_months: int,
-    age: int | None,
-    start_age: int | None,
-    state: SimulationState | None,
+    age: int,
 ) -> float:
     """Multi-year lokata (term > 12 mies.): Belka only at term end.
 
@@ -901,6 +820,9 @@ def _accumulate_periodic_multi_year(
     ROI jest realny brutto (przed Belką); silnik przelicza go Fisherem na
     nominalne brutto, kapitalizuje odsetki i pobiera Belkę na koniec okresu.
     """
+    balances = state.balances
+    config = state.config
+    start_age = state.start_age
     term_years = max(2, term_months // 12)
     contribution = cfg.get("annual_contribution", 0.0)
     inflation = getattr(config, "inflation", 0.0) or 0.0
@@ -910,17 +832,12 @@ def _accumulate_periodic_multi_year(
         balances[name] = balances.get(name, 0.0) * (1 + roi_real) + contribution
         return 0.0
 
-    factor_start = 1.0
-    factor_end = 1 + inflation
-    is_maturity = True
-    if state is not None and age is not None and start_age is not None:
-        factor_start = cumulative_factor(inflation, age - start_age)
-        factor_end = cumulative_factor(inflation, age - start_age + 1)
-        position = (age - start_age) % term_years
-        is_maturity = position == term_years - 1
+    factor_start = cumulative_factor(inflation, age - start_age)
+    factor_end = cumulative_factor(inflation, age - start_age + 1)
+    is_maturity = (age - start_age) % term_years == term_years - 1
 
     b_nom = balances.get(name, 0.0) * factor_start
-    interest_nom = state.lokata_interest_nom.get(name, 0.0) if state is not None else 0.0
+    interest_nom = state.lokata_interest_nom.get(name, 0.0)
 
     interest_this_year = b_nom * gross_annual
     interest_nom += interest_this_year
@@ -932,8 +849,7 @@ def _accumulate_periodic_multi_year(
         b_nom -= tax_nom
         interest_nom = 0.0
 
-    if state is not None:
-        state.lokata_interest_nom[name] = interest_nom
+    state.lokata_interest_nom[name] = interest_nom
 
     contrib_nom = contribution * factor_end
     b_nom += contrib_nom
@@ -965,23 +881,12 @@ def _account_rois_for_age(
 
 
 def _passive_growth(
-    balances: dict[str, float] | None = None,
-    processed_accounts: set[str] | None = None,
-    account_rois: dict[str, float] | None = None,
-    config: TaxConfig | None = None,
-    state: SimulationState | None = None,
+    state: SimulationState,
+    processed_accounts: set[str],
+    account_rois: dict[str, float],
 ) -> None:
-    if state is not None:
-        balances = state.balances
-        if account_rois is None:
-            account_rois = state.account_rois
-        config = state.config
-    assert (
-        balances is not None
-        and processed_accounts is not None
-        and account_rois is not None
-        and config is not None
-    )
+    balances = state.balances
+    config = state.config
     for acc_name in list(balances.keys()):
         if acc_name in processed_accounts:
             continue
@@ -1204,7 +1109,7 @@ def _apply_ikze_savings(
     active_stages: list[StageInput],
     monthly_gross: float,
     merged_tax: dict[str, float],
-    age: int | None = None,
+    age: int,
 ) -> None:
     for si in active_stages:
         if si.stage_type != "accumulation":
@@ -1259,7 +1164,7 @@ def _apply_ikze_savings(
                     rules and rules.tax_periodic
                 ):
                     state.basis[target] = state.basis.get(target, 0.0) + amount
-                    v_age = age if age is not None else state.start_age
+                    v_age = age
                     state.basis_vintages.setdefault(target, []).append((v_age, amount))
                 remaining -= amount
                 if remaining <= 1e-9:
@@ -1654,7 +1559,7 @@ def _finalize_result(
         for a in display_accounts
     }
     has_pension = any("zus" in si.accounts for si in data.stages)
-    warnings = _collect_warnings(data, state, target)
+    warnings = _collect_warnings(state, data, target)
     for name, pension in state.zus_pensions.items():
         if pension <= 0:
             warnings.append(
@@ -1757,15 +1662,10 @@ def simulate(data: SimulationInput, target: float | None = None) -> SimulationRe
 
 
 def _accumulate_ppk(
+    state: SimulationState,
     cfg: dict,
-    balances: dict,
-    basis: dict,
-    basis_employee: dict,
-    config: TaxConfig,
-    welcomed: set[str],
-    monthly_gross: float = 0.0,
-    age: int | None = None,
-    state: SimulationState | None = None,
+    monthly_gross: float,
+    age: int,
 ) -> None:
     """Annual % contribution from base + state top-ups (PPK accumulation).
 
@@ -1781,6 +1681,11 @@ def _accumulate_ppk(
     osobno dla pracownika (``basis_employee``) i pracodawcy
     (``state.basis_employer``).
     """
+    balances = state.balances
+    basis = state.basis
+    basis_employee = state.basis_employee
+    config = state.config
+    welcomed = state.welcomed_ppk
     ppk_cfg = config.ppk
     base_annual = _resolve_base(cfg, monthly_gross) * MONTHS_PER_YEAR
     emp_pct = cfg.get("employee_pct", ppk_cfg.employee_pct)
@@ -1809,21 +1714,17 @@ def _accumulate_ppk(
     balances["ppk"] = balances.get("ppk", 0.0) * (1 + cfg.get("roi", DEFAULT_ROI)) + total
     basis["ppk"] = basis.get("ppk", 0.0) + total
     basis_employee["ppk"] = basis_employee.get("ppk", 0.0) + emp_contrib
-    if state is not None:
-        state.basis_employer["ppk"] = state.basis_employer.get("ppk", 0.0) + employer_contrib
-    if state is not None and total > 0:
-        v_age = age if age is not None else state.start_age
+    state.basis_employer["ppk"] = state.basis_employer.get("ppk", 0.0) + employer_contrib
+    if total > 0:
+        v_age = age
         state.basis_vintages.setdefault("ppk", []).append((v_age, total))
 
 
 def _accumulate_ppe(
+    state: SimulationState,
     cfg: dict,
-    balances: dict,
-    basis: dict,
-    config: TaxConfig,
-    monthly_gross: float = 0.0,
-    age: int | None = None,
-    state: SimulationState | None = None,
+    monthly_gross: float,
+    age: int,
 ) -> None:
     """Annual base contribution (employer, % of base) + additional contribution (fixed amount).
 
@@ -1834,14 +1735,16 @@ def _accumulate_ppe(
     do ZUS dotyczy wyłącznie zwrotu przy likwidacji programu, którego model
     nie symuluje.
     """
+    balances = state.balances
+    basis = state.basis
     base_annual = _resolve_base(cfg, monthly_gross) * MONTHS_PER_YEAR
     employer = base_annual * cfg.get("employer_pct", 0.0)
     additional = cfg.get("annual_contribution", 0.0)
     total_ppe = employer + additional
     balances["ppe"] = balances.get("ppe", 0.0) * (1 + cfg.get("roi", DEFAULT_ROI)) + total_ppe
     basis["ppe"] = basis.get("ppe", 0.0) + total_ppe
-    if state is not None and total_ppe > 0:
-        v_age = age if age is not None else state.start_age
+    if total_ppe > 0:
+        v_age = age
         state.basis_vintages.setdefault("ppe", []).append((v_age, total_ppe))
 
 
@@ -1853,13 +1756,10 @@ def _asset_class_of(rules) -> str:
 
 
 def _apply_asset_tax(
-    balances: dict[str, float] | None = None,
-    year_start_balances: dict[str, float] | None = None,
-    merged_tax: dict[str, float] | None = None,
-    asset_exemptions: dict[str, float] | None = None,
-    config: TaxConfig | None = None,
-    state: SimulationState | None = None,
-    calendar_year: int | None = None,
+    state: SimulationState,
+    year_start_balances: dict[str, float],
+    merged_tax: dict[str, float],
+    calendar_year: int,
 ) -> None:
     """Annual asset value tax (OKI) above the exemption threshold.
 
@@ -1875,17 +1775,9 @@ def _apply_asset_tax(
     25,000 PLN for the savings portion (deposits/bonds). Each standalone
     OKI account retains its own independent threshold.
     """
-    if state is not None:
-        balances = state.balances
-        asset_exemptions = state.asset_exemptions
-        config = state.config
-    assert (
-        balances is not None
-        and year_start_balances is not None
-        and merged_tax is not None
-        and asset_exemptions is not None
-        and config is not None
-    )
+    balances = state.balances
+    asset_exemptions = state.asset_exemptions
+    config = state.config
     groups: dict[str, list[str]] = {}
     for account in balances:
         rules = config.get_account_rules(account)
@@ -1955,30 +1847,16 @@ def _deduct_asset_tax(balances, merged_tax, account, total_tax, avg, group_avg) 
 
 
 def _apply_tax(
-    withdrawals: dict[str, float] | None = None,
-    year_start_balances: dict[str, float] | None = None,
-    basis: dict[str, float] | None = None,
-    age: int | None = None,
-    config: TaxConfig | None = None,
-    early_returned: set[str] | None = None,
+    state: SimulationState,
+    withdrawals: dict[str, float],
+    year_start_balances: dict[str, float],
+    age: int,
     yearly_scale_handled: set[str] | None = None,
-    state: SimulationState | None = None,
 ) -> dict[str, float]:
     """Calculate the annual tax for each account and update the cost basis."""
-    if state is not None:
-        assert withdrawals is not None
-        assert year_start_balances is not None
-        basis = state.basis
-        config = state.config
-        early_returned = state.early_returned
-    assert (
-        withdrawals is not None
-        and year_start_balances is not None
-        and basis is not None
-        and age is not None
-        and config is not None
-        and early_returned is not None
-    )
+    basis = state.basis
+    config = state.config
+    early_returned = state.early_returned
     if yearly_scale_handled is None:
         yearly_scale_handled = set()
     tax: dict[str, float] = {}
@@ -2027,8 +1905,6 @@ def _apply_tax(
             inflation = getattr(config, "inflation", 0.0) or 0.0
             if (
                 inflation
-                and state is not None
-                and state.start_age is not None
                 and account in state.basis_vintages
             ):
                 factor_now = cumulative_factor(inflation, age - state.start_age)
@@ -2103,8 +1979,8 @@ def _first_withdrawal_age(state: SimulationState, name: str) -> int | None:
 
 
 def _collect_warnings(
+    state: SimulationState,
     data: SimulationInput,
-    state: SimulationState | None = None,
     target: float | None = None,
 ) -> list[str]:
     """Warnings about suboptimal configuration (premature withdrawals, contribution limits)."""
@@ -2136,7 +2012,7 @@ def _collect_warnings(
                     continue
                 if si.start_age >= rules.min_withdrawal_age:
                     continue
-                if is_const_target and state is not None:
+                if is_const_target:
                     tapped_early = any(
                         age < rules.min_withdrawal_age
                         and state.computed.get(age, {}).get("withdrawal", {}).get(name, 0.0) > 1e-6
@@ -2147,8 +2023,6 @@ def _collect_warnings(
                 label = account_display_label(name, cfg.custom_name)
                 first_age = (
                     _first_withdrawal_age(state, name)
-                    if state is not None
-                    else si.start_age
                 )
                 emit_early = (
                     first_age is not None
@@ -2180,7 +2054,6 @@ def _collect_warnings(
                     after = f"po {rules.min_withdrawal_age} r.ż."
                     early_return = (
                         name == "ikze"
-                        and state is not None
                         and name in state.early_returned
                     )
                     intro = (
