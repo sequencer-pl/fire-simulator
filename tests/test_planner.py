@@ -40,12 +40,12 @@ def plan(
 BASE = dict(
     gender="m",
     age_now=30,
-    employment="etat",
+    employment="employee",
     gross_monthly=8000,
     capital={"broker": 100_000},
     use_ppk=True,
     savings=1000,
-    strategy="zbilansowana",
+    strategy="balanced",
     retire_early_age=55,
 )
 
@@ -89,7 +89,7 @@ def test_target_is_budget_after_obligations():
     assert y55.monthly_withdrawal >= 4_900
     assert y60.monthly_withdrawal <= 3_100
     assert y55.monthly_withdrawal > y60.monthly_withdrawal
-    names = [stage.name for stage in r.input.stages if stage.stage_type == "realizacja"]
+    names = [stage.name for stage in r.input.stages if stage.stage_type == "withdrawal"]
     assert any("z zobowiązaniem" in name for name in names)
     assert any("po zobowiązaniu" in name for name in names)
 
@@ -368,7 +368,7 @@ def test_many_obligations_do_not_hit_schema_stage_limit():
 def test_logical_stage_limit_is_checked_before_segments():
     stages = [
         StageInput(
-            stage_type="akumulacja",
+            stage_type="accumulation",
             name=f"Etap {index}",
             start_age=40 + index,
             end_age=41 + index,
@@ -382,7 +382,7 @@ def test_logical_stage_limit_is_checked_before_segments():
 def test_simulation_input_rejects_more_than_20_logical_stages():
     stages = [
         StageInput(
-            stage_type="akumulacja",
+            stage_type="accumulation",
             name=f"Etap {index}",
             start_age=40 + index,
             end_age=41 + index,
@@ -393,7 +393,7 @@ def test_simulation_input_rejects_more_than_20_logical_stages():
         SimulationInput(stages=stages, max_age=60)
     segments = [
         StageInput(
-            stage_type="realizacja",
+            stage_type="withdrawal",
             origin_stage_id=f"stage-{index % 20}",
             name=f"Segment {index}",
             start_age=40 + index,
@@ -499,14 +499,14 @@ def test_redirect_boost_respects_ike_limit_and_uses_oipe():
     boosted = next(
         stage
         for stage in data.stages
-        if stage.stage_type == "akumulacja" and stage.start_age == 45
+        if stage.stage_type == "accumulation" and stage.start_age == 45
     )
     assert boosted.accounts["ike"].annual_contribution <= limits.ike_annual + 0.01
     assert boosted.accounts["ike"].annual_contribution == pytest.approx(
         limits.ike_annual, abs=0.01
     )
     assert boosted.accounts["oipe"].annual_contribution == pytest.approx(19_740, abs=0.01)
-    assert "gotowka" not in boosted.accounts
+    assert "cash" not in boosted.accounts
 
 
 def test_build_stages_marks_materialized_redirects():
@@ -575,7 +575,7 @@ def test_redirect_uses_full_fire_as_coast_accumulation_end():
     data = P.build_stages(a)
     assert data.redirects_applied is True
     assert any(
-        stage.stage_type == "akumulacja" and "po zobowiązaniu" in stage.name
+        stage.stage_type == "accumulation" and "po zobowiązaniu" in stage.name
         for stage in data.stages
     )
 
@@ -608,7 +608,7 @@ def test_redirect_is_ignored_when_coast_ends_at_fire():
     data = P.build_stages(a)
     assert data.redirects_applied is False
     assert not any(
-        stage.stage_type == "akumulacja" and "po zobowiązaniu" in stage.name
+        stage.stage_type == "accumulation" and "po zobowiązaniu" in stage.name
         for stage in data.stages
     )
 
@@ -663,11 +663,11 @@ def test_redirect_is_ignored_when_barista_leaves_no_accumulation():
     assert [
         (stage.name, stage.start_age, stage.end_age, stage.accounts)
         for stage in with_redirect.stages
-        if stage.stage_type == "akumulacja"
+        if stage.stage_type == "accumulation"
     ] == [
         (stage.name, stage.start_age, stage.end_age, stage.accounts)
         for stage in without_redirect.stages
-        if stage.stage_type == "akumulacja"
+        if stage.stage_type == "accumulation"
     ]
 
 
@@ -692,7 +692,7 @@ def test_redirect_is_ignored_when_obligation_ends_after_fire():
         ],
     )
     data = P.build_stages(a)
-    accumulation = [stage for stage in data.stages if stage.stage_type == "akumulacja"]
+    accumulation = [stage for stage in data.stages if stage.stage_type == "accumulation"]
     assert len(accumulation) == 1
     assert accumulation[0].end_age == 55
     assert not any("po zobowiązaniu" in stage.name for stage in accumulation)
@@ -710,7 +710,7 @@ def test_tiny_allocation_residual_does_not_create_cash():
         allocations={"broker": 19.26, "ike": 33.64, "ikze": 13.46, "oipe": 33.64},
     )
     alloc = _resolve_allocation(a, default_config(), 84_000)
-    assert alloc.get("gotowka", 0) == 0
+    assert alloc.get("cash", 0) == 0
     assert alloc["broker"] == pytest.approx(16_180.8, abs=0.01)
     assert alloc["ikze"] == pytest.approx(11_304, abs=0.01)
 
@@ -720,11 +720,11 @@ def test_tiny_cash_contribution_does_not_trigger_warning():
         data = SimulationInput(
             stages=[
                 P.StageInput(
-                    stage_type="akumulacja",
+                    stage_type="accumulation",
                     start_age=40,
                     end_age=47,
                     accounts={
-                        "gotowka": P.AccountConfig(annual_contribution=annual)
+                        "cash": P.AccountConfig(annual_contribution=annual)
                     },
                 )
             ],
@@ -752,15 +752,15 @@ def test_all_paths_return_valid_input(path):
     order = [(s.stage_type, s.start_age, s.end_age) for s in data.stages]
     # Stages are chronological; consecutive realizations (bridge + ZUS) may overlap.
     for (t1, _s1, e1), (t2, s2, _e2) in zip(order, order[1:], strict=False):
-        assert t2 == "akumulacja" or t2 == "realizacja"
-        assert e1 <= s2 or (t1 == "realizacja" and t2 == "realizacja")
-    assert order[-1][0] == "realizacja"
+        assert t2 == "accumulation" or t2 == "withdrawal"
+        assert e1 <= s2 or (t1 == "withdrawal" and t2 == "withdrawal")
+    assert order[-1][0] == "withdrawal"
 
 
 def test_path1_has_bridge_when_re_below_retirement():
     r = plan(1, answers(retire_early_age=55))
     types = [s.stage_type for s in r.input.stages]
-    assert types == ["akumulacja", "realizacja", "realizacja", "realizacja"]
+    assert types == ["accumulation", "withdrawal", "withdrawal", "withdrawal"]
     bridge = r.input.stages[1]
     supplement = r.input.stages[2]
     assert bridge.start_age == 55
@@ -779,7 +779,7 @@ def test_path1_has_bridge_when_re_below_retirement():
 def test_no_bridge_when_re_equals_retirement():
     r = plan(1, answers(retire_early_age=65))
     types = [s.stage_type for s in r.input.stages]
-    assert types == ["akumulacja", "realizacja", "realizacja"]
+    assert types == ["accumulation", "withdrawal", "withdrawal"]
     bridge, zus_stage = r.input.stages[1], r.input.stages[2]
     assert bridge.start_age == bridge.end_age - (96 - 65)
     assert bridge.start_age == zus_stage.start_age == 65
@@ -798,12 +798,12 @@ def test_accumulation_includes_zus_and_ppk():
 def test_only_used_accounts_appear():
     r = plan(1, answers())
     stage_a = r.input.stages[0]
-    assert "lokata" not in stage_a.accounts
-    assert "krypto" not in stage_a.accounts
-    r2 = plan(1, answers(use_lokata=True, use_krypto=True, capital={"lokata": 5000}))
+    assert "deposit" not in stage_a.accounts
+    assert "crypto" not in stage_a.accounts
+    r2 = plan(1, answers(use_deposit=True, use_crypto=True, capital={"deposit": 5000}))
     stage_a2 = r2.input.stages[0]
-    assert "lokata" in stage_a2.accounts
-    assert "krypto" in stage_a2.accounts
+    assert "deposit" in stage_a2.accounts
+    assert "crypto" in stage_a2.accounts
 
 
 @pytest.mark.slow
@@ -847,7 +847,7 @@ def test_capital_seeded_even_without_stage_a():
     a = WizardAnswers(
         gender="m",
         age_now=60,
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         capital={"broker": 400_000},
         plan_end_age=90,
@@ -855,13 +855,13 @@ def test_capital_seeded_even_without_stage_a():
     )
     r = plan(1, a)
     assert r.projection.min_monthly > 0
-    assert r.input.stages[-1].stage_type == "realizacja"
+    assert r.input.stages[-1].stage_type == "withdrawal"
 
 
 def test_bridge_realization_starts_at_fire_age():
     r = plan(1, answers(retire_early_age=55))
     bridge = r.input.stages[1]
-    assert bridge.stage_type == "realizacja"
+    assert bridge.stage_type == "withdrawal"
     assert bridge.start_age == 55
 
 
@@ -885,7 +885,7 @@ def test_path1_replay_keeps_guarantee():
     assert any(
         s.withdrawal_target_gross_monthly > 0
         for s in data.stages
-        if s.stage_type == "realizacja"
+        if s.stage_type == "withdrawal"
     )
     res = simulate(data)
     months = [
@@ -894,7 +894,7 @@ def test_path1_replay_keeps_guarantee():
         if any(
             s.start_age <= y.age < s.end_age and "zus" not in s.accounts
             for s in data.stages
-            if s.stage_type == "realizacja"
+            if s.stage_type == "withdrawal"
         )
     ]
     assert min(months) >= W - 2
@@ -904,7 +904,7 @@ def test_path1_replay_keeps_guarantee():
 def test_realization_overlap_zus_starts_at_pension_age():
     r = plan(1, answers())
     types = [s.stage_type for s in r.input.stages]
-    assert types.count("realizacja") == 3
+    assert types.count("withdrawal") == 3
     bridge, supplement, zus = r.input.stages[1], r.input.stages[2], r.input.stages[3]
     assert bridge.end_age == 65
     assert supplement.start_age == 65
@@ -927,7 +927,7 @@ def test_exhaust_reported_when_plan_runs_out():
     a = WizardAnswers(
         gender="m",
         age_now=70,
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         capital={"broker": 10_000},
         plan_end_age=101,
@@ -959,14 +959,14 @@ def test_path2_oki_asset_tax_does_not_break_solver():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         plan_end_age=77,
         savings=1000,
         retire_early_age=55,
         retirement_age=65,
-        assumptions="realne",
-        strategy="zbilansowana",
+        assumptions="base",
+        strategy="balanced",
         allocations={"ike": 45.23, "ikze": 18.09, "oki_inw": 36.68},
     )
     r = plan(2, a, 4000)
@@ -980,14 +980,14 @@ def test_path2_pool_estimate_survives_oki_asset_tax():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         plan_end_age=77,
         savings=1000,
         retire_early_age=55,
         retirement_age=65,
-        assumptions="realne",
-        strategy="zbilansowana",
+        assumptions="base",
+        strategy="balanced",
     )
     estimate = P.estimate_pool_monthly(a, 2, 4000)
     assert 0 < estimate < 5000
@@ -1031,9 +1031,9 @@ def test_path2_no_income_solves_amount():
     a = WizardAnswers(
         gender="m",
         age_now=35,
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
-        capital={"gotowka": 30_000},
+        capital={"cash": 30_000},
         plan_end_age=90,
         savings=0,
         allocations={"broker": 100},
@@ -1050,7 +1050,7 @@ def test_unemployed_savings_create_accumulation_stage():
     a = WizardAnswers(
         gender="m",
         age_now=35,
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         savings=2000,
         plan_end_age=90,
@@ -1058,17 +1058,17 @@ def test_unemployed_savings_create_accumulation_stage():
         use_broker=True,
     )
     data = P.build_stages(a)
-    assert data.stages[0].stage_type == "akumulacja"
+    assert data.stages[0].stage_type == "accumulation"
 
 
 def test_wizard_longevity_growth_overrides_preset_value():
-    a = answers(assumptions="realne", life_expectancy_growth_months_per_year=2.0)
+    a = answers(assumptions="base", life_expectancy_growth_months_per_year=2.0)
     data = P.build_stages(a)
     assert data.config.longevity.growth_months_per_year == pytest.approx(2.0)
 
 
 def test_wizard_longevity_growth_defaults_to_preset_value():
-    a = answers(assumptions="realne")
+    a = answers(assumptions="base")
     data = P.build_stages(a)
     assert data.config.longevity.growth_months_per_year == pytest.approx(1.5)
 
@@ -1076,23 +1076,23 @@ def test_wizard_longevity_growth_defaults_to_preset_value():
 def test_wizard_realne_uses_saved_base_config():
     base = default_config()
     base.inflation = 0.07
-    base.zus.waloryzacja_skladek = 0.0
+    base.zus.contribution_indexation = 0.0
     base.limits.ike_annual = 50_000
-    a = answers(assumptions="realne", base_config=base)
+    a = answers(assumptions="base", base_config=base)
     data = P.build_stages(a)
     assert data.config.inflation == pytest.approx(0.07)
-    assert data.config.zus.waloryzacja_skladek == pytest.approx(0.0)
+    assert data.config.zus.contribution_indexation == pytest.approx(0.0)
     assert data.config.limits.ike_annual == pytest.approx(50_000)
 
 
 def test_wizard_market_overlay_keeps_saved_structural_config():
     base = default_config()
-    base.kwota_wolna = 12_345
-    base.zus.waloryzacja_skladek = 0.02
-    a = answers(assumptions="konserwatywne", base_config=base)
+    base.tax_free_amount = 12_345
+    base.zus.contribution_indexation = 0.02
+    a = answers(assumptions="conservative", base_config=base)
     data = P.build_stages(a)
-    assert data.config.kwota_wolna == pytest.approx(12_345)
-    assert data.config.zus.waloryzacja_skladek == pytest.approx(0.01)
+    assert data.config.tax_free_amount == pytest.approx(12_345)
+    assert data.config.zus.contribution_indexation == pytest.approx(0.01)
     assert data.config.inflation == pytest.approx(0.035)
 
 
@@ -1155,7 +1155,7 @@ def test_path3_no_income_uses_capital():
     a = WizardAnswers(
         gender="m",
         age_now=30,
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         capital={"broker": 1_000_000},
         savings=0,
@@ -1176,9 +1176,9 @@ def test_stage_metrics_cover_all_stages_and_split_zus():
     assert [m.name for m in metrics] == [s.name for s in r.input.stages]
 
     accum, bridge, supplement, zus = metrics
-    assert accum.stage_type == "akumulacja"
+    assert accum.stage_type == "accumulation"
     assert accum.monthly > 0
-    assert bridge.stage_type == "realizacja"
+    assert bridge.stage_type == "withdrawal"
     assert bridge.monthly > 0
     assert supplement.start_age == zus.start_age == 65
     assert supplement.monthly > 0
@@ -1190,8 +1190,8 @@ def test_stage_metrics_cover_all_stages_and_split_zus():
 @pytest.mark.slow
 def test_scenario_stage_metrics_follow_market_assumptions():
     r = plan(1, answers(capital={"broker": 200_000}), scenarios=True)
-    real = r.scenario_projections["realne"].stage_metrics
-    cautious = r.scenario_projections["konserwatywne"].stage_metrics
+    real = r.scenario_projections["base"].stage_metrics
+    cautious = r.scenario_projections["conservative"].stage_metrics
     assert real and cautious
     assert [m.monthly for m in real] != [m.monthly for m in cautious]
 
@@ -1325,8 +1325,8 @@ def test_phase_metrics_merge_empty_portfolio_retirement_into_zus():
             use_ppk=False,
             use_ike=True,
             use_ikze=True,
-            use_krypto=True,
-            use_lokata=True,
+            use_crypto=True,
+            use_deposit=True,
             use_oipe=True,
             savings=3000,
             retire_early_age=50,
@@ -1347,7 +1347,7 @@ def test_phase_metrics_merge_empty_portfolio_retirement_into_zus():
 @pytest.mark.slow
 def test_scenarios_cover_all_three_and_are_internally_consistent():
     r = plan(1, answers(capital={"broker": 100_000}), None, scenarios=True)
-    keys = ["konserwatywne", "realne", "optymistyczne"]
+    keys = ["conservative", "base", "optimistic"]
     assert list(r.scenarios) == keys
     assert list(r.scenario_projections) == keys
     assert list(r.scenario_solved) == keys
@@ -1366,16 +1366,16 @@ def test_scenarios_cover_all_three_and_are_internally_consistent():
 @pytest.mark.slow
 def test_scenarios_payout_ordering_path1():
     r = plan(1, answers(capital={"broker": 200_000}), None, scenarios=True)
-    payouts = [r.scenarios[k].payout_monthly for k in ("konserwatywne", "realne", "optymistyczne")]
+    payouts = [r.scenarios[k].payout_monthly for k in ("conservative", "base", "optimistic")]
     assert payouts[0] < payouts[1] < payouts[2]
 
 
 @pytest.mark.slow
 def test_scenarios_savings_ordering_path2():
     r = plan(2, answers(), 6000, scenarios=True)
-    savings = [r.scenarios[k].savings_monthly for k in ("konserwatywne", "realne", "optymistyczne")]
+    savings = [r.scenarios[k].savings_monthly for k in ("conservative", "base", "optimistic")]
     assert savings[0] > savings[1] > savings[2]
-    assert r.scenario_solved["realne"].savings_monthly == pytest.approx(
+    assert r.scenario_solved["base"].savings_monthly == pytest.approx(
         r.solved.savings_monthly
     )
 
@@ -1388,17 +1388,17 @@ def test_scenarios_fire_age_ordering_path3():
         capital={"broker": 1_000_000},
     )
     r = plan(3, a, 6000, scenarios=True)
-    ages = [r.scenarios[k].retire_early_age for k in ("konserwatywne", "realne", "optymistyczne")]
+    ages = [r.scenarios[k].retire_early_age for k in ("conservative", "base", "optimistic")]
     assert all(age is not None for age in ages)
     assert ages[0] > ages[1] > ages[2]
 
 
 @pytest.mark.slow
 def test_scenario_selected_in_answers_reuses_main_result():
-    a = answers(assumptions="konserwatywne", capital={"broker": 100_000})
+    a = answers(assumptions="conservative", capital={"broker": 100_000})
     r = plan(1, a, None, scenarios=True)
-    assert r.scenario_projections["konserwatywne"] == r.projection
-    assert r.scenario_solved["konserwatywne"] == r.solved
+    assert r.scenario_projections["conservative"] == r.projection
+    assert r.scenario_solved["conservative"] == r.solved
 
 
 # --- Input/solver hygiene ---------------------------------------------------
@@ -1440,19 +1440,19 @@ def test_api_path1(client):
     assert body["projection"]["chart"]["ages"]
     assert body["projection"]["chart"]["withdrawals_net"]
     assert body["projection"]["chart"]["balances"]
-    assert list(body["scenarios"]) == ["konserwatywne", "realne", "optymistyczne"]
-    assert list(body["scenario_projections"]) == ["konserwatywne", "realne", "optymistyczne"]
-    assert list(body["scenario_solved"]) == ["konserwatywne", "realne", "optymistyczne"]
+    assert list(body["scenarios"]) == ["conservative", "base", "optimistic"]
+    assert list(body["scenario_projections"]) == ["conservative", "base", "optimistic"]
+    assert list(body["scenario_solved"]) == ["conservative", "base", "optimistic"]
     assert (
-        body["scenario_projections"]["realne"]["min_monthly"]
+        body["scenario_projections"]["base"]["min_monthly"]
         == body["projection"]["min_monthly"]
     )
     assert (
-        body["scenario_projections"]["realne"]["stage_metrics"]
+        body["scenario_projections"]["base"]["stage_metrics"]
         == body["projection"]["stage_metrics"]
     )
     assert (
-        body["scenario_projections"]["realne"]["phase_metrics"]
+        body["scenario_projections"]["base"]["phase_metrics"]
         == body["projection"]["phase_metrics"]
     )
 
@@ -1464,7 +1464,7 @@ def test_api_wizard_plan_uses_client_base_config(client):
 
     base = default_config()
     base.inflation = 0.10
-    base.zus.waloryzacja_skladek = 0.0
+    base.zus.contribution_indexation = 0.0
     payload_with_config = {
         "path": 1,
         "answers": dict(
@@ -1480,11 +1480,11 @@ def test_api_wizard_plan_uses_client_base_config(client):
 
 
 def test_api_wizard_salary_uses_client_base_config(client):
-    payload = {"amount": 10_000, "salary_mode": "gross", "employment": "etat"}
+    payload = {"amount": 10_000, "salary_mode": "gross", "employment": "employee"}
     before = client.post("/api/wizard/salary", json=payload).json()
 
     base = default_config()
-    base.kwota_wolna = 0.0
+    base.tax_free_amount = 0.0
     base.rate_lower = 0.30
     base.rate_upper = 0.30
     after = client.post(
@@ -1548,7 +1548,7 @@ def test_tiny_cap_overflow_is_absorbed_into_uncapped_account():
         use_broker=True,
     )
     alloc = _resolve_allocation(a, default_config(), 55_200)
-    assert alloc.get("gotowka", 0) == 0
+    assert alloc.get("cash", 0) == 0
     assert alloc["ike"] == pytest.approx(28_260, abs=0.01)
     assert alloc["ikze"] == pytest.approx(11_304, abs=0.01)
     assert alloc["broker"] == pytest.approx(15_636, abs=0.01)
@@ -1563,28 +1563,28 @@ def test_large_cap_overflow_still_goes_to_cash():
         use_broker=True,
     )
     alloc = _resolve_allocation(a, default_config(), 60_000)
-    assert alloc.get("gotowka", 0) > 0
+    assert alloc.get("cash", 0) > 0
 
 
 def test_allocation_split():
     alloc = _resolve_allocation(answers(allocations={"broker": 100}), default_config(), 12_000)
     assert alloc.get("broker") == 12_000
-    assert alloc.get("gotowka", 0) < 1e-6
+    assert alloc.get("cash", 0) < 1e-6
 
 
 def test_allocation_no_assignments_is_cash():
     a = answers(allocations={})
     alloc = _resolve_allocation(a, default_config(), 12_000)
-    assert abs(alloc.get("gotowka", 0) - 12_000) < 0.01
+    assert abs(alloc.get("cash", 0) - 12_000) < 0.01
     assert "broker" not in alloc
 
 
 def test_allocation_split_multiple_accounts():
-    a = answers(allocations={"broker": 50, "krypto": 50})
+    a = answers(allocations={"broker": 50, "crypto": 50})
     alloc = _resolve_allocation(a, default_config(), 12_000)
     assert abs(alloc.get("broker", 0) - 6_000) < 1
-    assert abs(alloc.get("krypto", 0) - 6_000) < 1
-    assert abs(alloc.get("gotowka", 0)) < 1
+    assert abs(alloc.get("crypto", 0) - 6_000) < 1
+    assert abs(alloc.get("cash", 0)) < 1
 
 
 def test_allocation_ikze_cap_clamp():
@@ -1596,7 +1596,7 @@ def test_allocation_ikze_cap_clamp():
     alloc = _resolve_allocation(a, default_config(), 12_000)
     limits = default_config().limits
     assert abs(alloc.get("ikze", 0) - limits.ikze_annual) < 0.01
-    assert alloc.get("gotowka", 0) > 0
+    assert alloc.get("cash", 0) > 0
 
 
 def test_allocation_ikze_b2b_cap_clamp():
@@ -1623,12 +1623,12 @@ def test_allocation_ikze_b2b_cap_clamp():
 
 def test_allocation_over_100_rejected():
     with pytest.raises(ValidationError):
-        answers(allocations={"broker": 60, "krypto": 50})
+        answers(allocations={"broker": 60, "crypto": 50})
 
 
 def test_allocation_unknown_account_rejected():
     with pytest.raises(ValidationError):
-        answers(allocations={"gotowka": 100})
+        answers(allocations={"cash": 100})
 
 
 def test_suggest_capital_holder_opens_shelter():
@@ -1665,7 +1665,7 @@ def test_suggest_rynkowy_uses_market_wrappers():
     assert alloc["ike"] == pytest.approx(70.65, abs=0.05)
     assert alloc["oipe"] == pytest.approx(29.35, abs=0.05)
     assert "ikze" not in alloc
-    assert "krypto" not in alloc
+    assert "crypto" not in alloc
     assert sum(alloc.values()) == pytest.approx(100.0, abs=0.02)
 
 
@@ -1688,7 +1688,7 @@ def test_suggest_respects_existing_oki_balance():
     # Limit OKI to 100 tys. — jeśli już jest wykorzystany, nowe wpłaty idą
     # do brokera, a nie do OKI.
     full = answers(
-        risk_profile="zrownowazony",
+        risk_profile="balanced",
         allocations={},
         capital={"oki_inw": 100_000},
     )
@@ -1697,16 +1697,16 @@ def test_suggest_respects_existing_oki_balance():
     # Broker jest limitowany przez max_single_taxable (50%); reszta nie może
     # przekroczyć profilu, więc trafia do gotówki.
     assert alloc_full["broker"] <= 50.0 + 1e-6
-    assert alloc_full.get("gotowka", 0.0) > 0
+    assert alloc_full.get("cash", 0.0) > 0
 
-    empty = answers(risk_profile="zrownowazony", allocations={}, capital={})
+    empty = answers(risk_profile="balanced", allocations={}, capital={})
     alloc_empty, _ = suggest_allocation_plan(empty, default_config(), 200_000)
     assert alloc_empty["oki_inw"] > 0
 
 
 def test_suggest_respects_existing_oki_savings_balance():
     a = answers(
-        risk_profile="spokojny",
+        risk_profile="cautious",
         allocations={},
         capital={"oki_osk": 25_000},
         use_ike=True,
@@ -1714,35 +1714,35 @@ def test_suggest_respects_existing_oki_savings_balance():
     )
     alloc, _vehicles = suggest_allocation_plan(a, default_config(), 60_000)
     assert "oki_osk" not in alloc
-    assert alloc["obligacje"] > 0
+    assert alloc["bonds"] > 0
 
 
 def test_suggest_sole_active_account_opens_shelters_then_mix():
     s, vehicles = suggest_allocation_plan(
         answers(
-            risk_profile="dynamiczny",
+            risk_profile="dynamic",
             allocations={},
             capital={},
-            use_krypto=True,
+            use_crypto=True,
         ),
         default_config(),
         120_000,
     )
     assert vehicles["oipe"] == "fund"
     assert vehicles["ike"] in ("broker", "fund")
-    assert s["krypto"] == pytest.approx(30.0, abs=0.05)
+    assert s["crypto"] == pytest.approx(30.0, abs=0.05)
     assert sum(s.values()) == pytest.approx(100.0, abs=0.02)
 
 
 def test_suggest_spokojny_fills_safe_wrappers():
     a = answers(
-        risk_profile="spokojny",
+        risk_profile="cautious",
         allocations={},
         use_ikze=True,
         use_ike=True,
         use_oipe=True,
         use_broker=True,
-        use_lokata=True,
+        use_deposit=True,
     )
     s, vehicles = suggest_allocation_plan(a, default_config(), 60_000)
     assert vehicles["ike"] == "savings"
@@ -1750,10 +1750,10 @@ def test_suggest_spokojny_fills_safe_wrappers():
     assert "oipe" not in vehicles
     assert s["ike"] == pytest.approx(47.1, abs=0.1)
     assert s["ikze"] == pytest.approx(18.84, abs=0.1)
-    assert s["obligacje"] == pytest.approx(17.03, abs=0.1)
-    assert s["lokata"] == pytest.approx(10.22, abs=0.1)
+    assert s["bonds"] == pytest.approx(17.03, abs=0.1)
+    assert s["deposit"] == pytest.approx(10.22, abs=0.1)
     assert s["oki_osk"] == pytest.approx(6.81, abs=0.1)
-    assert "krypto" not in s
+    assert "crypto" not in s
     assert "broker" not in s
     assert sum(s.values()) == pytest.approx(100.0, abs=0.02)
 
@@ -1761,11 +1761,11 @@ def test_suggest_spokojny_fills_safe_wrappers():
 def test_suggest_dynamiczny_uses_market_wrappers():
     s, vehicles = suggest_allocation_plan(
         answers(
-            risk_profile="dynamiczny",
-            use_krypto=True,
+            risk_profile="dynamic",
+            use_crypto=True,
             use_broker=True,
-            use_obligacje=True,
-            use_lokata=True,
+            use_bonds=True,
+            use_deposit=True,
         ),
         default_config(),
         90_000,
@@ -1773,8 +1773,8 @@ def test_suggest_dynamiczny_uses_market_wrappers():
     assert vehicles["ike"] == "broker"
     assert vehicles["ikze"] == "broker"
     assert vehicles["oipe"] == "fund"
-    assert s["krypto"] == pytest.approx(30.0, abs=0.05)
-    assert s.get("obligacje", 0) == 0
+    assert s["crypto"] == pytest.approx(30.0, abs=0.05)
+    assert s.get("bonds", 0) == 0
     assert sum(s.values()) == pytest.approx(100.0, abs=0.02)
 
 
@@ -1815,17 +1815,17 @@ def test_suggest_ikze_b2b_higher_capacity():
 
 def test_suggest_priority_lists_shelters_then_strategy_mix():
     conservative = suggest_priority(
-        answers(allocations={}, strategy="konserwatywna"), default_config()
+        answers(allocations={}, strategy="conservative"), default_config()
     )
     assert conservative[:2] == ["ikze", "ike"]
-    assert "obligacje" in conservative
+    assert "bonds" in conservative
     assert "broker" not in conservative
 
     aggressive = suggest_priority(
-        answers(allocations={}, strategy="agresywna"), default_config()
+        answers(allocations={}, strategy="aggressive"), default_config()
     )
     assert aggressive[:3] == ["ikze", "ike", "oipe"]
-    assert aggressive.index("broker") < aggressive.index("obligacje")
+    assert aggressive.index("broker") < aggressive.index("bonds")
 
     low_tax = suggest_priority(
         answers(allocations={}, gross_monthly=0), default_config()
@@ -1854,14 +1854,14 @@ def test_suggest_endpoint_path2_oki_flow_is_feasible(client):
     payload = {
         "gender": "m",
         "age_now": 40,
-        "employment": "etat",
+        "employment": "employee",
         "gross_monthly": 12_000,
         "savings": 1000,
         "retire_early_age": 55,
         "retirement_age": 65,
         "plan_end_age": 77,
-        "strategy": "zbilansowana",
-        "assumptions": "realne",
+        "strategy": "balanced",
+        "assumptions": "base",
         "allocations": {},
     }
     resp = client.post(
@@ -1889,19 +1889,19 @@ def test_b2b_zus_uses_flat_base():
 def test_b2b_ulga_lowers_zus_base_only_for_its_months():
     def zus_base(mode: str) -> float:
         a = answers(
-            employment="b2b", b2b_tax_form="ryczalt", b2b_zus_mode=mode, b2b_zus_months_left=6
+            employment="b2b", b2b_tax_form="lump_sum", b2b_zus_mode=mode, b2b_zus_months_left=6
         )
         zus_acc = P.build_stages(a).stages[0].accounts["zus"]
         assert zus_acc.base_override_enabled is True
         return zus_acc.monthly_base
 
-    assert 0.0 < zus_base("ulga") < zus_base("duzy")
+    assert 0.0 < zus_base("startup_relief") < zus_base("full")
 
 
 def test_b2b_custom_zero_base_stays_zero():
     a = answers(
         employment="b2b",
-        b2b_tax_form="ryczalt",
+        b2b_tax_form="lump_sum",
         b2b_zus_mode="custom",
         b2b_custom_zus_base=0.0,
     )
@@ -1916,8 +1916,8 @@ def test_b2b_timeboxed_ulga_uses_horizon_average():
         age_now=30,
         retire_early_age=55,
         employment="b2b",
-        b2b_tax_form="ryczalt",
-        b2b_zus_mode="ulga",
+        b2b_tax_form="lump_sum",
+        b2b_zus_mode="startup_relief",
         b2b_zus_months_left=6,
     )
     cfg = default_config()
@@ -1933,8 +1933,8 @@ def test_b2b_timeboxed_ulga_short_horizon():
         age_now=54,
         retire_early_age=55,
         employment="b2b",
-        b2b_tax_form="ryczalt",
-        b2b_zus_mode="ulga",
+        b2b_tax_form="lump_sum",
+        b2b_zus_mode="startup_relief",
         b2b_zus_months_left=6,
     )
     cfg = default_config()
@@ -1945,13 +1945,13 @@ def test_b2b_timeboxed_ulga_short_horizon():
 
 def test_b2b_sickness_does_not_change_zus_base():
     without = P.build_stages(
-        answers(employment="b2b", b2b_tax_form="ryczalt", b2b_zus_mode="duzy")
+        answers(employment="b2b", b2b_tax_form="lump_sum", b2b_zus_mode="full")
     )
     with_sick = P.build_stages(
         answers(
             employment="b2b",
-            b2b_tax_form="ryczalt",
-            b2b_zus_mode="duzy",
+            b2b_tax_form="lump_sum",
+            b2b_zus_mode="full",
             b2b_sickness=True,
         )
     )
@@ -2039,7 +2039,7 @@ def test_account_phases_split_by_tax_windows_and_amount():
 
     ikze = [p for p in phases if p.account == "ikze"]
     ike = [p for p in phases if p.account == "ike"]
-    safe_target = [p for p in phases if p.account == "obligacje"]
+    safe_target = [p for p in phases if p.account == "bonds"]
     assert not ikze  # wcześniejszy zwrot: podatek jednorazowy, brak wiersza 0 zł
     assert safe_target and safe_target[0].start_age == 55
     # Netto z IKZE najpierw do IKE do limitu, reszta do bezpiecznego taxable.
@@ -2084,7 +2084,7 @@ def test_account_phases_split_by_tax_windows_and_amount():
     assert ikze_accum[0].end_age == 55
     assert any(
         transfer.from_account == "ikze"
-        and transfer.to_account == "obligacje"
+        and transfer.to_account == "bonds"
         and transfer.age == 55
         for transfer in result.projection.capital_transfers
     )
@@ -2135,24 +2135,24 @@ def test_projection_chart_is_net_and_excludes_zus_capital():
 
 
 def test_suggest_market_profiles_fill_wrappers_with_market():
-    a = answers(risk_profile="dynamiczny", allocations={}, capital={}, use_krypto=True)
+    a = answers(risk_profile="dynamic", allocations={}, capital={}, use_crypto=True)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 120_000)
     assert vehicles["ike"] == "broker"
     assert vehicles["ikze"] == "broker"
     assert vehicles["oipe"] == "fund"
-    assert alloc.get("obligacje", 0) == 0
-    assert alloc.get("krypto", 0) == pytest.approx(30.0, abs=0.1)
+    assert alloc.get("bonds", 0) == 0
+    assert alloc.get("crypto", 0) == pytest.approx(30.0, abs=0.1)
 
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={})
+    a = answers(risk_profile="balanced", allocations={}, capital={})
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 60_000)
     assert vehicles["ike"] == "broker"
     assert vehicles["ikze"] == "broker"
-    assert alloc.get("krypto", 0) == 0
-    assert alloc.get("obligacje", 0) == 0
+    assert alloc.get("crypto", 0) == 0
+    assert alloc.get("bonds", 0) == 0
 
 
 def test_suggest_small_pool_uses_one_market_wrapper():
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={}, gross_monthly=0)
+    a = answers(risk_profile="balanced", allocations={}, capital={}, gross_monthly=0)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 20_000)
     assert vehicles.get("ike") == "broker"
     assert "ikze" not in vehicles
@@ -2161,7 +2161,7 @@ def test_suggest_small_pool_uses_one_market_wrapper():
 
 def test_roi_precedence_explicit_over_vehicle_over_default():
     a = answers(
-        risk_profile="spokojny",
+        risk_profile="cautious",
         wrapper_vehicles={"ike": "savings"},
         roi_overrides={},
     )
@@ -2176,7 +2176,7 @@ def test_roi_precedence_explicit_over_vehicle_over_default():
 def test_oipe_only_fund_by_default_but_configurable():
     cfg = default_config()
     assert cfg.wrapper_vehicle_options["oipe"] == ["fund"]
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={})
+    a = answers(risk_profile="balanced", allocations={}, capital={})
     alloc, vehicles = suggest_allocation_plan(a, cfg, 60_000)
     assert vehicles["oipe"] == "fund"
 
@@ -2218,7 +2218,7 @@ def test_simulator_projection_extends_zus_chart_to_100():
 
 
 def test_suggest_small_dynamic_prefers_ike_market_over_oipe():
-    a = answers(risk_profile="dynamiczny", allocations={}, capital={})
+    a = answers(risk_profile="dynamic", allocations={}, capital={})
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 20_000)
     assert vehicles.get("ike") == "broker"
     assert "oipe" not in vehicles
@@ -2226,7 +2226,7 @@ def test_suggest_small_dynamic_prefers_ike_market_over_oipe():
 
 
 def test_suggest_small_balanced_prefers_ike_market_over_oipe():
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={}, gross_monthly=0)
+    a = answers(risk_profile="balanced", allocations={}, capital={}, gross_monthly=0)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 20_000)
     assert vehicles.get("ike") == "broker"
     assert "oipe" not in vehicles
@@ -2234,7 +2234,7 @@ def test_suggest_small_balanced_prefers_ike_market_over_oipe():
 
 
 def test_suggest_large_balanced_uses_market_wrappers():
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={}, gross_monthly=0)
+    a = answers(risk_profile="balanced", allocations={}, capital={}, gross_monthly=0)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 60_000)
     assert vehicles.get("ike") == "broker"
     assert vehicles.get("oipe") == "fund"
@@ -2313,7 +2313,7 @@ def test_path3_barista_is_never_silently_dropped():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=8_000,
         capital={"broker": 500_000},
         savings=8_000,
@@ -2335,11 +2335,11 @@ def test_path3_barista_is_never_silently_dropped():
 
 def test_suggest_respects_shared_oki_limit_for_custom_profile():
     cfg = default_config()
-    profile = cfg.risk_profiles["zrownowazony"]
+    profile = cfg.risk_profiles["balanced"]
     profile.min_safe = 0.5
     profile.max_market = 0.5
     profile.max_single_taxable = 0.2
-    a = answers(risk_profile="zrownowazony", allocations={}, capital={})
+    a = answers(risk_profile="balanced", allocations={}, capital={})
     pool = 500_000.0
     alloc, _ = suggest_allocation_plan(a, cfg, pool)
     oki_total = (alloc.get("oki_inw", 0.0) + alloc.get("oki_osk", 0.0)) / 100.0 * pool
@@ -2386,7 +2386,8 @@ def test_barista_replay_matches_projection():
 def test_b2b_warnings_explain_limited_zus_relief():
     from app.simulation.planner import PlanProjection, _append_b2b_warning
 
-    for mode, phrase in (("ulga", "ulga na start"), ("maly", "mały/preferencyjny")):
+    cases = (("startup_relief", "ulga na start"), ("preferential", "mały/preferencyjny"))
+    for mode, phrase in cases:
         answers = WizardAnswers(employment="b2b", b2b_zus_mode=mode)
         projection = PlanProjection(met=True)
         _append_b2b_warning(projection, answers)
@@ -2411,7 +2412,7 @@ def test_solve_re_rejects_semi_fire_beyond_horizon():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         capital={"broker": 500_000},
         savings=3_000,

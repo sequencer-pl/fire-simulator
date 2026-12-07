@@ -15,12 +15,12 @@ _ALLOWED_IKZE_TARGETS = {
     "auto",
     "none",
     "broker",
-    "lokata",
-    "obligacje",
+    "deposit",
+    "bonds",
     "oki_inw",
     "oki_osk",
-    "krypto",
-    "gotowka",
+    "crypto",
+    "cash",
     "ike",
     "oipe",
 }
@@ -32,11 +32,11 @@ class AccountConfig(BaseModel):
     cost_basis_enabled: bool = False
     cost_basis: float | None = Field(default=None, ge=0.0, le=1e12)
     roi: float = Field(default=0.02, ge=-0.99, le=10.0)
-    lokata_term_months: Literal[1, 2, 3, 4, 6, 12, 24, 36, 60] = 12
+    deposit_term_months: Literal[1, 2, 3, 4, 6, 12, 24, 36, 60] = 12
     annual_contribution: float = Field(default=0.0, ge=0.0, le=1e9)
     buffer: float = Field(default=0.0, ge=0.0, le=1e12)
     monthly_pension: float = Field(default=0.0, ge=0.0, le=1e7)
-    ikze_limit: str = "etat"
+    ikze_limit: str = "employee"
     # Forma opodatkowania dochodu, od którego odliczana jest wpłata na IKZE:
     # "scale" = skala PIT (12%/32%), "flat_19" = liniowy 19% (B2B),
     # "lump_sum" = ryczałt ewidencjonowany wg stawki ikze_lump_sum_rate (B2B).
@@ -46,7 +46,7 @@ class AccountConfig(BaseModel):
     # dla etatu/B2B, żeby silnik nie zgadywał podstawy z ``monthly_base``.
     ikze_income_annual: float | None = Field(default=None, ge=0.0, le=1e12)
     # Gdzie trafia zwrot podatku z ulgi IKZE: "auto", "none" albo konkretne konto
-    # w etapie (w tym sub-konta np. "broker:2", "lokata:2").
+    # w etapie (w tym sub-konta np. "broker:2", "deposit:2").
     ikze_refund_target: str = "auto"
     base_override_enabled: bool = False
     monthly_base: float = Field(default=0.0, ge=0.0, le=1e9)
@@ -55,8 +55,8 @@ class AccountConfig(BaseModel):
     # Rodzaj inwestycji w IKE/IKZE/OIPE (TaxConfig.wrapper_vehicles). Decyduje
     # o klasie ryzyka konta w zdarzeniach rynkowych; None = rynek.
     vehicle: Literal["broker", "fund", "savings"] | None = None
-    waloryzacja_skladek: float | None = Field(default=None, ge=-0.99, le=2.0)
-    waloryzacja_swiadczenia: float | None = Field(default=None, ge=-0.99, le=2.0)
+    contribution_indexation: float | None = Field(default=None, ge=-0.99, le=2.0)
+    pension_indexation: float | None = Field(default=None, ge=-0.99, le=2.0)
     employee_pct: float = Field(default=0.02, ge=0.0, le=1.0)
     employer_pct: float = Field(default=0.015, ge=0.0, le=1.0)
     state_topups: bool = True
@@ -78,7 +78,7 @@ class AccountConfig(BaseModel):
 
 
 class StageInput(BaseModel):
-    stage_type: Literal["akumulacja", "realizacja"]
+    stage_type: Literal["accumulation", "withdrawal"]
     name: str = Field(default="", max_length=200)
     # ID logicznego etapu użytkownika. Planner może rozbić realizację na
     # techniczne segmenty przy granicach zobowiązań — wszystkie dziedziczą
@@ -198,7 +198,7 @@ class SimulationInput(BaseModel):
             "ostatni etap (end_age - 1)."
         ),
     )
-    gender: Literal["k", "m"] = "m"
+    gender: Literal["f", "m"] = "m"
     events: list[SimulationEvent] = Field(default_factory=list, max_length=20)
     monthly_gross: float = Field(default=0.0, ge=0.0, le=1e9)
     start_year: int | None = Field(

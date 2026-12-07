@@ -93,7 +93,7 @@ def _monthly_contribution(stage, monthly_gross: float = 0.0) -> float | None:
     total_annual = 0.0
     for name, cfg in stage.accounts.items():
         base_name = base_account_key(name)
-        if base_name in ("gotowka", "zus"):
+        if base_name in ("cash", "zus"):
             continue
         elif base_name == "ppk":
             total_annual += cfg.employee_pct * resolve_base(cfg.model_dump(), monthly_gross) * 12
@@ -156,7 +156,7 @@ def _stages_summary(
             "end_age": end_age,
             "accounts": accounts,
         }
-        if first.stage_type == "realizacja" and years_by_age:
+        if first.stage_type == "withdrawal" and years_by_age:
             withdrawals = [
                 years_by_age[a].monthly_withdrawal
                 for a in range(start_age, end_age)
@@ -166,7 +166,7 @@ def _stages_summary(
                 info["avg_monthly_withdrawal"] = round(
                     sum(withdrawals) / len(withdrawals), 2
                 )
-        elif first.stage_type == "akumulacja":
+        elif first.stage_type == "accumulation":
             duration = max(0, end_age - start_age)
             weighted = 0.0
             for stage in group:
@@ -278,13 +278,13 @@ def api_wizard_suggest(body: WizardSuggestRequest, request: Request):
             strategy: suggest_allocations(
                 answers.model_copy(update={"strategy": strategy}), config, pool
             )
-            for strategy in ("konserwatywna", "zbilansowana", "agresywna")
+            for strategy in ("conservative", "balanced", "aggressive")
         }
         strategy_priorities = {
             strategy: suggest_priority(
                 answers.model_copy(update={"strategy": strategy}), config
             )
-            for strategy in ("konserwatywna", "zbilansowana", "agresywna")
+            for strategy in ("conservative", "balanced", "aggressive")
         }
         return {
             "allocations": allocations,

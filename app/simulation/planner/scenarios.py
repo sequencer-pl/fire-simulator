@@ -45,9 +45,9 @@ def _plan_crash_test(
 
 
 SCENARIO_LABELS: dict[str, str] = {
-    "konserwatywne": "Kryzys / bessa",
-    "realne": "Realne / bazowe",
-    "optymistyczne": "Hossa / optymistyczne",
+    "conservative": "Kryzys / bessa",
+    "base": "Realne / bazowe",
+    "optimistic": "Hossa / optymistyczne",
 }
 
 
@@ -106,7 +106,7 @@ def plan(
     scenario_solved: dict[str, PlanSolved] = {}
 
     if scenarios:
-        for key in ("konserwatywne", "realne", "optymistyczne"):
+        for key in ("conservative", "base", "optimistic"):
             if key == a.assumptions:
                 s_in, s_proj, s_solved, s_result = (
                     main_input,

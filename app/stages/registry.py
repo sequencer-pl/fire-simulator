@@ -1,11 +1,11 @@
-from app.stages.akumulacja import AkumulacjaStage
+from app.stages.accumulation import AccumulationStage
 from app.stages.base import BaseStage
 from app.stages.metadata import STAGE_META
-from app.stages.realizacja import RealizacjaStage
+from app.stages.withdrawal import WithdrawalStage
 
 STAGE_CLASSES: dict[str, type[BaseStage]] = {
-    "akumulacja": AkumulacjaStage,
-    "realizacja": RealizacjaStage,
+    "accumulation": AccumulationStage,
+    "withdrawal": WithdrawalStage,
 }
 
 

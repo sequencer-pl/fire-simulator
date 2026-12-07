@@ -17,7 +17,7 @@ import math
 from functools import lru_cache
 from typing import Literal
 
-Gender = Literal["m", "k"]
+Gender = Literal["m", "f"]
 
 # Średnie dalsze trwanie życia (lata) wg wieku i płci — GUS, tablica 2024.
 LIFE_EXPECTANCY_2024: dict[Gender, dict[int, float]] = {
@@ -38,7 +38,7 @@ LIFE_EXPECTANCY_2024: dict[Gender, dict[int, float]] = {
         81: 7.4, 82: 7.0, 83: 6.5, 84: 6.1, 85: 5.7,
         86: 5.4, 87: 5.0, 88: 4.7, 89: 4.4, 90: 4.2,
     },
-    "k": {
+    "f": {
         16: 66.6, 17: 65.6, 18: 64.7, 19: 63.7, 20: 62.7,
         21: 61.7, 22: 60.7, 23: 59.7, 24: 58.8, 25: 57.8,
         26: 56.8, 27: 55.8, 28: 54.8, 29: 53.8, 30: 52.8,
@@ -60,7 +60,7 @@ LIFE_EXPECTANCY_2024: dict[Gender, dict[int, float]] = {
 # Nachylenie Gompertza (tempo wzrostu śmiertelności z wiekiem). Przy nim
 # model odtwarza typowe dla Polski prawdopodobieństwo dożycia 90 lat przez
 # 65-latka: ok. 15–17% dla mężczyzn i ok. 30–33% dla kobiet.
-GOMPERTZ_SLOPE: dict[Gender, float] = {"m": 0.09, "k": 0.11}
+GOMPERTZ_SLOPE: dict[Gender, float] = {"m": 0.09, "f": 0.11}
 
 MIN_AGE = min(LIFE_EXPECTANCY_2024["m"])
 MAX_AGE = max(LIFE_EXPECTANCY_2024["m"])
@@ -122,5 +122,5 @@ def plan_end_table(
             age: plan_end_age(gender, age, growth_months_per_year, survival)
             for age in LIFE_EXPECTANCY_2024[gender]
         }
-        for gender in ("m", "k")
+        for gender in ("m", "f")
     }

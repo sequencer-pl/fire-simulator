@@ -95,7 +95,7 @@ const harness = `
     check("draft: niesie pełny input planu", () => {
         const input = { stages: [], withdrawal_policy: "auto" };
         const draft = wzBuildDraft(input);
-        return draft.input === input && draft.version === WZ_DRAFT_VERSION && draft.source === "wizard";
+        return draft.input === input && draft.version === WIZARD_DRAFT_VERSION && draft.source === "wizard";
     });
     check("start: krok cel, 9 kroków", () => {
         const cel = document.querySelector('.wz-step[data-step-id="cel"]');
@@ -153,16 +153,16 @@ const harness = `
         document.getElementById("wzNextBtn").click();
         const b2b = document.querySelector('.wz-step[data-step-id="b2b"]');
         return !b2b.classList.contains("hidden")
-            && document.querySelector('.wz-step[data-step-id="etat"]').classList.contains("hidden");
+            && document.querySelector('.wz-step[data-step-id="employee"]').classList.contains("hidden");
     });
     check("B2B: ryczałt pokazuje stawkę, liniowy chowa", () => {
-        const linear = document.querySelector('input[name="wzB2bTaxForm"][value="liniowy"]');
+        const linear = document.querySelector('input[name="wzB2bTaxForm"][value="flat"]');
         linear.checked = true;
         linear.dispatchEvent(new Event("change", { bubbles: true }));
         return document.getElementById("wzB2bLumpRow").classList.contains("hidden");
     });
     check("B2B: mały ZUS chowa pole własnej podstawy", () => {
-        const maly = document.querySelector('input[name="wzB2bZusMode"][value="maly"]');
+        const maly = document.querySelector('input[name="wzB2bZusMode"][value="preferential"]');
         maly.checked = true;
         maly.dispatchEvent(new Event("change", { bubbles: true }));
         return document.getElementById("wzB2bCustomZusRow").classList.contains("hidden");
@@ -176,17 +176,17 @@ const harness = `
             && text.includes("IKE → OIPE → Obligacje → Lokata → OKI oszczędnościowe → Broker → Gotówka");
     });
     check("copy: 'nie pracuję' opisuje inne źródło utrzymania", () => {
-        const radio = document.querySelector('input[name="wzEmployment"][value="niepracujacy"]');
+        const radio = document.querySelector('input[name="wzEmployment"][value="not_working"]');
         const card = radio?.closest(".wz-path");
         const text = (card?.textContent || "").replace(/\\s+/g, " ");
         return text.includes("inne źródło utrzymania")
             && text.includes("Wpłaty pochodzą spoza portfela");
     });
     check("PPK/PPE: etat pozwala zaznaczyć oba i wpisać salda", () => {
-        const etat = document.querySelector('input[name="wzEmployment"][value="etat"]');
+        const etat = document.querySelector('input[name="wzEmployment"][value="employee"]');
         etat.checked = true;
         etat.dispatchEvent(new Event("change", { bubbles: true }));
-        wzShowStep("etat");
+        wzShowStep("employee");
         const ppkActive = document.querySelector('input[name="wzPpkState"][value="active"]');
         const ppeActive = document.querySelector('input[name="wzPpeState"][value="active"]');
         ppkActive.checked = true;
@@ -277,25 +277,25 @@ const harness = `
         return !!row && answers.capital.ikze === 20000 && answers.use_ikze === true;
     });
     check("kapitał: wiele lokat dostaje numerowane instancje", () => {
-        const add = document.querySelector('.wz-add-multi[data-base="lokata"]');
+        const add = document.querySelector('.wz-add-multi[data-base="deposit"]');
         add.click();
         add.click();
         const rows = [...document.querySelectorAll('#wzSafeList .wz-cap-row')];
         return rows.length === 2
-            && rows[0].dataset.account === "lokata"
-            && rows[1].dataset.account === "lokata:2";
+            && rows[0].dataset.account === "deposit"
+            && rows[1].dataset.account === "deposit:2";
     });
     check("podział ręczny: zaokrąglenia sumują się dokładnie do 100", () => {
         const out = wzNormalizeManualShares({
             ikze: 9.42, ike: 23.55, oipe: 23.55, broker: 19.57,
-            obligacje: 10.87, oki_inw: 6.52, lokata: 4.35, krypto: 2.17,
+            bonds: 10.87, oki_inw: 6.52, deposit: 4.35, crypto: 2.17,
         }, { exact: true });
         const sum = Object.values(out).reduce((a, b) => a + b, 0);
         return Math.abs(sum - 100) < 1e-9;
     });
     check("podział ręczny: suma powyżej 100 jest normalizowana", () => {
         const out = wzNormalizeManualShares({
-            broker: 80, lokata: 50, obligacje: 10,
+            broker: 80, deposit: 50, bonds: 10,
         });
         const sum = Object.values(out).reduce((a, b) => a + b, 0);
         return Math.abs(sum - 100) < 1e-9;
@@ -424,9 +424,9 @@ const harness = `
         path1.checked = true;
         manual.checked = true;
         wzCurrentStep = "strategia";
-        wzSetSeedLoading(true, "zrownowazony");
+        wzSetSeedLoading(true, "balanced");
         const status = document.getElementById("wzSeedStatus");
-        const seed = document.querySelector('[data-profile-seed="zrownowazony"]');
+        const seed = document.querySelector('[data-profile-seed="balanced"]');
         const next = document.getElementById("wzNextBtn");
         const ok = status.getAttribute("aria-live") === "polite"
             && status.textContent.includes("Przeliczam")
@@ -506,7 +506,7 @@ const harness = `
         const filled = Number(broker.value) === 3000 - Number(ike.value);
         const shares = wzCollectAnswers().allocations || {};
         const shareSum = Object.values(shares).reduce((sum, value) => sum + value, 0);
-        const fillHidden = document.querySelector('.wz-manual-fill[data-account="lokata"]').hidden;
+        const fillHidden = document.querySelector('.wz-manual-fill[data-account="deposit"]').hidden;
         wzManualAllocations = null;
         wzAllocationMode = "auto";
         document.querySelector('input[name="wzOptimizeMode"][value="auto"]').checked = true;
@@ -535,13 +535,13 @@ const harness = `
     });
     check("ROI: brak powtarzanej notatki o domyślnej wartości", () => {
         wzShowStep("kapital");
-        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');
+        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="deposit"]');
         return Boolean(row)
             && !row.querySelector(".wz-cap-roi-note")
             && Boolean(row.querySelector(".wz-cap-roi-reset"));
     });
     check("ROI: podpowiedź definiuje pojęcie", () => {
-        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');
+        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="deposit"]');
         const input = row?.querySelector(".wz-cap-roi");
         return Boolean(input) && /średnioroczny zwrot/.test(input.title);
     });
@@ -560,9 +560,9 @@ const harness = `
             input: {
                 gender: "m",
                 stages: [
-                    { stage_type: "akumulacja", name: "Akumulacja", start_age: 35, end_age: 55, accounts: { broker: {} } },
-                    { stage_type: "realizacja", name: "Brydż", start_age: 55, end_age: 65, accounts: { broker: {} } },
-                    { stage_type: "realizacja", name: "Emerytura ZUS", start_age: 65, end_age: 100, accounts: { zus: {} } },
+                    { stage_type: "accumulation", name: "Akumulacja", start_age: 35, end_age: 55, accounts: { broker: {} } },
+                    { stage_type: "withdrawal", name: "Brydż", start_age: 55, end_age: 65, accounts: { broker: {} } },
+                    { stage_type: "withdrawal", name: "Emerytura ZUS", start_age: 65, end_age: 100, accounts: { zus: {} } },
                 ],
             },
             summary: {
@@ -666,7 +666,7 @@ const harness = `
             scenario_projections: {},
             scenario_solved: {},
         };
-        wzSelectedScenario = "realne";
+        wzSelectedScenario = "base";
         wzRenderResult(wzPlan);
         return document.getElementById("wzHeroAnswer").textContent.includes("5")
             && document.querySelectorAll("#wzMetrics .ig-grid .ig-tile").length === 4
@@ -678,7 +678,7 @@ const harness = `
     check("test krachu: plan z krachem dociągany w tle, wybór w trakcie pokazuje loader", () => {
         const basePlan = wzPlan;
         const scenario = { label: "Realne", feasible: true, payout_monthly: 5000, peak_wealth: 1, crash_test: null };
-        wzPlan = { ...basePlan, path: 1, scenarios: { realne: scenario } };
+        wzPlan = { ...basePlan, path: 1, scenarios: { base: scenario } };
         wzPlanSignature = "sig-crash";
         // Dociąganie z wcześniejszych sprawdzeń wciąż „w locie” (harness jest synchroniczny).
         wzCrashSeq += 1;
@@ -712,7 +712,7 @@ const harness = `
             document.querySelector('#wzScenariosBox [data-crash-mode="off"]')
                 .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
             const offButton = document.querySelector('#wzScenariosBox [data-crash-mode="off"]');
-            wzCrashPlan = { ...wzPlan, scenarios: { realne: { ...scenario, feasible: false } } };
+            wzCrashPlan = { ...wzPlan, scenarios: { base: { ...scenario, feasible: false } } };
             wzSyncCrashWarn(wzPlan);
             const synced = offButton.isConnected
                 && Boolean(document.querySelector('#wzScenariosBox [data-crash-mode="on"] .wz-pick-warn'))
@@ -745,7 +745,7 @@ const harness = `
             && !document.querySelector("#wzMetrics .ig-tile.is-sources");
     });
     check("nagłówek: źródła budżetu tylko te, które są w planie", () => {
-        const real = (start, accounts, extra = {}) => ({ stage_type: "realizacja", start_age: start, accounts, ...extra });
+        const real = (start, accounts, extra = {}) => ({ stage_type: "withdrawal", start_age: start, accounts, ...extra });
         const full = ResultsSummary.incomeSourcesText({ stages: [real(55, { broker: {} })] });
         const withZus = ResultsSummary.incomeSourcesText({ stages: [real(55, { broker: {} }), real(65, { zus: {} })] });
         const barista = ResultsSummary.incomeSourcesText({
@@ -767,7 +767,7 @@ const harness = `
             {
                 max_age: 80,
                 stages: [
-                    { stage_type: "realizacja", start_age: 65, end_age: 100, accounts: { zus: {} } },
+                    { stage_type: "withdrawal", start_age: 65, end_age: 100, accounts: { zus: {} } },
                 ],
             },
             {
@@ -782,7 +782,7 @@ const harness = `
             {
                 max_age: 100,
                 stages: [
-                    { stage_type: "realizacja", start_age: 65, end_age: 100, accounts: { zus: {} } },
+                    { stage_type: "withdrawal", start_age: 65, end_age: 100, accounts: { zus: {} } },
                 ],
             },
             {
@@ -807,7 +807,7 @@ const harness = `
             input: {
                 obligations: [{ monthly: 1000, start_age: 42, end_age: 50 }],
                 stages: [
-                    { stage_type: "realizacja", start_age: 65, end_age: 100, accounts: { zus: {} } },
+                    { stage_type: "withdrawal", start_age: 65, end_age: 100, accounts: { zus: {} } },
                 ],
             },
             result: {
@@ -917,9 +917,9 @@ const harness = `
         const input = {
             monthly_gross: 0,
             stages: [
-                { stage_type: "realizacja", origin_stage_id: "r1", name: "Realizacja (z zobowiązaniem)", start_age: 45, end_age: 48, accounts: {} },
-                { stage_type: "realizacja", origin_stage_id: "r1", name: "Realizacja (po zobowiązaniu)", start_age: 48, end_age: 50, accounts: {} },
-                { stage_type: "realizacja", origin_stage_id: "r1", name: "Realizacja", start_age: 50, end_age: 55, accounts: {} },
+                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja (z zobowiązaniem)", start_age: 45, end_age: 48, accounts: {} },
+                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja (po zobowiązaniu)", start_age: 48, end_age: 50, accounts: {} },
+                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja", start_age: 50, end_age: 55, accounts: {} },
             ],
         };
         const result = {
@@ -963,9 +963,9 @@ const harness = `
         wzRenderScenarios({
             path: 1,
             scenarios: {
-                konserwatywne: { feasible: false, label: "Kryzys / bessa", payout_monthly: 3000 },
-                realne: { feasible: true, label: "Realne / bazowe", payout_monthly: 5000 },
-                optymistyczne: { feasible: true, label: "Hossa / optymistyczne", payout_monthly: 8000 },
+                conservative: { feasible: false, label: "Kryzys / bessa", payout_monthly: 3000 },
+                base: { feasible: true, label: "Realne / bazowe", payout_monthly: 5000 },
+                optimistic: { feasible: true, label: "Hossa / optymistyczne", payout_monthly: 8000 },
             },
         });
         const buttons = [...document.querySelectorAll("#wzScenariosBox [data-scenario]")];
@@ -1045,8 +1045,8 @@ const harness = `
             gender: "m",
             max_age: 99,
             stages: [
-                { stage_type: "akumulacja", start_age: 40, end_age: 55, accounts: { zus: {} } },
-                { stage_type: "realizacja", start_age: 65, end_age: 100, accounts: { zus: {} } },
+                { stage_type: "accumulation", start_age: 40, end_age: 55, accounts: { zus: {} } },
+                { stage_type: "withdrawal", start_age: 65, end_age: 100, accounts: { zus: {} } },
             ],
         };
         const projection = {
@@ -1063,7 +1063,7 @@ const harness = `
     check("adnotacja zobowiązania po FIRE zależy od trybu", () => {
         const input = {
             stages: [
-                { stage_type: "realizacja", start_age: 55, end_age: 65, accounts: { broker: {} } },
+                { stage_type: "withdrawal", start_age: 55, end_age: 65, accounts: { broker: {} } },
             ],
             obligations: [
                 { name: "Kredyt", monthly: 2000, start_age: 55, end_age: 60, redirect_to_savings: true },
@@ -1086,7 +1086,7 @@ const harness = `
     check("adnotacja zobowiązania na FIRE nie obiecuje spadku wypłaty", () => {
         const input = {
             stages: [
-                { stage_type: "realizacja", start_age: 55, end_age: 65, accounts: { broker: {} } },
+                { stage_type: "withdrawal", start_age: 55, end_age: 65, accounts: { broker: {} } },
             ],
             obligations: [
                 { name: "Kredyt", monthly: 2000, start_age: 55, end_age: 55, redirect_to_savings: true },
@@ -1105,9 +1105,9 @@ const harness = `
     check("adnotacja FIRE w Baricie używa pełnego FIRE, nie części etatu", () => {
         const input = {
             stages: [
-                { stage_type: "realizacja", start_age: 45, end_age: 48, part_time_net_monthly: 5000, accounts: { broker: {} } },
-                { stage_type: "realizacja", start_age: 48, end_age: 50, part_time_net_monthly: 5000, accounts: { broker: {} } },
-                { stage_type: "realizacja", start_age: 55, end_age: 65, accounts: { broker: {} } },
+                { stage_type: "withdrawal", start_age: 45, end_age: 48, part_time_net_monthly: 5000, accounts: { broker: {} } },
+                { stage_type: "withdrawal", start_age: 48, end_age: 50, part_time_net_monthly: 5000, accounts: { broker: {} } },
+                { stage_type: "withdrawal", start_age: 55, end_age: 65, accounts: { broker: {} } },
             ],
             obligations: [
                 { name: "Przed FIRE", monthly: 1000, start_age: 45, end_age: 50, redirect_to_savings: false },
@@ -1128,7 +1128,7 @@ const harness = `
     });
     check("wykres: zdarzenia jako kamienie milowe z krótką etykietą", () => {
         const input = {
-            stages: [{ stage_type: "realizacja", start_age: 45, end_age: 90, accounts: { broker: {} } }],
+            stages: [{ stage_type: "withdrawal", start_age: 45, end_age: 90, accounts: { broker: {} } }],
             events: [
                 { kind: "market", name: "Krach", age: 45, change: -0.3, recovery_years: 5 },
                 { kind: "cash", name: "Leczenie za granicą i rehabilitacja", age: 60, amount: -100000 },
@@ -1248,7 +1248,7 @@ const harness = `
             version: WZ_PLAN_VERSION - 1,
             plan: wzPlan,
             path: 1,
-            selectedScenario: "realne",
+            selectedScenario: "base",
         }));
         window.history.replaceState({}, "", "/wizard?restore=1");
         return wzRestoreIfRequested() === false;
@@ -1259,7 +1259,7 @@ const harness = `
             version: WZ_PLAN_VERSION,
             plan: wzPlan,
             body: wzPlanBody(),
-            selectedScenario: "realne",
+            selectedScenario: "base",
         }));
         window.history.replaceState({}, "", "/wizard?restore=1");
         const restored = wzRestoreIfRequested();
@@ -1305,9 +1305,9 @@ const harness = `
     check("dymek: brak configu nie wstawia pustej liczby", () => {
         const previous = _tipConfigSource;
         setTipConfig(null);
-        const html = tipRich("Wiek {cfg:zus.wiek_emerytalny_k}.");
+        const html = tipRich("Wiek {cfg:zus.retirement_age_f}.");
         setTipConfig(previous);
-        return html.includes('data-cfg="zus.wiek_emerytalny_k"') && html.includes("…");
+        return html.includes('data-cfg="zus.retirement_age_f"') && html.includes("…");
     });
 
     const failed = results.filter((r) => !r.ok);

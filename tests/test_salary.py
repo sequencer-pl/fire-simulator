@@ -17,10 +17,10 @@ CFG = default_config()
 BASE = dict(
     gender="m",
     age_now=30,
-    employment="etat",
+    employment="employee",
     capital={"broker": 100_000},
     savings=1000,
-    strategy="zbilansowana",
+    strategy="balanced",
     retire_early_age=55,
 )
 
@@ -63,7 +63,7 @@ def test_salary_preview_b2b_has_no_net():
 def test_salary_endpoint_gross(client):
     resp = client.post(
         "/api/wizard/salary",
-        json={"salary_mode": "gross", "amount": 8_000, "employment": "etat"},
+        json={"salary_mode": "gross", "amount": 8_000, "employment": "employee"},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
@@ -74,7 +74,7 @@ def test_salary_endpoint_gross(client):
 def test_salary_endpoint_net(client):
     resp = client.post(
         "/api/wizard/salary",
-        json={"salary_mode": "net", "amount": 5_789.53, "employment": "etat"},
+        json={"salary_mode": "net", "amount": 5_789.53, "employment": "employee"},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
@@ -88,7 +88,7 @@ def test_salary_endpoint_ppk(client):
         json={
             "salary_mode": "gross",
             "amount": 8_000,
-            "employment": "etat",
+            "employment": "employee",
             "use_ppk": True,
         },
     )
@@ -115,11 +115,11 @@ def test_planner_net_monthly_includes_ppk():
 
 
 B2B_TAX_FORMS = [
-    ("ryczalt", 0.12),
-    ("liniowy", 0.12),
-    ("skala", 0.12),
+    ("lump_sum", 0.12),
+    ("flat", 0.12),
+    ("scale", 0.12),
 ]
-B2B_ZUS_MODES = ["duzy", "maly", "ulga", "custom"]
+B2B_ZUS_MODES = ["full", "preferential", "startup_relief", "custom"]
 
 
 @pytest.mark.parametrize(("tax_form", "lump_rate"), B2B_TAX_FORMS)
@@ -148,15 +148,15 @@ def test_b2b_net_uses_higher_ikze_limit_for_self_employed():
             BASE,
             employment="b2b",
             gross_monthly=20_000,
-            b2b_tax_form="liniowy",
-            b2b_zus_mode="duzy",
+            b2b_tax_form="flat",
+            b2b_zus_mode="full",
             use_ppk=False,
             use_ikze=True,
             allocations={"ikze": 100.0},
         )
     )
     stages = build_stages(a).stages
-    accumulation = next(stage for stage in stages if stage.stage_type == "akumulacja")
+    accumulation = next(stage for stage in stages if stage.stage_type == "accumulation")
     ikze = accumulation.accounts["ikze"]
     assert ikze.ikze_limit == "self_employed"
     assert ikze.ikze_tax_regime == "flat_19"
@@ -173,13 +173,13 @@ def test_salary_endpoint_b2b_gross(client, tax_form, lump_rate):
             "employment": "b2b",
             "b2b_tax_form": tax_form,
             "b2b_lump_rate": lump_rate,
-            "b2b_zus_mode": "duzy",
+            "b2b_zus_mode": "full",
         },
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
     expected = b2b_net_from_gross(
-        20_000, CFG, tax_form=tax_form, lump_rate=lump_rate, zus_mode="duzy"
+        20_000, CFG, tax_form=tax_form, lump_rate=lump_rate, zus_mode="full"
     )
     assert body["gross_monthly"] == pytest.approx(20_000)
     assert body["net_monthly"] == pytest.approx(expected, abs=0.02)
@@ -188,7 +188,7 @@ def test_salary_endpoint_b2b_gross(client, tax_form, lump_rate):
 @pytest.mark.parametrize(("tax_form", "lump_rate"), B2B_TAX_FORMS)
 def test_salary_endpoint_b2b_net(client, tax_form, lump_rate):
     net = b2b_net_from_gross(
-        20_000, CFG, tax_form=tax_form, lump_rate=lump_rate, zus_mode="maly"
+        20_000, CFG, tax_form=tax_form, lump_rate=lump_rate, zus_mode="preferential"
     )
     resp = client.post(
         "/api/wizard/salary",
@@ -198,7 +198,7 @@ def test_salary_endpoint_b2b_net(client, tax_form, lump_rate):
             "employment": "b2b",
             "b2b_tax_form": tax_form,
             "b2b_lump_rate": lump_rate,
-            "b2b_zus_mode": "maly",
+            "b2b_zus_mode": "preferential",
         },
     )
     assert resp.status_code == 200, resp.text
@@ -212,9 +212,9 @@ def test_salary_endpoint_b2b_costs_sickness_and_timebox(client):
         "salary_mode": "gross",
         "amount": 20_000,
         "employment": "b2b",
-        "b2b_tax_form": "ryczalt",
+        "b2b_tax_form": "lump_sum",
         "b2b_lump_rate": 0.12,
-        "b2b_zus_mode": "ulga",
+        "b2b_zus_mode": "startup_relief",
         "b2b_zus_months_left": 6,
         "b2b_costs_monthly": 4_000,
         "b2b_sickness": True,
@@ -224,9 +224,9 @@ def test_salary_endpoint_b2b_costs_sickness_and_timebox(client):
     expected = b2b_net_from_gross(
         20_000,
         CFG,
-        tax_form="ryczalt",
+        tax_form="lump_sum",
         lump_rate=0.12,
-        zus_mode="ulga",
+        zus_mode="startup_relief",
         costs_monthly=4_000,
         sickness=True,
         zus_months_left=6,
@@ -284,21 +284,21 @@ def test_b2b_custom_base_at_minimum_wage_includes_fundusz_pracy():
 )
 def test_b2b_ryczalt_health_threshold_uses_revenue_after_social(revenue, expected_net):
     net = b2b_net_from_gross(
-        revenue, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
+        revenue, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
     )
     assert net == pytest.approx(expected_net, abs=0.02)
 
 
 def test_b2b_ryczalt_costs_only_reduce_cash():
     no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
+        20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
     )
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
-        tax_form="ryczalt",
+        tax_form="lump_sum",
         lump_rate=0.12,
-        zus_mode="duzy",
+        zus_mode="full",
         costs_monthly=5_000,
     )
     assert with_costs == pytest.approx(no_costs - 5_000, abs=0.02)
@@ -306,14 +306,14 @@ def test_b2b_ryczalt_costs_only_reduce_cash():
 
 def test_b2b_linear_costs_reduce_taxable_income():
     no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="liniowy", lump_rate=0.12, zus_mode="duzy"
+        20_000, CFG, tax_form="flat", lump_rate=0.12, zus_mode="full"
     )
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
-        tax_form="liniowy",
+        tax_form="flat",
         lump_rate=0.12,
-        zus_mode="duzy",
+        zus_mode="full",
         costs_monthly=5_000,
     )
     assert no_costs - with_costs == pytest.approx(3_851.55, abs=0.02)
@@ -321,25 +321,25 @@ def test_b2b_linear_costs_reduce_taxable_income():
 
 def test_b2b_scale_costs_reduce_taxable_income():
     no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="skala", lump_rate=0.12, zus_mode="duzy"
+        20_000, CFG, tax_form="scale", lump_rate=0.12, zus_mode="full"
     )
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
-        tax_form="skala",
+        tax_form="scale",
         lump_rate=0.12,
-        zus_mode="duzy",
+        zus_mode="full",
         costs_monthly=5_000,
     )
     assert no_costs - with_costs == pytest.approx(2_950.00, abs=0.02)
 
 
 def test_b2b_costs_round_trip():
-    for tax_form in ("ryczalt", "liniowy", "skala"):
+    for tax_form in ("lump_sum", "flat", "scale"):
         kwargs = dict(
             tax_form=tax_form,
             lump_rate=0.12,
-            zus_mode="duzy",
+            zus_mode="full",
             costs_monthly=4_000,
             sickness=True,
             zus_months_left=6,
@@ -352,17 +352,17 @@ def test_b2b_costs_round_trip():
 
 
 def test_b2b_sickness_reduces_net_for_all_tax_forms():
-    expected = {"ryczalt": 121.86, "liniowy": 106.67, "skala": 81.70}
+    expected = {"lump_sum": 121.86, "flat": 106.67, "scale": 81.70}
     for tax_form, delta in expected.items():
         without = b2b_net_from_gross(
-            20_000, CFG, tax_form=tax_form, lump_rate=0.12, zus_mode="duzy"
+            20_000, CFG, tax_form=tax_form, lump_rate=0.12, zus_mode="full"
         )
         with_sickness = b2b_net_from_gross(
             20_000,
             CFG,
             tax_form=tax_form,
             lump_rate=0.12,
-            zus_mode="duzy",
+            zus_mode="full",
             sickness=True,
         )
         assert without - with_sickness == pytest.approx(delta, abs=0.02)
@@ -371,11 +371,11 @@ def test_b2b_sickness_reduces_net_for_all_tax_forms():
 def test_b2b_timeboxed_social_mixes_relief_and_full():
     from app.simulation.salary import b2b_social_timeboxed
 
-    base, social = b2b_social_timeboxed("ulga", 6, 12, CFG)
+    base, social = b2b_social_timeboxed("startup_relief", 6, 12, CFG)
     assert base == pytest.approx(2_826.0)
     assert social == pytest.approx(894.15, abs=0.01)
 
-    base, social = b2b_social_timeboxed("maly", 6, 12, CFG)
+    base, social = b2b_social_timeboxed("preferential", 6, 12, CFG)
     assert base == pytest.approx(3_547.0)
     assert social == pytest.approx(1_104.61, abs=0.01)
 
@@ -383,25 +383,30 @@ def test_b2b_timeboxed_social_mixes_relief_and_full():
 def test_b2b_timeboxed_zero_months_uses_full_zus():
     from app.simulation.salary import b2b_social_timeboxed
 
-    base, social = b2b_social_timeboxed("ulga", 0, 12, CFG)
+    base, social = b2b_social_timeboxed("startup_relief", 0, 12, CFG)
     assert base == pytest.approx(CFG.zus.b2b_base_monthly)
     assert social == pytest.approx(1_788.29, abs=0.01)
 
 
 def test_b2b_timeboxed_net_sits_between_whole_year_ulga_and_full_zus():
     whole_year = b2b_net_from_gross(
-        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="ulga", zus_months_left=12
+        20_000,
+        CFG,
+        tax_form="lump_sum",
+        lump_rate=0.12,
+        zus_mode="startup_relief",
+        zus_months_left=12,
     )
     timeboxed = b2b_net_from_gross(
         20_000,
         CFG,
-        tax_form="ryczalt",
+        tax_form="lump_sum",
         lump_rate=0.12,
-        zus_mode="ulga",
+        zus_mode="startup_relief",
         zus_months_left=6,
     )
     full = b2b_net_from_gross(
-        20_000, CFG, tax_form="ryczalt", lump_rate=0.12, zus_mode="duzy"
+        20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
     )
     assert whole_year > timeboxed > full
 

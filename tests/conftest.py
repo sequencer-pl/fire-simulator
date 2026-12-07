@@ -10,7 +10,7 @@ def acc(**kwargs):
 
 def accumulation_stage(accounts, start=40, end=65):
     return StageInput(
-        stage_type="akumulacja",
+        stage_type="accumulation",
         name="Akumulacja",
         start_age=start,
         end_age=end,
@@ -20,7 +20,7 @@ def accumulation_stage(accounts, start=40, end=65):
 
 def realization_stage(name, accounts, start, end):
     return StageInput(
-        stage_type="realizacja",
+        stage_type="withdrawal",
         name=name,
         start_age=start,
         end_age=end,
@@ -30,7 +30,7 @@ def realization_stage(name, accounts, start, end):
 
 def no_tax_config():
     cfg = default_config()
-    cfg.kwota_wolna = 0.0
+    cfg.tax_free_amount = 0.0
     cfg.rate_lower = 0.0
     cfg.rate_upper = 0.0
     cfg.health_rate = 0.0

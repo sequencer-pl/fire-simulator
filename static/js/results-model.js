@@ -321,8 +321,8 @@
         };
     }
 
-    function fromWizard(plan, scenarioKey = "realne") {
-        const key = scenarioKey || "realne";
+    function fromWizard(plan, scenarioKey = "base") {
+        const key = scenarioKey || "base";
         return {
             id: "wizard",
             name: "Plan z Asystenta",

@@ -140,7 +140,7 @@ function addAnotherAccountInstance(stageBlock, baseKey, afterCard = null) {
     updateStageName(stageBlock);
     syncIkzeRefundTargets(stageBlock);
     updateStageHints(container);
-    if (stageType === "akumulacja") refreshRealizationToggles(container);
+    if (stageType === "accumulation") refreshRealizationToggles(container);
 }
 
 function updateStageName(stageBlock) {
@@ -148,7 +148,7 @@ function updateStageName(stageBlock) {
     const nameInput = stageBlock.querySelector(".stage-name");
     const accounts = getActiveAccounts(stageBlock);
 
-    if (stageType === "akumulacja") {
+    if (stageType === "accumulation") {
         nameInput.value = "Akumulacja";
         return;
     }
@@ -161,7 +161,7 @@ function updateStageName(stageBlock) {
 function accumulatedAccounts(container) {
     const set = new Set();
     if (!container) return set;
-    container.querySelectorAll('.stage-block[data-stage-type="akumulacja"] .account-card').forEach((card) => {
+    container.querySelectorAll('.stage-block[data-stage-type="accumulation"] .account-card').forEach((card) => {
         set.add(card.dataset.account);
     });
     return set;
@@ -169,7 +169,7 @@ function accumulatedAccounts(container) {
 
 function refreshRealizationToggles(container) {
     if (!container) return;
-    container.querySelectorAll('.stage-block[data-stage-type="realizacja"]').forEach((block) => {
+    container.querySelectorAll('.stage-block[data-stage-type="withdrawal"]').forEach((block) => {
         renderAccountToggles(block);
     });
 }
@@ -186,12 +186,12 @@ function renderAccountToggles(stageBlock) {
         activeAccounts.add(card.dataset.account);
     });
 
-    const accumulated = stageType === "realizacja"
+    const accumulated = stageType === "withdrawal"
         ? accumulatedAccounts(container)
         : null;
 
     const entries = [...Object.entries(available)];
-    if (stageType === "realizacja") {
+    if (stageType === "withdrawal") {
         const extraKeys = new Set([...(accumulated || []), ...activeAccounts]);
         extraKeys.forEach((key) => {
             if (!available[key]) {
@@ -203,7 +203,7 @@ function renderAccountToggles(stageBlock) {
 
     togglesContainer.innerHTML = "";
     for (const [key, meta] of entries) {
-        if (stageType === "realizacja" && !activeAccounts.has(key) && !accumulated.has(key)) continue;
+        if (stageType === "withdrawal" && !activeAccounts.has(key) && !accumulated.has(key)) continue;
         const btn = document.createElement("button");
         btn.type = "button";
         const isActive = activeAccounts.has(key);
@@ -212,7 +212,7 @@ function renderAccountToggles(stageBlock) {
         btn.setAttribute("aria-pressed", String(isActive));
         const icon = accountIconFor(key) || iconSvg("info");
         const labelText =
-            (stageType === "realizacja" && customNameOfAccount(container, key)) || meta.label;
+            (stageType === "withdrawal" && customNameOfAccount(container, key)) || meta.label;
         const tip = meta.description
             ? tipHtml(meta.description, meta.url, "?")
             : "";
@@ -229,7 +229,7 @@ function renderAccountToggles(stageBlock) {
             } else {
                 btn.classList.add("active");
                 btn.setAttribute("aria-pressed", "true");
-                const inheritedName = stageType === "realizacja" ? customNameOfAccount(container, key) : "";
+                const inheritedName = stageType === "withdrawal" ? customNameOfAccount(container, key) : "";
                 const card = createAccountCard(
                     stageType,
                     key,
@@ -240,7 +240,7 @@ function renderAccountToggles(stageBlock) {
             updateStageName(stageBlock);
             syncIkzeRefundTargets(stageBlock);
             updateStageHints(container);
-            if (stageType === "akumulacja") refreshRealizationToggles(container);
+            if (stageType === "accumulation") refreshRealizationToggles(container);
         });
 
         togglesContainer.appendChild(btn);
@@ -249,11 +249,11 @@ function renderAccountToggles(stageBlock) {
 
 function stageKindClass(stageType) {
     const meta = STAGE_TYPES[stageType];
-    return meta && meta.type === "withdrawal" ? "stage-realizacja" : "stage-akumulacja";
+    return meta && meta.type === "withdrawal" ? "stage-withdrawal" : "stage-accumulation";
 }
 
 function createStageBlock(defaults) {
-    const stageType = defaults?.stage_type || "akumulacja";
+    const stageType = defaults?.stage_type || "accumulation";
     const cfg = STAGE_TYPES[stageType] || {};
     const accounts = defaults?.accounts || {};
     const idx = stageIndex++;
@@ -278,7 +278,7 @@ function createStageBlock(defaults) {
         block.dataset.partTimeZusBase = String(defaults.part_time_zus_base);
     }
 
-    const kindChip = stageKindClass(stageType) === "stage-realizacja" ? "chip-real" : "chip-accum";
+    const kindChip = stageKindClass(stageType) === "stage-withdrawal" ? "chip-real" : "chip-accum";
     block.innerHTML = `
         <div class="stage-handle">
             <span class="stage-grip" title="Przeciągnij, aby zmienić kolejność">${iconSvg("grip")}</span>
@@ -433,7 +433,7 @@ function updateStageHints(container) {
         const startAge = parseInt(block.querySelector(".start-age").value) || 0;
         const hints = [];
 
-        if (stageType === "realizacja") {
+        if (stageType === "withdrawal") {
             const cards = block.querySelectorAll(".account-card");
             cards.forEach((card) => {
                 const acc = card.dataset.account;
@@ -460,7 +460,7 @@ function updateStageHints(container) {
                     }
                     return;
                 }
-                if (baseAcc === "nieruchomosc") {
+                if (baseAcc === "real_estate") {
                     const rentM = parseFloat(card.querySelector('[data-key="rental_income_monthly"]')?.value) || 0;
                     const liqAge = parseInt(card.querySelector('[data-key="liquidation_age"]')?.value, 10) || 0;
                     if (rentM > 0) {
@@ -487,7 +487,7 @@ function updateStageHints(container) {
                         const lower = Math.round(CONFIG.rate_lower * 100);
                         const upper = Math.round(CONFIG.rate_upper * 100);
                         const skala =
-                            CONFIG.prog2 != null && CONFIG.rate_middle != null
+                            CONFIG.threshold2 != null && CONFIG.rate_middle != null
                                 ? `${lower}/${Math.round(CONFIG.rate_middle * 100)}/${upper}%`
                                 : `${lower}/${upper}%`;
                         hints.push({
@@ -514,11 +514,11 @@ function updateStageHints(container) {
                         "Najpierw dodaj etap akumulacji, aby wybrać konta do wypłaty."
                 });
             }
-        } else if (stageType === "akumulacja") {
+        } else if (stageType === "accumulation") {
             block.querySelectorAll(".account-card").forEach((card) => {
                 const acc = card.dataset.account;
                 const baseAcc = baseAccountKey(acc);
-                if (baseAcc === "nieruchomosc") {
+                if (baseAcc === "real_estate") {
                     const rentM = parseFloat(card.querySelector('[data-key="rental_income_monthly"]')?.value) || 0;
                     const liqAge = parseInt(card.querySelector('[data-key="liquidation_age"]')?.value, 10) || 0;
                     if (rentM > 0) {
@@ -534,14 +534,14 @@ function updateStageHints(container) {
                     if (CONFIG.zus && base > 0) {
                         const cap = CONFIG.zus.limit_base_annual;
                         const annual = Math.min(base * 12, cap && cap > 0 ? cap : Infinity);
-                        const skladka = annual * CONFIG.zus.skladka_rate;
-                        const walInput = card.querySelector('[data-key="waloryzacja_skladek"]');
+                        const skladka = annual * CONFIG.zus.contribution_rate;
+                        const walInput = card.querySelector('[data-key="contribution_indexation"]');
                         const wal = parseFloat(walInput?.value) / 100;
                         hints.push({
                             level: "info",
                             text:
                                 `Składka emerytalna ≈ ${Math.round(skladka).toLocaleString("pl-PL")} zł/rok; kapitał rośnie ` +
-                                `o ${((Number.isFinite(wal) ? wal : CONFIG.zus.waloryzacja_skladek) * 100).toFixed(0)}% rocznie ponad inflację.`
+                                `o ${((Number.isFinite(wal) ? wal : CONFIG.zus.contribution_indexation) * 100).toFixed(0)}% rocznie ponad inflację.`
                         });
                     }
                     return;
@@ -603,7 +603,7 @@ function updateStageHints(container) {
                     }
                     return;
                 }
-                if (acc === "gotowka") {
+                if (acc === "cash") {
                     const roiInput = card.querySelector('[data-key="roi"]');
                     const roi = (parseFloat(roiInput?.value) || 0) / 100;
                     if (roi < 0) {
@@ -735,7 +735,7 @@ function validateStageOrder(container) {
             return;
         }
 
-        if (stageTypeOf(block) !== "realizacja") return;
+        if (stageTypeOf(block) !== "withdrawal") return;
         const bad = lastEnd !== null && startAge < lastEnd;
         if (!bad) return;
 
@@ -771,7 +771,7 @@ function updateSimulateButton(valid) {
 // --- Reordering etapów ---
 
 function stageTypeOf(block) {
-    return block.dataset.stageType || "akumulacja";
+    return block.dataset.stageType || "accumulation";
 }
 
 function getStageBlocks(container) {
@@ -782,7 +782,7 @@ function getStageBlocks(container) {
 function orderIsValid(blocks) {
     let seenRealizacja = false;
     for (const block of blocks) {
-        if (stageTypeOf(block) === "realizacja") {
+        if (stageTypeOf(block) === "withdrawal") {
             seenRealizacja = true;
         } else if (seenRealizacja) {
             return false;
@@ -795,7 +795,7 @@ function orderIsValid(blocks) {
 function lastAkumulacjaEnd(blocks) {
     let maxEnd = null;
     for (const block of blocks) {
-        if (stageTypeOf(block) !== "akumulacja") continue;
+        if (stageTypeOf(block) !== "accumulation") continue;
         const end = parseInt(block.querySelector(".end-age").value, 10) || 0;
         if (maxEnd === null || end > maxEnd) maxEnd = end;
     }
@@ -835,14 +835,14 @@ function updateStageButtons(container) {
         const downBtn = block.querySelector(".move-down");
         const above = blocks[i - 1];
         const below = blocks[i + 1];
-        const isRealizacja = stageTypeOf(block) === "realizacja";
+        const isRealizacja = stageTypeOf(block) === "withdrawal";
 
         let upDisabled = i === 0;
-        if (isRealizacja && above && stageTypeOf(above) === "akumulacja") upDisabled = true;
+        if (isRealizacja && above && stageTypeOf(above) === "accumulation") upDisabled = true;
         if (upBtn) upBtn.disabled = upDisabled;
 
         let downDisabled = i === blocks.length - 1;
-        if (!isRealizacja && below && stageTypeOf(below) === "realizacja") downDisabled = true;
+        if (!isRealizacja && below && stageTypeOf(below) === "withdrawal") downDisabled = true;
         if (downBtn) downBtn.disabled = downDisabled;
     });
     updateDivider(container);
@@ -853,7 +853,7 @@ function updateDivider(container) {
     container.querySelectorAll(".phase-divider").forEach((d) => d.remove());
 
     const blocks = getStageBlocks(container);
-    const firstRealIndex = blocks.map(stageTypeOf).indexOf("realizacja");
+    const firstRealIndex = blocks.map(stageTypeOf).indexOf("withdrawal");
     if (firstRealIndex === -1) return;
 
     const lastEnd = lastAkumulacjaEnd(blocks);
@@ -887,7 +887,7 @@ function stageLimitReached(container) {
 function addAccumulationStage(container) {
     if (stageLimitReached(container)) return;
     const block = createStageBlock(null);
-    const firstRealizacja = getStageBlocks(container).find((b) => stageTypeOf(b) === "realizacja");
+    const firstRealizacja = getStageBlocks(container).find((b) => stageTypeOf(b) === "withdrawal");
     if (firstRealizacja) {
         container.insertBefore(block, firstRealizacja);
     } else {
@@ -996,7 +996,7 @@ function initStageEventHandlers(container) {
         const prevEnd = last ? parseInt(last.querySelector(".end-age").value, 10) : NaN;
         const start = Number.isFinite(prevEnd) ? prevEnd : 40;
         const block = createStageBlock({
-            stage_type: "realizacja",
+            stage_type: "withdrawal",
             name: "Realizacja",
             start_age: start,
             end_age: start + 5,

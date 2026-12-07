@@ -8,7 +8,7 @@ from app.simulation.schemas import SimulationInput
 CFG_NOINFL = TaxConfig(
     year=2027,
     inflation=0.0,
-    prog_indexation=None,
+    threshold_indexation=None,
     oki_nbp_reference_rate=0.0085 / 0.19,
 )
 
@@ -186,7 +186,7 @@ def test_oki_mix_25k_osk_75k_inw_exactly_at_limit():
 
 
 def test_oki_no_tax_before_2027():
-    cfg = TaxConfig(year=2026, inflation=0.0, prog_indexation=None)
+    cfg = TaxConfig(year=2026, inflation=0.0, threshold_indexation=None)
     stages = [
         accumulation_stage({"oki_inw": acc(starting_balance=200000, roi=0.02)}, start=40, end=41)
     ]
@@ -198,7 +198,7 @@ def test_oki_rate_from_2028_uses_nbp_formula():
     cfg = TaxConfig(
         year=2027,
         inflation=0.0,
-        prog_indexation=None,
+        threshold_indexation=None,
         oki_nbp_reference_rate=0.05,
     )
     assert cfg.oki_rate_at(2026) == 0.0
@@ -215,7 +215,7 @@ def test_oki_full_simulation_2026_2027_2028():
     cfg = TaxConfig(
         year=2026,
         inflation=0.0,
-        prog_indexation=None,
+        threshold_indexation=None,
         oki_nbp_reference_rate=0.05,
     )
     stages = [

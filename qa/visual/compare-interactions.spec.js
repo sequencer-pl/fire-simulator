@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 
 function simulationPayload(name, roi, startBalance = 100_000) {
     return {
-        schema: "fire-simulation/v1",
+        schema: "fire-simulation/v2",
         name,
         exported_at: new Date().toISOString(),
         source: "simulator",
         input: {
             stages: [
                 {
-                    stage_type: "akumulacja",
+                    stage_type: "accumulation",
                     name: "Akumulacja",
                     start_age: 40,
                     end_age: 50,
@@ -56,7 +56,7 @@ test("Porównywarka wczytuje .sim.json i odrzuca .config.json", async ({ page })
         name: "moj.config.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify({
-            schema: "fire-config/v1",
+            schema: "fire-config/v2",
             name: "Moja konfiguracja",
             config: {},
         })),

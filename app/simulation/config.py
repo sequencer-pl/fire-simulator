@@ -4,13 +4,13 @@ from pydantic import BaseModel, Field, model_validator
 
 ACCOUNT_LABELS = {
     "broker": "Broker",
-    "gotowka": "Gotówka",
+    "cash": "Gotówka",
     "ike": "IKE",
     "ikze": "IKZE",
-    "krypto": "Krypto",
-    "lokata": "Lokata",
-    "nieruchomosc": "Nieruchomość",
-    "obligacje": "Obligacje",
+    "crypto": "Krypto",
+    "deposit": "Lokata",
+    "real_estate": "Nieruchomość",
+    "bonds": "Obligacje",
     "oipe": "OIPE",
     "oki_inw": "OKI inwestycyjne",
     "oki_osk": "OKI oszczędnościowe",
@@ -22,11 +22,11 @@ ACCOUNT_LABELS = {
 # Konta, których można mieć wiele niezależnych instancji (np. lokata:2, broker:2).
 MULTI_INSTANCE_ACCOUNTS = (
     "broker",
-    "lokata",
-    "obligacje",
-    "krypto",
-    "gotowka",
-    "nieruchomosc",
+    "deposit",
+    "bonds",
+    "crypto",
+    "cash",
+    "real_estate",
 )
 
 
@@ -37,7 +37,7 @@ EARLY_PENALTY_ACCOUNTS = frozenset({"ppk", "ppe"})
 
 
 def base_account_key(name: str) -> str:
-    """Zwraca bazowy typ konta (np. 'lokata' dla 'lokata:2', 'zus:ofe' bez zmian)."""
+    """Zwraca bazowy typ konta (np. 'deposit' dla 'deposit:2', 'zus:ofe' bez zmian)."""
     if name == "zus:ofe":
         return "zus:ofe"
     return name.split(":", 1)[0]
@@ -106,17 +106,17 @@ def default_account_rules() -> dict[str, AccountRules]:
         "broker": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="market", default_roi=0.035
         ),
-        "krypto": AccountRules(
+        "crypto": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="high", default_roi=0.0
         ),
-        "lokata": AccountRules(
+        "deposit": AccountRules(
             tax_model="flat", tax_rate=0.19, tax_periodic=True,
             risk_class="safe", default_roi=0.01
         ),
-        "obligacje": AccountRules(
+        "bonds": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="safe", default_roi=0.015
         ),
-        "gotowka": AccountRules(tax_model="none", risk_class="safe", default_roi=0.0),
+        "cash": AccountRules(tax_model="none", risk_class="safe", default_roi=0.0),
         "ike": AccountRules(
             tax_model="flat",
             tax_rate=0.0,
@@ -183,7 +183,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             default_roi=0.01,
         ),
         "zus": AccountRules(tax_model="scale", risk_class="wrapper", default_roi=0.03),
-        "nieruchomosc": AccountRules(
+        "real_estate": AccountRules(
             tax_model="none", risk_class="illiquid", default_roi=0.01
         ),
     }
@@ -197,7 +197,7 @@ class ZusConfig(BaseModel):
     limit_base_annual = 30 × projected average salary (0 = no limit).
     """
 
-    skladka_rate: float = 0.1952
+    contribution_rate: float = 0.1952
     employee_rate: float = 0.1371
     # Employee contribution components. Pension + disability are subject to
     # the annual 30× base cap; sickness contribution is not.
@@ -207,11 +207,11 @@ class ZusConfig(BaseModel):
     ofe_rate: float = 0.0292
     # 30 × 9,420 (average salary used for 2026 IKE/IKZE/OIPE limits).
     limit_base_annual: float = 282_600
-    waloryzacja_skladek: float = 0.02
-    waloryzacja_swiadczenia: float = 0.01
-    wiek_emerytalny_k: int = 60
-    wiek_emerytalny_m: int = 65
-    min_emerytura: float = 2_000
+    contribution_indexation: float = 0.02
+    pension_indexation: float = 0.01
+    retirement_age_f: int = 60
+    retirement_age_m: int = 65
+    min_pension: float = 2_000
     b2b_base_monthly: float = 5_652.0
 
 
@@ -323,21 +323,21 @@ class RiskProfile(BaseModel):
 def default_risk_profiles() -> dict[str, RiskProfile]:
     return {
         # Trzy punkty skali: 100% safe -> 100% market -> 70/30 market/krypto.
-        "spokojny": RiskProfile(
+        "cautious": RiskProfile(
             label="Spokojny",
             max_crypto=0.0,
             max_market=0.0,
             max_single_taxable=0.0,
             min_safe=1.0,
         ),
-        "zrownowazony": RiskProfile(
+        "balanced": RiskProfile(
             label="Rynkowy",
             max_crypto=0.0,
             max_market=1.0,
             max_single_taxable=0.50,
             min_safe=0.0,
         ),
-        "dynamiczny": RiskProfile(
+        "dynamic": RiskProfile(
             label="Dynamiczny",
             max_crypto=0.30,
             max_market=0.70,
@@ -390,8 +390,8 @@ class ScenarioModifier(BaseModel):
 
     label: str = ""
     inflation_delta: float = 0.0
-    zus_skladki_delta: float = 0.0
-    zus_swiadczenie_delta: float = 0.0
+    zus_contribution_indexation_delta: float = 0.0
+    zus_pension_indexation_delta: float = 0.0
     account_roi_deltas: dict[str, float] = Field(default_factory=dict)
     wrapper_roi_deltas: dict[str, float] = Field(default_factory=dict)
 
@@ -406,26 +406,26 @@ def default_scenarios() -> ScenarioConfig:
         bear=ScenarioModifier(
             label="Kryzys / bessa",
             inflation_delta=0.010,
-            zus_skladki_delta=-0.010,
-            zus_swiadczenie_delta=-0.010,
+            zus_contribution_indexation_delta=-0.010,
+            zus_pension_indexation_delta=-0.010,
             account_roi_deltas={
                 "broker": -0.035, "ike": -0.035, "ikze": -0.035, "oipe": -0.035,
                 "ppk": -0.025, "ppe": -0.025, "oki_inw": -0.025, "oki_osk": -0.010,
-                "obligacje": -0.010, "lokata": -0.010, "krypto": -0.080,
-                "zus": -0.020, "nieruchomosc": -0.010,
+                "bonds": -0.010, "deposit": -0.010, "crypto": -0.080,
+                "zus": -0.020, "real_estate": -0.010,
             },
             wrapper_roi_deltas={"broker": -0.035, "fund": -0.025, "savings": -0.010},
         ),
         bull=ScenarioModifier(
             label="Hossa / optymistyczne",
             inflation_delta=-0.010,
-            zus_skladki_delta=0.005,
-            zus_swiadczenie_delta=0.010,
+            zus_contribution_indexation_delta=0.005,
+            zus_pension_indexation_delta=0.010,
             account_roi_deltas={
                 "broker": 0.030, "ike": 0.030, "ikze": 0.030, "oipe": 0.030,
                 "ppk": 0.025, "ppe": 0.025, "oki_inw": 0.030, "oki_osk": 0.015,
-                "obligacje": 0.010, "lokata": 0.012, "krypto": 0.080,
-                "zus": 0.020, "nieruchomosc": 0.015,
+                "bonds": 0.010, "deposit": 0.012, "crypto": 0.080,
+                "zus": 0.020, "real_estate": 0.015,
             },
             wrapper_roi_deltas={"broker": 0.030, "fund": 0.025, "savings": 0.012},
         ),
@@ -434,28 +434,28 @@ def default_scenarios() -> ScenarioConfig:
 
 class TaxConfig(BaseModel):
     year: int = 2026
-    kwota_wolna: float = 30_000
-    prog: float = 120_000
+    tax_free_amount: float = 30_000
+    threshold: float = 120_000
     rate_lower: float = 0.12
     rate_upper: float = 0.32
     # Trzy progi PIT (wariant ręczny; projekt UD458 zawetowany 27.11.2026):
     # None = skala 2-progowa.
-    prog2: float | None = None
+    threshold2: float | None = None
     rate_middle: float | None = None
     # Danina solidarnościowa od nadwyżki ponad próg (4% w 2026 i 2027;
     # 5% tylko jako ręczny wariant — projekt UD458 zawetowany).
-    danina_prog: float = 1_000_000
-    danina_rate: float = 0.04
+    solidarity_levy_threshold: float = 1_000_000
+    solidarity_levy_rate: float = 0.04
     # Składka zdrowotna pracownika (9% podstawy po odjęciu ZUS pracownika).
     health_rate: float = 0.09
     # Limit przychodów dla 50% KUP (120k w 2026 i 2027; 130k tylko ręcznie).
-    kup_50_limit: float = 120_000
-    kup: float = 3600.0
+    author_costs_limit: float = 120_000
+    deductible_costs: float = 3600.0
     inflation: float = 0.025
     # Nominalna indeksacja progów PIT (kwota wolna, progi, KUP, próg daniny).
     # None = indeksacja równa inflacji (progi stałe realnie); 0.0 = progi
     # zamrożone nominalnie, więc realnie maleją co roku o inflację.
-    prog_indexation: float | None = 0.015
+    threshold_indexation: float | None = 0.015
     limits: Limits = Field(default_factory=Limits)
     accounts: dict[str, AccountRules] = Field(default_factory=default_account_rules)
     zus: ZusConfig = Field(default_factory=ZusConfig)
@@ -511,13 +511,13 @@ class TaxConfig(BaseModel):
     def threshold_factor(self, years: int = 0) -> float:
         """Realny mnożnik progów nominalnych po ``years`` latach od startu.
 
-        Progi indeksowane stopą ``prog_indexation`` w świecie o inflacji
+        Progi indeksowane stopą ``threshold_indexation`` w świecie o inflacji
         ``inflation`` zmieniają się realnie o ((1+idx)/(1+infl))^lata.
         None = indeksacja równa inflacji, czyli progi stałe realnie (mnożnik 1).
         """
-        if self.prog_indexation is None or years <= 0:
+        if self.threshold_indexation is None or years <= 0:
             return 1.0
-        return ((1 + self.prog_indexation) / (1 + self.inflation)) ** years
+        return ((1 + self.threshold_indexation) / (1 + self.inflation)) ** years
 
     def scale_kwargs(self, years: int = 0) -> dict:
         """Parametry skali PIT do przekazania wprost do scale_tax().
@@ -527,24 +527,24 @@ class TaxConfig(BaseModel):
         """
         factor = self.threshold_factor(years)
         return {
-            "kwota_wolna": self.kwota_wolna * factor,
-            "prog": self.prog * factor,
+            "tax_free_amount": self.tax_free_amount * factor,
+            "threshold": self.threshold * factor,
             "rate_lower": self.rate_lower,
             "rate_upper": self.rate_upper,
-            "prog2": None if self.prog2 is None else self.prog2 * factor,
+            "threshold2": None if self.threshold2 is None else self.threshold2 * factor,
             "rate_middle": self.rate_middle,
         }
 
-    def danina_prog_at(self, years: int = 0) -> float:
+    def solidarity_levy_threshold_at(self, years: int = 0) -> float:
         """Realny próg daniny solidarnościowej po ``years`` latach."""
-        return self.danina_prog * self.threshold_factor(years)
+        return self.solidarity_levy_threshold * self.threshold_factor(years)
 
-    def kup_at(self, years: int = 0) -> float:
+    def deductible_costs_at(self, years: int = 0) -> float:
         """Realne roczne koszty uzyskania przychodu po ``years`` latach."""
-        return self.kup * self.threshold_factor(years)
+        return self.deductible_costs * self.threshold_factor(years)
 
     def get_account_rules(self, name: str) -> AccountRules | None:
-        """Zwraca reguły konta, wspierając wielokrotne instancje (np. 'lokata:2')."""
+        """Zwraca reguły konta, wspierając wielokrotne instancje (np. 'deposit:2')."""
         if name in self.accounts:
             return self.accounts[name]
         return self.accounts.get(base_account_key(name))

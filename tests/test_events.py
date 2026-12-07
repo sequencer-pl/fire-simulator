@@ -5,7 +5,7 @@ from app.simulation.config import TaxConfig
 from app.simulation.engine import simulate
 from app.simulation.schemas import CashEvent, MarketEvent, SimulationInput
 
-CFG = TaxConfig(inflation=0.0, prog_indexation=None)
+CFG = TaxConfig(inflation=0.0, threshold_indexation=None)
 
 
 def _run(stages, events=(), max_age=46, config=CFG):
@@ -38,9 +38,9 @@ def test_permanent_change_stays_lower():
 
 
 def test_safe_accounts_are_not_affected():
-    stages = [accumulation_stage({"obligacje": acc(starting_balance=100_000, roi=0.01)}, 40, 60)]
-    assert _run(stages, [_crash(41)]).years[1].balances["obligacje"] == pytest.approx(
-        _run(stages).years[1].balances["obligacje"]
+    stages = [accumulation_stage({"bonds": acc(starting_balance=100_000, roi=0.01)}, 40, 60)]
+    assert _run(stages, [_crash(41)]).years[1].balances["bonds"] == pytest.approx(
+        _run(stages).years[1].balances["bonds"]
     )
 
 
@@ -56,10 +56,10 @@ def test_savings_vehicle_in_wrapper_is_not_affected():
 
 
 def test_crypto_falls_harder():
-    stages = [accumulation_stage({"krypto": acc(starting_balance=100_000, roi=0.0)}, 40, 60)]
+    stages = [accumulation_stage({"crypto": acc(starting_balance=100_000, roi=0.0)}, 40, 60)]
     crashed = _run(stages, [_crash(40)], max_age=40)
     # Spadek 30% × mnożnik 2 → −60%.
-    assert crashed.years[0].balances["krypto"] == pytest.approx(40_000, rel=1e-6)
+    assert crashed.years[0].balances["crypto"] == pytest.approx(40_000, rel=1e-6)
 
 
 def test_two_events_compound():
@@ -86,7 +86,7 @@ def test_expense_comes_from_cash_first_without_tax():
     stages = [
         accumulation_stage(
             {
-                "gotowka": acc(starting_balance=50_000),
+                "cash": acc(starting_balance=50_000),
                 "broker": acc(
                     starting_balance=100_000, cost_basis_enabled=True, cost_basis=50_000, roi=0.0
                 ),
@@ -99,7 +99,7 @@ def test_expense_comes_from_cash_first_without_tax():
     year = result.years[1]
     assert year.event_flow == pytest.approx(-30_000)
     assert year.event_tax == pytest.approx(0.0)
-    assert year.balances["gotowka"] == pytest.approx(20_000)
+    assert year.balances["cash"] == pytest.approx(20_000)
     assert year.balances["broker"] == pytest.approx(100_000)
 
 
@@ -128,7 +128,7 @@ def test_expense_skips_zus_and_real_estate():
     stages = [
         accumulation_stage(
             {
-                "nieruchomosc": acc(starting_balance=500_000, roi=0.0),
+                "real_estate": acc(starting_balance=500_000, roi=0.0),
                 "broker": acc(starting_balance=10_000, roi=0.0),
             },
             40,
@@ -137,7 +137,7 @@ def test_expense_skips_zus_and_real_estate():
     ]
     result = _run(stages, [CashEvent(age=41, amount=-30_000)])
     year = result.years[1]
-    assert year.balances["nieruchomosc"] == pytest.approx(500_000)
+    assert year.balances["real_estate"] == pytest.approx(500_000)
     assert year.balances["broker"] == pytest.approx(0.0, abs=1e-6)
     # Portfel pokrył tylko tyle, ile miał.
     assert year.event_flow == pytest.approx(-10_000)
@@ -200,9 +200,9 @@ def test_safe_only_portfolio_holds():
             **EARLY_FIRE,
             "use_broker": False,
             "use_ike": False,
-            "use_obligacje": True,
-            "capital": {"obligacje": 400_000},
-            "allocations": {"obligacje": 100},
+            "use_bonds": True,
+            "capital": {"bonds": 400_000},
+            "allocations": {"bonds": 100},
         }
     )
     result = plan(1, answers, scenarios=False, extend_chart=False)
@@ -213,9 +213,9 @@ def test_safe_only_portfolio_holds():
 @pytest.mark.slow
 def test_crash_test_per_scenario():
     result = plan(1, WizardAnswers(**EARLY_FIRE), extend_chart=False)
-    assert set(result.scenarios) == {"konserwatywne", "realne", "optymistyczne"}
+    assert set(result.scenarios) == {"conservative", "base", "optimistic"}
     assert all(s.crash_test is not None for s in result.scenarios.values())
-    assert result.scenarios["realne"].crash_test == result.crash_test
+    assert result.scenarios["base"].crash_test == result.crash_test
 
 
 def test_crash_test_without_realization_is_none():

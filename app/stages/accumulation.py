@@ -2,7 +2,7 @@ from app.core.roi import effective_roi
 from app.stages.base import BaseStage
 
 
-class AkumulacjaStage(BaseStage):
+class AccumulationStage(BaseStage):
     """Capital accumulation stage — growth + contributions."""
 
     name = "Akumulacja"

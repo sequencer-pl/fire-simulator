@@ -112,8 +112,8 @@ function wzBindEvents() {
         }
         if (target.name === "wzGender") {
             const gender = wzRadio("wzGender", "m");
-            if (!wzRetirementTouched) {
-                const retirement = WZ_RETIREMENT_DEFAULT[gender] || WZ_RETIREMENT_DEFAULT.m;
+            const retirement = statutoryRetirementAge(wzAccountConfig, gender);
+            if (!wzRetirementTouched && retirement != null) {
                 wzSetValue("wzRetirement", retirement);
                 wzSetValue("wzRetirementRange", retirement);
             }
@@ -225,8 +225,8 @@ function wzBindEvents() {
             const order = wzStepOrder();
             if (!order.includes(wzCurrentStep)) {
                 wzShowStep("profil");
-            } else if (wzCurrentStep === "etat" || wzCurrentStep === "b2b") {
-                wzShowStep(wzEmployment() === "b2b" ? "b2b" : "etat");
+            } else if (wzCurrentStep === "employee" || wzCurrentStep === "b2b") {
+                wzShowStep(wzEmployment() === "b2b" ? "b2b" : "employee");
             }
         }
         if (target.name === "wzFireStyle") wzSyncFireStyle();
@@ -636,7 +636,7 @@ function wzRestoreIfRequested() {
             wzManualTouched = Boolean(state.manualTouched);
             wzSuggested = state.suggested || null;
             wzSuggestSignature = state.suggestSignature || "";
-            wzSelectedScenario = state.selectedScenario || "realne";
+            wzSelectedScenario = state.selectedScenario || "base";
             wzRetirementTouched = Boolean(state.retirementTouched);
             wzPlanEndTouched = Boolean(state.planEndTouched);
             wzSalaryTouched = Boolean(state.salaryTouched);
@@ -663,7 +663,7 @@ function wzRestoreIfRequested() {
         wzPlan = cached.stored.plan;
         wzPlanBodyCache = cached.body;
         wzPlanSignature = cached.signature;
-        wzSelectedScenario = cached.stored.selectedScenario || wzSelectedScenario || "realne";
+        wzSelectedScenario = cached.stored.selectedScenario || wzSelectedScenario || "base";
         wzCrashPlan = cached.stored.crashPlan || null;
         wzCrashPlanSignature = wzCrashPlan ? cached.signature : "";
         wzCrashMode = Boolean(cached.stored.crashMode);

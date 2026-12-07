@@ -5,7 +5,7 @@ from app.simulation.config import TaxConfig
 from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput, StageInput
 
-CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, prog_indexation=None)
+CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, threshold_indexation=None)
 
 
 def test_stage_order_irrelevant_for_sequential():
@@ -217,7 +217,7 @@ def test_zus_sequential_stages():
 
 def test_withdrawal_target_field_accepted():
     s = StageInput(
-        stage_type="realizacja",
+        stage_type="withdrawal",
         start_age=55,
         end_age=95,
         withdrawal_target_gross_monthly=1500,

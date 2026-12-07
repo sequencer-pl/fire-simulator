@@ -3,7 +3,7 @@ from app.simulation.config import EARLY_PENALTY_ACCOUNTS, base_account_key
 from app.stages.base import BaseStage
 
 
-class RealizacjaStage(BaseStage):
+class WithdrawalStage(BaseStage):
     """Profit realization stage.
 
     Two modes:

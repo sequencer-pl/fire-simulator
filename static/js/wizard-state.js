@@ -11,11 +11,9 @@ const WZ_MIN_TARGET_MONTHLY = 500;
 const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
-const WZ_STATE_VERSION = 3;
-const WZ_PLAN_VERSION = 3;
-const WZ_DRAFT_VERSION = 3;
+const WZ_STATE_VERSION = 4;
+const WZ_PLAN_VERSION = 4;
 
-const WZ_RETIREMENT_DEFAULT = { k: 60, m: 65 };
 
 const WZ_SHELTERS = [
     { account: "ike", label: "IKE" },
@@ -31,18 +29,18 @@ const WZ_OBLIGATION_TYPES = {
     inne: "Zobowiązanie",
 };
 
-const WZ_SAFE_BASES = ["lokata", "obligacje", "gotowka"];
-const WZ_MARKET_BASES = ["broker", "krypto"];
+const WZ_SAFE_BASES = ["deposit", "bonds", "cash"];
+const WZ_MARKET_BASES = ["broker", "crypto"];
 const WZ_ALLOCATABLE_ACCOUNTS = [
     "ikze",
     "ike",
     "oipe",
     "broker",
-    "obligacje",
+    "bonds",
     "oki_inw",
     "oki_osk",
-    "lokata",
-    "krypto",
+    "deposit",
+    "crypto",
 ];
 const WZ_WRAPPER_ACCOUNTS = ["ike", "ikze", "oipe"];
 const WZ_VEHICLE_LABELS = {
@@ -180,7 +178,7 @@ let wzPlanSignature = "";
 let wzPlanBodyCache = null;
 let wzPlanSeq = 0;
 let wzPlanLoading = false;
-let wzSelectedScenario = "realne";
+let wzSelectedScenario = "base";
 let wzSuggested = null;
 let wzSuggestSignature = "";
 let wzSuggestSeq = 0;
@@ -210,7 +208,7 @@ let wzAllocationMode = "auto";
 let wzManualAllocations = null;
 let wzManualVehicles = {};
 let wzManualTouched = false;
-let wzLastSeedProfile = "zrownowazony";
+let wzLastSeedProfile = "balanced";
 let wzStateReady = false;
 // Zapis z poprzedniej wizyty, do którego można wrócić z kroku 1.
 let wzResumable = false;
@@ -254,7 +252,7 @@ function wzCurrentPath() {
 }
 
 function wzEmployment() {
-    return wzRadio("wzEmployment", "etat");
+    return wzRadio("wzEmployment", "employee");
 }
 
 function wzBaseKey(account) {
@@ -304,7 +302,7 @@ function wzVehicleRisk(vehicle) {
 
 function wzDefaultVehicleFor(wrapper, profile = wzRiskProfile()) {
     const allowed = wzAllowedVehicles(wrapper);
-    const preferences = profile === "spokojny"
+    const preferences = profile === "cautious"
         ? ["savings", "fund", "broker"]
         : ["broker", "fund", "savings"];
     return preferences.find((vehicle) => allowed.includes(vehicle)) || allowed[0] || null;
@@ -455,7 +453,7 @@ function wzAssetMixForShares(shares) {
         let risk = "safe";
         if (WZ_WRAPPER_ACCOUNTS.includes(base)) {
             risk = wzVehicleRisk(wzManualVehicleFor(base));
-        } else if (base === "krypto") {
+        } else if (base === "crypto") {
             risk = "high";
         } else if (base === "broker" || base === "oki_inw") {
             risk = "market";
@@ -576,7 +574,7 @@ function wzUpdateB2bZusLabels() {
         }
         const baseLabel = wzEl("wzB2bZusBase");
         if (baseLabel) baseLabel.textContent = zl(base);
-        const rate = Number(wzAccountConfig?.zus?.skladka_rate);
+        const rate = Number(wzAccountConfig?.zus?.contribution_rate);
         const contributionLabel = wzEl("wzB2bZusContribution");
         if (contributionLabel && Number.isFinite(rate) && rate > 0) {
             contributionLabel.textContent = zl(base * rate);
@@ -659,7 +657,7 @@ function wzApplyPlanEndDefault() {
 }
 
 function wzApplyDefaultSalary() {
-    if (wzSalaryTouched || wzEmployment() !== "etat") return;
+    if (wzSalaryTouched || wzEmployment() !== "employee") return;
     const input = wzEl("wzEtatSalary");
     if (!input) return;
     const limit = Number(wzAccountConfig?.limits?.oipe_annual);

@@ -41,7 +41,7 @@ def _solve_stage_targets(
     stages = [
         stage
         for stage in working.stages
-        if stage.stage_type == "realizacja" and "zus" not in stage.accounts
+        if stage.stage_type == "withdrawal" and "zus" not in stage.accounts
     ]
     if not stages:
         data.stages = working.stages
@@ -331,8 +331,8 @@ def _solve_affordable_above(
 
 def _append_cash_warning(proj: PlanProjection, data: SimulationInput) -> PlanProjection:
     for etap in data.stages:
-        if etap.stage_type == "akumulacja" and "gotowka" in etap.accounts:
-            monthly = etap.accounts["gotowka"].annual_contribution / 12.0
+        if etap.stage_type == "accumulation" and "cash" in etap.accounts:
+            monthly = etap.accounts["cash"].annual_contribution / 12.0
             if monthly >= 1.0:
                 infl = data.config.inflation * 100.0
                 proj.warnings.append(
@@ -352,12 +352,12 @@ def _append_semi_warning(
         return proj
     if a.semi_fire_mode == "coast":
         has_part_time = any(
-            si.stage_type == "akumulacja" and si.name.startswith("Coast FIRE")
+            si.stage_type == "accumulation" and si.name.startswith("Coast FIRE")
             for si in data.stages
         )
     else:
         has_part_time = any(
-            si.stage_type == "realizacja" and si.part_time_net_monthly > 0
+            si.stage_type == "withdrawal" and si.part_time_net_monthly > 0
             for si in data.stages
         )
     if not has_part_time:
@@ -373,12 +373,12 @@ def _append_b2b_warning(proj: PlanProjection, a: WizardAnswers) -> PlanProjectio
     if a.employment != "b2b":
         return proj
     months = a.b2b_zus_months_left
-    if a.b2b_zus_mode == "ulga":
+    if a.b2b_zus_mode == "startup_relief":
         proj.warnings.append(
             f"B2B: ulga na start działa przez pierwsze {months} mies. horyzontu, "
             "potem model przechodzi na duży ZUS."
         )
-    elif a.b2b_zus_mode == "maly":
+    elif a.b2b_zus_mode == "preferential":
         proj.warnings.append(
             f"B2B: mały/preferencyjny ZUS działa przez pierwsze {months} mies. "
             "horyzontu, potem model przechodzi na duży ZUS."
@@ -570,7 +570,7 @@ def _bake_realization_targets(data: SimulationInput, target_net: float | None) -
         return
     result = _solve_stage_targets(data, target_net)
     for si in data.stages:
-        if si.stage_type == "realizacja" and "zus" not in si.accounts:
+        if si.stage_type == "withdrawal" and "zus" not in si.accounts:
             end_state = next(
                 (year for year in result.years if year.age == si.end_age - 1),
                 None,

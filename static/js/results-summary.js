@@ -24,7 +24,7 @@
 
     // Wiek startu emerytury ZUS z etapów planu (etap realizacji z kontem zus).
     function zusStartAge(input) {
-        const stage = (input?.stages || []).find((item) => item.stage_type === "realizacja"
+        const stage = (input?.stages || []).find((item) => item.stage_type === "withdrawal"
             && Object.keys(item.accounts || {}).some((key) => key === "zus" || key.startsWith("zus:")));
         return stage?.start_age ?? null;
     }
@@ -204,7 +204,7 @@
 
     function fireAgeFor(input) {
         const starts = (input?.stages || [])
-            .filter((stage) => stage.stage_type === "realizacja"
+            .filter((stage) => stage.stage_type === "withdrawal"
                 && Object.keys(stage.accounts || {}).some((key) => {
                     const base = window.baseAccountKey ? window.baseAccountKey(key) : key;
                     return base !== "zus" && base !== "zus:ofe";

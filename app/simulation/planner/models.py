@@ -12,32 +12,32 @@ from app.simulation.config import (
 )
 from app.simulation.schemas import ResultSummary, SimulationInput, TemporaryObligation
 
-SAVINGS_ACCOUNTS = ("broker", "lokata", "obligacje", "krypto")
+SAVINGS_ACCOUNTS = ("broker", "deposit", "bonds", "crypto")
 
 # Legacy order używany przez małą pulę i stare podglądy priorytetów. Główny
 # podział (suggest_allocation_plan) bierze cel safe/market/high z profilu i
 # capacity-aware role wrapperów; STRATEGY_MIX nie steruje już nowymi wpłatami.
 STRATEGY_SHELTER_ORDER: dict[str, tuple[str, ...]] = {
-    "konserwatywna": ("ikze", "ike"),
-    "zbilansowana": ("ikze", "ike"),
-    "agresywna": ("ikze", "ike", "oipe"),
+    "conservative": ("ikze", "ike"),
+    "balanced": ("ikze", "ike"),
+    "aggressive": ("ikze", "ike", "oipe"),
 }
 
 # Miks nadwyżki PO wypełnieniu ulg (procenty nadwyżki, nie całej puli).
 STRATEGY_MIX: dict[str, dict[str, float]] = {
-    "konserwatywna": {"obligacje": 50, "lokata": 30, "oki_osk": 20},
-    "zbilansowana": {
+    "conservative": {"bonds": 50, "deposit": 30, "oki_osk": 20},
+    "balanced": {
         "broker": 50,
-        "obligacje": 25,
+        "bonds": 25,
         "oki_inw": 15,
-        "lokata": 10,
+        "deposit": 10,
     },
-    "agresywna": {
+    "aggressive": {
         "broker": 45,
         "oki_inw": 15,
-        "krypto": 20,
-        "obligacje": 10,
-        "lokata": 10,
+        "crypto": 20,
+        "bonds": 10,
+        "deposit": 10,
     },
 }
 
@@ -54,12 +54,12 @@ IKZE_BREAKEVEN_RATE = 0.105
 TAX_SHELTER_ACCOUNTS = ("ike", "ikze", "oipe")
 
 # Preferred funding order of tax-privileged vehicles. Funds NOT assigned by the
-# user (or overflowing annual limits below) stay in "gotowka" — the visible,
+# user (or overflowing annual limits below) stay in "cash" — the visible,
 # worst-case (real −inflation) sink.
 TAX_SHELTER_ORDER = ("ikze", "ike", "oipe")
 TAX_SHELTER_FLAG = {"ikze": "use_ikze", "ike": "use_ike", "oipe": "use_oipe"}
 
-# Accounts a user can assign a monthly-savings share to. "gotowka" is never
+# Accounts a user can assign a monthly-savings share to. "cash" is never
 # here — it is the implicit reservoir for leftovers. Payroll/employer vehicles
 # (ZUS, PPK, PPE) cannot receive discretionary savings.
 ALLOCATABLE_ACCOUNTS = (
@@ -69,18 +69,18 @@ ALLOCATABLE_ACCOUNTS = (
     "oipe",
     "oki_inw",
     "oki_osk",
-    "krypto",
-    "lokata",
-    "obligacje",
+    "crypto",
+    "deposit",
+    "bonds",
 )
 
 DEFAULT_PLAN_END = 96  # exclusive — plan covers ages up to 95
 
 
 class WizardAnswers(BaseModel):
-    gender: Literal["k", "m"] = "m"
+    gender: Literal["f", "m"] = "m"
     age_now: int = Field(default=30, ge=0, le=110)
-    employment: Literal["etat", "b2b", "niepracujacy"] = "etat"
+    employment: Literal["employee", "b2b", "not_working"] = "employee"
     gross_monthly: float = Field(default=0.0, ge=0.0)
     # "net" means gross_monthly carries a take-home amount (etat only); the
     # planner converts it to gross once, before any solver loop.
@@ -107,16 +107,16 @@ class WizardAnswers(BaseModel):
     ppe_employer_pct: float = 0.035
     use_oki_inw: bool = False
     use_oki_osk: bool = False
-    use_krypto: bool = False
-    use_lokata: bool = False
-    use_obligacje: bool = False
+    use_crypto: bool = False
+    use_deposit: bool = False
+    use_bonds: bool = False
     use_broker: bool = False
-    use_nieruchomosc: bool = False
+    use_real_estate: bool = False
 
     # Parametry B2B (Asystent):
-    b2b_tax_form: Literal["ryczalt", "liniowy", "skala"] | None = None
+    b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
-    b2b_zus_mode: Literal["duzy", "maly", "ulga", "custom"] = "duzy"
+    b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
@@ -137,7 +137,7 @@ class WizardAnswers(BaseModel):
     real_estate_rental_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     real_estate_liquidation_age: int | None = Field(default=None, ge=0, le=120)
 
-    # Własne nazwy kont (np. {"lokata": "Lokata mBank", "lokata:2": "Lokata PKO"}):
+    # Własne nazwy kont (np. {"deposit": "Lokata mBank", "deposit:2": "Lokata PKO"}):
     custom_names: dict[str, str] = Field(default_factory=dict)
 
     retire_early_age: int | None = Field(default=None, ge=0, le=110)
@@ -156,17 +156,17 @@ class WizardAnswers(BaseModel):
     # (max-min) albo najwyższa suma wypłat przy stałej miesięcznej kwocie.
     optimization_objective: Literal["payout", "total"] = "payout"
     # Profil ryzyka ogranicza nowe wpłaty (nie istniejący portfel).
-    risk_profile: Literal["spokojny", "zrownowazony", "dynamiczny"] = "zrownowazony"
+    risk_profile: Literal["cautious", "balanced", "dynamic"] = "balanced"
 
-    strategy: Literal["konserwatywna", "zbilansowana", "agresywna", "manualna"] = "zbilansowana"
-    assumptions: Literal["konserwatywne", "realne", "optymistyczne"] = "realne"
+    strategy: Literal["conservative", "balanced", "aggressive", "manual"] = "balanced"
+    assumptions: Literal["conservative", "base", "optimistic"] = "base"
     life_expectancy_growth_months_per_year: float | None = Field(default=None, ge=0.0, le=5.0)
     # User's saved config sent by the wizard; None = built-in default preset.
     base_config: TaxConfig | None = None
     roi_overrides: dict[str, float] = Field(default_factory=dict)
 
     # Monthly-savings shares (%) per allocatable account. Money NOT assigned
-    # here (or exceeding a shelter's annual limit) lands in "gotowka".
+    # here (or exceeding a shelter's annual limit) lands in "cash".
     allocations: dict[str, float] = Field(default_factory=dict)
     # Rodzaj inwestycji wewnątrz IKE/IKZE/OIPE (jeden na wrapper).
     wrapper_vehicles: dict[str, str] = Field(default_factory=dict)
@@ -245,12 +245,12 @@ class WizardSuggestRequest(BaseModel):
 class SalaryPreviewRequest(BaseModel):
     salary_mode: Literal["gross", "net"] = "gross"
     amount: float = Field(default=0.0, ge=0.0)
-    employment: Literal["etat", "b2b", "niepracujacy"] = "etat"
+    employment: Literal["employee", "b2b", "not_working"] = "employee"
     use_ppk: bool = False
     ppk_employee_pct: float = 0.02
-    b2b_tax_form: Literal["ryczalt", "liniowy", "skala"] | None = None
+    b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
-    b2b_zus_mode: Literal["duzy", "maly", "ulga", "custom"] = "duzy"
+    b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
     b2b_custom_zus_base: float = Field(default=5652.0, ge=0.0, le=1e8)
     b2b_costs_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
     b2b_sickness: bool = False
@@ -269,7 +269,7 @@ class StageMetric(BaseModel):
     """
 
     name: str
-    stage_type: Literal["akumulacja", "realizacja"]
+    stage_type: Literal["accumulation", "withdrawal"]
     start_age: int
     end_age: int
     monthly: float = 0.0
@@ -427,7 +427,7 @@ class CrashTest(BaseModel):
 
 
 class ScenarioSummary(BaseModel):
-    assumptions: Literal["konserwatywne", "realne", "optymistyczne"]
+    assumptions: Literal["conservative", "base", "optimistic"]
     label: str
     feasible: bool = True
     payout_monthly: float | None = None

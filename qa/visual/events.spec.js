@@ -11,7 +11,7 @@ test("Symulator: zdarzenia dodane w UI trafiają do symulacji i tabeli", async (
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input: { ...input, events: [] }, source: "test" })
+            JSON.stringify({ version: 4, input: { ...input, events: [] }, source: "test" })
         );
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -25,7 +25,7 @@ test("Symulator: zdarzenia dodane w UI trafiają do symulacji i tabeli", async (
     await expect(menu).toBeHidden();
 
     // Nowe zdarzenie dostaje wiek FIRE i staje między akumulacją a realizacją.
-    const fireAge = await page.locator('.stage-block[data-stage-type="realizacja"] .start-age').first().inputValue();
+    const fireAge = await page.locator('.stage-block[data-stage-type="withdrawal"] .start-age').first().inputValue();
     const market = container.locator(".event-block[data-event-kind='market']");
     await expect(market.locator(".event-age")).toHaveValue(fireAge);
     const nextOf = (locator) => locator.evaluate((node) => {
@@ -33,7 +33,7 @@ test("Symulator: zdarzenia dodane w UI trafiają do symulacji i tabeli", async (
         while (next && !next.matches(".stage-block, .event-block")) next = next.nextElementSibling;
         return next?.dataset.stageType || next?.dataset.eventKind || null;
     });
-    expect(await nextOf(market)).toBe("realizacja");
+    expect(await nextOf(market)).toBe("withdrawal");
 
     // Strzałka „później” przenosi kartę za etap i ustawia wiek z nowego miejsca.
     await market.locator(".move-down").click();
@@ -85,7 +85,7 @@ test("Symulator: przeciągnięcie zdarzenia przed etap ustawia jego wiek", async
         localStorage.setItem(
             "fire.wizardDraft",
             JSON.stringify({
-                version: 3,
+                version: 4,
                 source: "test",
                 input: { ...input, events: [{ kind: "cash", name: "Remont", age: 99, amount: -50000 }] },
             })
@@ -105,5 +105,5 @@ test("Symulator: przeciągnięcie zdarzenia przed etap ustawia jego wiek", async
     await page.mouse.up();
     await expect(card.locator(".event-age")).toHaveValue(targetStart);
     const next = await card.evaluate((node) => node.nextElementSibling?.dataset.stageType);
-    expect(next).toBe("realizacja");
+    expect(next).toBe("withdrawal");
 });

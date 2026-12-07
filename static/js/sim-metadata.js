@@ -14,20 +14,20 @@ const STAGE_TYPES = _readStageTypes();
 
 // Ikony kont: liniowe SVG z icons.js (jeden język ikon w całej aplikacji).
 const ACCOUNT_ICON_NAMES = [
-    "broker", "lokata", "obligacje", "gotowka", "ike", "ikze", "oipe",
-    "ppk", "ppe", "oki_inw", "oki_osk", "krypto", "zus", "nieruchomosc",
+    "broker", "deposit", "bonds", "cash", "ike", "ikze", "oipe",
+    "ppk", "ppe", "oki_inw", "oki_osk", "crypto", "zus", "real_estate",
 ];
 const ACCOUNT_ICONS = Object.fromEntries(ACCOUNT_ICON_NAMES.map((k) => [k, iconSvg(k)]));
 
 const ACCOUNT_LABELS = {
     broker: "Broker",
-    gotowka: "Gotówka",
+    cash: "Gotówka",
     ike: "IKE",
     ikze: "IKZE",
-    krypto: "Krypto",
-    lokata: "Lokata",
-    nieruchomosc: "Nieruchomość",
-    obligacje: "Obligacje",
+    crypto: "Krypto",
+    deposit: "Lokata",
+    real_estate: "Nieruchomość",
+    bonds: "Obligacje",
     oipe: "OIPE",
     oki_inw: "OKI inwestycyjne",
     oki_osk: "OKI oszczędnościowe",
@@ -38,11 +38,11 @@ const ACCOUNT_LABELS = {
 
 const MULTI_INSTANCE_ACCOUNTS = new Set([
     "broker",
-    "lokata",
-    "obligacje",
-    "krypto",
-    "gotowka",
-    "nieruchomosc",
+    "deposit",
+    "bonds",
+    "crypto",
+    "cash",
+    "real_estate",
 ]);
 
 function baseAccountKey(accountKey) {
@@ -82,10 +82,10 @@ const FIELD_ORDER = [
     "state_topups",
     "vehicle",
     "roi",
-    "lokata_term_months",
+    "deposit_term_months",
     "liquidation_age",
-    "waloryzacja_skladek",
-    "waloryzacja_swiadczenia",
+    "contribution_indexation",
+    "pension_indexation",
     "buffer",
     "monthly_pension",
 ];
@@ -152,7 +152,7 @@ function earlyTaxDescription(acc) {
     const base = baseAccountKey(acc);
     const rules = CONFIG.accounts[acc] || CONFIG.accounts[base];
     if (rules.early_tax_model === "scale") {
-        if (CONFIG.prog2 != null && CONFIG.rate_middle != null) {
+        if (CONFIG.threshold2 != null && CONFIG.rate_middle != null) {
             return `skalą ${(CONFIG.rate_lower * 100).toFixed(0)}/${(CONFIG.rate_middle * 100).toFixed(0)}/${(CONFIG.rate_upper * 100).toFixed(0)}% od całości`;
         }
         return `skalą ${(CONFIG.rate_lower * 100).toFixed(0)}/${(CONFIG.rate_upper * 100).toFixed(0)}% od całości`;

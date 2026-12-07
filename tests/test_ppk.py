@@ -6,7 +6,7 @@ from app.simulation.engine import simulate
 from app.simulation.planner import _account_phases
 from app.simulation.schemas import SimulationInput
 
-CFG_NOINFL = TaxConfig(inflation=0.0, prog_indexation=None)
+CFG_NOINFL = TaxConfig(inflation=0.0, threshold_indexation=None)
 
 # --- Składki i dopłaty państwa ---
 
@@ -285,7 +285,7 @@ def test_ppk_early_withdrawal_moves_employer_share_to_zus():
             "ppk": acc(base_override_enabled=True, monthly_base=8000, roi=0.0),
             "zus": acc(base_override_enabled=True, monthly_base=8000),
         }
-        real = {"ppk": acc(roi=0.0, buffer=0)} if with_ppk_payout else {"gotowka": acc()}
+        real = {"ppk": acc(roi=0.0, buffer=0)} if with_ppk_payout else {"cash": acc()}
         stages = [
             accumulation_stage(accounts, start=40, end=55),
             realization_stage("Przed 60", real, 55, 56),

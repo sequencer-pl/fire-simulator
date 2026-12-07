@@ -45,7 +45,7 @@ function wzRenderStageSummaryFromResult(input, result, projection, target = null
         return;
     }
     const rows = stages.map((stage) => {
-        const isAccum = stage.type === "akumulacja";
+        const isAccum = stage.type === "accumulation";
         const accountKeys = (stage.accounts || []).map((account) => account.key || account);
         const isZus = !isAccum && accountKeys.length > 0
             && accountKeys.every((key) => key === "zus");
@@ -134,8 +134,8 @@ function wzRenderTimeline(input, projection) {
     if (!stages.length) return;
     const spans = [];
     stages.forEach((stage) => {
-        const kind = stage.stage_type === "realizacja" ? "realizacja" : "akumulacja";
-        const label = stage.name || (kind === "realizacja" ? "Realizacja" : "Akumulacja");
+        const kind = stage.stage_type === "withdrawal" ? "withdrawal" : "accumulation";
+        const label = stage.name || (kind === "withdrawal" ? "Realizacja" : "Akumulacja");
         const existing = spans.find(
             (span) => span.kind === kind && span.start === stage.start_age && span.end === stage.end_age
         );
@@ -150,7 +150,7 @@ function wzRenderTimeline(input, projection) {
     const width = max - min || 1;
     spans.forEach((span) => {
         const seg = document.createElement("div");
-        seg.className = `wz-timeline-segment ${span.kind === "realizacja" ? "wz-tl-real" : "wz-tl-acc"}`;
+        seg.className = `wz-timeline-segment ${span.kind === "withdrawal" ? "wz-tl-real" : "wz-tl-acc"}`;
         seg.style.left = `${((span.start - min) / width) * 100}%`;
         seg.style.width = `${Math.max(2, ((span.end - span.start) / width) * 100)}%`;
         seg.title = `${span.label}: ${span.start} → ${span.end} r.ż.`;

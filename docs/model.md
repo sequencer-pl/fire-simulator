@@ -20,7 +20,7 @@ doliczana do wzrostu kont; wchodzi tylko w:
 - erozję gotówki (`ROI = -inflacja`),
 - waloryzację ZUS,
 - realną wartość progów PIT, kwoty wolnej, KUP i progu daniny
-  (`prog_indexation`, §10).
+  (`threshold_indexation`, §10).
 
 Ryczałt IKZE i skala PIT liczą się od realnych kwot. Podatek od aktywów OKI
 liczymy od realnego salda (uproszczenie).
@@ -122,14 +122,14 @@ istniejące saldo OKI.
 
 ## 8. ZUS i składki w akumulacji
 
-Kapitał ZUS rośnie przez **waloryzację** (`zus.waloryzacja_skladek`, realnie),
+Kapitał ZUS rośnie przez **waloryzację** (`zus.contribution_indexation`, realnie),
 nie przez ROI, plus składka emerytalna od podstawy do rocznego limitu
 30-krotności. Członkowie OFE mają osobny strumień do OFE, który rośnie z ROI
 konta `zus` (to jedyne zastosowanie ROI tego konta). Model nie rozróżnia konta
 i subkonta ZUS ani suwaka OFE — łączny wpływ jest poniżej rozrzutu założeń.
 
 Po przejściu na emeryturę świadczenie jest waloryzowane
-`zus.waloryzacja_swiadczenia` (realnie).
+`zus.pension_indexation` (realnie).
 
 ### B2B (JDG)
 
@@ -177,10 +177,10 @@ Globalny config (`localStorage`, klucz `fire.config`) jest bazą scenariusza
 `Domyślny 2026` i `Domyślny 2027`. Preset 2027 podnosi limity IKE/IKZE/OIPE/PPE
 i limit podstawy ZUS do wartości ogłoszonych na 2027 r., ale **zostawia skalę
 PIT z 2026 r.**: projekt UD458 (12/24/32%, progi 130/150 tys. zł, danina 5%)
-został zawetowany 27.11.2026 i nie został opublikowany. Pola `prog2` i
+został zawetowany 27.11.2026 i nie został opublikowany. Pola `threshold2` i
 `rate_middle` pozostają w configu dla ręcznych wariantów.
 
-`prog_indexation` to nominalna roczna indeksacja kwoty wolnej, progów PIT, KUP
+`threshold_indexation` to nominalna roczna indeksacja kwoty wolnej, progów PIT, KUP
 i progu daniny: `None` = równa inflacji (progi stałe realnie), `0.0` = progi
 zamrożone nominalnie (realnie maleją o inflację). Domyślna wartość jest niższa
 od inflacji, bo w historii PIT progi przez lata stały nominalnie. To założenie

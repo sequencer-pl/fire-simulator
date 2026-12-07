@@ -89,7 +89,9 @@ def test_per_sim_inflation_override():
 
     cfg = TaxConfig(inflation=0.025)
     base = accumulation_stage(
-        {"lokata": acc(starting_balance=100000, roi=0.05, lokata_term_months=12)}, start=40, end=41
+        {"deposit": acc(starting_balance=100000, roi=0.05, deposit_term_months=12)},
+        start=40,
+        end=41,
     )
     r_global = simulate(SimulationInput(stages=[base], max_age=41, config=cfg))
     r_over0 = simulate(SimulationInput(stages=[base], max_age=41, inflation=0.0, config=cfg))

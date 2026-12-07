@@ -13,7 +13,7 @@ const DEFAULTS = {
     annual_contribution: 0,
     monthly_base: 0,
     buffer: 0,
-    ikze_limit: "etat",
+    ikze_limit: "employee",
     ikze_tax_regime: "scale",
     ikze_lump_sum_rate: 0.12,
 };
@@ -30,7 +30,7 @@ for (const [name, input] of Object.entries(INPUTS)) {
         await page.evaluate((data) => {
             localStorage.setItem(
                 "fire.wizardDraft",
-                JSON.stringify({ version: 3, input: data, source: "test" })
+                JSON.stringify({ version: 4, input: data, source: "test" })
             );
         }, input);
         await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -59,7 +59,7 @@ for (const [name, input] of Object.entries(INPUTS)) {
                     // Rodzaj inwestycji ma znaczenie od pierwszego etapu konta.
                     if (key === "vehicle" && i > 0) continue;
                     // ROI gotówki to zawsze −inflacja, a ZUS rośnie waloryzacją.
-                    if ((acc === "gotowka" || acc === "zus") && key === "roi") continue;
+                    if ((acc === "cash" || acc === "zus") && key === "roi") continue;
                     const got = sent.stages[i]?.accounts?.[acc]?.[key] ?? DEFAULTS[key];
                     if (!close(fields[key], got)) lost.push(`${i}.${acc}.${key}: ${fields[key]} → ${got}`);
                 }

@@ -3,8 +3,18 @@
 
 // Saved-data formats. Bump on any incompatible change: older saves are rejected,
 // there are no migrations.
-const SIM_SCHEMA = "fire-simulation/v1";
-const CONFIG_SCHEMA = "fire-config/v1";
+const SIM_SCHEMA = "fire-simulation/v2";
+const CONFIG_SCHEMA = "fire-config/v2";
+// Wizard → Simulator hand-off in localStorage.
+const WIZARD_DRAFT_KEY = "fire.wizardDraft";
+const WIZARD_DRAFT_VERSION = 4;
+
+// Statutory ZUS retirement age for the gender ("f" / "m"), read from the config.
+function statutoryRetirementAge(config, gender) {
+    const zus = config?.zus;
+    const age = Number(gender === "f" ? zus?.retirement_age_f : zus?.retirement_age_m);
+    return Number.isFinite(age) && age > 0 ? age : null;
+}
 
 function $(id) {
     return document.getElementById(id);

@@ -27,7 +27,7 @@ def total_user_contributions(input_data: SimulationInput) -> float:
     """
     total = 0.0
     for stage in input_data.stages:
-        if stage.stage_type != "akumulacja":
+        if stage.stage_type != "accumulation":
             continue
         years = max(0, (stage.end_age or 0) - (stage.start_age or 0))
         if years <= 0:
@@ -61,11 +61,11 @@ def realization_window(input_data: SimulationInput) -> tuple[int, int]:
     stages = [
         stage
         for stage in input_data.stages
-        if stage.stage_type == "realizacja" and "zus" not in stage.accounts
+        if stage.stage_type == "withdrawal" and "zus" not in stage.accounts
     ]
     if stages:
         return min(s.start_age for s in stages), max(s.end_age for s in stages)
-    stages = [s for s in input_data.stages if s.stage_type == "realizacja"]
+    stages = [s for s in input_data.stages if s.stage_type == "withdrawal"]
     if stages:
         return stages[0].start_age, stages[0].end_age
     return 0, 0

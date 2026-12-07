@@ -46,7 +46,7 @@ function simStagesContainer() {
 // więc karta ląduje między akumulacją a realizacją.
 function simDefaultEventAge() {
     const realization = document.querySelector(
-        '#stages-container .stage-block[data-stage-type="realizacja"] .start-age'
+        '#stages-container .stage-block[data-stage-type="withdrawal"] .start-age'
     );
     const first = document.querySelector("#stages-container .stage-block .start-age");
     const age = parseInt((realization || first)?.value, 10);

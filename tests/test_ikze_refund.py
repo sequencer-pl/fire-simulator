@@ -18,11 +18,11 @@ from app.simulation.config import TaxConfig, default_config
 from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput
 
-CFG_NOINFL = TaxConfig(inflation=0.0, prog_indexation=None)
+CFG_NOINFL = TaxConfig(inflation=0.0, threshold_indexation=None)
 
 
 def ikze_zwrot_scenario(
-    balance, start=50, end=55, roi=0.0, buffer=0.0, target="gotowka", config=None
+    balance, start=50, end=55, roi=0.0, buffer=0.0, target="cash", config=None
 ):
     """500k -> podatek skali 132 400; netto reinwestowane i wypłacane ratami."""
     cfg = config or CFG_NOINFL
@@ -64,8 +64,8 @@ def test_zwrot_lump_is_one_off_at_stage_start():
     assert y0.tax_paid == pytest.approx(132_400, rel=1e-3)
     assert y0.annual_withdrawal == pytest.approx(73_520, rel=1e-3)
     assert y0.balances["ikze"] == pytest.approx(0)  # po zwrocie konto zamknięte
-    assert y0.balances["gotowka"] == pytest.approx(367_600, rel=1e-3)
-    assert y1.balances["gotowka"] == pytest.approx(294_080, rel=1e-3)
+    assert y0.balances["cash"] == pytest.approx(367_600, rel=1e-3)
+    assert y1.balances["cash"] == pytest.approx(294_080, rel=1e-3)
     assert all(y.tax_paid == 0 for y in result.years[11:])
 
 
@@ -88,10 +88,10 @@ def test_zwrot_reinvests_into_ike_limit_then_safe_target():
     assert result.early_return_allocations["ike"] == pytest.approx(
         CFG_NOINFL.limits.ike_annual, rel=1e-3
     )
-    assert result.early_return_allocations["obligacje"] == pytest.approx(
+    assert result.early_return_allocations["bonds"] == pytest.approx(
         net - CFG_NOINFL.limits.ike_annual, rel=1e-3
     )
-    assert "krypto" not in result.early_return_allocations
+    assert "crypto" not in result.early_return_allocations
     assert result.early_return_tax_total == pytest.approx(scale_tax(500_000), rel=1e-3)
 
 
@@ -115,7 +115,7 @@ def test_zwrot_boundary_one_year_early():
         accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.0)}, start=40, end=64),
         realization_stage(
             "IKZE",
-            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="gotowka")},
+            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="cash")},
             64,
             70,
         ),
@@ -133,7 +133,7 @@ def test_zwrot_boundary_one_year_early():
 
 def test_zwrot_with_growth():
     balance = 500_000
-    config = TaxConfig(inflation=0.0, prog_indexation=None)
+    config = TaxConfig(inflation=0.0, threshold_indexation=None)
     config.accounts["broker"].tax_rate = 0.0
     config.accounts["broker"].default_roi = 0.05
     result = ikze_zwrot_scenario(
@@ -185,7 +185,7 @@ def test_zwrot_year_mixed_with_broker_belka_is_additive():
                 accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.0)}, end=50),
                 realization_stage(
                     "IKZE",
-                    {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="gotowka")},
+                    {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="cash")},
                     50,
                     55,
                 ),
@@ -215,7 +215,7 @@ def test_zwrot_year_mixed_with_zus_scale_is_additive():
                 accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.0)}, end=50),
                 realization_stage(
                     "IKZE",
-                    {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="gotowka")},
+                    {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="cash")},
                     50,
                     55,
                 ),
@@ -247,13 +247,13 @@ def test_zwrot_second_stage_no_double_taxation():
         accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.02)}, start=40, end=50),
         realization_stage(
             "IKZE A",
-            {"ikze": acc(roi=0.02, buffer=100_000, ikze_refund_target="gotowka")},
+            {"ikze": acc(roi=0.02, buffer=100_000, ikze_refund_target="cash")},
             50,
             55,
         ),
         realization_stage(
             "IKZE B",
-            {"ikze": acc(roi=0.02, buffer=0, ikze_refund_target="gotowka")},
+            {"ikze": acc(roi=0.02, buffer=0, ikze_refund_target="cash")},
             55,
             70,
         ),
@@ -310,7 +310,7 @@ def test_zwrot_with_starting_balance_on_realization_stage():
     stages = [
         realization_stage(
             "IKZE",
-            {"ikze": acc(starting_balance=500_000, roi=0.0, ikze_refund_target="gotowka")},
+            {"ikze": acc(starting_balance=500_000, roi=0.0, ikze_refund_target="cash")},
             50,
             55,
         )
@@ -328,7 +328,7 @@ def test_early_return_never_auto_invests_in_krypto():
             "Wypłaty",
             {
                 "ikze": acc(roi=0.0, ikze_refund_target="auto"),
-                "krypto": acc(roi=0.0),
+                "crypto": acc(roi=0.0),
             },
             50,
             55,
@@ -336,7 +336,7 @@ def test_early_return_never_auto_invests_in_krypto():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=54, config=CFG_NOINFL))
     assert result.early_return_total > 0
-    assert "krypto" not in result.early_return_allocations
+    assert "crypto" not in result.early_return_allocations
     assert set(result.early_return_allocations) <= {
-        "ike", "oipe", "obligacje", "lokata", "oki_osk", "broker", "gotowka"
+        "ike", "oipe", "bonds", "deposit", "oki_osk", "broker", "cash"
     }

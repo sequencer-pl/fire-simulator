@@ -40,7 +40,7 @@
                 <span class="wz-path-title">Ile będę mieć miesięcznie, gdy przestanę pracować?</span>
                 <span class="wz-path-desc">Znam swoje oszczędności i wiek FIRE. Policz budżet na życie.</span>
             </label>
-            <label class="wz-path" data-icon="gotowka">
+            <label class="wz-path" data-icon="cash">
                 <input type="radio" name="wzPath" value="2">
                 <span class="wz-path-check" aria-hidden="true"></span>
                 <span class="wz-path-title">Ile muszę dziś odkładać co miesiąc?</span>
@@ -66,11 +66,11 @@
                     <label class="field-label-lg">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Płeć</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Płeć wyznacza ustawowy wiek emerytalny: <strong><span data-cfg="zus.wiek_emerytalny_k">…</span> lat</strong> dla kobiet i <strong><span data-cfg="zus.wiek_emerytalny_m">…</span> lat</strong> dla mężczyzn. Od tego wieku plan dolicza dożywotnią emeryturę ZUS.</span><span class="tt-p">Od płci zależy też domyślny horyzont planu.</span></span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Płeć wyznacza ustawowy wiek emerytalny: <strong><span data-cfg="zus.retirement_age_f">…</span> lat</strong> dla kobiet i <strong><span data-cfg="zus.retirement_age_m">…</span> lat</strong> dla mężczyzn. Od tego wieku plan dolicza dożywotnią emeryturę ZUS.</span><span class="tt-p">Od płci zależy też domyślny horyzont planu.</span></span></span>
                         </span>
                     </label>
                     <div class="segmented">
-                        <label class="seg-option gender-option"><input type="radio" name="wzGender" value="k" /> Kobieta</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzGender" value="f" /> Kobieta</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzGender" value="m" checked /> Mężczyzna</label>
                     </div>
                 </div>
@@ -102,7 +102,7 @@
             </h3>
             <div class="wz-paths wz-choice-cards" id="wzEmploymentCards">
                 <label class="wz-path" data-icon="ppk">
-                    <input type="radio" name="wzEmployment" value="etat" checked>
+                    <input type="radio" name="wzEmployment" value="employee" checked>
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Pracuję na etacie</span>
                     <span class="wz-path-desc">Umowa o pracę. Zapytamy o pensję oraz PPK i PPE.</span>
@@ -114,7 +114,7 @@
                     <span class="wz-path-desc">Zapytamy o formę opodatkowania, składkę ZUS i przychód.</span>
                 </label>
                 <label class="wz-path" data-icon="user">
-                    <input type="radio" name="wzEmployment" value="niepracujacy">
+                    <input type="radio" name="wzEmployment" value="not_working">
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Nie pracuję zarobkowo</span>
                     <span class="wz-path-desc">Mam inne źródło utrzymania: rentę, najem, partnera. Wpłaty pochodzą spoza portfela.</span>
@@ -124,7 +124,7 @@
     </section>
 
     <!-- KROK: GAŁĄŹ ETAT -->
-    <section class="card accent-card wz-step hidden" data-step-id="etat" data-icon="ppk">
+    <section class="card accent-card wz-step hidden" data-step-id="employee" data-icon="ppk">
         <h2>Twoja praca na etacie</h2>
         <p class="subtitle">Pensja wyznacza składki ZUS, a programy w pracy dokładają do Twojego kapitału.</p>
 
@@ -228,9 +228,9 @@
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="ryczalt" checked /> Ryczałt ewidencjonowany</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="skala" /> Skala podatkowa</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="liniowy" /> Podatek liniowy (19%)</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="lump_sum" checked /> Ryczałt ewidencjonowany</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="scale" /> Skala podatkowa</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="flat" /> Podatek liniowy (19%)</label>
             </div>
 
             <div id="wzB2bLumpRow" class="wz-subpanel">
@@ -258,9 +258,9 @@
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="duzy" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="maly" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="ulga" /> Ulga na start (0 zł społecznych)</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="full" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="preferential" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="startup_relief" /> Ulga na start (0 zł społecznych)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="custom" /> Własna podstawa</label>
             </div>
 
@@ -422,7 +422,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Od kiedy chcesz pobierać emeryturę ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie ustawowy wiek emerytalny: <span data-cfg="zus.wiek_emerytalny_k">…</span> lat dla kobiet i <span data-cfg="zus.wiek_emerytalny_m">…</span> dla mężczyzn.</span><span class="tt-p">Później znaczy wyższa emerytura: kapitał dłużej rośnie i dzieli się na krótsze dalsze życie. Do tego czasu żyjesz z portfela.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Domyślnie ustawowy wiek emerytalny: <span data-cfg="zus.retirement_age_f">…</span> lat dla kobiet i <span data-cfg="zus.retirement_age_m">…</span> dla mężczyzn.</span><span class="tt-p">Później znaczy wyższa emerytura: kapitał dłużej rośnie i dzieli się na krótsze dalsze życie. Do tego czasu żyjesz z portfela.</span></span></span>
                 </span>
             </h3>
             <div class="wz-slider">
@@ -437,7 +437,7 @@
     </section>
 
     <!-- KROK: MIESIĘCZNE OSZCZĘDNOŚCI I ZOBOWIĄZANIA -->
-    <section class="card accent-card wz-step hidden" data-step-id="oszczednosci" data-icon="gotowka">
+    <section class="card accent-card wz-step hidden" data-step-id="oszczednosci" data-icon="cash">
         <h2>Oszczędności i zobowiązania</h2>
         <p class="subtitle">Ile odkładasz dziś i co jeszcze spłacasz. Spłacone zobowiązanie uwalnia budżet.</p>
 
@@ -520,9 +520,9 @@
                 </span>
             </h3>
             <div class="btn-row wz-add-buttons">
-                <button type="button" class="pill-toggle wz-add-multi" data-base="lokata" data-label="Lokata" aria-label="Dodaj kolejną lokatę">Lokata</button>
-                <button type="button" class="pill-toggle wz-add-multi" data-base="obligacje" data-label="Obligacje" aria-label="Dodaj kolejne obligacje">Obligacje</button>
-                <button type="button" class="pill-toggle wz-add-multi" data-base="gotowka" data-label="Gotówka" aria-label="Dodaj kolejne konto gotówkowe">Gotówka</button>
+                <button type="button" class="pill-toggle wz-add-multi" data-base="deposit" data-label="Lokata" aria-label="Dodaj kolejną lokatę">Lokata</button>
+                <button type="button" class="pill-toggle wz-add-multi" data-base="bonds" data-label="Obligacje" aria-label="Dodaj kolejne obligacje">Obligacje</button>
+                <button type="button" class="pill-toggle wz-add-multi" data-base="cash" data-label="Gotówka" aria-label="Dodaj kolejne konto gotówkowe">Gotówka</button>
             </div>
             <div class="wz-capital-grid wz-cap-list" id="wzSafeList"></div>
         </div>
@@ -537,7 +537,7 @@
             </h3>
             <div class="btn-row wz-add-buttons">
                 <button type="button" class="pill-toggle wz-add-multi" data-base="broker" data-label="Broker (ETF / akcje)" aria-label="Dodaj kolejnego brokera (ETF / akcje)">Broker (ETF / akcje)</button>
-                <button type="button" class="pill-toggle wz-add-multi" data-base="krypto" data-label="Krypto" aria-label="Dodaj kolejne konto krypto">Krypto</button>
+                <button type="button" class="pill-toggle wz-add-multi" data-base="crypto" data-label="Krypto" aria-label="Dodaj kolejne konto krypto">Krypto</button>
                 <button type="button" class="pill-toggle wz-add-single" data-account="oki_inw" data-label="OKI inwestycyjne" aria-label="Dodaj OKI inwestycyjne">OKI inwestycyjne</button>
                 <button type="button" class="pill-toggle wz-add-single" data-account="oki_osk" data-label="OKI oszczędnościowe" aria-label="Dodaj OKI oszczędnościowe">OKI oszczędnościowe</button>
             </div>
@@ -833,19 +833,19 @@
                 </h3>
                 <div class="wz-paths wz-choice-cards" id="wzRiskProfileCards">
                     <label class="wz-path" data-icon="shield">
-                        <input type="radio" name="wzRiskProfile" value="spokojny">
+                        <input type="radio" name="wzRiskProfile" value="cautious">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Spokojny</span>
                         <span class="wz-path-desc">Obligacje, lokaty i bezpieczne konta. Bez giełdy i krypto.</span>
                     </label>
                     <label class="wz-path" data-icon="broker">
-                        <input type="radio" name="wzRiskProfile" value="zrownowazony" checked>
+                        <input type="radio" name="wzRiskProfile" value="balanced" checked>
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Rynkowy</span>
                         <span class="wz-path-desc">Akcje i ETF-y, także w IKE, IKZE i OIPE. Bez krypto.</span>
                     </label>
-                    <label class="wz-path" data-icon="krypto">
-                        <input type="radio" name="wzRiskProfile" value="dynamiczny">
+                    <label class="wz-path" data-icon="crypto">
+                        <input type="radio" name="wzRiskProfile" value="dynamic">
                         <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Dynamiczny</span>
                         <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
@@ -887,15 +887,15 @@
                 </h3>
                 <p class="field-hint wz-seed-status" id="wzSeedStatus" aria-live="polite"></p>
                 <div class="wz-paths wz-choice-cards" id="wzProfileSeeds">
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="spokojny">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="cautious">
                         <span class="wz-path-title">Spokojny</span>
                         <span class="wz-path-desc">Obligacje, lokaty i bezpieczne konta. Bez giełdy i krypto.</span>
                     </button>
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="zrownowazony">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="balanced">
                         <span class="wz-path-title">Rynkowy</span>
                         <span class="wz-path-desc">Akcje i ETF-y, także w IKE, IKZE i OIPE. Bez krypto.</span>
                     </button>
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamiczny">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamic">
                         <span class="wz-path-title">Dynamiczny</span>
                         <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
                     </button>

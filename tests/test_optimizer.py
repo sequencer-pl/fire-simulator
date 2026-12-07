@@ -23,7 +23,7 @@ def _answers(**over) -> WizardAnswers:
     base = dict(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=9000,
         capital={},
         use_zus=True,
@@ -33,8 +33,8 @@ def _answers(**over) -> WizardAnswers:
         retirement_age=65,
         plan_end_age=76,
         savings=2000,
-        strategy="zbilansowana",
-        assumptions="realne",
+        strategy="balanced",
+        assumptions="base",
         allocations={"ike": 60, "ikze": 40},
     )
     base.update(over)
@@ -46,7 +46,7 @@ def test_build_stages_defers_zus_and_extends_bridge():
     zus = next(s for s in data.stages if set(s.accounts) == {"zus"})
     bridge = next(
         s for s in data.stages
-        if s.stage_type == "realizacja" and "zus" not in s.accounts and s.start_age == 55
+        if s.stage_type == "withdrawal" and "zus" not in s.accounts and s.start_age == 55
     )
     assert zus.start_age == 70
     assert bridge.end_age == 70
@@ -57,14 +57,14 @@ def test_simulate_horizon_uses_max_age_not_lifetime_zus_stage():
     cfg = default_config()
     stages = [
         StageInput(
-            stage_type="realizacja",
+            stage_type="withdrawal",
             name="Portfel",
             start_age=60,
             end_age=80,
             accounts={"broker": AccountConfig(starting_balance=100_000, roi=0.0)},
         ),
         StageInput(
-            stage_type="realizacja",
+            stage_type="withdrawal",
             name="ZUS",
             start_age=65,
             end_age=100,
@@ -106,7 +106,7 @@ def test_solver_respects_bequest():
 @pytest.mark.slow
 def test_optimizer_total_can_defer_when_zus_indexation_is_high():
     cfg = default_config()
-    cfg.zus.waloryzacja_skladek = 0.10
+    cfg.zus.contribution_indexation = 0.10
     result = optimize_plan(
         _answers(base_config=cfg, plan_end_age=81),
         objective="total",
@@ -117,7 +117,7 @@ def test_optimizer_total_can_defer_when_zus_indexation_is_high():
 
 def test_risk_profile_weights_are_clamped():
     cfg = default_config()
-    for profile_key in ("spokojny", "zrownowazony", "dynamiczny"):
+    for profile_key in ("cautious", "balanced", "dynamic"):
         a = _answers(risk_profile=profile_key)
         weights, vehicles = suggest_allocation_plan(a, cfg, 24_000)
         totals = _bucket_totals(weights, cfg, vehicles)
@@ -144,7 +144,7 @@ def test_plan_optimized_uses_the_recommended_variant():
     zus = next(s for s in result.input.stages if set(s.accounts) == {"zus"})
     assert zus.start_age == recommended["zus_start_age"]
     accumulation = next(
-        s for s in result.input.stages if s.stage_type == "akumulacja"
+        s for s in result.input.stages if s.stage_type == "accumulation"
     )
     for account in recommended["allocations"]:
         assert accumulation.accounts[account].annual_contribution > 0
@@ -154,7 +154,7 @@ def test_plan_optimized_uses_the_recommended_variant():
 
 def test_optimizer_candidate_carries_vehicles_and_asset_mix():
     result = optimize_plan(
-        _answers(risk_profile="spokojny", search_budget=6),
+        _answers(risk_profile="cautious", search_budget=6),
         search_budget=8,
     )
     assert result.recommended is not None
@@ -168,7 +168,7 @@ def test_optimizer_candidate_carries_vehicles_and_asset_mix():
 
 def test_optimizer_respects_oipe_fund_only():
     result = optimize_plan(
-        _answers(risk_profile="dynamiczny", savings=5000), search_budget=6
+        _answers(risk_profile="dynamic", savings=5000), search_budget=6
     )
     assert result.recommended is not None
     assert result.recommended.vehicles.get("oipe") == "fund"

@@ -1,12 +1,12 @@
 import pytest
 from conftest import acc, accumulation_stage, realization_stage
 
-from app.core.tax import danina_solidarnosciowa, rental_lump_tax, scale_tax
+from app.core.tax import rental_lump_tax, scale_tax, solidarity_levy
 from app.simulation.config import TaxConfig, default_config
 from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput
 
-CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, prog_indexation=None)
+CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, threshold_indexation=None)
 
 # --- Skala PIT 2026 ---
 
@@ -31,9 +31,9 @@ def test_scale_tax(income, expected):
 def _scale_2027(income: float) -> float:
     return scale_tax(
         income,
-        kwota_wolna=30_000,
-        prog=130_000,
-        prog2=150_000,
+        tax_free_amount=30_000,
+        threshold=130_000,
+        threshold2=150_000,
         rate_lower=0.12,
         rate_middle=0.24,
         rate_upper=0.32,
@@ -73,17 +73,17 @@ def test_scale_2027_savings_vs_2026(income, old, new, saving):
 
 
 def test_scale_tax_backward_compat_none():
-    # prog2=None musi dawać bit-w-bit stary wynik 2-progowy.
+    # threshold2=None musi dawać bit-w-bit stary wynik 2-progowy.
     for income in (0, 30_000, 100_000, 120_000, 200_000, 1_500_000):
-        assert scale_tax(income, prog2=None, rate_middle=None) == pytest.approx(
+        assert scale_tax(income, threshold2=None, rate_middle=None) == pytest.approx(
             scale_tax(income)
         )
 
 
 def test_danina_solidarnosciowa():
-    assert danina_solidarnosciowa(900_000) == 0
-    assert danina_solidarnosciowa(1_200_000) == pytest.approx(200_000 * 0.04)
-    assert danina_solidarnosciowa(1_200_000, danina_rate=0.05) == pytest.approx(
+    assert solidarity_levy(900_000) == 0
+    assert solidarity_levy(1_200_000) == pytest.approx(200_000 * 0.04)
+    assert solidarity_levy(1_200_000, rate=0.05) == pytest.approx(
         200_000 * 0.05
     )
 
@@ -91,26 +91,26 @@ def test_danina_solidarnosciowa():
 def test_default_config_years():
     cfg26 = default_config()
     assert cfg26.year == 2026
-    assert cfg26.prog == 120_000
-    assert cfg26.prog2 is None
+    assert cfg26.threshold == 120_000
+    assert cfg26.threshold2 is None
     assert cfg26.rate_middle is None
-    assert cfg26.danina_rate == pytest.approx(0.04)
+    assert cfg26.solidarity_levy_rate == pytest.approx(0.04)
     cfg27 = default_config(2027)
     assert cfg27.year == 2027
     # Po wecie UD458 preset 2027 zostawia skalę PIT z 2026 r.
-    assert cfg27.prog == 120_000
-    assert cfg27.prog2 is None
+    assert cfg27.threshold == 120_000
+    assert cfg27.threshold2 is None
     assert cfg27.rate_middle is None
-    assert cfg27.danina_rate == pytest.approx(0.04)
-    assert cfg27.kup_50_limit == 120_000
+    assert cfg27.solidarity_levy_rate == pytest.approx(0.04)
+    assert cfg27.author_costs_limit == 120_000
     assert cfg27.limits.ike_annual == pytest.approx(30_099.0)
 
 
 def test_engine_three_bracket_scale():
     # Wariant ręczny 12/24/32%: ZUS 140k/rok -> 14400 zamiast 17200.
     cfg27 = default_config(2027)
-    cfg27.prog = 130_000
-    cfg27.prog2 = 150_000
+    cfg27.threshold = 130_000
+    cfg27.threshold2 = 150_000
     cfg27.rate_middle = 0.24
     cfg27.inflation = 0.0
     stages = [realization_stage("ZUS", {"zus": acc(monthly_pension=140_000 / 12)}, 67, 68)]
@@ -143,7 +143,7 @@ def test_ikze_before_65_zwrot_lump_tax():
         accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.0)}, start=40, end=50),
         realization_stage(
             "IKZE",
-            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="gotowka")},
+            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="cash")},
             50,
             55,
         ),
@@ -155,7 +155,7 @@ def test_ikze_before_65_zwrot_lump_tax():
     assert lump.tax_paid == pytest.approx(132_400, rel=1e-3)
     assert lump.annual_withdrawal == pytest.approx(73_520, rel=1e-3)
     assert lump.balances["ikze"] == pytest.approx(0)
-    assert lump.balances["gotowka"] == pytest.approx(367_600, rel=1e-3)
+    assert lump.balances["cash"] == pytest.approx(367_600, rel=1e-3)
     for y in result.years[11:]:
         assert y.tax_paid == 0
         assert y.annual_withdrawal == pytest.approx(73_520, rel=1e-3)
@@ -170,7 +170,7 @@ def test_ikze_zwrot_no_tax_after_65():
         accumulation_stage({"ikze": acc(starting_balance=500_000, roi=0.0)}, start=40, end=50),
         realization_stage(
             "IKZE",
-            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="gotowka")},
+            {"ikze": acc(roi=0.0, buffer=0, ikze_refund_target="cash")},
             50,
             70,
         ),
@@ -310,14 +310,14 @@ def test_scale_tax_indexed_with_inflation():
         SimulationInput(
             stages=stages,
             max_age=69,
-            config=TaxConfig(inflation=0.0, prog_indexation=None),
+            config=TaxConfig(inflation=0.0, threshold_indexation=None),
         )
     )
     r_infl = simulate(
         SimulationInput(
             stages=stages,
             max_age=69,
-            config=TaxConfig(inflation=0.025, prog_indexation=0.025),
+            config=TaxConfig(inflation=0.025, threshold_indexation=0.025),
         )
     )
     y_noinfl = next(y for y in r_noinfl.years if y.age == 65)
@@ -390,14 +390,14 @@ def ikze_growth(accounts, gross=25_000, start=40, end=65):
 def test_ikze_refund_goes_to_selected_target_not_auto_broker():
     accounts = {
         "ikze": acc(
-            annual_contribution=11_304, roi=0.05, ikze_refund_target="lokata"
+            annual_contribution=11_304, roi=0.05, ikze_refund_target="deposit"
         ),
         "broker": acc(roi=0.05),
-        "lokata": acc(roi=0.05),
+        "deposit": acc(roi=0.05),
     }
     result = ikze_growth(accounts)
     last = result.years[-1].balances
-    assert last["lokata"] > 0
+    assert last["deposit"] > 0
     assert last["broker"] == 0
     assert result.total_tax_refund == pytest.approx(90_432, rel=1e-3)
 
@@ -406,11 +406,11 @@ def test_ikze_refund_auto_prefers_safe_before_broker():
     accounts = {
         "ikze": acc(annual_contribution=11_304, roi=0.05),
         "broker": acc(roi=0.05),
-        "lokata": acc(roi=0.05),
+        "deposit": acc(roi=0.05),
     }
     result = ikze_growth(accounts)
     last = result.years[-1].balances
-    assert last["lokata"] > 0
+    assert last["deposit"] > 0
     assert last["broker"] == 0
 
 
@@ -438,7 +438,7 @@ def test_ikze_refund_missing_explicit_target_does_not_reinvest():
     result = ikze_growth(
         {
             "ikze": acc(
-                annual_contribution=11_304, roi=0.05, ikze_refund_target="krypto"
+                annual_contribution=11_304, roi=0.05, ikze_refund_target="crypto"
             ),
             "broker": acc(roi=0.05),
         }
@@ -718,9 +718,9 @@ def test_engine_rental_tax_follows_config():
     cfg = default_config()
     cfg.rental_lump_rate_lower = 0.10
     stage = accumulation_stage(
-        {"nieruchomosc": acc(starting_balance=500_000, roi=0.0, rental_income_monthly=2_500)},
+        {"real_estate": acc(starting_balance=500_000, roi=0.0, rental_income_monthly=2_500)},
         start=40,
         end=45,
     )
     year = simulate(SimulationInput(stages=[stage], config=cfg)).years[0]
-    assert year.taxes["nieruchomosc"] == pytest.approx(3_000)
+    assert year.taxes["real_estate"] == pytest.approx(3_000)

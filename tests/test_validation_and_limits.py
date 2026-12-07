@@ -20,23 +20,23 @@ def _request(headers: dict[str, str], client=("1.2.3.4", 1234)) -> Request:
 
 def test_stage_end_must_be_after_start():
     with pytest.raises(ValidationError):
-        StageInput(stage_type="akumulacja", start_age=40, end_age=40)
+        StageInput(stage_type="accumulation", start_age=40, end_age=40)
     with pytest.raises(ValidationError):
-        StageInput(stage_type="akumulacja", start_age=50, end_age=40)
+        StageInput(stage_type="accumulation", start_age=50, end_age=40)
 
 
 def test_simulation_input_is_bounded():
     with pytest.raises(ValidationError):
         SimulationInput(stages=[], max_age=100_000)
     with pytest.raises(ValidationError):
-        StageInput(stage_type="akumulacja", start_age=-1, end_age=40)
+        StageInput(stage_type="accumulation", start_age=-1, end_age=40)
     with pytest.raises(ValidationError):
-        StageInput(stage_type="akumulacja", start_age=40, end_age=121)
+        StageInput(stage_type="accumulation", start_age=40, end_age=121)
 
 
 def test_stage_name_is_length_limited():
     with pytest.raises(ValidationError):
-        StageInput(stage_type="akumulacja", name="x" * 201, start_age=40, end_age=41)
+        StageInput(stage_type="accumulation", name="x" * 201, start_age=40, end_age=41)
 
 
 def test_simulate_caps_horizon_at_max_age():
@@ -89,7 +89,7 @@ def test_coast_with_obligation_ending_at_current_age_does_not_raise():
     answers = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         capital={"broker": 200_000},
         savings=1_000,

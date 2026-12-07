@@ -10,12 +10,12 @@ from app.simulation.summary import build_summary, lifestyle_monthly_net
 BASE = dict(
     gender="m",
     age_now=35,
-    employment="etat",
+    employment="employee",
     gross_monthly=12_000,
     capital={"broker": 150_000},
     use_ppk=True,
     savings=3_000,
-    strategy="zbilansowana",
+    strategy="balanced",
     retire_early_age=55,
 )
 
@@ -106,7 +106,7 @@ def test_simulate_exposes_projection_for_shared_result_body(client):
     payload = {
         "stages": [
             {
-                "stage_type": "akumulacja",
+                "stage_type": "accumulation",
                 "name": "Akumulacja",
                 "start_age": 40,
                 "end_age": 55,
@@ -119,7 +119,7 @@ def test_simulate_exposes_projection_for_shared_result_body(client):
                 },
             },
             {
-                "stage_type": "realizacja",
+                "stage_type": "withdrawal",
                 "name": "Emerytura",
                 "start_age": 55,
                 "end_age": 90,
@@ -148,15 +148,15 @@ def test_summary_min_includes_zero_payout_years():
 
     cfg = default_config()
     cfg.inflation = 0.0
-    cfg.prog_indexation = None
+    cfg.threshold_indexation = None
     data = SimulationInput(
         stages=[
             StageInput(
-                stage_type="realizacja",
+                stage_type="withdrawal",
                 name="Realizacja",
                 start_age=45,
                 end_age=50,
-                accounts={"gotowka": AccountConfig(starting_balance=10_000, roi=0.0)},
+                accounts={"cash": AccountConfig(starting_balance=10_000, roi=0.0)},
             )
         ],
         max_age=49,
@@ -183,7 +183,7 @@ def test_barista_lifestyle_min_matches_projection_and_portfolio_is_separate():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         capital={"broker": 500_000},
         savings=3_000,
@@ -217,7 +217,7 @@ def test_phase_metrics_partial_fire_is_contiguous():
     a = WizardAnswers(
         gender="m",
         age_now=40,
-        employment="etat",
+        employment="employee",
         gross_monthly=12_000,
         capital={"broker": 500_000},
         savings=3_000,

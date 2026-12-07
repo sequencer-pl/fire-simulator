@@ -64,7 +64,7 @@ function wzBuildCapRow(account, { name = true, roi = true } = {}) {
                 aria: `Saldo ${wzAccountLabel(account)}`,
             })}
         </div>`);
-    if (roi && base !== "gotowka") {
+    if (roi && base !== "cash") {
         const defaultRoi = wzDefaultAccountRoi(account);
         const roiValue = defaultRoi == null ? "" : wzFormatRoiInput(defaultRoi);
         fields.push(`
@@ -241,7 +241,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     )];
     const activeBases = new Set(rows.map((row) => wzBaseKey(row.dataset.account)));
 
-    const etat = employment === "etat";
+    const etat = employment === "employee";
     // Stan programu czytamy niezależnie od zatrudnienia: „nigdy" zawsze zeruje
     // saldo, a zmiana gałęzi nie przenosi starych kwot bez wiedzy użytkownika.
     const ppkStateRaw = wzPayrollState("wzPpkState");
@@ -274,7 +274,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     const hasRealEstate = wzRadio("wzHasRealEstate", "no") === "yes";
     if (hasRealEstate) {
         const value = wzNum("wzReValue", 0);
-        if (value > 0) capital.nieruchomosc = value;
+        if (value > 0) capital.real_estate = value;
     }
 
     const fireStyle = wzRadio("wzFireStyle", "full");
@@ -286,7 +286,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         life_expectancy_growth_months_per_year: wzLongevityGrowth,
         employment,
         gross_monthly: wzMonthlySalaryValue(),
-        salary_mode: employment === "niepracujacy" ? "gross" : wzSalaryMode(),
+        salary_mode: employment === "not_working" ? "gross" : wzSalaryMode(),
         capital,
         custom_names: customNames,
         roi_overrides: roiOverrides,
@@ -304,11 +304,11 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         use_oipe: activeBases.has("oipe"),
         use_oki_inw: activeBases.has("oki_inw"),
         use_oki_osk: activeBases.has("oki_osk"),
-        use_krypto: activeBases.has("krypto"),
-        use_lokata: activeBases.has("lokata"),
-        use_obligacje: activeBases.has("obligacje"),
+        use_crypto: activeBases.has("crypto"),
+        use_deposit: activeBases.has("deposit"),
+        use_bonds: activeBases.has("bonds"),
         use_broker: activeBases.has("broker"),
-        use_nieruchomosc: hasRealEstate,
+        use_real_estate: hasRealEstate,
         real_estate_rental_monthly: hasRealEstate ? wzNum("wzReRent", 0) : 0,
         real_estate_liquidation_age: hasRealEstate
             ? (wzInt("wzReLiqAge", 0) || null)
@@ -329,13 +329,13 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         risk_profile: wzRiskProfile(),
         savings: path === 2 ? 0 : wzNum("wzSavings", 0),
         strategy: wzStrategyForRisk(),
-        assumptions: "realne",
+        assumptions: "base",
     };
 
     if (employment === "b2b") {
-        answers.b2b_tax_form = wzRadio("wzB2bTaxForm", "ryczalt");
+        answers.b2b_tax_form = wzRadio("wzB2bTaxForm", "lump_sum");
         answers.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate", "0.12"));
-        answers.b2b_zus_mode = wzRadio("wzB2bZusMode", "duzy");
+        answers.b2b_zus_mode = wzRadio("wzB2bZusMode", "full");
         answers.b2b_custom_zus_base = wzNum(
             "wzB2bCustomZus",
             Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
@@ -422,7 +422,7 @@ function wzValidateStep(stepId) {
         }
     }
 
-    if (stepId === "etat" && wzMonthlySalaryValue() <= 0) {
+    if (stepId === "employee" && wzMonthlySalaryValue() <= 0) {
         return wzValidationError("Podaj kwotę pensji większą od zera.", "wzEtatSalary");
     }
 

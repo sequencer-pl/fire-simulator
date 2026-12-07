@@ -39,7 +39,7 @@
     function zusEndAge(input) {
         const stages = input?.stages || [];
         const ends = stages
-            .filter((stage) => stage.stage_type === "realizacja" && (stage.accounts || {}).zus)
+            .filter((stage) => stage.stage_type === "withdrawal" && (stage.accounts || {}).zus)
             .map((stage) => Number(stage.end_age))
             .filter((age) => Number.isFinite(age));
         return ends.length ? Math.max(...ends) : null;

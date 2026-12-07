@@ -66,7 +66,7 @@ class WizardOptimizeRequest(BaseModel):
 class PlanOptimizerResult(BaseModel):
     objective: Objective = "payout"
     bequest_target: float = 0.0
-    risk_profile: str = "zrownowazony"
+    risk_profile: str = "balanced"
     asset_mix: dict[str, float] = Field(default_factory=dict)
     binding_limits: list[str] = Field(default_factory=list)
     baseline: OptimizerCandidate
@@ -78,7 +78,7 @@ class PlanOptimizerResult(BaseModel):
 
 
 def _statutory_age(a: WizardAnswers, config) -> int:
-    return config.zus.wiek_emerytalny_k if a.gender == "k" else config.zus.wiek_emerytalny_m
+    return config.zus.retirement_age_f if a.gender == "f" else config.zus.retirement_age_m
 
 
 def _first_zus_monthly(years) -> float:
@@ -89,7 +89,7 @@ def _first_zus_monthly(years) -> float:
 
 
 def _profile(a: WizardAnswers, config):
-    return config.risk_profiles.get(a.risk_profile) or config.risk_profiles["zrownowazony"]
+    return config.risk_profiles.get(a.risk_profile) or config.risk_profiles["balanced"]
 
 
 def _risk_class(config, account: str, vehicles: dict[str, str]) -> str:

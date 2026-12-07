@@ -16,8 +16,8 @@
     margin-bottom: var(--sp-4);
 }
 
-.stage-block.stage-akumulacja { --accent: var(--stage-accum); border-left-color: var(--accent); }
-.stage-block.stage-realizacja { --accent: var(--stage-real); border-left-color: var(--accent); }
+.stage-block.stage-accumulation { --accent: var(--stage-accum); border-left-color: var(--accent); }
+.stage-block.stage-withdrawal { --accent: var(--stage-real); border-left-color: var(--accent); }
 
 /* Zdarzenie: ta sama karta co etap, niebieski akcent; treść bez ramki wiersza. */
 .event-block { --accent: var(--stage-event); border-left-color: var(--accent); }

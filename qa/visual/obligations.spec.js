@@ -16,7 +16,7 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input, source: "test" })
+            JSON.stringify({ version: 4, input, source: "test" })
         );
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -63,18 +63,18 @@ test("Symulator: nie dolicza drugi raz przekierowania z Asystenta", async ({ pag
     await page.evaluate((payload) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input: payload, source: "test" })
+            JSON.stringify({ version: 4, input: payload, source: "test" })
         );
     }, input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
 
     const annualMonthly = (stages) => stages
-        .filter((stage) => stage.stage_type === "akumulacja")
+        .filter((stage) => stage.stage_type === "accumulation")
         .reduce((sum, stage) => sum + Object.values(stage.accounts || {})
             .reduce((inner, account) => inner + (Number(account.annual_contribution) || 0), 0) / 12, 0);
     const before = annualMonthly(input.stages);
     const data = await page.evaluate(() => gatherFormData());
-    const accumulation = data.stages.filter((stage) => stage.stage_type === "akumulacja");
+    const accumulation = data.stages.filter((stage) => stage.stage_type === "accumulation");
     expect(data.redirects_applied).toBe(true);
     expect(accumulation).toHaveLength(1);
     expect(accumulation[0].name).not.toContain("po zobowiązaniu");
@@ -96,7 +96,7 @@ test("Symulator: resize nie przywraca gwarancji solvera", async ({ page }) => {
     await page.evaluate((payload) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input: payload, source: "test" })
+            JSON.stringify({ version: 4, input: payload, source: "test" })
         );
     }, input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -133,7 +133,7 @@ test("Symulator: 20 etapów + przekierowanie nadal ma 20 grup logicznych", async
     await page.goto("/sim", { waitUntil: "networkidle" });
     const result = await page.evaluate(() => {
         const stages = Array.from({ length: 20 }, (_, index) => ({
-            stage_type: "akumulacja",
+            stage_type: "accumulation",
             origin_stage_id: `manual-${index}`,
             name: `Etap ${index}`,
             start_age: index === 0 ? 20 : 29 + index,
@@ -165,13 +165,13 @@ test("Symulator: zachowuje logiczne etapy Baristy z Asystenta", async ({ page })
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input, source: "test" })
+            JSON.stringify({ version: 4, input, source: "test" })
         );
     }, BARISTA_INPUT);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
 
     const gathered = await page.evaluate(() => gatherFormData());
-    const realization = gathered.stages.filter((stage) => stage.stage_type === "realizacja");
+    const realization = gathered.stages.filter((stage) => stage.stage_type === "withdrawal");
     expect(realization.every((stage) => Boolean(stage.origin_stage_id))).toBeTruthy();
 
     await page.locator("#simulateBtn").click();
@@ -187,7 +187,7 @@ test("Symulator: zachowuje granicę emerytury w planie bez ZUS", async ({ page }
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input, source: "test" })
+            JSON.stringify({ version: 4, input, source: "test" })
         );
     }, NO_ZUS_INPUT);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });

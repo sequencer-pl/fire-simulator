@@ -8,14 +8,14 @@ def _roi_hint(stage_type: str, account: str) -> str:
 def test_roi_hints_are_gross_before_tax():
     assert "brutto" in ROI_HINTS["broker"]
     assert "przed Belką" in ROI_HINTS["broker"]
-    assert "brutto" in ROI_HINTS["lokata"]
-    assert "przed Belką" in ROI_HINTS["lokata"]
-    assert "netto" not in ROI_HINTS["lokata"]
+    assert "brutto" in ROI_HINTS["deposit"]
+    assert "przed Belką" in ROI_HINTS["deposit"]
+    assert "netto" not in ROI_HINTS["deposit"]
     assert "brutto" in ROI_HINTS["oki_inw"]
 
 
 def test_stage_metadata_uses_account_specific_roi_hints():
-    assert _roi_hint("akumulacja", "broker") == ROI_HINTS["broker"]
-    assert _roi_hint("akumulacja", "lokata") == ROI_HINTS["lokata"]
-    assert _roi_hint("realizacja", "lokata") == ROI_HINTS["lokata"]
-    assert _roi_hint("akumulacja", "ikze") == ROI_HINTS["ikze"]
+    assert _roi_hint("accumulation", "broker") == ROI_HINTS["broker"]
+    assert _roi_hint("accumulation", "deposit") == ROI_HINTS["deposit"]
+    assert _roi_hint("withdrawal", "deposit") == ROI_HINTS["deposit"]
+    assert _roi_hint("accumulation", "ikze") == ROI_HINTS["ikze"]

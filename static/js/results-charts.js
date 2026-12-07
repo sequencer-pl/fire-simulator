@@ -3,7 +3,6 @@
 // tooltipy, kamienie milowe i toggle widoczności.
 
 (function () {
-    const RETIREMENT_DEFAULT = { k: 60, m: 65 };
 
     function el(id) {
         return document.getElementById(id);
@@ -28,8 +27,8 @@
     }
 
 const WZ_CHART_ORDER = [
-    "ike", "ikze", "oipe", "ppk", "ppe", "broker", "obligacje", "lokata",
-    "oki_inw", "oki_osk", "gotowka", "krypto", "nieruchomosc", "zus",
+    "ike", "ikze", "oipe", "ppk", "ppe", "broker", "bonds", "deposit",
+    "oki_inw", "oki_osk", "cash", "crypto", "real_estate", "zus",
 ];
 const WZ_CHART_LABELS = {
     ike: "IKE",
@@ -38,13 +37,13 @@ const WZ_CHART_LABELS = {
     ppk: "PPK",
     ppe: "PPE",
     broker: "Broker",
-    obligacje: "Obligacje",
-    lokata: "Lokata",
+    bonds: "Obligacje",
+    deposit: "Lokata",
     oki_inw: "OKI inw.",
     oki_osk: "OKI oszcz.",
-    gotowka: "Gotówka",
-    krypto: "Krypto",
-    nieruchomosc: "Nieruchomość",
+    cash: "Gotówka",
+    crypto: "Krypto",
+    real_estate: "Nieruchomość",
     zus: "ZUS",
     other: "Pozostałe",
 };
@@ -341,7 +340,7 @@ let wzMilestoneAnchor = null;
 
 function wzFullFireStage(input) {
     const portfolioStages = (input?.stages || []).filter(
-        (stage) => stage.stage_type === "realizacja"
+        (stage) => stage.stage_type === "withdrawal"
             && Object.keys(stage.accounts || {})
                 .some((key) => baseAccountKey(key) !== "zus")
     );
@@ -355,7 +354,7 @@ function wzFireAge(input) {
     const fullFire = wzFullFireStage(input);
     if (fullFire) return Number(fullFire.start_age);
     const starts = (input?.stages || [])
-        .filter((stage) => stage.stage_type === "realizacja"
+        .filter((stage) => stage.stage_type === "withdrawal"
             && Object.keys(stage.accounts || {}).some((key) => baseAccountKey(key) !== "zus"))
         .map((stage) => Number(stage.start_age))
         .filter(Number.isFinite);
@@ -372,15 +371,14 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
     // Coast/Barista mają dodatni part_time_* i nie mogą przejąć etykiety FIRE.
     const fireStage = wzFullFireStage(input);
     const zusStage = stages.find(
-        (stage) => stage.stage_type === "realizacja"
+        (stage) => stage.stage_type === "withdrawal"
             && Object.keys(stage.accounts || {}).length === 1
             && stage.accounts.zus
     ) || stages.find(
-        (stage) => stage.stage_type === "realizacja"
+        (stage) => stage.stage_type === "withdrawal"
             && "zus" in (stage.accounts || {})
     );
-    const statutoryAge = RETIREMENT_DEFAULT[input?.gender]
-        || (input?.gender === "k" ? 60 : 65);
+    const statutoryAge = statutoryRetirementAge(input?.config, input?.gender);
     const horizonAge = wzInputHorizonAge(input);
     const annotations = [];
 
@@ -415,9 +413,11 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
         );
     }
     if (zusStage?.start_age != null) {
-        const zusText = zusStage.start_age !== statutoryAge
-            ? `ZUS startuje od ${zusStage.start_age} r.ż. Ustawowy wiek emerytalny to ${statutoryAge} lat.`
-            : `ZUS startuje od ${zusStage.start_age} r.ż. To ustawowy wiek emerytalny (${statutoryAge} lat).`;
+        const zusText = statutoryAge == null
+            ? `ZUS startuje od ${zusStage.start_age} r.ż.`
+            : zusStage.start_age !== statutoryAge
+                ? `ZUS startuje od ${zusStage.start_age} r.ż. Ustawowy wiek emerytalny to ${statutoryAge} lat.`
+                : `ZUS startuje od ${zusStage.start_age} r.ż. To ustawowy wiek emerytalny (${statutoryAge} lat).`;
         add("zus", "ZUS", zusStage.start_age, zusText);
     }
     const obligations = input?.obligations || [];
@@ -1165,7 +1165,7 @@ function wzRenderObligationCosts(input, projection) {
     const fireAge = wzFireAge(input);
     const pct = (age) => ((Math.max(minAge, Math.min(maxAge, age)) - minAge) / (maxAge - minAge)) * 100;
     const overlapsPartTime = (start, end) => (input?.stages || []).some(
-        (stage) => stage.stage_type === "realizacja"
+        (stage) => stage.stage_type === "withdrawal"
             && (Number(stage.part_time_net_monthly) > 0
                 || Number(stage.part_time_gross_monthly) > 0)
             && Number(stage.start_age) < end

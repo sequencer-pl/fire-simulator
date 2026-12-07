@@ -7,7 +7,7 @@ are user-facing strings.
 from typing import Any
 
 # Canonical processing order for stages.
-STAGE_ORDER = ["akumulacja", "realizacja"]
+STAGE_ORDER = ["accumulation", "withdrawal"]
 
 # Opisy kont i linki (dymek przy nagłówku karty). Składnia dymków: pusta linia
 # = akapit, „- ” = lista, **x** = pogrubienie, {cfg:ścieżka|pct|zl} = wartość
@@ -20,21 +20,21 @@ ACCOUNT_INFO = {
             "podatku Belki — od nadwyżki ponad wpłacony kapitał."
         ),
     },
-    "lokata": {
+    "deposit": {
         "description": (
             "Lokata bankowa. Od odsetek bank pobiera "
-            "{cfg:accounts.lokata.tax_rate|pct} podatku Belki na koniec każdego okresu."
+            "{cfg:accounts.deposit.tax_rate|pct} podatku Belki na koniec każdego okresu."
         ),
     },
-    "obligacje": {
+    "bonds": {
         "description": (
             "Obligacje skarbowe. Od odsetek płacisz "
-            "{cfg:accounts.obligacje.tax_rate|pct} podatku Belki.\n\n"
+            "{cfg:accounts.bonds.tax_rate|pct} podatku Belki.\n\n"
             "W obligacjach indeksowanych inflacją (EDO, COI) realny zwrot to marża "
             "ponad inflację."
         ),
     },
-    "gotowka": {
+    "cash": {
         "description": (
             "Gotówka bez oprocentowania. Realnie traci co roku tyle, ile wynosi "
             "inflacja ({cfg:inflation|pct})."
@@ -102,24 +102,24 @@ ACCOUNT_INFO = {
             "podatek od wartości aktywów."
         ),
     },
-    "krypto": {
+    "crypto": {
         "description": (
             "Kryptowaluty. Od zysku przy sprzedaży za złotówki płacisz "
-            "{cfg:accounts.krypto.tax_rate|pct} podatku. Zamiana jednej "
+            "{cfg:accounts.crypto.tax_rate|pct} podatku. Zamiana jednej "
             "kryptowaluty na inną nie jest opodatkowana."
         ),
     },
     "zus": {
         "description": (
             "Obowiązkowy system emerytalny. Na Twoje konto trafia "
-            "{cfg:zus.skladka_rate|pct} podstawy, a kapitał co roku rośnie "
+            "{cfg:zus.contribution_rate|pct} podstawy, a kapitał co roku rośnie "
             "o waloryzację.\n\n"
             "Emerytura to zebrany kapitał podzielony przez średnią długość dalszego "
             "życia z tablic GUS."
         ),
         "url": "https://www.zus.pl/",
     },
-    "nieruchomosc": {
+    "real_estate": {
         "description": (
             "Nieruchomość na wynajem albo pod wzrost wartości. Nie da się jej "
             "sprzedawać po kawałku.\n"
@@ -151,8 +151,8 @@ FIELD_HINTS = {
         "W OFE część składki ({cfg:zus.ofe_rate|pct} podstawy) trafia do funduszu "
         "i rośnie o jego zwrot (ROI)."
     ),
-    "waloryzacja_skladek": "O ile co roku rośnie kapitał zebrany w ZUS.",
-    "waloryzacja_swiadczenia": "O ile co roku rośnie wypłacana emerytura.",
+    "contribution_indexation": "O ile co roku rośnie kapitał zebrany w ZUS.",
+    "pension_indexation": "O ile co roku rośnie wypłacana emerytura.",
     "cost_basis_enabled": (
         "Zaznacz, jeśli znasz cenę zakupu. Wtedy podatek liczymy tylko od zysku, "
         "a nie od całej wypłaty."
@@ -185,9 +185,9 @@ _ROI_BELKA = f"{_ROI_REAL}, brutto — przed Belką. Podatek od zysku plan nalic
 
 ROI_HINTS = {
     "broker": _ROI_BELKA,
-    "krypto": _ROI_BELKA,
-    "obligacje": _ROI_BELKA,
-    "lokata": (
+    "crypto": _ROI_BELKA,
+    "bonds": _ROI_BELKA,
+    "deposit": (
         f"{_ROI_REAL}, brutto — przed Belką. Belkę plan pobiera na koniec "
         "każdego okresu lokaty."
     ),
@@ -209,14 +209,14 @@ ROI_HINTS = {
         "(stawka w Konfiguracji)."
     ),
     "zus": "Zwrot części kapitału w OFE. Reszta kapitału w ZUS rośnie o waloryzację.",
-    "nieruchomosc": (
+    "real_estate": (
         "Realna zmiana wartości samej nieruchomości, ponad inflację. Czynsz "
         "podaj w osobnym polu."
     ),
 }
 
 STAGE_META: dict[str, dict[str, Any]] = {
-    "akumulacja": {
+    "accumulation": {
         "label": "Akumulacja",
         "type": "accumulation",
         "available_accounts": {
@@ -357,12 +357,12 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             {"value": "ike", "label": "IKE"},
                             {"value": "oipe", "label": "OIPE"},
                             {"value": "broker", "label": "Broker"},
-                            {"value": "lokata", "label": "Lokata"},
-                            {"value": "obligacje", "label": "Obligacje"},
+                            {"value": "deposit", "label": "Lokata"},
+                            {"value": "bonds", "label": "Obligacje"},
                             {"value": "oki_inw", "label": "OKI (instrumenty)"},
                             {"value": "oki_osk", "label": "OKI (oszczędności)"},
-                            {"value": "krypto", "label": "Krypto"},
-                            {"value": "gotowka", "label": "Gotówka"},
+                            {"value": "crypto", "label": "Krypto"},
+                            {"value": "cash", "label": "Gotówka"},
                             {"value": "none", "label": "Nie reinwestuj"},
                         ],
                         "hint": (
@@ -478,7 +478,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "krypto": {
+            "crypto": {
                 "label": "Krypto",
                 "fields": {
                     "starting_balance": {
@@ -498,7 +498,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": ROI_HINTS["krypto"],
+                        "hint": ROI_HINTS["crypto"],
                     },
                     "cost_basis_enabled": {
                         "label": "Koszty zakupu",
@@ -599,7 +599,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "gotowka": {
+            "cash": {
                 "label": "Gotówka",
                 "fields": {
                     "starting_balance": {
@@ -616,7 +616,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "lokata": {
+            "deposit": {
                 "label": "Lokata",
                 "fields": {
                     "starting_balance": {
@@ -636,9 +636,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": ROI_HINTS["lokata"],
+                        "hint": ROI_HINTS["deposit"],
                     },
-                    "lokata_term_months": {
+                    "deposit_term_months": {
                         "label": "Czas lokaty",
                         "type": "select",
                         "options": [
@@ -659,7 +659,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "obligacje": {
+            "bonds": {
                 "label": "Obligacje",
                 "fields": {
                     "starting_balance": {
@@ -736,16 +736,16 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "visible_when": "ofe_member",
                         "hint": ROI_HINTS["zus"],
                     },
-                    "waloryzacja_skladek": {
+                    "contribution_indexation": {
                         "label": "Waloryzacja",
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": FIELD_HINTS["waloryzacja_skladek"],
+                        "hint": FIELD_HINTS["contribution_indexation"],
                     },
                 },
             },
-            "nieruchomosc": {
+            "real_estate": {
                 "label": "Nieruchomość",
                 "fields": {
                     "starting_balance": {
@@ -765,7 +765,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 0.5,
                         "percent": True,
-                        "hint": ROI_HINTS["nieruchomosc"],
+                        "hint": ROI_HINTS["real_estate"],
                     },
                     "liquidation_age": {
                         "label": "Wiek sprzedaży (0 = brak)",
@@ -777,7 +777,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
             },
         },
     },
-    "realizacja": {
+    "withdrawal": {
         "label": "Realizacja",
         "type": "withdrawal",
         "available_accounts": {
@@ -889,7 +889,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "krypto": {
+            "crypto": {
                 "label": "Krypto",
                 "fields": {
                     "roi": {
@@ -897,7 +897,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": ROI_HINTS["krypto"],
+                        "hint": ROI_HINTS["crypto"],
                     },
                     "buffer": {
                         "label": "Bufor",
@@ -943,7 +943,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "gotowka": {
+            "cash": {
                 "label": "Gotówka",
                 "fields": {
                     "buffer": {
@@ -954,7 +954,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "lokata": {
+            "deposit": {
                 "label": "Lokata",
                 "fields": {
                     "roi": {
@@ -962,9 +962,9 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": ROI_HINTS["lokata"],
+                        "hint": ROI_HINTS["deposit"],
                     },
-                    "lokata_term_months": {
+                    "deposit_term_months": {
                         "label": "Czas lokaty",
                         "type": "select",
                         "options": [
@@ -991,7 +991,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                     },
                 },
             },
-            "obligacje": {
+            "bonds": {
                 "label": "Obligacje",
                 "fields": {
                     "roi": {
@@ -1020,8 +1020,8 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "gender",
                         "hint": (
                             "Od płci zależy ustawowy wiek emerytalny: "
-                            "{cfg:zus.wiek_emerytalny_k} lat dla kobiet, "
-                            "{cfg:zus.wiek_emerytalny_m} dla mężczyzn. Plan ostrzeże, "
+                            "{cfg:zus.retirement_age_f} lat dla kobiet, "
+                            "{cfg:zus.retirement_age_m} dla mężczyzn. Plan ostrzeże, "
                             "jeśli emerytura zacznie się wcześniej."
                         ),
                     },
@@ -1034,16 +1034,16 @@ STAGE_META: dict[str, dict[str, Any]] = {
                             "i średniej długości dalszego życia z tablic GUS."
                         ),
                     },
-                    "waloryzacja_swiadczenia": {
+                    "pension_indexation": {
                         "label": "Waloryzacja",
                         "type": "number",
                         "step": 1,
                         "percent": True,
-                        "hint": FIELD_HINTS["waloryzacja_swiadczenia"],
+                        "hint": FIELD_HINTS["pension_indexation"],
                     },
                 },
             },
-            "nieruchomosc": {
+            "real_estate": {
                 "label": "Nieruchomość",
                 "fields": {
                     "rental_income_monthly": {
@@ -1057,7 +1057,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "type": "number",
                         "step": 0.5,
                         "percent": True,
-                        "hint": ROI_HINTS["nieruchomosc"],
+                        "hint": ROI_HINTS["real_estate"],
                     },
                     "liquidation_age": {
                         "label": "Wiek sprzedaży (0 = brak)",

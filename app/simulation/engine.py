@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from app.core.base import resolve_base
 from app.core.inflation import cumulative_factor, fisher_nominal
 from app.core.roi import effective_roi, periodic_net_roi
-from app.core.tax import danina_solidarnosciowa, rental_lump_tax, scale_tax
+from app.core.tax import rental_lump_tax, scale_tax, solidarity_levy
 from app.simulation.cashflow import (
     extra_income_monthly,
     lifestyle_monthly_net,
@@ -112,8 +112,8 @@ def _compute_monthly_gross_dochod(
     """Annual dochód (after employee ZUS and KUP) from monthly gross."""
     annual = monthly_gross * MONTHS_PER_YEAR
     pension_rent, sickness = etat_annual_social(monthly_gross, config)
-    kup = config.kup_at(years)
-    return max(0.0, annual - pension_rent - sickness - kup)
+    deductible_costs = config.deductible_costs_at(years)
+    return max(0.0, annual - pension_rent - sickness - deductible_costs)
 
 
 def _years_since_start(state: SimulationState | None, age: int | None) -> int:
@@ -126,11 +126,11 @@ def _years_since_start(state: SimulationState | None, age: int | None) -> int:
 def _validate_stage_order(stages: list[StageInput]) -> None:
     """The realization stage cannot start before the end of the last accumulation stage."""
     akum_end = max(
-        (s.end_age for s in stages if s.stage_type == "akumulacja"),
+        (s.end_age for s in stages if s.stage_type == "accumulation"),
         default=None,
     )
     real_start = min(
-        (s.start_age for s in stages if s.stage_type == "realizacja"),
+        (s.start_age for s in stages if s.stage_type == "withdrawal"),
         default=None,
     )
     if akum_end is not None and real_start is not None and real_start < akum_end:
@@ -145,7 +145,7 @@ def _validate_roi(data: SimulationInput) -> None:
     eff_infl = data.inflation if data.inflation is not None else data.config.inflation
     for si in data.stages:
         for name, cfg in si.accounts.items():
-            roi = -eff_infl if base_account_key(name) == "gotowka" else cfg.roi
+            roi = -eff_infl if base_account_key(name) == "cash" else cfg.roi
             if roi <= -1:
                 label = account_display_label(name, cfg.custom_name)
                 raise ValueError(
@@ -173,9 +173,9 @@ def _init_state(data: SimulationInput) -> SimulationState:
             if cfg.custom_name and cfg.custom_name.strip() and name not in custom_names:
                 custom_names[name] = cfg.custom_name.strip()
             base_name = base_account_key(name)
-            if base_name == "gotowka":
+            if base_name == "cash":
                 account_rois[name] = -config.inflation
-            elif base_name != "zus" or stage_input.stage_type == "akumulacja":
+            elif base_name != "zus" or stage_input.stage_type == "accumulation":
                 account_rois[name] = cfg.roi
             if cfg.asset_exemption is not None:
                 asset_exemptions[name] = cfg.asset_exemption
@@ -260,7 +260,7 @@ def _process_ikze_returns(
     # _run_year reinwestuje je w konto docelowe (nie zostaje w IKZE).
     ikze_accounts: list[tuple[str, float]] = []
     for si in active_stages:
-        if si.stage_type != "realizacja":
+        if si.stage_type != "withdrawal":
             continue
         stage_target = target if target is not None else si.withdrawal_target_gross_monthly
         is_const_target = (
@@ -273,7 +273,7 @@ def _process_ikze_returns(
             desired = max(0.0, stage_target * MONTHS_PER_YEAR - zus_pension)
             prior_bal = 0.0
             for a in si.accounts:
-                if a == "zus" or base_account_key(a) == "nieruchomosc":
+                if a == "zus" or base_account_key(a) == "real_estate":
                     continue
                 r = config.get_account_rules(a)
                 if (
@@ -305,10 +305,10 @@ def _process_ikze_returns(
     combined = total_ikze + zus_pension
     years = _years_since_start(state, age)
     combined_tax = scale_tax(combined, **config.scale_kwargs(years))
-    combined_tax += danina_solidarnosciowa(
+    combined_tax += solidarity_levy(
         combined,
-        danina_prog=config.danina_prog_at(years),
-        danina_rate=config.danina_rate,
+        threshold=config.solidarity_levy_threshold_at(years),
+        rate=config.solidarity_levy_rate,
     )
 
     early_return_tax: dict[str, float] = {}
@@ -360,7 +360,7 @@ def _process_ppk_forfeits(
     # Zwrot PPK przed 60 r.ż.: dopłaty państwa przepadają, 30% środków z wpłat
     # pracodawcy idzie do ZUS, reszta zostaje na koncie (Belka od zysku).
     for si in active_stages:
-        if si.stage_type != "realizacja":
+        if si.stage_type != "withdrawal":
             continue
         stage_target = target if target is not None else si.withdrawal_target_gross_monthly
         is_const_target = (
@@ -374,7 +374,7 @@ def _process_ppk_forfeits(
             early_ret = state.early_returned if state is not None else set()
             unlocked_bal = 0.0
             for a in si.accounts:
-                if a == "zus" or base_account_key(a) == "nieruchomosc":
+                if a == "zus" or base_account_key(a) == "real_estate":
                     continue
                 r = config.get_account_rules(a)
                 # Przed PPK silnik sięga po konta dostępne i IKE/OIPE
@@ -442,7 +442,7 @@ def _zus_net_annual(zus_gross: float, config: TaxConfig, years: int = 0) -> floa
 
 def _pick_liquid_target(
     stage_accounts: dict,
-    preferred_bases: tuple[str, ...] = ("broker", "obligacje", "lokata", "oki_inw", "gotowka"),
+    preferred_bases: tuple[str, ...] = ("broker", "bonds", "deposit", "oki_inw", "cash"),
 ) -> str | None:
     """Wybiera pierwsze płynne konto obecne w etapie wg preferencji bazowej."""
     for base in preferred_bases:
@@ -537,7 +537,7 @@ def _process_stages(
         stage_obj = create_stage(stage_input.stage_type)
         accounts_config = {name: cfg.model_dump() for name, cfg in stage_input.accounts.items()}
         for n, c in accounts_config.items():
-            if base_account_key(n) == "gotowka":
+            if base_account_key(n) == "cash":
                 c["roi"] = -config.inflation
             acc_rules = config.get_account_rules(n)
             if acc_rules:
@@ -554,7 +554,7 @@ def _process_stages(
         stage_target = target if target is not None else stage_input.withdrawal_target_gross_monthly
         desired_withdrawal: float | None = None
         if (
-            stage_input.stage_type == "realizacja"
+            stage_input.stage_type == "withdrawal"
             and "zus" not in accounts_config
             and stage_target is not None
             and stage_target > 0
@@ -567,7 +567,7 @@ def _process_stages(
         # Barista FIRE / Sabbatical: praca na część etatu w okresie realizacji
         # nadal odkłada mniejsze składki do ZUS przed osiągnięciem wieku emerytalnego.
         if (
-            stage_input.stage_type == "realizacja"
+            stage_input.stage_type == "withdrawal"
             and stage_input.part_time_zus_base > 0
             and not zus_handled
             and "zus" not in zus_pensions
@@ -591,7 +591,7 @@ def _process_stages(
         # conversion to pension (realization) are handled by the engine because
         # they differ from regular accounts (indexation instead of ROI, ŚDTŻ instead of PMT).
         if "zus" in accounts_config and not zus_handled:
-            if stage_input.stage_type == "akumulacja":
+            if stage_input.stage_type == "accumulation":
                 _accumulate_zus(accounts_config["zus"], balances, config, monthly_gross)
                 processed_accounts.add("zus")
                 if accounts_config["zus"].get("ofe_member"):
@@ -613,8 +613,8 @@ def _process_stages(
             zus_handled = True
 
         # PPK / PPE — percentage contributions from base (accumulation).
-        # Withdrawals go through generic RealizacjaStage (like IKE).
-        if stage_input.stage_type == "akumulacja":
+        # Withdrawals go through generic WithdrawalStage (like IKE).
+        if stage_input.stage_type == "accumulation":
             if "ppk" in accounts_config:
                 _accumulate_ppk(
                     accounts_config["ppk"],
@@ -645,7 +645,7 @@ def _process_stages(
         # i mogą zostać spieniężone w wybranym wieku (liquidation_age) z 0% PIT.
         pending_rent_reinvestments: list[tuple[str, float]] = []
         for name in list(accounts_config.keys()):
-            if base_account_key(name) != "nieruchomosc":
+            if base_account_key(name) != "real_estate":
                 continue
             if name in processed_accounts:
                 accounts_config.pop(name)
@@ -679,7 +679,7 @@ def _process_stages(
                             year_start_balances.get(target_acc, 0.0) + bal
                         )
                     t_rules = config.get_account_rules(target_acc)
-                    if base_account_key(target_acc) != "gotowka" and not (
+                    if base_account_key(target_acc) != "cash" and not (
                         t_rules and t_rules.tax_periodic
                     ):
                         basis[target_acc] = basis.get(target_acc, 0.0) + bal
@@ -694,7 +694,7 @@ def _process_stages(
             re_roi = re_cfg.get("roi", 0.015)
             re_contrib = (
                 re_cfg.get("annual_contribution", 0.0)
-                if stage_input.stage_type == "akumulacja"
+                if stage_input.stage_type == "accumulation"
                 else 0.0
             )
             cur_bal = balances.get(name, 0.0)
@@ -712,8 +712,8 @@ def _process_stages(
                 )
                 net_rent = max(0.0, gross_rent - rent_tax)
                 periodic_tax[name] = periodic_tax.get(name, 0.0) + rent_tax
-                if stage_input.stage_type == "akumulacja":
-                    target_acc = _pick_liquid_target(stage_input.accounts) or "gotowka"
+                if stage_input.stage_type == "accumulation":
+                    target_acc = _pick_liquid_target(stage_input.accounts) or "cash"
                     pending_rent_reinvestments.append((target_acc, net_rent))
                 else:
                     merged_withdrawal[name] = (
@@ -730,7 +730,7 @@ def _process_stages(
             rules = config.get_account_rules(name)
             if not rules or not rules.tax_periodic:
                 continue
-            if stage_input.stage_type == "akumulacja":
+            if stage_input.stage_type == "accumulation":
                 periodic_tax[name] = _accumulate_periodic(
                     name,
                     accounts_config[name],
@@ -769,7 +769,7 @@ def _process_stages(
             balances.update(result["balances"])
             processed_accounts.update(accounts_to_process.keys())
 
-            if stage_input.stage_type == "akumulacja":
+            if stage_input.stage_type == "accumulation":
                 for name, cfg in accounts_to_process.items():
                     contrib = cfg.get("annual_contribution", 0.0)
                     if contrib:
@@ -780,7 +780,7 @@ def _process_stages(
         for target_acc, net_rent in pending_rent_reinvestments:
             balances[target_acc] = balances.get(target_acc, 0.0) + net_rent
             t_rules = config.get_account_rules(target_acc)
-            if base_account_key(target_acc) != "gotowka" and not (
+            if base_account_key(target_acc) != "cash" and not (
                 t_rules and t_rules.tax_periodic
             ):
                 basis[target_acc] = basis.get(target_acc, 0.0) + net_rent
@@ -825,7 +825,7 @@ def _accumulate_periodic(
     roi_real = effective_roi(name, cfg.get("roi", DEFAULT_ROI))
     contribution = cfg.get("annual_contribution", 0.0)
     inflation = getattr(config, "inflation", 0.0) or 0.0
-    term_months = max(1, int(cfg.get("lokata_term_months", 12)))
+    term_months = max(1, int(cfg.get("deposit_term_months", 12)))
 
     if roi_real <= 0:
         balances[name] = balance * (1 + roi_real) + contribution
@@ -873,7 +873,7 @@ def _periodic_net_roi(
         name,
         rules.tax_rate,
         cfg.get("roi", DEFAULT_ROI),
-        cfg.get("lokata_term_months", 12),
+        cfg.get("deposit_term_months", 12),
         inflation,
     )
 
@@ -954,7 +954,7 @@ def _account_rois_for_age(
     future: dict[str, float] = {}
     for si in sorted(all_stages, key=lambda s: s.start_age):
         for name, cfg in si.accounts.items():
-            roi = -config.inflation if base_account_key(name) == "gotowka" else cfg.roi
+            roi = -config.inflation if base_account_key(name) == "cash" else cfg.roi
             if si.start_age <= age:
                 rois[name] = roi
             else:
@@ -986,7 +986,7 @@ def _passive_growth(
         if acc_name in processed_accounts:
             continue
         if acc_name == "zus":
-            balances[acc_name] = balances[acc_name] * (1 + config.zus.waloryzacja_skladek)
+            balances[acc_name] = balances[acc_name] * (1 + config.zus.contribution_indexation)
         elif acc_name == "zus:ofe":
             balances[acc_name] = balances[acc_name] * (1 + account_rois.get("zus", DEFAULT_ROI))
         else:
@@ -1073,11 +1073,11 @@ def _assemble_years(
 _IKZE_REINVEST_ORDER = (
     "ike",
     "oipe",
-    "obligacje",
-    "lokata",
+    "bonds",
+    "deposit",
     "oki_osk",
     "broker",
-    "gotowka",
+    "cash",
 )
 
 
@@ -1127,15 +1127,15 @@ def _ensure_reinvestment_account(
         return
     rules = state.config.get_account_rules(target)
     roi = state.account_rois.get(target, rules.default_roi if rules else 0.0)
-    if base_account_key(target) == "gotowka":
+    if base_account_key(target) == "cash":
         roi = 0.0
     cfg = AccountConfig(starting_balance=0.0, roi=roi, buffer=0.0)
     for past in all_stages:
-        if past.stage_type == "akumulacja" and target not in past.accounts:
+        if past.stage_type == "accumulation" and target not in past.accounts:
             past.accounts[target] = cfg.model_copy(deep=True)
     for future in all_stages:
         if (
-            future.stage_type == "realizacja"
+            future.stage_type == "withdrawal"
             and future.start_age >= age
             and "zus" not in future.accounts
             and target not in future.accounts
@@ -1169,13 +1169,13 @@ def _reinvest_early_return(
             if ikze_cfg
             else []
         )
-        for fallback in ("obligacje", "lokata", "broker", "gotowka"):
+        for fallback in ("bonds", "deposit", "broker", "cash"):
             if fallback not in targets:
                 targets.append(fallback)
     elif setting in ("", "none"):
-        targets = ["lokata", "obligacje", "broker", "gotowka"]
+        targets = ["deposit", "bonds", "broker", "cash"]
     else:
-        targets = [setting, "gotowka"]
+        targets = [setting, "cash"]
     remaining = amount
     for target in targets:
         if remaining <= 1e-9:
@@ -1189,7 +1189,7 @@ def _reinvest_early_return(
         state.all_accounts.add(target)
         year_start_balances[target] = year_start_balances.get(target, 0.0) + invested
         rules = state.config.get_account_rules(target)
-        if base_account_key(target) != "gotowka" and not (rules and rules.tax_periodic):
+        if base_account_key(target) != "cash" and not (rules and rules.tax_periodic):
             state.basis[target] = state.basis.get(target, 0.0) + invested
             state.basis_vintages.setdefault(target, []).append((age, invested))
         state.early_return_allocations[target] = (
@@ -1207,7 +1207,7 @@ def _apply_ikze_savings(
     age: int | None = None,
 ) -> None:
     for si in active_stages:
-        if si.stage_type != "akumulacja":
+        if si.stage_type != "accumulation":
             continue
         for name, cfg in si.accounts.items():
             if name != "ikze":
@@ -1255,7 +1255,7 @@ def _apply_ikze_savings(
                     state.ikze_refund_allocations.get(target, 0.0) + amount
                 )
                 rules = state.config.get_account_rules(target)
-                if base_account_key(target) != "gotowka" and not (
+                if base_account_key(target) != "cash" and not (
                     rules and rules.tax_periodic
                 ):
                     state.basis[target] = state.basis.get(target, 0.0) + amount
@@ -1275,8 +1275,8 @@ _EVENT_EXPOSURE_BY_RISK = {"safe": 0.0, "illiquid": 0.0, "market": 1.0, "wrapper
 
 # Konta, z których wolno pokryć jednorazowy wydatek. Bez ZUS, nieruchomości
 # i kont, których częściowa wypłata ma własne reguły (IKZE, PPK, PPE).
-_CASH_EVENT_EXCLUDED = {"zus", "zus:ofe", "nieruchomosc", "ikze", "ppk", "ppe"}
-_CASH_EVENT_INFLOW_ORDER = ("broker", "obligacje", "lokata", "oki_inw", "gotowka")
+_CASH_EVENT_EXCLUDED = {"zus", "zus:ofe", "real_estate", "ikze", "ppk", "ppe"}
+_CASH_EVENT_INFLOW_ORDER = ("broker", "bonds", "deposit", "oki_inw", "cash")
 
 
 def _event_exposures(data: SimulationInput, config: TaxConfig) -> dict[str, float]:
@@ -1389,13 +1389,13 @@ def _cash_event_inflow(
         stage_accounts.update(si.accounts)
     target = _pick_liquid_target(stage_accounts, _CASH_EVENT_INFLOW_ORDER)
     if target is None:
-        target = "gotowka"
+        target = "cash"
         if active_stages:
             _ensure_reinvestment_account(active_stages[0], target, state, all_stages, age)
     state.balances[target] = state.balances.get(target, 0.0) + amount
     state.all_accounts.add(target)
     rules = state.config.get_account_rules(target)
-    if base_account_key(target) != "gotowka" and not (rules and rules.tax_periodic):
+    if base_account_key(target) != "cash" and not (rules and rules.tax_periodic):
         state.basis[target] = state.basis.get(target, 0.0) + amount
         state.basis_vintages.setdefault(target, []).append((age, amount))
 
@@ -1492,7 +1492,7 @@ def _run_year(
             (
                 si
                 for si in active_stages
-                if si.stage_type == "realizacja"
+                if si.stage_type == "withdrawal"
                 and any(acc in si.accounts for acc in early_return_net)
             ),
             None,
@@ -1663,11 +1663,11 @@ def _finalize_result(
                 f"Uzupełnij kapitał i podstawę w etapie akumulacji "
                 f"albo wpisz emeryturę ręcznie."
             )
-        elif state.config.zus.min_emerytura > 0 and pension < state.config.zus.min_emerytura:
+        elif state.config.zus.min_pension > 0 and pension < state.config.zus.min_pension:
             warnings.append(
                 f"{ACCOUNT_LABELS.get(name, name)}: wyliczona emerytura "
                 f"{pension:,.0f} zł/mies. jest niższa od emerytury "
-                f"minimalnej ({state.config.zus.min_emerytura:,.0f} zł). "
+                f"minimalnej ({state.config.zus.min_pension:,.0f} zł). "
                 f"ZUS podnosi świadczenie do minimum przy spełnieniu "
                 f"warunków stażowych."
             )
@@ -1986,7 +1986,7 @@ def _apply_tax(
     scale_accounts: list[tuple[str, float]] = []
 
     for account, amount in withdrawals.items():
-        if base_account_key(account) == "nieruchomosc":
+        if base_account_key(account) == "real_estate":
             # Podatek ryczałtowy od najmu jest już policzony w periodic_tax,
             # a sprzedaż nieruchomości po 5 latach jest zwolniona z PIT (0%).
             continue
@@ -2080,10 +2080,10 @@ def _apply_tax(
     if scale_income > 0:
         years = _years_since_start(state, age)
         total_scale = scale_tax(scale_income, **config.scale_kwargs(years))
-        total_scale += danina_solidarnosciowa(
+        total_scale += solidarity_levy(
             scale_income,
-            danina_prog=config.danina_prog_at(years),
-            danina_rate=config.danina_rate,
+            threshold=config.solidarity_levy_threshold_at(years),
+            rate=config.solidarity_levy_rate,
         )
         for account, amount in scale_accounts:
             tax[account] = tax.get(account, 0.0) + total_scale * (amount / scale_income)
@@ -2114,7 +2114,7 @@ def _collect_warnings(
     retirement_age = _pension_age(config, data.gender)
 
     for si in data.stages:
-        if si.stage_type == "realizacja":
+        if si.stage_type == "withdrawal":
             stage_target = target if target is not None else si.withdrawal_target_gross_monthly
             is_const_target = (
                 "zus" not in si.accounts
@@ -2171,7 +2171,7 @@ def _collect_warnings(
                 if emit_early and not ppk_specific and early == "scale":
                     lower = int(config.rate_lower * 100)
                     upper = int(config.rate_upper * 100)
-                    if config.prog2 is not None and config.rate_middle is not None:
+                    if config.threshold2 is not None and config.rate_middle is not None:
                         middle = int(config.rate_middle * 100)
                         skala = f"{lower}/{middle}/{upper}%"
                     else:
@@ -2217,7 +2217,7 @@ def _collect_warnings(
                     )
                     warned_early.add(name)
 
-        if si.stage_type == "akumulacja":
+        if si.stage_type == "accumulation":
             for name, cfg in si.accounts.items():
                 contribution = cfg.annual_contribution
                 limits = config.limits
@@ -2286,7 +2286,7 @@ def _collect_warnings(
     cash_warnings: set[str] = set()
     for si in data.stages:
         for name in si.accounts:
-            if base_account_key(name) == "gotowka" and eff_infl <= 1e-9:
+            if base_account_key(name) == "cash" and eff_infl <= 1e-9:
                 cash_warnings.add(
                     f"Gotówka — inflacja {eff_infl * 100:.1f}% — zakładasz brak inflacji lub "
                     f"wieloletnią deflację. Realnie gotówka traci na wartości "

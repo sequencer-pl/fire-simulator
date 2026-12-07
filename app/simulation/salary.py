@@ -6,7 +6,7 @@ conversion depends on the tax form (ryczałt / liniowy / skala) and the ZUS
 base, so the caller passes those explicitly.
 """
 
-from app.core.tax import danina_solidarnosciowa, scale_tax
+from app.core.tax import scale_tax, solidarity_levy
 from app.simulation.config import TaxConfig
 
 MONTHS_PER_YEAR = 12
@@ -30,7 +30,7 @@ def etat_taxable_income(gross_monthly: float, config: TaxConfig) -> float:
     """Roczny dochód etatu do PIT (po składkach społecznych i KUP)."""
     pension_rent, sickness = etat_annual_social(gross_monthly, config)
     annual = max(0.0, gross_monthly) * MONTHS_PER_YEAR
-    return max(0.0, annual - pension_rent - sickness - config.kup)
+    return max(0.0, annual - pension_rent - sickness - config.deductible_costs)
 
 
 def _b2b_base_and_full(
@@ -40,9 +40,9 @@ def _b2b_base_and_full(
 ) -> tuple[float, bool]:
     """Podstawa ZUS i flaga pełnych składek (FP) dla danego trybu."""
     b2b = config.b2b
-    if zus_mode == "ulga":
+    if zus_mode == "startup_relief":
         return 0.0, False
-    if zus_mode == "maly":
+    if zus_mode == "preferential":
         return b2b.preferential_base_monthly, False
     if zus_mode == "custom":
         base = max(0.0, custom_base)
@@ -113,19 +113,19 @@ def b2b_social_timeboxed(
 
     Relief/preferential ZUS lasts ``months_left`` months, then full ZUS applies.
     """
-    if zus_mode not in ("ulga", "maly"):
+    if zus_mode not in ("startup_relief", "preferential"):
         return b2b_social_monthly(zus_mode, config, custom_base, sickness=sickness)
     horizon = max(1, int(horizon_months))
     months = max(0, min(int(months_left), horizon))
     if months <= 0:
-        return b2b_social_monthly("duzy", config, custom_base, sickness=sickness)
+        return b2b_social_monthly("full", config, custom_base, sickness=sickness)
     if months >= horizon:
         return b2b_social_monthly(zus_mode, config, custom_base, sickness=sickness)
     relief_base, relief_social = b2b_social_monthly(
         zus_mode, config, custom_base, sickness=sickness
     )
     full_base, full_social = b2b_social_monthly(
-        "duzy", config, custom_base, sickness=sickness
+        "full", config, custom_base, sickness=sickness
     )
     weight = months / horizon
     return (
@@ -160,9 +160,9 @@ def b2b_net_from_gross(
     revenue_monthly: float,
     config: TaxConfig,
     *,
-    tax_form: str = "ryczalt",
+    tax_form: str = "lump_sum",
     lump_rate: float = 0.12,
-    zus_mode: str = "duzy",
+    zus_mode: str = "full",
     custom_zus_base: float = 5_652.0,
     costs_monthly: float = 0.0,
     sickness: bool = False,
@@ -189,7 +189,7 @@ def b2b_net_from_gross(
     annual_rev = rev * MONTHS_PER_YEAR
     annual_social = social_m * MONTHS_PER_YEAR
 
-    if tax_form == "ryczalt":
+    if tax_form == "lump_sum":
         annual_health = _ryczalt_health_annual(rev, social_m, config)
         health_m = annual_health / MONTHS_PER_YEAR
         taxable = max(0.0, annual_rev - annual_social - 0.5 * annual_health)
@@ -202,20 +202,20 @@ def b2b_net_from_gross(
     income_m = max(0.0, rev - costs - social_m)
     annual_income = income_m * MONTHS_PER_YEAR
 
-    if tax_form == "liniowy":
+    if tax_form == "flat":
         health_m = max(config.b2b.min_health_monthly, income_m * config.b2b.linear_health_rate)
         annual_health = health_m * MONTHS_PER_YEAR
         deductible_health = min(annual_health, config.b2b.linear_health_deduction_annual)
         taxable = max(0.0, annual_income - deductible_health)
-        pit = taxable * 0.19 + danina_solidarnosciowa(
-            taxable, danina_prog=config.danina_prog, danina_rate=config.danina_rate
+        pit = taxable * 0.19 + solidarity_levy(
+            taxable, threshold=config.solidarity_levy_threshold, rate=config.solidarity_levy_rate
         )
         return max(0.0, rev - costs - social_m - health_m - pit / MONTHS_PER_YEAR)
 
     # Skala podatkowa (12% / 32%)
     health_m = max(config.b2b.min_health_monthly, income_m * config.health_rate)
-    pit = scale_tax(annual_income, **config.scale_kwargs()) + danina_solidarnosciowa(
-        annual_income, danina_prog=config.danina_prog, danina_rate=config.danina_rate
+    pit = scale_tax(annual_income, **config.scale_kwargs()) + solidarity_levy(
+        annual_income, threshold=config.solidarity_levy_threshold, rate=config.solidarity_levy_rate
     )
     return max(0.0, rev - costs - social_m - health_m - pit / MONTHS_PER_YEAR)
 
@@ -224,9 +224,9 @@ def b2b_gross_from_net(
     net_monthly: float,
     config: TaxConfig,
     *,
-    tax_form: str = "ryczalt",
+    tax_form: str = "lump_sum",
     lump_rate: float = 0.12,
-    zus_mode: str = "duzy",
+    zus_mode: str = "full",
     custom_zus_base: float = 5_652.0,
     costs_monthly: float = 0.0,
     sickness: bool = False,
@@ -293,12 +293,12 @@ def net_from_gross(gross_monthly: float, config: TaxConfig, *, ppk_pct: float = 
     # schodzą, więc zdrowotna liczy się od większej podstawy.
     zus_monthly = zus_annual / MONTHS_PER_YEAR
     health = max(0.0, gross - zus_monthly) * config.health_rate
-    annual_income = max(0.0, annual - zus_annual - config.kup)
+    annual_income = max(0.0, annual - zus_annual - config.deductible_costs)
     pit = scale_tax(annual_income, **config.scale_kwargs())
-    pit += danina_solidarnosciowa(
+    pit += solidarity_levy(
         annual_income,
-        danina_prog=config.danina_prog,
-        danina_rate=config.danina_rate,
+        threshold=config.solidarity_levy_threshold,
+        rate=config.solidarity_levy_rate,
     )
     ppk = gross * max(0.0, ppk_pct)
     return max(0.0, gross - zus_monthly - health - pit / MONTHS_PER_YEAR - ppk)
@@ -331,7 +331,7 @@ def salary_preview(
     ppk_pct: float = 0.0,
     b2b_tax_form: str | None = None,
     b2b_lump_rate: float = 0.12,
-    b2b_zus_mode: str = "duzy",
+    b2b_zus_mode: str = "full",
     b2b_custom_zus_base: float = 5_652.0,
     b2b_costs_monthly: float = 0.0,
     b2b_sickness: bool = False,
@@ -339,13 +339,13 @@ def salary_preview(
 ) -> tuple[float, float | None]:
     """Return ``(gross_monthly, net_monthly)`` for the wizard preview.
 
-    For ``etat`` converts gross↔net using employee ZUS, health, PIT and PPK.
+    For ``employee`` converts gross↔net using employee ZUS, health, PIT and PPK.
     For ``b2b`` when ``b2b_tax_form`` is provided (Asystent), converts between
     monthly invoice revenue and take-home net. Legacy calls without
     ``b2b_tax_form`` return ``(value, None)``.
     """
     value = max(0.0, amount)
-    if employment == "b2b" and b2b_tax_form in ("ryczalt", "liniowy", "skala"):
+    if employment == "b2b" and b2b_tax_form in ("lump_sum", "flat", "scale"):
         if salary_mode == "net":
             gross = b2b_gross_from_net(
                 value,
@@ -381,7 +381,7 @@ def salary_preview(
             sickness=b2b_sickness,
             zus_months_left=b2b_zus_months_left,
         )
-    if employment != "etat":
+    if employment != "employee":
         return value, None
     if salary_mode == "net":
         gross = gross_from_net(value, config, ppk_pct=ppk_pct)

@@ -51,7 +51,7 @@ async function wzRunPlan({ validated = false } = {}) {
         wzPlan = data;
         wzPlanSignature = wzCanonicalJson(body);
         wzPlanBodyCache = body;
-        wzSelectedScenario = "realne";
+        wzSelectedScenario = "base";
         wzCrashMode = false;
         if (version !== wzFormVersion) {
             // Odpowiedź dotyczy starszych odpowiedzi — nie pokazujemy jej.
@@ -123,7 +123,7 @@ function wzOptimizerMixLabel(candidate) {
 
 function wzAssetMixLabel(mix) {
     if (!mix || !Object.keys(mix).length) return "";
-    const labels = { safe: "bezpieczne", market: "rynkowe", high: "krypto" };
+    const labels = { safe: "bezpieczne", market: "rynkowe", high: "crypto" };
     return Object.entries(labels)
         .filter(([key]) => Number(mix[key]) > 0.01)
         .map(([key, label]) => `${label} ${Math.round(Number(mix[key]))}%`)
@@ -406,7 +406,7 @@ function wzBaseHeroData(data) {
                 label: "Odkładaj co miesiąc",
                 value: fmt(savings),
                 unit: "zł/mies.",
-                icon: "gotowka",
+                icon: "cash",
                 stats: [share, ...wzHeroStats(input, { fire })],
                 desc: `Tyle wystarczy, aby utrzymać budżet na życie <strong>${fmt(target)} zł/mies.</strong> przez cały horyzont planu.`,
             };
@@ -447,8 +447,8 @@ function wzBaseHeroData(data) {
     };
 }
 
-const WZ_SCENARIO_KEYS = ["konserwatywne", "realne", "optymistyczne"];
-const WZ_SCENARIO_ICONS = { konserwatywne: "rain", realne: "cloudSun", optymistyczne: "sun" };
+const WZ_SCENARIO_KEYS = ["conservative", "base", "optimistic"];
+const WZ_SCENARIO_ICONS = { conservative: "rain", base: "cloudSun", optimistic: "sun" };
 
 function wzScenarioInfeasible(scenario, path) {
     if (!scenario) return false;
@@ -571,7 +571,7 @@ function wzRenderNumbers(data) {
     // Ścieżka 3: wyższy budżet możliwy w tym samym wieku FIRE. Backend liczy
     // go tylko dla głównego wariantu (assumptions z wzCollectAnswers) bez krachu.
     const affordable = Number(data.solved?.affordable_monthly) || 0;
-    const callout = path === 3 && affordable > 0 && wzSelectedScenario === "realne" && !data.crash_mode
+    const callout = path === 3 && affordable > 0 && wzSelectedScenario === "base" && !data.crash_mode
         ? {
             label: "W tym wieku stać Cię na",
             tip: "Wiek FIRE liczymy w pełnych latach, więc przy Twoim celu część pieniędzy zostaje na koniec planu.\n\nTyle możesz wydawać co miesiąc, przechodząc na FIRE w tym samym wieku.",
@@ -761,7 +761,7 @@ function wzExportPlan() {
 function wzBuildDraft(activeInput) {
     const input = activeInput || {};
     return {
-        version: WZ_DRAFT_VERSION,
+        version: WIZARD_DRAFT_VERSION,
         input,
         source: "wizard",
     };
@@ -773,7 +773,7 @@ function wzFinish() {
     wzSavePlanCache();
     const draft = wzBuildDraft(wzActiveInput());
     try {
-        localStorage.setItem("fire.wizardDraft", JSON.stringify(draft));
+        localStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify(draft));
     } catch {
         // Gdy localStorage jest pełny, przejście do symulatora nadal działa.
     }

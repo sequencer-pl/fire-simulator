@@ -13,7 +13,7 @@ def extra_income_monthly(input_data: SimulationInput, year: YearResult) -> float
     extra_income = 0.0
     for stage in input_data.stages:
         if (
-            stage.stage_type == "realizacja"
+            stage.stage_type == "withdrawal"
             and "zus" not in stage.accounts
             and stage.start_age <= year.age < stage.end_age
             and stage.part_time_net_monthly > 0

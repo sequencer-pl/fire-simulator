@@ -62,7 +62,7 @@ async function wzApplyProfileSeed(profile) {
     if (wzSeedLoading) return;
     const path = wzCurrentPath();
     const answers = wzCollectAnswers({ withAllocations: false });
-    answers.strategy = WZ_RISK_STRATEGY[profile] || "zbilansowana";
+    answers.strategy = WZ_RISK_STRATEGY[profile] || "balanced";
     answers.risk_profile = profile;
     const body = { answers, path };
     if (path !== 1) body.target_monthly = wzNum("wzTarget", 0);
@@ -479,7 +479,7 @@ function wzRenderManualAllocation() {
             <div class="wz-manual-alloc-head" role="row">${head}</div>
             <div class="wz-manual-alloc-list" role="rowgroup">${rows}</div>
             <div class="wz-manual-alloc-foot" role="rowgroup">
-                <div class="wz-manual-alloc-row wz-manual-cash-row" role="row" data-account="gotowka">
+                <div class="wz-manual-alloc-row wz-manual-cash-row" role="row" data-account="cash">
                     <span class="wz-manual-alloc-name" role="rowheader"><span class="wz-manual-cash-state" aria-hidden="true"></span>${pln ? "Nieprzydzielone — do gotówki" : "Reszta do gotówki"}</span>
                     ${cashFirst}
                     <span class="wz-manual-annual" role="cell" data-label="Rocznie">0 zł/rok</span>
@@ -492,7 +492,7 @@ function wzRenderManualAllocation() {
 function wzRenderManualCash(cashAnnual, poolAnnual) {
     const cashPositive = cashAnnual > 0.5;
     const cashShare = poolAnnual > 0 ? (cashAnnual / poolAnnual) * 100 : 0;
-    const cashRow = document.querySelector('.wz-manual-alloc-row[data-account="gotowka"]');
+    const cashRow = document.querySelector('.wz-manual-alloc-row[data-account="cash"]');
     if (!cashRow) return cashPositive;
     cashRow.classList.toggle("is-clear", !cashPositive);
     cashRow.classList.toggle("is-warning", cashPositive);

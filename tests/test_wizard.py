@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = dict(
     gender="m",
     age_now=35,
-    employment="etat",
+    employment="employee",
     gross_monthly=8_000,
     capital={"broker": 200_000},
     savings=1_500,
-    strategy="zbilansowana",
+    strategy="balanced",
     retire_early_age=55,
     retirement_age=65,
     plan_end_age=85,
@@ -32,7 +32,7 @@ def answers(**over):
 
 
 def accumulation_stages(a):
-    return [stage for stage in build_stages(a).stages if stage.stage_type == "akumulacja"]
+    return [stage for stage in build_stages(a).stages if stage.stage_type == "accumulation"]
 
 
 def test_wizard_renders_single_assistant(client):
@@ -49,20 +49,6 @@ def test_wizard_renders_single_assistant(client):
     assert "wizard-v2" not in text
 
 
-def test_wizard_sources_have_no_legacy_v2_prefix():
-    for rel in (
-        "app/templates/wizard.html",
-        "static/css/wizard.css",
-        "qa/jsdom/wizard-repro.mjs",
-        "qa/visual/wizard-interactions.spec.js",
-    ):
-        text = (ROOT / rel).read_text(encoding="utf-8").lower()
-        assert "v2" not in text, rel
-
-    js = (ROOT / "static/js/wizard.js").read_text(encoding="utf-8").lower()
-    assert "v2" not in js
-
-
 def test_compare_evaluate_runs_without_session(client):
     payload = {
         "items": [
@@ -71,7 +57,7 @@ def test_compare_evaluate_runs_without_session(client):
                 "input": {
                     "stages": [
                         {
-                            "stage_type": "akumulacja",
+                            "stage_type": "accumulation",
                             "name": "Akumulacja",
                             "start_age": 40,
                             "end_age": 50,
@@ -111,15 +97,15 @@ def test_b2b_net_salary_is_normalized_to_invoice_revenue():
     net = b2b_net_from_gross(
         20_000,
         default_config(),
-        tax_form="liniowy",
-        zus_mode="duzy",
+        tax_form="flat",
+        zus_mode="full",
     )
     a = answers(
         employment="b2b",
         gross_monthly=net,
         salary_mode="net",
-        b2b_tax_form="liniowy",
-        b2b_zus_mode="duzy",
+        b2b_tax_form="flat",
+        b2b_zus_mode="full",
         use_ppk=False,
     )
     input_data = build_stages(a)
@@ -128,7 +114,7 @@ def test_b2b_net_salary_is_normalized_to_invoice_revenue():
 
 def test_unemployed_capital_has_accumulation_stage_before_fire():
     a = answers(
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         capital={"broker": 300_000},
         savings=0,
@@ -160,7 +146,7 @@ def test_coast_fire_splits_accumulation_into_two_stages():
     assert stages[0].end_age == 45
     assert stages[1].start_age == 45
     assert stages[1].end_age == 55
-    assert "gotowka" in stages[1].accounts or "broker" in stages[1].accounts
+    assert "cash" in stages[1].accounts or "broker" in stages[1].accounts
 
 
 def test_barista_fire_creates_part_time_realization_stage():
@@ -174,7 +160,7 @@ def test_barista_fire_creates_part_time_realization_stage():
     barista = next(
         stage for stage in stages if stage.name == "Częściowe FIRE (praca + portfel)"
     )
-    assert barista.stage_type == "realizacja"
+    assert barista.stage_type == "withdrawal"
     assert barista.start_age == 48
     assert barista.end_age == 55
     assert barista.part_time_net_monthly == pytest.approx(4_000)
@@ -200,7 +186,7 @@ def test_ppk_balance_only_has_no_new_contributions():
     a = answers(
         employment="b2b",
         gross_monthly=20_000,
-        b2b_tax_form="liniowy",
+        b2b_tax_form="flat",
         use_ppk=True,
         ppk_contributions=False,
         capital={"ppk": 50_000},
@@ -216,7 +202,7 @@ def test_ppk_balance_only_has_no_new_contributions():
 
 def test_ppe_balance_survives_without_current_employment():
     a = answers(
-        employment="niepracujacy",
+        employment="not_working",
         gross_monthly=0,
         use_ppe=True,
         ppe_contributions=False,

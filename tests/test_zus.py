@@ -6,7 +6,7 @@ from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput
 from app.simulation.tablica_sdtz import sdtz_months
 
-CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, prog_indexation=None)
+CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, threshold_indexation=None)
 
 # --- Składka i wzrost kapitału ---
 
@@ -263,7 +263,7 @@ def test_zus_warning_below_min_emerytura():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=100, config=cfg))
     pension = 50000 / sdtz_months(65)
-    assert pension < cfg.zus.min_emerytura
+    assert pension < cfg.zus.min_pension
     assert any("niższa od emerytury minimalnej" in w for w in result.warnings)
 
 
@@ -326,7 +326,7 @@ def test_zus_no_warning_female_from_62():
         ),
         realization_stage("ZUS", {"zus": acc(monthly_pension=0)}, 62, 100),
     ]
-    result = simulate(SimulationInput(stages=stages, max_age=100, gender="k", config=CFG_NOINFL))
+    result = simulate(SimulationInput(stages=stages, max_age=100, gender="f", config=CFG_NOINFL))
     assert not any("przed powszechnym wiekiem emerytalnym" in w for w in result.warnings)
 
 
@@ -346,7 +346,7 @@ def test_zus_warning_female_below_60():
         ),
         realization_stage("ZUS", {"zus": acc(monthly_pension=0)}, 58, 100),
     ]
-    result = simulate(SimulationInput(stages=stages, max_age=100, gender="k", config=CFG_NOINFL))
+    result = simulate(SimulationInput(stages=stages, max_age=100, gender="f", config=CFG_NOINFL))
     assert any("przed powszechnym wiekiem emerytalnym (60 r.ż.)" in w for w in result.warnings)
 
 
@@ -367,7 +367,7 @@ def test_zus_pension_independent_of_gender():
         ),
         realization_stage("ZUS", {"zus": acc(monthly_pension=0)}, 65, 70),
     ]
-    result_k = simulate(SimulationInput(stages=stages, max_age=70, gender="k", config=CFG_NOINFL))
+    result_k = simulate(SimulationInput(stages=stages, max_age=70, gender="f", config=CFG_NOINFL))
     result_m = simulate(SimulationInput(stages=stages, max_age=70, gender="m", config=CFG_NOINFL))
     pension_k = next(y for y in result_k.years if y.age == 65).monthly_withdrawal
     pension_m = next(y for y in result_m.years if y.age == 65).monthly_withdrawal
@@ -388,7 +388,7 @@ def test_zus_waloryzacja_skladek_override_accumulation():
                     starting_balance=100000,
                     monthly_base=8000,
                     ofe_member=False,
-                    waloryzacja_skladek=0.03,
+                    contribution_indexation=0.03,
                 )
             }
         )
@@ -406,7 +406,7 @@ def test_zus_waloryzacja_swiadczenia_override_realization():
                 "zus": acc(
                     starting_balance=500000,
                     monthly_pension=0,
-                    waloryzacja_swiadczenia=0.05,
+                    pension_indexation=0.05,
                 )
             },
             65,
@@ -421,7 +421,7 @@ def test_zus_waloryzacja_swiadczenia_override_realization():
 
 def test_zus_waloryzacja_falls_back_to_global():
     cfg = no_tax_config()
-    cfg.zus.waloryzacja_skladek = 0.02
+    cfg.zus.contribution_indexation = 0.02
     stages = [
         accumulation_stage(
             {

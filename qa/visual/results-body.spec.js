@@ -12,10 +12,10 @@ test("Asystent pokazuje wspólne Etapy i tabelę rok po roku", async ({ page }) 
         localStorage.setItem(
             "fire.wizardPlan",
             JSON.stringify({
-                version: 3,
+                version: 4,
                 plan,
                 body: wzPlanBody(),
-                selectedScenario: "realne",
+                selectedScenario: "base",
             })
         );
     }, PLAN);
@@ -64,7 +64,7 @@ test("Dymek w kaflu Kluczowe liczby nie jest przycinany przez kontener", async (
         wzSaveState();
         localStorage.setItem(
             "fire.wizardPlan",
-            JSON.stringify({ version: 3, plan, body: wzPlanBody(), selectedScenario: "realne" })
+            JSON.stringify({ version: 4, plan, body: wzPlanBody(), selectedScenario: "base" })
         );
     }, PLAN);
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
@@ -98,7 +98,7 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
         wzSaveState();
         localStorage.setItem(
             "fire.wizardPlan",
-            JSON.stringify({ version: 3, plan, body: wzPlanBody(), selectedScenario: "realne" })
+            JSON.stringify({ version: 4, plan, body: wzPlanBody(), selectedScenario: "base" })
         );
     }, PLAN);
     const crashRequest = page.waitForRequest((r) => r.url().endsWith("/api/wizard/plan"));
@@ -141,7 +141,7 @@ test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) =>
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 3, input, source: "test" })
+            JSON.stringify({ version: 4, input, source: "test" })
         );
     }, input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });

@@ -268,7 +268,7 @@ function computeTotalUserContributions(input) {
     const monthlyGross = input.monthly_gross || 0;
     let total = 0;
     for (const stage of input.stages) {
-        if (stage.stage_type !== "akumulacja") continue;
+        if (stage.stage_type !== "accumulation") continue;
         const years = Math.max(0, (stage.end_age || 0) - (stage.start_age || 0));
         if (years <= 0) continue;
         for (const [name, cfg] of Object.entries(stage.accounts || {})) {
@@ -302,7 +302,7 @@ function computeInitialCapital(input) {
 
 function _accountMonthly(name, cfg, monthlyGross) {
     const base = name === "zus:ofe" ? name : String(name).split(":")[0];
-    if (base === "gotowka" || base === "lokata" || base === "zus") return 0;
+    if (base === "cash" || base === "deposit" || base === "zus") return 0;
     if (base === "ppk") return (cfg.employee_pct || 0) * resolveBase(cfg, monthlyGross);
     return (cfg.annual_contribution || 0) / 12;
 }
@@ -323,7 +323,7 @@ function logicalStagesForSummary(input) {
     const groups = new Map();
     const stages = [];
     for (const stage of input.stages) {
-        if (stage.stage_type !== "realizacja" || !stage.origin_stage_id) {
+        if (stage.stage_type !== "withdrawal" || !stage.origin_stage_id) {
             stages.push(stage);
             continue;
         }
@@ -369,7 +369,7 @@ function computeStageSummaries(input, result) {
         const active = summaryInput.stages.filter((s) => s.start_age <= a && s.end_age >= b);
         if (active.length === 0) continue;
 
-        const isAccum = active[0].stage_type === "akumulacja";
+        const isAccum = active[0].stage_type === "accumulation";
 
         // Merge accounts from all active stages (dedup by key)
         const accountMap = {};
@@ -416,7 +416,7 @@ function computeStageSummaries(input, result) {
         const totalBalance = accounts.reduce((s, a) => s + a.balance, 0);
 
         segments.push({
-            type: isAccum ? "akumulacja" : "realizacja",
+            type: isAccum ? "accumulation" : "withdrawal",
             label: isAccum ? "Akumulacja" : "Realizacja",
             start_age: a,
             end_age: b,

@@ -117,8 +117,8 @@ Zasady:
 
 - Aplikacja jest **bezstanowa**: brak bazy, logowania i sesji. Konfiguracja
   i presety żyją w `localStorage` (`fire.config`, `fire.presets`); plany to
-  pliki `.sim.json` (schema `fire-simulation/v1`), konfiguracje `.config.json`
-  (`fire-config/v1`). Stare gołe JSON-y są odrzucane.
+  pliki `.sim.json` (schema `fire-simulation/v2`), konfiguracje `.config.json`
+  (`fire-config/v2`). Stare gołe JSON-y są odrzucane.
 - **Przed produkcją nie trzymamy zgodności wstecznej.** Zmiana formatu podbija
   wersję schematu, a stare zapisy są odrzucane. Nie dodawaj aliasów, migracji
   ani backfilli; istniejące usuwaj przy okazji.
@@ -143,11 +143,11 @@ Nie zmieniaj ich bez uzgodnienia. Szczegóły i uzasadnienia: `docs/model.md`.
 - **Scenariusze to delty rynkowe** (inflacja, ROI, waloryzacja ZUS) względem
   globalnego configu. Nie wkładaj do nich założeń o polityce fiskalnej
   (np. indeksacji progów).
-- **Dwa typy etapów:** `akumulacja` i `realizacja`. Edytor używa PMT,
+- **Dwa typy etapów:** `accumulation` i `withdrawal`. Edytor używa PMT,
   Asystent — stałego celu budżetu na życie; nie mieszaj trybów. ZUS liczy
   silnik, a etap ZUS zawiera tylko konto `zus`.
-- **Klucze kont są stałe** (`broker`, `gotowka`, `ike`, ...); dla instancji
-  (`lokata:2`) używaj `base_account_key`.
+- **Klucze kont są stałe** (`broker`, `cash`, `ike`, ...); dla instancji
+  (`deposit:2`) używaj `base_account_key`.
 - **Wartości liczbowe** (stawki, limity, ROI) pobieraj z
   `TaxConfig`/`Limits`/`AccountRules`. Nie powtarzaj ich w logice, copy UI
   ani dokumentacji — tooltip z liczbą generuj z configu.

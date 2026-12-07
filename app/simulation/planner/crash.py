@@ -13,7 +13,7 @@ from app.simulation.schemas import SimulationInput, SimulationResult
 from app.simulation.summary import realization_window
 
 # Konta, których nie da się wydać w trakcie planu: ZUS (renta) i nieruchomość.
-_NOT_SPENDABLE = ("zus", "zus:ofe", "nieruchomosc")
+_NOT_SPENDABLE = ("zus", "zus:ofe", "real_estate")
 # Portfel uznajemy za wyczerpany poniżej tej kwoty (szum zaokrągleń solvera).
 _DEPLETED_BELOW = 1_000.0
 

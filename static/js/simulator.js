@@ -59,7 +59,7 @@ function gatherFormData() {
             if (acc !== "ikze" || !card.querySelector('[data-key="annual_contribution"]')) return;
             if (!accounts[acc]) accounts[acc] = {};
             accounts[acc].ikze_limit =
-                ikzeLimitKey(card) === "ikze_annual_self_employed" ? "self_employed" : "etat";
+                ikzeLimitKey(card) === "ikze_annual_self_employed" ? "self_employed" : "employee";
             if (card.dataset.ikzeIncomeAnnual) {
                 accounts[acc].ikze_income_annual = Number(card.dataset.ikzeIncomeAnnual);
             }
@@ -133,7 +133,7 @@ function latestByEndAge(stages) {
 
 function derivedMaxAge(stages) {
     const all = Array.isArray(stages) ? stages : [];
-    const realization = all.filter((stage) => stage.stage_type === "realizacja");
+    const realization = all.filter((stage) => stage.stage_type === "withdrawal");
     const portfolio = realization.filter((stage) =>
         Object.keys(stage.accounts || {}).some((account) => baseAccountKey(account) !== "zus")
     );
@@ -148,12 +148,7 @@ function derivedMaxAge(stages) {
 }
 
 function pensionAge(config) {
-    if (!config || !config.zus) return null;
-    const z = config.zus;
-    if (currentGender() === "k") {
-        return z.wiek_emerytalny_k ?? z.wiek_emerytalny ?? 60;
-    }
-    return z.wiek_emerytalny_m ?? z.wiek_emerytalny ?? 65;
+    return statutoryRetirementAge(config, currentGender());
 }
 
 let simResultsRoot = null;
@@ -390,8 +385,6 @@ function updateEmptyState() {
     document.getElementById("stagesHead")?.classList.toggle("hidden", !hasStages);
 }
 
-const WIZARD_DRAFT_KEY = "fire.wizardDraft";
-const SUPPORTED_WIZARD_DRAFT_VERSION = 3;
 
 function applyWizardDraftIfPresent() {
     const container = document.getElementById("stages-container");
@@ -399,7 +392,7 @@ function applyWizardDraftIfPresent() {
     if (!raw || !container) return false;
     try {
         const draft = JSON.parse(raw);
-        if (Number(draft?.version) !== SUPPORTED_WIZARD_DRAFT_VERSION) {
+        if (Number(draft?.version) !== WIZARD_DRAFT_VERSION) {
             localStorage.removeItem(WIZARD_DRAFT_KEY);
             return false;
         }
@@ -598,19 +591,19 @@ function renderConfigView() {
 
     const skalaBadge = String(Number(USER_CONFIG.year) || 2026);
     root.appendChild(configSection("Skala podatkowa", [
-        configNumberField("kwota_wolna", "Kwota wolna od podatku", USER_CONFIG.kwota_wolna, "Kwota wolna od podatku w skali PIT."),
-        configNumberField("prog", "Próg I", USER_CONFIG.prog, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
-        configNullableNumberField("prog2", "Próg II (3 progi)", USER_CONFIG.prog2, "Drugi próg skali 3-progowej. Puste = skala 2-progowa."),
+        configNumberField("tax_free_amount", "Kwota wolna od podatku", USER_CONFIG.tax_free_amount, "Kwota wolna od podatku w skali PIT."),
+        configNumberField("threshold", "Próg I", USER_CONFIG.threshold, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
+        configNullableNumberField("threshold2", "Próg II (3 progi)", USER_CONFIG.threshold2, "Drugi próg skali 3-progowej. Puste = skala 2-progowa."),
         configPercentField("rate_lower", "Stawka niższa", USER_CONFIG.rate_lower, "Stawka podatku do progu I."),
         configNullablePercentField("rate_middle", "Stawka środkowa", USER_CONFIG.rate_middle, "Stawka między progiem I a II. Puste = skala 2-progowa."),
         configPercentField("rate_upper", "Stawka wyższa", USER_CONFIG.rate_upper, "Stawka podatku powyżej najwyższego progu."),
-        configNumberField("kup", "Koszty uzyskania przychodu", USER_CONFIG.kup, "Roczne koszty uzyskania przychodu pracownika."),
-        configNumberField("kup_50_limit", "Limit 50% KUP", USER_CONFIG.kup_50_limit, "Roczny limit przychodów, do którego przysługują 50% koszty autorskie."),
-        configPercentField("danina_rate", "Danina solidarnościowa", USER_CONFIG.danina_rate, "Stawka daniny solidarnościowej od nadwyżki dochodu ponad próg daniny."),
+        configNumberField("deductible_costs", "Koszty uzyskania przychodu", USER_CONFIG.deductible_costs, "Roczne koszty uzyskania przychodu pracownika."),
+        configNumberField("author_costs_limit", "Limit 50% KUP", USER_CONFIG.author_costs_limit, "Roczny limit przychodów, do którego przysługują 50% koszty autorskie."),
+        configPercentField("solidarity_levy_rate", "Danina solidarnościowa", USER_CONFIG.solidarity_levy_rate, "Stawka daniny solidarnościowej od nadwyżki dochodu ponad próg daniny."),
         configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Jedno założenie o inflacji dla całego planu. Kwoty w wynikach są zawsze w dzisiejszych złotych.\n\nOd inflacji zależą podatek Belki i OKI (liczony od zysku nominalnego) oraz to, ile realnie traci gotówka."),
         configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
         configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to {cfg:oki_nbp_tax_rate|pct} stopy referencyjnej NBP z 31 października roku poprzedniego, nie mniej niż {cfg:oki_rate_floor|pct}. Plan przyjmuje tę stopę na cały horyzont."),
-        configNullablePercentField("prog_indexation", "Indeksacja progów PIT", USER_CONFIG.prog_indexation, "O ile co roku rosną nominalnie kwota wolna, progi, KUP i próg daniny.\n- puste = tyle co inflacja, progi realnie stałe,\n- 0% = progi zamrożone, realnie maleją co roku o inflację.", { zeroIsNull: false }),
+        configNullablePercentField("threshold_indexation", "Indeksacja progów PIT", USER_CONFIG.threshold_indexation, "O ile co roku rosną nominalnie kwota wolna, progi, KUP i próg daniny.\n- puste = tyle co inflacja, progi realnie stałe,\n- 0% = progi zamrożone, realnie maleją co roku o inflację.", { zeroIsNull: false }),
     ], skalaBadge));
 
     root.appendChild(configSection("Limity rocznych wpłat", [
@@ -623,9 +616,9 @@ function renderConfigView() {
 
     const riskFields = [];
     const riskLabels = {
-        spokojny: "Spokojny",
-        zrownowazony: "Rynkowy",
-        dynamiczny: "Dynamiczny",
+        cautious: "Spokojny",
+        balanced: "Rynkowy",
+        dynamic: "Dynamiczny",
     };
     for (const [key, label] of Object.entries(riskLabels)) {
         const profile = USER_CONFIG.risk_profiles?.[key] || {};
@@ -662,14 +655,14 @@ function renderConfigView() {
     ]));
 
     root.appendChild(configSection("ZUS — parametry", [
-        configPercentField("zus.skladka_rate", "Składka emerytalna", USER_CONFIG.zus.skladka_rate, "Część podstawy, która co miesiąc trafia na Twoje konto emerytalne w ZUS."),
+        configPercentField("zus.contribution_rate", "Składka emerytalna", USER_CONFIG.zus.contribution_rate, "Część podstawy, która co miesiąc trafia na Twoje konto emerytalne w ZUS."),
         configPercentField("zus.ofe_rate", "Część składki do OFE", USER_CONFIG.zus.ofe_rate, "Część podstawy, która u członków OFE trafia do funduszu zamiast do ZUS."),
         configNumberField("zus.limit_base_annual", "Limit rocznej podstawy (30×)", USER_CONFIG.zus.limit_base_annual, "Roczna podstawa wymiaru składek (30× przeciętne wynagrodzenie; 0 = brak limitu)."),
-        configPercentField("zus.waloryzacja_skladek", "Waloryzacja składek", USER_CONFIG.zus.waloryzacja_skladek, "Roczna waloryzacja kapitału zgromadzonego w ZUS."),
-        configPercentField("zus.waloryzacja_swiadczenia", "Waloryzacja świadczenia", USER_CONFIG.zus.waloryzacja_swiadczenia, "Roczna waloryzacja wypłacanej emerytury."),
-        configNumberField("zus.wiek_emerytalny_k", "Wiek emerytalny — kobiety", USER_CONFIG.zus.wiek_emerytalny_k, "Powszechny wiek emerytalny kobiet (od 1.10.2017)."),
-        configNumberField("zus.wiek_emerytalny_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.wiek_emerytalny_m, "Powszechny wiek emerytalny mężczyzn (od 1.10.2017)."),
-        configNumberField("zus.min_emerytura", "Emerytura minimalna", USER_CONFIG.zus.min_emerytura, "Najniższa gwarantowana emerytura. Model jej nie dopłaca — tylko ostrzega, gdy emerytura z kapitału jest niższa."),
+        configPercentField("zus.contribution_indexation", "Waloryzacja składek", USER_CONFIG.zus.contribution_indexation, "Roczna waloryzacja kapitału zgromadzonego w ZUS."),
+        configPercentField("zus.pension_indexation", "Waloryzacja świadczenia", USER_CONFIG.zus.pension_indexation, "Roczna waloryzacja wypłacanej emerytury."),
+        configNumberField("zus.retirement_age_f", "Wiek emerytalny — kobiety", USER_CONFIG.zus.retirement_age_f, "Powszechny wiek emerytalny kobiet (od 1.10.2017)."),
+        configNumberField("zus.retirement_age_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.retirement_age_m, "Powszechny wiek emerytalny mężczyzn (od 1.10.2017)."),
+        configNumberField("zus.min_pension", "Emerytura minimalna", USER_CONFIG.zus.min_pension, "Najniższa gwarantowana emerytura. Model jej nie dopłaca — tylko ostrzega, gdy emerytura z kapitału jest niższa."),
     ]));
 
     root.appendChild(configSection("Długowieczność", [
@@ -1342,7 +1335,7 @@ function defaultObligationAges() {
 function hasAccumulationAfterBlock(endAge) {
     if (!Number.isFinite(endAge)) return true;
     return [...document.querySelectorAll(
-        '#stages-container .stage-block[data-stage-type="akumulacja"] .end-age'
+        '#stages-container .stage-block[data-stage-type="accumulation"] .end-age'
     )].some((input) => parseInt(input.value, 10) > endAge);
 }
 
@@ -1459,9 +1452,9 @@ function boostStageAccounts(stage, extraMonthly) {
         0
     );
     if (total <= 0) {
-        const cash = stage.accounts.gotowka || { starting_balance: 0, roi: 0 };
+        const cash = stage.accounts.cash || { starting_balance: 0, roi: 0 };
         cash.annual_contribution = (Number(cash.annual_contribution) || 0) + extraMonthly * 12;
-        stage.accounts.gotowka = cash;
+        stage.accounts.cash = cash;
         return;
     }
     eligible.forEach(([, cfg]) => {
@@ -1472,7 +1465,7 @@ function boostStageAccounts(stage, extraMonthly) {
 
 function hasAccumulationAfterStage(stages, endAge) {
     return stages.some(
-        (stage) => stage.stage_type === "akumulacja"
+        (stage) => stage.stage_type === "accumulation"
             && Number(stage.end_age) > Number(endAge)
     );
 }
@@ -1490,7 +1483,7 @@ function applyObligationStages(stages, obligations) {
             const endAge = Number(obligation.end_age);
             for (let index = 0; index < out.length; index += 1) {
                 const stage = out[index];
-                if (stage.stage_type !== "akumulacja") continue;
+                if (stage.stage_type !== "accumulation") continue;
                 if (Number(stage.start_age) === endAge) {
                     boostStageAccounts(stage, Number(obligation.monthly));
                     break;
@@ -1508,7 +1501,7 @@ function applyObligationStages(stages, obligations) {
                 }
                 if (Number(stage.end_age) === endAge) {
                     const following = out.slice(index + 1)
-                        .find((item) => item.stage_type === "akumulacja");
+                        .find((item) => item.stage_type === "accumulation");
                     if (following) boostStageAccounts(following, Number(obligation.monthly));
                     break;
                 }

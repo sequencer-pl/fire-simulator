@@ -41,7 +41,7 @@ def _logical_realization_groups(
     groups: dict[str, list[StageInput]] = {}
     order: list[str] = []
     for stage in stages:
-        if stage.stage_type != "realizacja":
+        if stage.stage_type != "withdrawal":
             continue
         key = stage.origin_stage_id or f"solo-{id(stage)}"
         if key not in groups:
@@ -85,7 +85,7 @@ def _stage_metrics(
     }
     seen_realization: set[str] = set()
     for stage in data.stages:
-        if stage.stage_type == "akumulacja":
+        if stage.stage_type == "accumulation":
             monthly = sum(
                 _monthly_contribution(name, cfg, data.monthly_gross, data.config)
                 for name, cfg in stage.accounts.items()
@@ -161,7 +161,7 @@ def _lifestyle_averages(
     part_time = 0.0
     for si in data.stages:
         if (
-            si.stage_type == "realizacja"
+            si.stage_type == "withdrawal"
             and si.part_time_net_monthly > 0
             and si.start_age < end_age
             and si.end_age > start_age
@@ -179,10 +179,10 @@ def _average_obligations(
 
 def _zus_indexation(data: SimulationInput, zus_stage: StageInput | None) -> float:
     if zus_stage is not None:
-        override = zus_stage.accounts["zus"].waloryzacja_swiadczenia
+        override = zus_stage.accounts["zus"].pension_indexation
         if override is not None:
             return override
-    return data.config.zus.waloryzacja_swiadczenia
+    return data.config.zus.pension_indexation
 
 
 def _projected_zus_values(
@@ -225,7 +225,7 @@ def _phase_metrics(
         return []
 
     accumulation_stages = sorted(
-        (stage for stage in data.stages if stage.stage_type == "akumulacja"),
+        (stage for stage in data.stages if stage.stage_type == "accumulation"),
         key=lambda stage: (stage.start_age, stage.end_age),
     )
     realizations = [
@@ -463,11 +463,11 @@ def _accumulation_phases(
     phases: list[AccumulationPhase] = []
     years_by_age = {year.age: year for year in result.years}
     first_accum_start = min(
-        (stage.start_age for stage in data.stages if stage.stage_type == "akumulacja"),
+        (stage.start_age for stage in data.stages if stage.stage_type == "accumulation"),
         default=None,
     )
     for stage in sorted(data.stages, key=lambda item: (item.start_age, item.end_age)):
-        if stage.stage_type != "akumulacja":
+        if stage.stage_type != "accumulation":
             continue
         stage_years = max(0, stage.end_age - stage.start_age)
         if stage_years <= 0:
@@ -532,7 +532,7 @@ def _account_phases(
     accum_start: dict[str, int] = {}
     accum_stage: dict[str, StageInput] = {}
     for si in data.stages:
-        if si.stage_type != "akumulacja":
+        if si.stage_type != "accumulation":
             continue
         for acc, cfg in si.accounts.items():
             # Konta dodane w locie po wcześniejszym zwrocie (broker/lokata)
@@ -752,7 +752,7 @@ def _extend_chart_to_100(
         (
             si
             for si in chart_data.stages
-            if si.stage_type == "realizacja" and "zus" in si.accounts
+            if si.stage_type == "withdrawal" and "zus" in si.accounts
         ),
         None,
     )
@@ -762,7 +762,7 @@ def _extend_chart_to_100(
         start = min(data.max_age + 1, max_age)
         chart_data.stages.append(
             StageInput(
-                stage_type="realizacja",
+                stage_type="withdrawal",
                 name="",
                 start_age=start,
                 end_age=max_age + 1,
@@ -885,14 +885,14 @@ def _extend_chart_for_simulator(
     zus_ends = [
         stage.end_age
         for stage in data.stages
-        if stage.stage_type == "realizacja" and "zus" in stage.accounts
+        if stage.stage_type == "withdrawal" and "zus" in stage.accounts
     ]
     if not zus_ends or max(zus_ends) <= data.max_age + 1:
         return projection
     # Nie przedłużaj wykresu, jeśli po horyzoncie działa jeszcze etap
     # z portfelem — wtedy limity/cele mogłyby się różnić od oryginału.
     portfolio_after = any(
-        stage.stage_type == "realizacja"
+        stage.stage_type == "withdrawal"
         and stage.end_age > data.max_age + 1
         and any(base_account_key(account) != "zus" for account in stage.accounts)
         for stage in data.stages

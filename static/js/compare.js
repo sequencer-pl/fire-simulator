@@ -2,8 +2,6 @@
 // werdykt, karty legendy, tabela z deltami, wykresy, gantt, kamienie milowe.
 // $, show, escapeHtml, fmtMoney, iconSvg — wspólne helpery z base.html.
 
-const WIZARD_DRAFT_KEY = "fire.wizardDraft";
-const WIZARD_DRAFT_VERSION = 3;
 let currentSims = [];
 
 function cssVar(name) {

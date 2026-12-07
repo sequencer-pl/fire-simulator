@@ -4,16 +4,16 @@
 // --- Drzewo kroków ----------------------------------------------------------
 
 const WZ_RISK_STRATEGY = {
-    spokojny: "konserwatywna",
-    zrownowazony: "zbilansowana",
-    dynamiczny: "agresywna",
+    cautious: "conservative",
+    balanced: "balanced",
+    dynamic: "aggressive",
 };
 function wzRiskProfile() {
-    return wzRadio("wzRiskProfile", "zrownowazony");
+    return wzRadio("wzRiskProfile", "balanced");
 }
 
 function wzStrategyForRisk() {
-    return WZ_RISK_STRATEGY[wzRiskProfile()] || "zbilansowana";
+    return WZ_RISK_STRATEGY[wzRiskProfile()] || "balanced";
 }
 
 function wzOptimizeMode() {
@@ -26,7 +26,7 @@ function wzIsAutoPlan() {
 
 function wzStepOrder() {
     const employment = wzEmployment();
-    const paidStep = employment === "etat" ? ["etat"] : employment === "b2b" ? ["b2b"] : [];
+    const paidStep = employment === "employee" ? ["employee"] : employment === "b2b" ? ["b2b"] : [];
     return [
         "cel",
         "profil",
@@ -43,15 +43,15 @@ function wzStepOrder() {
 // Nazwy ze słowniczka (DESIGN §7) są kanoniczne — UI normalizuje etykiety
 // z odpowiedzi API, żeby nie wracały warianty „kryzysowy/bazowy/optymistyczny”.
 const WZ_SCENARIO_LABELS = {
-    konserwatywne: "Bessa",
-    realne: "Realne",
-    optymistyczne: "Hossa",
+    conservative: "Bessa",
+    base: "Realne",
+    optimistic: "Hossa",
 };
 
 const WZ_STEP_LABELS = {
     cel: "Cel",
     profil: "Profil",
-    etat: "Etat",
+    employee: "Etat",
     b2b: "B2B",
     zus: "ZUS i OFE",
     oszczednosci: "Oszczędności",
@@ -260,20 +260,20 @@ function wzSyncOfeBox() {
 }
 
 function wzSyncB2bRows() {
-    const form = wzRadio("wzB2bTaxForm", "ryczalt");
-    const zus = wzRadio("wzB2bZusMode", "duzy");
-    wzEl("wzB2bLumpRow")?.classList.toggle("hidden", form !== "ryczalt");
+    const form = wzRadio("wzB2bTaxForm", "lump_sum");
+    const zus = wzRadio("wzB2bZusMode", "full");
+    wzEl("wzB2bLumpRow")?.classList.toggle("hidden", form !== "lump_sum");
     wzEl("wzB2bCustomZusRow")?.classList.toggle("hidden", zus !== "custom");
-    const showMonths = zus === "ulga" || zus === "maly";
+    const showMonths = zus === "startup_relief" || zus === "preferential";
     wzEl("wzB2bZusMonthsRow")?.classList.toggle("hidden", !showMonths);
     if (showMonths && zus !== wzB2bZusModePrev) {
         const input = wzEl("wzB2bZusMonths");
-        if (input) input.value = zus === "ulga" ? "6" : "24";
+        if (input) input.value = zus === "startup_relief" ? "6" : "24";
     }
     wzB2bZusModePrev = zus;
     const costsHint = wzEl("wzB2bCostsHint");
     if (costsHint) {
-        costsHint.textContent = form === "ryczalt"
+        costsHint.textContent = form === "lump_sum"
             ? "Na ryczałcie koszty nie zmniejszają podatku ani składki zdrowotnej, tylko kwotę na rękę."
             : "Koszty zmniejszają dochód, a razem z nim podatek i składkę zdrowotną.";
     }
@@ -586,7 +586,7 @@ function wzUpdateSalaryLabels() {
             ? "Kwota na rękę po ZUS i podatku (zł/mies.)"
             : "Przychód z faktur brutto (zł/mies.)";
     }
-    if (employment !== "etat") wzHideSalaryPreview(wzEl("wzEtatSalaryPreview"));
+    if (employment !== "employee") wzHideSalaryPreview(wzEl("wzEtatSalaryPreview"));
     if (employment !== "b2b") wzHideSalaryPreview(wzEl("wzB2bSalaryPreview"));
 }
 
@@ -660,7 +660,7 @@ function wzSyncPayrollPrograms() {
     if (wzEl("wzPpkRates")) wzEl("wzPpkRates").hidden = ppkState !== "active";
     if (wzEl("wzPpeRates")) wzEl("wzPpeRates").hidden = ppeState !== "active";
 
-    const etat = employment === "etat";
+    const etat = employment === "employee";
     const showPpk = !etat || ppkState !== "never";
     const showPpe = !etat || ppeState !== "never";
     wzEl("wzPpkBalanceField")?.classList.toggle("hidden", !showPpk);
@@ -671,7 +671,7 @@ function wzSyncPayrollPrograms() {
 
 function wzMonthlySalaryValue() {
     const employment = wzEmployment();
-    if (employment === "etat") {
+    if (employment === "employee") {
         const amount = wzNum("wzEtatSalary", 0);
         return wzEtatPeriod() === "year" ? amount / 12 : amount;
     }
@@ -681,7 +681,7 @@ function wzMonthlySalaryValue() {
 
 function wzSalaryMode() {
     const employment = wzEmployment();
-    if (employment === "etat") return wzRadio("wzEtatSalaryMode", "gross");
+    if (employment === "employee") return wzRadio("wzEtatSalaryMode", "gross");
     if (employment === "b2b") return wzRadio("wzB2bSalaryMode", "gross");
     return "gross";
 }
@@ -695,8 +695,8 @@ function wzB2bSicknessValue() {
 }
 
 function wzB2bZusMonthsLeft() {
-    const mode = wzRadio("wzB2bZusMode", "duzy");
-    if (mode !== "ulga" && mode !== "maly") return 0;
+    const mode = wzRadio("wzB2bZusMode", "full");
+    if (mode !== "startup_relief" && mode !== "preferential") return 0;
     const value = parseInt(wzEl("wzB2bZusMonths")?.value, 10);
     return Number.isFinite(value) ? Math.max(0, Math.min(36, value)) : 0;
 }
@@ -711,18 +711,18 @@ function wzScheduleSalaryPreview() {
 function wzSalaryRequestBody() {
     const employment = wzEmployment();
     const amount = wzMonthlySalaryValue();
-    if (employment === "niepracujacy" || amount <= 0) return null;
+    if (employment === "not_working" || amount <= 0) return null;
     const body = {
         salary_mode: wzSalaryMode(),
         amount,
         employment,
-        use_ppk: employment === "etat" && wzPayrollState("wzPpkState") === "active",
+        use_ppk: employment === "employee" && wzPayrollState("wzPpkState") === "active",
         ppk_employee_pct: wzPayrollRateValue("wzPpkEmployeePct", 2.0) / 100,
     };
     if (employment === "b2b") {
-        body.b2b_tax_form = wzRadio("wzB2bTaxForm", "ryczalt");
+        body.b2b_tax_form = wzRadio("wzB2bTaxForm", "lump_sum");
         body.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate", "0.12"));
-        body.b2b_zus_mode = wzRadio("wzB2bZusMode", "duzy");
+        body.b2b_zus_mode = wzRadio("wzB2bZusMode", "full");
         body.b2b_custom_zus_base = wzNum(
             "wzB2bCustomZus",
             Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
@@ -825,7 +825,7 @@ function wzSalaryLabel(mode, employment) {
 }
 
 function wzSalaryInputPeriod() {
-    return wzEmployment() === "etat" ? wzEtatPeriod() : "month";
+    return wzEmployment() === "employee" ? wzEtatPeriod() : "month";
 }
 
 function wzSalaryPreviewBlock(monthly, label, approximate, inputPeriod) {
@@ -847,9 +847,9 @@ function wzRenderSalaryHint() {
     const employment = wzEmployment();
     const etatBox = wzEl("wzEtatSalaryPreview");
     const b2bBox = wzEl("wzB2bSalaryPreview");
-    if (employment !== "etat") wzHideSalaryPreview(etatBox);
+    if (employment !== "employee") wzHideSalaryPreview(etatBox);
     if (employment !== "b2b") wzHideSalaryPreview(b2bBox);
-    const box = employment === "etat" ? etatBox : employment === "b2b" ? b2bBox : null;
+    const box = employment === "employee" ? etatBox : employment === "b2b" ? b2bBox : null;
     if (!box) return;
     if (!wzSalaryPreview || wzSalaryPreview.key !== wzCurrentSalaryPreviewKey()) {
         wzHideSalaryPreview(box);
@@ -882,9 +882,9 @@ function wzApplySalaryModeConversion() {
     const mode = body.salary_mode;
     const monthly = mode === "gross" ? Number(preview.gross) : Number(preview.net);
     if (!Number.isFinite(monthly) || monthly <= 0) return;
-    const annual = wzEmployment() === "etat" && wzEtatPeriod() === "year";
-    const input = wzEmployment() === "etat" ? wzEl("wzEtatSalary") : wzEl("wzB2bSalary");
-    const range = wzEmployment() === "etat" ? wzEl("wzEtatSalaryRange") : wzEl("wzB2bSalaryRange");
+    const annual = wzEmployment() === "employee" && wzEtatPeriod() === "year";
+    const input = wzEmployment() === "employee" ? wzEl("wzEtatSalary") : wzEl("wzB2bSalary");
+    const range = wzEmployment() === "employee" ? wzEl("wzEtatSalaryRange") : wzEl("wzB2bSalaryRange");
     if (!input) return;
     const value = Math.max(0, Math.round(annual ? monthly * 12 : monthly));
     const displayedMonthly = annual ? value / 12 : value;
@@ -936,7 +936,7 @@ function wzUpdateSavingsHint() {
         }
     }
     let msg = "";
-    if (employment === "niepracujacy" && savings > 0) {
+    if (employment === "not_working" && savings > 0) {
         msg = "Nie pracujesz — upewnij się, że masz inne źródło finansowania tych wpłat.";
     } else if (employment === "b2b" && gross > 0 && savings > gross) {
         msg = `Odkładasz więcej, niż wynosi miesięczny przychód (${fmtMoney(gross)} zł/mc).`;

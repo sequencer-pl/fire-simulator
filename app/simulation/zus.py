@@ -36,7 +36,7 @@ def _estimate_zus_pension(
         state.start_year + (age - state.start_age) if state is not None else config.year
     )
     for si in active_stages:
-        if si.stage_type != "realizacja" or "zus" not in si.accounts:
+        if si.stage_type != "withdrawal" or "zus" not in si.accounts:
             continue
         cfg = si.accounts["zus"]
         # Manual pension override — use it directly.
@@ -53,12 +53,12 @@ def _estimate_zus_pension(
             )
             return (capital / months * MONTHS_PER_YEAR) if months > 0 else 0.0
         if "zus" in zus_pensions:
-            waloryzacja = (
-                cfg.waloryzacja_swiadczenia
-                if cfg.waloryzacja_swiadczenia is not None
-                else zus_cfg.waloryzacja_swiadczenia
+            indexation = (
+                cfg.pension_indexation
+                if cfg.pension_indexation is not None
+                else zus_cfg.pension_indexation
             )
-            return zus_pensions["zus"] * (1 + waloryzacja) * MONTHS_PER_YEAR
+            return zus_pensions["zus"] * (1 + indexation) * MONTHS_PER_YEAR
     return 0.0
 
 
@@ -73,23 +73,31 @@ def _accumulate_zus(
     base_annual = resolve_base(cfg, monthly_gross) * MONTHS_PER_YEAR
     cap = zus_cfg.limit_base_annual
     capped = min(base_annual, cap) if cap and cap > 0 else base_annual
-    total_contrib = capped * zus_cfg.skladka_rate
+    total_contrib = capped * zus_cfg.contribution_rate
 
     if cfg.get("ofe_member"):
         if "zus:ofe" not in balances and cfg.get("starting_balance_ofe", 0.0) > 0:
             balances["zus:ofe"] = cfg["starting_balance_ofe"]
         ofe_contrib = capped * zus_cfg.ofe_rate
         zus_contrib = total_contrib - ofe_contrib
-        skladki_param = cfg.get("waloryzacja_skladek")
-        waloryzacja = skladki_param if skladki_param is not None else zus_cfg.waloryzacja_skladek
-        balances["zus"] = balances.get("zus", 0.0) * (1 + waloryzacja) + zus_contrib
+        indexation_param = cfg.get("contribution_indexation")
+        indexation = (
+            indexation_param
+            if indexation_param is not None
+            else zus_cfg.contribution_indexation
+        )
+        balances["zus"] = balances.get("zus", 0.0) * (1 + indexation) + zus_contrib
         balances["zus:ofe"] = (
             balances.get("zus:ofe", 0.0) * (1 + cfg.get("roi", DEFAULT_ROI)) + ofe_contrib
         )
     else:
-        skladki_param = cfg.get("waloryzacja_skladek")
-        waloryzacja = skladki_param if skladki_param is not None else zus_cfg.waloryzacja_skladek
-        balances["zus"] = balances.get("zus", 0.0) * (1 + waloryzacja) + total_contrib
+        indexation_param = cfg.get("contribution_indexation")
+        indexation = (
+            indexation_param
+            if indexation_param is not None
+            else zus_cfg.contribution_indexation
+        )
+        balances["zus"] = balances.get("zus", 0.0) * (1 + indexation) + total_contrib
 
 
 def _convert_zus(
@@ -104,9 +112,9 @@ def _convert_zus(
     """Convert capital to pension at the start of the realization stage.
 
     Pension = capital / SDTZ(age). Injecting it into the stage config as
-    monthly_pension causes RealizacjaStage to treat it as a regular
+    monthly_pension causes WithdrawalStage to treat it as a regular
     benefit. After conversion the capital is zeroed out, and the benefit
-    is annually adjusted by waloryzacja_swiadczenia.
+    is annually adjusted by pension_indexation.
     """
     cfg = accounts_config["zus"]
     if cfg.get("monthly_pension", 0.0) > 0:
@@ -121,14 +129,14 @@ def _convert_zus(
         )
         zus_pensions["zus"] = capital / months if months > 0 else 0.0
     elif "zus" in zus_pensions:
-        swiadczenia_param = cfg.get("waloryzacja_swiadczenia")
-        waloryzacja = (
-            swiadczenia_param if swiadczenia_param is not None else zus_cfg.waloryzacja_swiadczenia
+        indexation_param = cfg.get("pension_indexation")
+        indexation = (
+            indexation_param if indexation_param is not None else zus_cfg.pension_indexation
         )
-        zus_pensions["zus"] = zus_pensions["zus"] * (1 + waloryzacja)
+        zus_pensions["zus"] = zus_pensions["zus"] * (1 + indexation)
     cfg["monthly_pension"] = zus_pensions.get("zus", 0.0)
 
 
 def _pension_age(config: TaxConfig, gender: str) -> int:
     """Statutory retirement age by gender (women 60, men 65, since 1.10.2017)."""
-    return config.zus.wiek_emerytalny_k if gender == "k" else config.zus.wiek_emerytalny_m
+    return config.zus.retirement_age_f if gender == "f" else config.zus.retirement_age_m

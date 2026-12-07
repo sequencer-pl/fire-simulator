@@ -27,15 +27,15 @@ test("IKZE: cel zwrotu jest wymagany, auto-dodaje konto i blokuje symulację", a
     await ikzeCard.locator('[data-key="annual_contribution"]').fill("11304");
     await expect(page.locator("#simulateBtn")).toBeDisabled();
 
-    await select.selectOption("lokata");
-    const lokataCard = page.locator('.account-card[data-account="lokata"]');
+    await select.selectOption("deposit");
+    const lokataCard = page.locator('.account-card[data-account="deposit"]');
     await expect(lokataCard).toBeVisible();
     await expect(lokataCard).toContainText("pochodzi ze zwrotu ulgi IKZE");
     await expect(page.locator("#simulateBtn")).toBeEnabled();
 
     let payload = await page.evaluate(() => gatherFormData());
-    expect(payload.stages[0].accounts.ikze.ikze_refund_target).toBe("lokata");
-    expect(payload.stages[0].accounts.lokata).toBeDefined();
+    expect(payload.stages[0].accounts.ikze.ikze_refund_target).toBe("deposit");
+    expect(payload.stages[0].accounts.deposit).toBeDefined();
 
     // Usunięcie konta-celu czyści wybór i znowu blokuje symulację.
     await lokataCard.locator(".remove-account-btn").click();
@@ -53,12 +53,12 @@ test("nazwa etapu z importu jest escapowana", async ({ page }) => {
     await page.goto("/sim", { waitUntil: "networkidle" });
     const evil = '"><img src=x onerror=alert(1)>';
     const payload = {
-        schema: "fire-simulation/v1",
+        schema: "fire-simulation/v2",
         name: "xss",
         input: {
             stages: [
                 {
-                    stage_type: "akumulacja",
+                    stage_type: "accumulation",
                     name: evil,
                     start_age: 40,
                     end_age: 41,
@@ -96,6 +96,6 @@ test("nazwa etapu z importu jest escapowana", async ({ page }) => {
     ]);
     expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
     const exported = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    expect(exported.schema).toBe("fire-simulation/v1");
+    expect(exported.schema).toBe("fire-simulation/v2");
     expect(exported.input.stages.length).toBeGreaterThan(0);
 });

@@ -188,7 +188,7 @@ test("capital pills add repeatable accounts with editable names and configured R
     for (let step = 1; step < 6; step += 1) await page.locator("#wzNextBtn").click();
     await expect(page.locator('.wz-step[data-step-id="kapital"]')).toBeVisible();
 
-    const addDeposit = page.locator('.wz-add-multi[data-base="lokata"]');
+    const addDeposit = page.locator('.wz-add-multi[data-base="deposit"]');
     await expect(addDeposit).toContainText("Lokata");
     await expect(addDeposit).not.toContainText("Dodaj");
     await expect(addDeposit).not.toHaveClass(/has-items/);
@@ -196,7 +196,7 @@ test("capital pills add repeatable accounts with editable names and configured R
     await addDeposit.click();
     await expect(addDeposit).toHaveClass(/has-items/);
     await expect(addDeposit.locator(".wz-add-count")).toBeHidden();
-    const first = page.locator('#wzSafeList .wz-cap-row[data-account="lokata"]');
+    const first = page.locator('#wzSafeList .wz-cap-row[data-account="deposit"]');
     await expect(first.locator(".wz-cap-name-display")).toHaveText("Lokata");
     await expect(first.locator(".wz-cap-roi")).not.toHaveValue("");
     await expect(first.locator(".wz-cap-roi-note")).toHaveCount(0);
@@ -213,7 +213,7 @@ test("capital pills add repeatable accounts with editable names and configured R
     await expect(first.locator(".wz-cap-name-display")).toHaveText("Lokata wakacyjna");
 
     await addDeposit.click();
-    const second = page.locator('#wzSafeList .wz-cap-row[data-account="lokata:2"]');
+    const second = page.locator('#wzSafeList .wz-cap-row[data-account="deposit:2"]');
     await expect(second.locator(".wz-cap-name-display")).toHaveText("Lokata #2");
     await expect(addDeposit.locator(".wz-add-count")).toHaveText("×2");
     await expect(addDeposit.locator(".wz-add-count")).toBeVisible();
@@ -228,8 +228,8 @@ test("capital pills add repeatable accounts with editable names and configured R
     await expect(addDeposit).not.toHaveClass(/has-items/);
 
     const roiState = await page.evaluate(() => {
-        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="lokata"]');
-        return wzCollectCapital().roiOverrides.lokata || null;
+        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="deposit"]');
+        return wzCollectCapital().roiOverrides.deposit || null;
     });
     expect(roiState).toBeNull();
 });
@@ -252,11 +252,11 @@ test("step 8 allows a manual product split and submits the edited shares", async
     const amounts = page.locator(".wz-manual-amount");
     for (let index = 0; index < await amounts.count(); index += 1) await amounts.nth(index).fill("0");
     await page.locator('.wz-manual-amount[data-account="broker"]').fill(String(pool * 0.7));
-    await page.locator('.wz-manual-fill[data-account="lokata"]').click();
+    await page.locator('.wz-manual-fill[data-account="deposit"]').click();
 
     const submitted = await page.evaluate(() => wzCollectAnswers().allocations);
     expect(submitted.broker).toBeCloseTo(70, 9);
-    expect(submitted.lokata).toBeCloseTo(30, 9);
+    expect(submitted.deposit).toBeCloseTo(30, 9);
     await expect(page.locator("#wzManualSum")).toContainText("Przydzielono");
     await expect(page.locator(".wz-manual-cash-row")).toContainText("0 zł/mies.");
     await expectNoHorizontalOverflow(page);
@@ -264,7 +264,7 @@ test("step 8 allows a manual product split and submits the edited shares", async
     await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     expect(submittedAllocations.broker).toBeCloseTo(70, 9);
-    expect(submittedAllocations.lokata).toBeCloseTo(30, 9);
+    expect(submittedAllocations.deposit).toBeCloseTo(30, 9);
 
     await expect(page.locator("#wzFooter #wzExportBtn")).toBeVisible();
     if (page.viewportSize().width <= 640) {
@@ -280,7 +280,7 @@ test("step 8 allows a manual product split and submits the edited shares", async
     ]);
     expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
     const exported = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    expect(exported.schema).toBe("fire-simulation/v1");
+    expect(exported.schema).toBe("fire-simulation/v2");
     expect(exported.source).toBe("wizard");
     expect(exported.meta.allocation_mode).toBe("manual");
     expect(exported.meta.allocations.broker).toBeCloseTo(70, 9);
@@ -316,13 +316,13 @@ test("manual split in zł respects account caps, free pool and never steals from
     await expect(amount("broker")).toHaveValue("3600");
 
     // Lokata bierze tylko wolną pulę; broker zostaje na 3600 zł.
-    await amount("lokata").fill("2000");
+    await amount("deposit").fill("2000");
     await expect(amount("broker")).toHaveValue("3600");
-    await expect(amount("lokata")).toHaveValue("1000");
+    await expect(amount("deposit")).toHaveValue("1000");
     await expect(page.locator(".wz-manual-cash-row")).toContainText("0 zł/mies.");
 
     // IKE nie przekroczy limitu, nawet z „+reszta”.
-    await amount("lokata").fill("0");
+    await amount("deposit").fill("0");
     await page.locator('.wz-manual-fill[data-account="ike"]').click();
     await expect(amount("ike")).toHaveValue(String(Math.min(ikeCap, 1000)));
 
@@ -381,7 +381,7 @@ test("PPK/PPE choices are independent and balances live in the capital step", as
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.locator("#wzNextBtn").click();
     await page.locator("#wzNextBtn").click();
-    await expect(page.locator('.wz-step[data-step-id="etat"]')).toBeVisible();
+    await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
 
     await page.locator('label:has(input[name="wzPpkState"][value="active"])').click();
     await page.locator('label:has(input[name="wzPpeState"][value="active"])').click();
@@ -412,11 +412,11 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     await page.locator("#wzNextBtn").click();
     await expect(page.locator('.wz-step[data-step-id="b2b"]')).toBeVisible();
 
-    await expect(page.locator('input[name="wzB2bTaxForm"]:checked')).toHaveValue("ryczalt");
+    await expect(page.locator('input[name="wzB2bTaxForm"]:checked')).toHaveValue("lump_sum");
     const formOrder = await page.locator('input[name="wzB2bTaxForm"]').evaluateAll(
         (els) => els.map((el) => el.value)
     );
-    expect(formOrder).toEqual(["ryczalt", "skala", "liniowy"]);
+    expect(formOrder).toEqual(["lump_sum", "scale", "flat"]);
 
     const lumpOrder = await page.locator('input[name="wzB2bLumpRate"]').evaluateAll(
         (els) => els.map((el) => el.value)
@@ -426,10 +426,10 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     await expect(page.locator("#wzB2bCosts")).toBeVisible();
     await expect(page.locator('label:has(input[name="wzB2bSickness"][value="yes"])')).toBeVisible();
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
-    await page.locator('label:has(input[name="wzB2bZusMode"][value="ulga"])').click();
+    await page.locator('label:has(input[name="wzB2bZusMode"][value="startup_relief"])').click();
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeVisible();
     await expect(page.locator("#wzB2bZusMonths")).toHaveValue("6");
-    await page.locator('label:has(input[name="wzB2bZusMode"][value="duzy"])').click();
+    await page.locator('label:has(input[name="wzB2bZusMode"][value="full"])').click();
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
 
     const overlaps = (a, b) => !(

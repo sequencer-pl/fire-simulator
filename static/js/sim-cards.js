@@ -35,8 +35,8 @@ function limitButtonsHtml(accountKey, fieldKey) {
 
 const FIELD_DEFAULTS = {
     zus: {
-        waloryzacja_skladek: () => CONFIG?.zus?.waloryzacja_skladek ?? 0,
-        waloryzacja_swiadczenia: () => CONFIG?.zus?.waloryzacja_swiadczenia ?? 0,
+        contribution_indexation: () => CONFIG?.zus?.contribution_indexation ?? 0,
+        pension_indexation: () => CONFIG?.zus?.pension_indexation ?? 0,
         roi: () => CONFIG?.accounts?.zus?.default_roi ?? 0.04,
     },
     ppk: {
@@ -48,14 +48,14 @@ const FIELD_DEFAULTS = {
         employer_pct: 0.035,
         roi: () => CONFIG?.accounts?.ppe?.default_roi ?? 0.04,
     },
-    lokata: {
-        lokata_term_months: 12,
-        roi: () => CONFIG?.accounts?.lokata?.default_roi ?? 0.018,
+    deposit: {
+        deposit_term_months: 12,
+        roi: () => CONFIG?.accounts?.deposit?.default_roi ?? 0.018,
     },
-    nieruchomosc: {
+    real_estate: {
         rental_income_monthly: 0,
         liquidation_age: 0,
-        roi: () => CONFIG?.accounts?.nieruchomosc?.default_roi ?? 0.015,
+        roi: () => CONFIG?.accounts?.real_estate?.default_roi ?? 0.015,
     },
     ike: {
         vehicle: "broker",
@@ -90,7 +90,7 @@ function fieldDefault(accountKey, key) {
 function applyZusWaloryzacjaDefaults() {
     if (!CONFIG || !CONFIG.zus) return;
     document.querySelectorAll('.account-card[data-account="zus"]').forEach((card) => {
-        ["waloryzacja_skladek", "waloryzacja_swiadczenia"].forEach((key) => {
+        ["contribution_indexation", "pension_indexation"].forEach((key) => {
             const input = card.querySelector(`[data-key="${key}"]`);
             if (input && !parseFloat(input.value)) {
                 input.value = (CONFIG.zus[key] ?? 0) * 100;
@@ -150,7 +150,7 @@ function createAccountCard(stageType, accountKey, accountData) {
                 <div class="field" ${visibleWhen}>
                     <label>${fieldLabelHtml(fieldDef)}</label>
                     <div class="segmented">
-                        <label class="seg-option gender-option"><input type="radio" name="${uid}" value="k" /> Kobieta</label>
+                        <label class="seg-option gender-option"><input type="radio" name="${uid}" value="f" /> Kobieta</label>
                         <label class="seg-option gender-option"><input type="radio" name="${uid}" value="m" checked /> Mężczyzna</label>
                     </div>
                 </div>
@@ -211,7 +211,7 @@ function createAccountCard(stageType, accountKey, accountData) {
     const displayTitle = initialCustomName.trim() || meta.label;
     const headerTip = tipLabelHtml(displayTitle, meta.description, meta.url);
     const addInstanceBtnHtml =
-        isMulti && stageType === "akumulacja"
+        isMulti && stageType === "accumulation"
             ? `<button type="button" class="btn btn-ghost btn-sm add-instance-btn" title="Dodaj kolejne niezależne konto tego typu (np. drugą lokatę w innym banku lub drugiego brokera o innym ROI)" aria-label="Dodaj kolejne konto ${escapeHtml(meta.label)}">${iconSvg("plus")}<span>Kolejne</span></button>`
             : "";
     const customNameFieldHtml = isMulti
@@ -240,7 +240,7 @@ function createAccountCard(stageType, accountKey, accountData) {
             const stageBlock = card.closest(".stage-block");
             if (stageBlock) updateStageName(stageBlock);
             const container = document.getElementById("stages-container");
-            if (stageType === "akumulacja") refreshRealizationToggles(container);
+            if (stageType === "accumulation") refreshRealizationToggles(container);
         });
     }
 
@@ -300,7 +300,7 @@ function createAccountCard(stageType, accountKey, accountData) {
         syncIkzeRefundTargets(stageBlock);
         const container = document.getElementById("stages-container");
         updateStageHints(container);
-        if (stageTypeOf(stageBlock) === "akumulacja") refreshRealizationToggles(container);
+        if (stageTypeOf(stageBlock) === "accumulation") refreshRealizationToggles(container);
     });
 
     // Dochód do ulgi IKZE wylicza Asystent (np. dochód z B2B na skali).

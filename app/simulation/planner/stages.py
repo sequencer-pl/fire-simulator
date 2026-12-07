@@ -56,9 +56,9 @@ def _b2b_zus_base(a: WizardAnswers, config: TaxConfig) -> float:
 
 def _ikze_regime_for_answers(a: WizardAnswers) -> tuple[str, float]:
     if a.employment == "b2b":
-        if a.b2b_tax_form == "liniowy":
+        if a.b2b_tax_form == "flat":
             return "flat_19", 0.19
-        if a.b2b_tax_form == "ryczalt":
+        if a.b2b_tax_form == "lump_sum":
             return "lump_sum", a.b2b_lump_rate
     return "scale", 0.12
 
@@ -83,23 +83,23 @@ def _build_accum_stage_accounts(
         cfg = _base_account(a, name, starting, _roi(a, name, config))
         cfg["annual_contribution"] = contrib
         if name == "ikze":
-            cfg["ikze_limit"] = "self_employed" if a.employment == "b2b" else "etat"
+            cfg["ikze_limit"] = "self_employed" if a.employment == "b2b" else "employee"
             cfg["monthly_base"] = gross
             cfg["ikze_tax_regime"] = regime
             cfg["ikze_lump_sum_rate"] = lump_rate
             if regime == "scale":
                 cfg["ikze_income_annual"] = _ikze_taxable_income(a, config, gross)
         accum_accounts[name] = AccountConfig(**cfg)
-    if a.use_nieruchomosc or a.capital.get("nieruchomosc", 0.0) > 0:
-        re_start = a.capital.get("nieruchomosc", 0.0) if include_starting else 0.0
-        re_cfg = _base_account(a, "nieruchomosc", re_start, _roi(a, "nieruchomosc", config))
+    if a.use_real_estate or a.capital.get("real_estate", 0.0) > 0:
+        re_start = a.capital.get("real_estate", 0.0) if include_starting else 0.0
+        re_cfg = _base_account(a, "real_estate", re_start, _roi(a, "real_estate", config))
         re_cfg["rental_income_monthly"] = a.real_estate_rental_monthly
         re_cfg["liquidation_age"] = a.real_estate_liquidation_age
-        accum_accounts["nieruchomosc"] = AccountConfig(**re_cfg)
-    if cash_present or alloc.get("gotowka", 0.0) >= TINY_CASH_ANNUAL:
-        accum_accounts["gotowka"] = AccountConfig(
-            starting_balance=a.capital.get("gotowka", 0.0) if include_starting else 0.0,
-            annual_contribution=alloc.get("gotowka", 0.0),
+        accum_accounts["real_estate"] = AccountConfig(**re_cfg)
+    if cash_present or alloc.get("cash", 0.0) >= TINY_CASH_ANNUAL:
+        accum_accounts["cash"] = AccountConfig(
+            starting_balance=a.capital.get("cash", 0.0) if include_starting else 0.0,
+            annual_contribution=alloc.get("cash", 0.0),
             roi=0.0,
         )
     ppk_active = employed and payroll_contributions and a.use_ppk and a.ppk_contributions
@@ -137,7 +137,7 @@ def _build_accum_stage_accounts(
         elif a.employment == "b2b" and employed:
             zus_base = (
                 _b2b_zus_base(a, config)
-                if a.b2b_tax_form is not None or a.b2b_zus_mode != "duzy"
+                if a.b2b_tax_form is not None or a.b2b_zus_mode != "full"
                 else min(gross, config.zus.b2b_base_monthly)
             )
             # B2B ma zawsze jawną podstawę — także 0 zł przy uldze na start.
@@ -182,9 +182,9 @@ def _boost_stage_contributions(
             weights[name] = monthly
 
     def add_to_cash(amount: float) -> None:
-        cash = boosted.accounts.get("gotowka")
+        cash = boosted.accounts.get("cash")
         if cash is None:
-            boosted.accounts["gotowka"] = AccountConfig(
+            boosted.accounts["cash"] = AccountConfig(
                 annual_contribution=round(amount, 2),
                 roi=0.0,
             )
@@ -241,7 +241,7 @@ def _split_realization_for_obligations(
 
     result: list[StageInput] = []
     for stage in stages:
-        if stage.stage_type != "realizacja" or "zus" in stage.accounts:
+        if stage.stage_type != "withdrawal" or "zus" in stage.accounts:
             result.append(stage)
             continue
         boundaries = {stage.start_age, stage.end_age}
@@ -294,7 +294,7 @@ def _has_accumulation_after(stages: list[StageInput], end_age: int) -> bool:
     a w Coast trwa do pełnego FIRE — decyduje rzeczywisty harmonogram etapów.
     """
     return any(
-        stage.stage_type == "akumulacja" and stage.end_age > end_age
+        stage.stage_type == "accumulation" and stage.end_age > end_age
         for stage in stages
     )
 
@@ -328,7 +328,7 @@ def _apply_obligation_savings(
     for obligation in relevant:
         end_age = obligation.end_age
         for index, stage in enumerate(result):
-            if stage.stage_type != "akumulacja":
+            if stage.stage_type != "accumulation":
                 continue
             if stage.start_age == end_age:
                 result[index] = _boost_stage_contributions(
@@ -348,7 +348,7 @@ def _apply_obligation_savings(
                 break
             if stage.end_age == end_age:
                 for following in range(index + 1, len(result)):
-                    if result[following].stage_type == "akumulacja":
+                    if result[following].stage_type == "accumulation":
                         result[following] = _boost_stage_contributions(
                             result[following], obligation.monthly, config, gross, a
                         )
@@ -362,7 +362,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     obligations = list(a.obligations)
     config = _config_for_answers(a)
     gross = max(0.0, a.gross_monthly)
-    employed = a.employment in ("etat", "b2b") and gross > 0
+    employed = a.employment in ("employee", "b2b") and gross > 0
     statutory_retirement = _retirement_age(a, config)
     re = a.retire_early_age if a.retire_early_age is not None else statutory_retirement
     re = max(re, a.age_now)
@@ -372,8 +372,8 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     annual_pool = _savings_monthly(a) * 12.0
     alloc = _resolve_allocation(a, config, annual_pool)
     cash_present = (
-        a.capital.get("gotowka", 0.0) > 0
-        or alloc.get("gotowka", 0.0) >= TINY_CASH_ANNUAL
+        a.capital.get("cash", 0.0) > 0
+        or alloc.get("cash", 0.0) >= TINY_CASH_ANNUAL
     )
 
     stages: list[StageInput] = []
@@ -440,7 +440,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
             if acc1:
                 stages.append(
                     StageInput(
-                        stage_type="akumulacja",
+                        stage_type="accumulation",
                         name="Akumulacja do emerytury",
                         start_age=a.age_now,
                         end_age=semi_age,
@@ -453,7 +453,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
             coast_alloc = _resolve_allocation(a, config, coast_pool) if coast_pool > 0 else {}
             coast_gross = (
                 gross_from_net(a.semi_fire_net_monthly, config)
-                if a.employment == "etat" and a.semi_fire_net_monthly > 0
+                if a.employment == "employee" and a.semi_fire_net_monthly > 0
                 else a.semi_fire_net_monthly
             )
             coast_zus = (
@@ -470,7 +470,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
             if acc2:
                 stages.append(
                     StageInput(
-                        stage_type="akumulacja",
+                        stage_type="accumulation",
                         name="Coast FIRE (część etatu)",
                         start_age=semi_age,
                         end_age=re,
@@ -484,7 +484,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
             if accum_accounts:
                 stages.append(
                     StageInput(
-                        stage_type="akumulacja",
+                        stage_type="accumulation",
                         name="Akumulacja do emerytury",
                         start_age=a.age_now,
                         end_age=accum_end,
@@ -500,17 +500,17 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         b_cfg.pop("cost_basis", None)
         b_cfg["buffer"] = 0.0
         bridge_accounts[name] = AccountConfig(**b_cfg)
-    if a.use_nieruchomosc or a.capital.get("nieruchomosc", 0.0) > 0:
+    if a.use_real_estate or a.capital.get("real_estate", 0.0) > 0:
         re_b = _base_account(
-            a, "nieruchomosc", a.capital.get("nieruchomosc", 0.0), _roi(a, "nieruchomosc", config)
+            a, "real_estate", a.capital.get("real_estate", 0.0), _roi(a, "real_estate", config)
         )
         re_b["rental_income_monthly"] = a.real_estate_rental_monthly
         re_b["liquidation_age"] = a.real_estate_liquidation_age
         re_b["buffer"] = 0.0
-        bridge_accounts["nieruchomosc"] = AccountConfig(**re_b)
+        bridge_accounts["real_estate"] = AccountConfig(**re_b)
     if cash_present:
-        bridge_accounts["gotowka"] = AccountConfig(
-            starting_balance=a.capital.get("gotowka", 0.0),
+        bridge_accounts["cash"] = AccountConfig(
+            starting_balance=a.capital.get("cash", 0.0),
             roi=0.0,
             buffer=0.0,
         )
@@ -531,7 +531,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
             semi_age = int(a.semi_fire_age)
             pt_zus = (
                 gross_from_net(a.semi_fire_net_monthly, config)
-                if a.employment == "etat" and a.semi_fire_net_monthly > 0
+                if a.employment == "employee" and a.semi_fire_net_monthly > 0
                 else (
                     _b2b_zus_base(a, config)
                     if a.employment == "b2b" and a.semi_fire_net_monthly > 0
@@ -547,13 +547,13 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     zus_mode=a.b2b_zus_mode,
                     custom_zus_base=a.b2b_custom_zus_base,
                 )
-            elif a.employment == "etat" and a.semi_fire_net_monthly > 0:
+            elif a.employment == "employee" and a.semi_fire_net_monthly > 0:
                 pt_gross = gross_from_net(a.semi_fire_net_monthly, config)
             else:
                 pt_gross = a.semi_fire_net_monthly
             stages.append(
                 StageInput(
-                    stage_type="realizacja",
+                    stage_type="withdrawal",
                     name="Częściowe FIRE (praca + portfel)",
                     start_age=semi_age,
                     end_age=re,
@@ -568,7 +568,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         if re < zus_start:
             stages.append(
                 StageInput(
-                    stage_type="realizacja",
+                    stage_type="withdrawal",
                     name="Brydż do emerytury",
                     start_age=re,
                     end_age=zus_start,
@@ -580,7 +580,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         if zus_start < plan_end:
             stages.append(
                 StageInput(
-                    stage_type="realizacja",
+                    stage_type="withdrawal",
                     name=(
                         "Dopłata do emerytury"
                         if (re < zus_start or barista_active)
@@ -601,7 +601,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     if a.use_zus:
         stages.append(
             StageInput(
-                stage_type="realizacja",
+                stage_type="withdrawal",
                 name="Emerytura ZUS",
                 start_age=zus_start,
                 end_age=zus_end,
@@ -612,7 +612,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                         ofe_member=a.ofe_member,
                         roi=0.0,
                         buffer=0.0,
-                        waloryzacja_swiadczenia=None,
+                        pension_indexation=None,
                     )
                 },
             )
