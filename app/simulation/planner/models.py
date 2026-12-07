@@ -2,13 +2,12 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.simulation.config import (
     WRAPPER_ACCOUNTS,
     WRAPPER_VEHICLE_KEYS,
     TaxConfig,
-    backfill_tax_config,
     base_account_key,
 )
 from app.simulation.schemas import ResultSummary, SimulationInput, TemporaryObligation
@@ -179,13 +178,6 @@ class WizardAnswers(BaseModel):
     # (TaxConfig.crash). Nie jest krokiem kreatora.
     crash_at_fire: bool = False
 
-    @field_validator("base_config", mode="before")
-    @classmethod
-    def _backfill_saved_config(cls, value):
-        if isinstance(value, dict):
-            return backfill_tax_config(dict(value))
-        return value
-
     @model_validator(mode="after")
     def validate_allocations(self) -> "WizardAnswers":
         share_sum = 0.0
@@ -284,13 +276,6 @@ class SalaryPreviewRequest(BaseModel):
     b2b_zus_months_left: int | None = Field(default=None, ge=0, le=36)
     # Anonymous wizard sessions send their locally saved config here.
     base_config: TaxConfig | None = None
-
-    @field_validator("base_config", mode="before")
-    @classmethod
-    def _backfill_saved_config(cls, value):
-        if isinstance(value, dict):
-            return backfill_tax_config(dict(value))
-        return value
 
 
 class StageMetric(BaseModel):

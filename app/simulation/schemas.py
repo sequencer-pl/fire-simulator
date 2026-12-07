@@ -4,7 +4,6 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.simulation.config import (
     TaxConfig,
-    backfill_tax_config,
     base_account_key,
     default_config,
 )
@@ -236,13 +235,6 @@ class SimulationInput(BaseModel):
     mortgage_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     mortgage_end_age: int | None = Field(default=None, ge=0, le=120)
     config: TaxConfig = Field(default_factory=default_config)
-
-    @field_validator("config", mode="before")
-    @classmethod
-    def _backfill_saved_config(cls, value):
-        if isinstance(value, dict):
-            return backfill_tax_config(dict(value))
-        return value
 
     def effective_obligations(self) -> list[TemporaryObligation]:
         """Zobowiązania planu; stare pola kredytu działają jako fallback."""

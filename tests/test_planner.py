@@ -2180,21 +2180,6 @@ def test_wrapper_vehicle_unknown_rejected():
         WizardAnswers(wrapper_vehicles={"ike": "bondy"})
 
 
-def test_old_risk_profile_config_migrates_to_max_market():
-    cfg = P.TaxConfig.model_validate(
-        {
-            "risk_profiles": {
-                "spokojny": {
-                    "label": "Spokojny",
-                    "max_taxable_market": 0.42,
-                }
-            }
-        }
-    )
-    assert cfg.risk_profiles["spokojny"].max_market == pytest.approx(0.42)
-    assert set(cfg.wrapper_vehicle_options) == {"ike", "ikze", "oipe"}
-
-
 def test_result_chart_extends_to_100_beyond_horizon():
     a = answers(plan_end_age=85, use_zus=True)
     r = plan(1, a, scenarios=False, extend_chart=True)
@@ -2460,17 +2445,3 @@ def test_mortgage_in_window_is_proportional_to_overlap():
     )
     # Pięć lat spłaty z dwudziestu lat fazy → średnio 750 zł/mies.
     assert P._mortgage_in_window(data, 65, 85) == pytest.approx(750.0)
-
-
-def test_answers_backfill_2027_config():
-    a = WizardAnswers(
-        base_config={"year": 2027},
-        age_now=30,
-        employment="etat",
-        gross_monthly=8_000,
-        capital={},
-        savings=1_000,
-    )
-    assert a.base_config is not None
-    assert a.base_config.b2b.preferential_base_monthly == pytest.approx(1_485)
-    assert a.base_config.zus.b2b_base_monthly == pytest.approx(6_019.80)

@@ -319,16 +319,6 @@ class RiskProfile(BaseModel):
     max_single_taxable: float = Field(default=0.35, ge=0.0, le=1.0)
     min_safe: float = Field(default=0.20, ge=0.0, le=1.0)
 
-    @model_validator(mode="before")
-    @classmethod
-    def _alias_old_market_key(cls, data):
-        # Stare configi miały max_taxable_market; po zmianie semantyki to
-        # pole oznacza łączny udział rynkowy (w tym wrapperów).
-        if isinstance(data, dict) and "max_market" not in data and "max_taxable_market" in data:
-            data = dict(data)
-            data["max_market"] = data.pop("max_taxable_market")
-        return data
-
 
 def default_risk_profiles() -> dict[str, RiskProfile]:
     return {
@@ -511,29 +501,11 @@ class TaxConfig(BaseModel):
         )
 
     @model_validator(mode="after")
-    def _backfill_risk_metadata(self) -> "TaxConfig":
-        if not self.risk_profiles:
-            self.risk_profiles = default_risk_profiles()
-        for key, profile in default_risk_profiles().items():
-            self.risk_profiles.setdefault(key, profile)
-        defaults = default_account_rules()
-        for key, rules in self.accounts.items():
-            base = defaults.get(base_account_key(key))
-            if base is not None:
-                rules.risk_class = base.risk_class
-        defaults_vehicles = default_wrapper_vehicles()
-        for key, vehicle in defaults_vehicles.items():
-            if key not in self.wrapper_vehicles:
-                self.wrapper_vehicles[key] = vehicle
-        options = default_wrapper_vehicle_options()
-        for key in WRAPPER_ACCOUNTS:
-            allowed = [
-                v for v in self.wrapper_vehicle_options.get(key, [])
-                if v in self.wrapper_vehicles
-            ]
-            if not allowed:
-                allowed = options[key]
-            self.wrapper_vehicle_options[key] = allowed
+    def _validate_wrapper_vehicle_options(self) -> "TaxConfig":
+        for key, options in self.wrapper_vehicle_options.items():
+            unknown = [v for v in options if v not in self.wrapper_vehicles]
+            if not options or unknown:
+                raise ValueError(f"Invalid vehicle options for {key}: {options}")
         return self
 
     def threshold_factor(self, years: int = 0) -> float:
@@ -608,22 +580,6 @@ def default_config(year: int = 2026) -> TaxConfig:
         )
         cfg.ppk.min_wage = 4_950.0
     return cfg
-
-
-def backfill_tax_config(data: dict) -> dict:
-    """Uzupełnia stare zapisane configi o brakujące pola (bez migracji SQL)."""
-    try:
-        year = int(data.get("year", 2026))
-    except (TypeError, ValueError):
-        year = 2026
-    defaults = default_config(year).model_dump()
-    for key, val in defaults.items():
-        if isinstance(val, dict) and isinstance(data.get(key), dict):
-            for sub_key, sub_val in val.items():
-                data[key].setdefault(sub_key, sub_val)
-        else:
-            data.setdefault(key, val)
-    return data
 
 
 # Dwie bazy: 2026 i 2027. Reszta to scenariusze (delty w TaxConfig.scenarios).

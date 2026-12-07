@@ -4,7 +4,6 @@ import app.simulation.planner as P
 from app.core.tax import scale_tax
 from app.simulation.config import (
     TaxConfig,
-    backfill_tax_config,
     default_config,
     get_builtin_preset,
 )
@@ -152,12 +151,6 @@ def test_builtin_presets_are_two_tax_year_bases():
     assert base_2027["limits"]["oipe_annual"] == pytest.approx(30_099.0)
     assert base_2027["limits"]["ppe_additional_annual"] == pytest.approx(45_148.50)
     assert base_2027["zus"]["limit_base_annual"] == pytest.approx(300_990.0)
-
-
-def test_backfill_adds_prog_indexation_to_legacy_config():
-    legacy = {"year": 2026, "inflation": 0.03}
-    filled = backfill_tax_config(legacy)
-    assert filled["prog_indexation"] == pytest.approx(0.015)
 
 
 # --- API ----------------------------------------------------------------------

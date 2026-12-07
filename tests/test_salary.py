@@ -429,12 +429,3 @@ def test_b2b_2027_constants_are_in_config():
         (541.78, 902.97, 1_625.35)
     )
     assert default_config(2026).b2b.health_amounts_projected is False
-
-
-def test_backfill_uses_year_specific_defaults():
-    from app.simulation.config import backfill_tax_config
-
-    data = {"year": 2027}
-    filled = backfill_tax_config(data)
-    assert filled["b2b"]["preferential_base_monthly"] == pytest.approx(1_485)
-    assert filled["zus"]["b2b_base_monthly"] == pytest.approx(6_019.80)

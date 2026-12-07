@@ -2,7 +2,7 @@ import pytest
 from conftest import acc, accumulation_stage, realization_stage
 
 from app.core.tax import danina_solidarnosciowa, rental_lump_tax, scale_tax
-from app.simulation.config import TaxConfig, backfill_tax_config, default_config
+from app.simulation.config import TaxConfig, default_config
 from app.simulation.engine import simulate
 from app.simulation.schemas import SimulationInput
 
@@ -104,16 +104,6 @@ def test_default_config_years():
     assert cfg27.danina_rate == pytest.approx(0.04)
     assert cfg27.kup_50_limit == 120_000
     assert cfg27.limits.ike_annual == pytest.approx(30_099.0)
-
-
-def test_backfill_tax_config_old_shape():
-    old = {"kwota_wolna": 30_000, "prog": 120_000, "inflation": 0.0}
-    filled = backfill_tax_config(dict(old))
-    cfg = TaxConfig.model_validate(filled)
-    assert cfg.prog2 is None
-    assert cfg.rate_middle is None
-    assert cfg.year == 2026
-    assert cfg.danina_rate == pytest.approx(0.04)
 
 
 def test_engine_three_bracket_scale():
