@@ -47,7 +47,7 @@ from app.simulation.planner.models import (  # noqa: F401
     MIX_MIN_ANNUAL,
     SAVINGS_ACCOUNTS,
     SMALL_SAFE_SHARE,
-    STRATEGY_MIX,
+    STRATEGY_OVERFLOW_ORDER,
     STRATEGY_SHELTER_ORDER,
     TAX_SHELTER_ACCOUNTS,
     TAX_SHELTER_FLAG,

@@ -14,7 +14,7 @@ from app.simulation.planner.models import (
     IKZE_BREAKEVEN_RATE,
     MIX_MIN_ANNUAL,
     SMALL_SAFE_SHARE,
-    STRATEGY_MIX,
+    STRATEGY_OVERFLOW_ORDER,
     STRATEGY_SHELTER_ORDER,
     TAX_SHELTER_ACCOUNTS,
     TAX_SHELTER_FLAG,
@@ -330,7 +330,7 @@ def _shelter_order(
     point of the suggestion. The strategy decides which shelters are considered
     (OIPE only in the aggressive one unless already held); the IKZE/IKE order
     depends on whether the IKZE deduction beats the 10% exit lump sum. The
-    amount above the limits is split by STRATEGY_MIX."""
+    amount above the limits goes to the overflow accounts."""
     strat_key = "balanced" if a.strategy == "manual" else a.strategy
     order = list(STRATEGY_SHELTER_ORDER[strat_key])
     if not _prefer_ikze(a, config) and "ike" in order and "ikze" in order:
@@ -346,12 +346,12 @@ def suggest_priority(a: WizardAnswers, config) -> list[str]:
     Used by the wizard to show the priority path on strategy cards, so the card
     does not repeat the proposed split. The list includes shelters even when the
     user does not hold them yet (the suggestion opens them) and the strategy's
-    overflow accounts in STRATEGY_MIX order."""
+    overflow accounts in STRATEGY_OVERFLOW_ORDER."""
     a = _normalize_salary(a)
     strat_key = "balanced" if a.strategy == "manual" else a.strategy
     active = {n for n in ALLOCATABLE_ACCOUNTS if _account_present(a, n, {})}
     order = _shelter_order(a, active, config)
-    for name in STRATEGY_MIX.get(strat_key, {}):
+    for name in STRATEGY_OVERFLOW_ORDER[strat_key]:
         if name not in order:
             order.append(name)
     return order

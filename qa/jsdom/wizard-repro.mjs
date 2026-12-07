@@ -626,12 +626,6 @@ const harness = `
                 account_phases: [{
                     account: "broker",
                     accumulation_start_age: 35,
-                    accumulation_end_age: 55,
-                    accumulation_start_balance: 0,
-                    accumulation_annual_contribution: 24000,
-                    accumulation_total_contributions: 480000,
-                    accumulation_end_balance: 1000000,
-                    accumulation_growth: 520000,
                     start_age: 55,
                     last_age: 65,
                     years: 11,

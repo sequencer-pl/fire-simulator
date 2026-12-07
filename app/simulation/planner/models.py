@@ -14,31 +14,18 @@ from app.simulation.schemas import ResultSummary, SimulationInput, TemporaryObli
 
 SAVINGS_ACCOUNTS = ("broker", "deposit", "bonds", "crypto")
 
-# Legacy order używany przez małą pulę i stare podglądy priorytetów. Główny
-# podział (suggest_allocation_plan) bierze cel safe/market/high z profilu i
-# capacity-aware role wrapperów; STRATEGY_MIX nie steruje już nowymi wpłatami.
+# Tax-sheltered accounts each strategy fills first, in priority order.
 STRATEGY_SHELTER_ORDER: dict[str, tuple[str, ...]] = {
     "conservative": ("ikze", "ike"),
     "balanced": ("ikze", "ike"),
     "aggressive": ("ikze", "ike", "oipe"),
 }
 
-# Miks nadwyżki PO wypełnieniu ulg (procenty nadwyżki, nie całej puli).
-STRATEGY_MIX: dict[str, dict[str, float]] = {
-    "conservative": {"bonds": 50, "deposit": 30, "oki_osk": 20},
-    "balanced": {
-        "broker": 50,
-        "bonds": 25,
-        "oki_inw": 15,
-        "deposit": 10,
-    },
-    "aggressive": {
-        "broker": 45,
-        "oki_inw": 15,
-        "crypto": 20,
-        "bonds": 10,
-        "deposit": 10,
-    },
+# Accounts each strategy shows after the shelters on its priority path.
+STRATEGY_OVERFLOW_ORDER: dict[str, tuple[str, ...]] = {
+    "conservative": ("bonds", "deposit", "oki_osk"),
+    "balanced": ("broker", "bonds", "oki_inw", "deposit"),
+    "aggressive": ("broker", "oki_inw", "crypto", "bonds", "deposit"),
 }
 
 # Poniżej tej nadwyżki nie dzielimy na kilka kont — szkoda mnogości wpłat.
@@ -303,12 +290,6 @@ class AccountPhase(BaseModel):
 
     account: str
     accumulation_start_age: int | None = None
-    accumulation_end_age: int | None = None
-    accumulation_start_balance: float = 0.0
-    accumulation_annual_contribution: float = 0.0
-    accumulation_total_contributions: float = 0.0
-    accumulation_end_balance: float = 0.0
-    accumulation_growth: float = 0.0
     start_age: int
     last_age: int
     years: int
