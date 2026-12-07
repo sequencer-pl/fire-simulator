@@ -217,17 +217,6 @@ def _projected_zus_values(
     return actual + projected
 
 
-def _mortgage_in_window(data: SimulationInput, start_age: int, end_age: int) -> float:
-    """Średnia rata w oknie wiekowym — tylko za lata faktycznej spłaty."""
-    if data.mortgage_monthly <= 0 or data.mortgage_end_age is None:
-        return 0.0
-    years = end_age - start_age
-    if years <= 0:
-        return 0.0
-    overlap = max(0, min(end_age, data.mortgage_end_age) - start_age)
-    return float(data.mortgage_monthly) * overlap / years
-
-
 def _phase_metrics(
     data: SimulationInput, result: SimulationResult
 ) -> list[PhaseMetric]:

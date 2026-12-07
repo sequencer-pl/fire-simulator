@@ -1246,9 +1246,15 @@ def test_phase_metrics_keep_all_accumulation_stages_before_bridge():
             retire_early_age=55,
             retirement_age=65,
             plan_end_age=95,
-            mortgage_monthly=3000,
-            mortgage_end_age=50,
-            redirect_mortgage_to_savings=True,
+            obligations=[
+                TemporaryObligation(
+                    name="Kredyt hipoteczny",
+                    monthly=3000,
+                    start_age=0,
+                    end_age=50,
+                    redirect_to_savings=True,
+                )
+            ],
         ),
     )
     phases = r.projection.phase_metrics
@@ -2425,23 +2431,3 @@ def test_solve_re_rejects_semi_fire_beyond_horizon():
         allocations={"broker": 100},
     )
     assert P._solve_re(a, 5_000) == (None, False)
-
-
-def test_mortgage_in_window_is_proportional_to_overlap():
-    from app.simulation.schemas import AccountConfig, StageInput
-
-    data = SimulationInput(
-        stages=[
-            StageInput(
-                stage_type="realizacja",
-                name="Emerytura",
-                start_age=65,
-                end_age=85,
-                accounts={"broker": AccountConfig()},
-            )
-        ],
-        mortgage_monthly=3_000,
-        mortgage_end_age=70,
-    )
-    # Pięć lat spłaty z dwudziestu lat fazy → średnio 750 zł/mies.
-    assert P._mortgage_in_window(data, 65, 85) == pytest.approx(750.0)

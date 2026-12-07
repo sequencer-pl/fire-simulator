@@ -82,47 +82,9 @@ def test_client_ip_ignores_forwarded_header_in_dev(monkeypatch):
     assert client_ip(request) == "1.2.3.4"
 
 
-def test_mortgage_requires_end_age():
-    from pydantic import ValidationError
-
-    from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
-
-    with pytest.raises(ValidationError):
-        SimulationInput(
-            stages=[
-                StageInput(
-                    stage_type="akumulacja",
-                    start_age=40,
-                    end_age=41,
-                    accounts={"broker": AccountConfig()},
-                )
-            ],
-            mortgage_monthly=3_000,
-            mortgage_end_age=None,
-        )
-
-
-def test_mortgage_end_age_at_plan_start_is_accepted():
-    """Kredyt spłacony w roku startu nie jest błędem — silnik nie dokłada raty."""
-    from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
-
-    data = SimulationInput(
-        stages=[
-            StageInput(
-                stage_type="akumulacja",
-                start_age=40,
-                end_age=41,
-                accounts={"broker": AccountConfig()},
-            )
-        ],
-        mortgage_monthly=3_000,
-        mortgage_end_age=40,
-    )
-    assert data.mortgage_end_age == 40
-
-
-def test_coast_with_mortgage_ending_at_current_age_does_not_raise():
+def test_coast_with_obligation_ending_at_current_age_does_not_raise():
     from app.simulation.planner import WizardAnswers, build_stages
+    from app.simulation.schemas import TemporaryObligation
 
     answers = WizardAnswers(
         gender="m",
@@ -132,8 +94,7 @@ def test_coast_with_mortgage_ending_at_current_age_does_not_raise():
         capital={"broker": 200_000},
         savings=1_000,
         use_broker=True,
-        mortgage_monthly=3_000,
-        mortgage_end_age=40,
+        obligations=[TemporaryObligation(monthly=3_000, start_age=0, end_age=40)],
         semi_fire_enabled=True,
         semi_fire_mode="coast",
         semi_fire_age=40,

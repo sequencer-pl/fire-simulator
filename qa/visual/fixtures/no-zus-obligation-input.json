@@ -181,8 +181,6 @@
   "start_year": null,
   "inflation": null,
   "withdrawal_policy": "defer_tier",
-  "mortgage_monthly": 0.0,
-  "mortgage_end_age": null,
   "config": {
     "year": 2026,
     "kwota_wolna": 30000.0,

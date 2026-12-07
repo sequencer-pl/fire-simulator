@@ -134,9 +134,6 @@ class WizardAnswers(BaseModel):
 
     # Zobowiązania czasowe (kredyt, alimenty, czynsz) i Nieruchomość inwestycyjna:
     obligations: list[TemporaryObligation] = Field(default_factory=list, max_length=20)
-    mortgage_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
-    mortgage_end_age: int | None = Field(default=None, ge=0, le=120)
-    redirect_mortgage_to_savings: bool = True
     real_estate_rental_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     real_estate_liquidation_age: int | None = Field(default=None, ge=0, le=120)
 
@@ -200,21 +197,6 @@ class WizardAnswers(BaseModel):
             if vehicle not in WRAPPER_VEHICLE_KEYS:
                 raise ValueError(f"Nieznany rodzaj inwestycji: {vehicle}")
         return self
-
-    def effective_obligations(self) -> list[TemporaryObligation]:
-        if self.obligations:
-            return list(self.obligations)
-        if self.mortgage_monthly > 0 and self.mortgage_end_age is not None:
-            return [
-                TemporaryObligation(
-                    name="Kredyt hipoteczny",
-                    monthly=self.mortgage_monthly,
-                    start_age=0,
-                    end_age=self.mortgage_end_age,
-                    redirect_to_savings=self.redirect_mortgage_to_savings,
-                )
-            ]
-        return []
 
 
 MIN_TARGET_MONTHLY = 500.0
@@ -315,7 +297,6 @@ class PhaseMetric(BaseModel):
     portfolio_monthly: float = 0.0
     zus_monthly: float = 0.0
     part_time_monthly: float = 0.0
-    mortgage_monthly: float = 0.0
 
 
 class AccountPhase(BaseModel):

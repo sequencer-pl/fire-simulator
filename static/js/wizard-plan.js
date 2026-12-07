@@ -771,8 +771,6 @@ function wzBuildDraft(activeInput) {
         obligations: input.obligations || [],
         withdrawal_policy: input.withdrawal_policy || "defer_tier",
         max_age: input.max_age,
-        mortgage_monthly: input.mortgage_monthly,
-        mortgage_end_age: input.mortgage_end_age,
         monthly_gross: input.monthly_gross,
         start_year: input.start_year,
         inflation: input.inflation,

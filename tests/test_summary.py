@@ -93,26 +93,6 @@ def test_summary_separates_income_from_lifestyle_after_obligations():
     )
 
 
-def test_legacy_mortgage_maps_to_one_obligation():
-    result = plan(
-        1,
-        WizardAnswers(
-            **{
-                **BASE,
-                "mortgage_monthly": 2_000,
-                "mortgage_end_age": 60,
-            }
-        ),
-        scenarios=False,
-        extend_chart=False,
-    )
-    obligations = result.input.effective_obligations()
-    assert len(obligations) == 1
-    assert obligations[0].name == "Kredyt hipoteczny"
-    assert obligations[0].monthly == pytest.approx(2_000)
-    assert obligations[0].end_age == 60
-
-
 def test_summary_reports_no_payout_metrics_gracefully():
     result = plan(1, WizardAnswers(**{**BASE, "capital": {}}), scenarios=False)
     summary = result.summary

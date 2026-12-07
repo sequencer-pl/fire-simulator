@@ -206,18 +206,7 @@
     }
 
     function obligationsFor(input) {
-        if (Array.isArray(input?.obligations) && input.obligations.length) {
-            return input.obligations;
-        }
-        if (Number(input?.mortgage_monthly) > 0 && input?.mortgage_end_age != null) {
-            return [{
-                name: "Kredyt hipoteczny",
-                monthly: Number(input.mortgage_monthly),
-                start_age: 0,
-                end_age: Number(input.mortgage_end_age),
-            }];
-        }
-        return [];
+        return input?.obligations || [];
     }
 
     function fireAgeFor(input) {

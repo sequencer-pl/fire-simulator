@@ -231,35 +231,7 @@ class SimulationInput(BaseModel):
         "defer_tax",
         "early_tax",
     ] = "defer_tier"
-    # Kredyt hipoteczny (mieszkanie własne): miesięczna rata i wiek końca spłaty.
-    mortgage_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
-    mortgage_end_age: int | None = Field(default=None, ge=0, le=120)
     config: TaxConfig = Field(default_factory=default_config)
-
-    def effective_obligations(self) -> list[TemporaryObligation]:
-        """Zobowiązania planu; stare pola kredytu działają jako fallback."""
-        if self.obligations:
-            return list(self.obligations)
-        if self.mortgage_monthly > 0 and self.mortgage_end_age is not None:
-            return [
-                TemporaryObligation(
-                    name="Kredyt hipoteczny",
-                    monthly=self.mortgage_monthly,
-                    start_age=0,
-                    end_age=self.mortgage_end_age,
-                )
-            ]
-        return []
-
-    @model_validator(mode="after")
-    def _validate_mortgage(self) -> "SimulationInput":
-        if self.mortgage_monthly > 0 and self.mortgage_end_age is None:
-            raise ValueError(
-                "Podaj wiek końca spłaty kredytu, jeśli rata jest większa od zera."
-            )
-        # Kredyt zakończony przed startem planu jest poprawny — build_stages
-        # nie dokłada wtedy raty do puli oszczędności (phase1_boosted = False).
-        return self
 
     @model_validator(mode="after")
     def _validate_logical_stage_limit(self) -> "SimulationInput":

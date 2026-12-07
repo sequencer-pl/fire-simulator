@@ -26,7 +26,7 @@ def obligations_monthly(input_data: SimulationInput, age: int) -> float:
     """Suma aktywnych zobowiązań czasowych w danym wieku."""
     return sum(
         obligation.monthly
-        for obligation in input_data.effective_obligations()
+        for obligation in input_data.obligations
         if obligation.start_age <= age < obligation.end_age
     )
 

@@ -265,8 +265,6 @@ def test_temporary_obligations_split_accumulation_only_when_redirected():
                 redirect_to_savings=False,
             ),
         ],
-        mortgage_monthly=0,
-        mortgage_end_age=None,
     )
     stages = accumulation_stages(a)
     assert [(stage.start_age, stage.end_age) for stage in stages] == [
@@ -278,23 +276,6 @@ def test_temporary_obligations_split_accumulation_only_when_redirected():
     assert sum(cfg.annual_contribution for cfg in stages[1].accounts.values()) > sum(
         cfg.annual_contribution for cfg in stages[0].accounts.values()
     )
-
-
-def test_mortgage_redirect_splits_accumulation_at_payoff_age():
-    a = answers(
-        mortgage_monthly=3_000,
-        mortgage_end_age=45,
-        redirect_mortgage_to_savings=True,
-    )
-    stages = accumulation_stages(a)
-    assert [stage.name for stage in stages] == [
-        "Akumulacja do emerytury (z zobowiązaniem)",
-        "Akumulacja do emerytury (po zobowiązaniu: Kredyt hipoteczny)",
-    ]
-    assert stages[0].start_age == 35
-    assert stages[0].end_age == 45
-    assert stages[1].start_age == 45
-    assert stages[1].end_age == 55
 
 
 def test_landing_orders_sections_and_links_goals(client):

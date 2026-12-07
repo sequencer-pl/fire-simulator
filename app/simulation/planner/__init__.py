@@ -78,7 +78,6 @@ from app.simulation.planner.projection import (  # noqa: F401
     _lifestyle_averages,
     _logical_realization_groups,
     _logical_stage_name,
-    _mortgage_in_window,
     _payout_averages,
     _phase_metrics,
     _project,

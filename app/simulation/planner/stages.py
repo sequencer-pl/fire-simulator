@@ -359,16 +359,7 @@ def _apply_obligation_savings(
 
 def build_stages(a: WizardAnswers) -> SimulationInput:
     a = _normalize_salary(a)
-    obligations = a.effective_obligations()
-    # Zobowiązania są teraz generyczne. Zerujemy stare pola kredytu, żeby
-    # nie uruchamiały dwóch równoległych ścieżek podziału akumulacji.
-    a = a.model_copy(
-        update={
-            "mortgage_monthly": 0.0,
-            "mortgage_end_age": None,
-            "redirect_mortgage_to_savings": False,
-        }
-    )
+    obligations = list(a.obligations)
     config = _config_for_answers(a)
     gross = max(0.0, a.gross_monthly)
     employed = a.employment in ("etat", "b2b") and gross > 0

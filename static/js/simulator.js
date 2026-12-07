@@ -1517,24 +1517,7 @@ function gatherObligations() {
 }
 
 function applyObligationsFromInput(inputData) {
-    const explicit = Array.isArray(inputData?.obligations) ? inputData.obligations : [];
-    if (explicit.length) {
-        renderObligations(explicit);
-        return;
-    }
-    const monthly = Number(inputData?.mortgage_monthly) || 0;
-    const endAge = Number(inputData?.mortgage_end_age);
-    if (monthly > 0 && Number.isFinite(endAge) && endAge > 0) {
-        renderObligations([{
-            name: "Kredyt hipoteczny",
-            monthly,
-            start_age: 0,
-            end_age: endAge,
-            redirect_to_savings: inputData.redirect_mortgage_to_savings !== false,
-        }]);
-    } else {
-        renderObligations([]);
-    }
+    renderObligations(Array.isArray(inputData?.obligations) ? inputData.obligations : []);
 }
 
 function boostStageAccounts(stage, extraMonthly) {

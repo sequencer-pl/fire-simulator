@@ -92,13 +92,11 @@ const harness = `
     check("init: wejście bez ?restore nie zapisuje stanu", () => {
         return localStorage.getItem("fire.wizardState") == null;
     });
-    check("draft: zawiera pełny input i skalary kredytu/pensji", () => {
+    check("draft: zawiera pełny input i skalary pensji", () => {
         const input = {
             gender: "m",
             stages: [{ stage_type: "akumulacja", name: "A", start_age: 40, end_age: 50, accounts: {} }],
             max_age: 80,
-            mortgage_monthly: 3200,
-            mortgage_end_age: 57,
             monthly_gross: 9000,
             start_year: 2026,
             inflation: 0.025,
@@ -107,8 +105,6 @@ const harness = `
         const draft = wzBuildDraft(input);
         return draft.input === input
             && draft.max_age === 80
-            && draft.mortgage_monthly === 3200
-            && draft.mortgage_end_age === 57
             && draft.monthly_gross === 9000
             && draft.start_year === 2026
             && draft.inflation === 0.025

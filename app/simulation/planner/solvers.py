@@ -414,7 +414,7 @@ def _append_coast_warning(
         if a.retire_early_age is not None
         else _retirement_age(a, _config_for_answers(a))
     )
-    obligations = a.effective_obligations()
+    obligations = a.obligations
     first_deficit: tuple[int, float, float, float] | None = None
     for age in range(coast_start, coast_end):
         active = sum(
@@ -463,7 +463,7 @@ def _max_concurrent_obligations(
     """Najwyższa suma zobowiązań aktywnych równolegle w oknie realizacji."""
     if end_age <= start_age:
         return 0.0
-    obligations = a.effective_obligations()
+    obligations = a.obligations
     return max(
         (
             sum(

@@ -476,9 +476,7 @@
     "monthly_gross": 25000.0,
     "start_year": null,
     "inflation": null,
-    "withdrawal_policy": "defer_tier",
-    "mortgage_monthly": 0.0,
-    "mortgage_end_age": null
+    "withdrawal_policy": "defer_tier"
   },
   "b2b_skala": {
     "stages": [
@@ -969,8 +967,6 @@
     "monthly_gross": 25000.0,
     "start_year": null,
     "inflation": null,
-    "withdrawal_policy": "defer_tier",
-    "mortgage_monthly": 0.0,
-    "mortgage_end_age": null
+    "withdrawal_policy": "defer_tier"
   }
 }

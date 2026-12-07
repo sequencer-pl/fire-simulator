@@ -92,8 +92,7 @@
             const ending = endingBalances(year);
             return (Number(ending.zus) || 0) + (Number(ending["zus:ofe"]) || 0) > 0.5;
         });
-        const hasObligations = (input?.obligations || []).length > 0
-            || (Number(input?.mortgage_monthly) > 0 && input?.mortgage_end_age != null);
+        const hasObligations = (input?.obligations || []).length > 0;
         const hasPartTime = (input?.stages || []).some(
             (stage) => Number(stage.part_time_net_monthly) > 0
         );
@@ -191,15 +190,7 @@
 
         const postStart = Number(result?.summary?.end_age) + 1;
         const pensionEnd = zusEndAge(input);
-        const postObligations = Array.isArray(input?.obligations) && input.obligations.length
-            ? input.obligations
-            : (Number(input?.mortgage_monthly) > 0 && input?.mortgage_end_age != null
-                ? [{
-                    monthly: Number(input.mortgage_monthly),
-                    start_age: 0,
-                    end_age: Number(input.mortgage_end_age),
-                }]
-                : []);
+        const postObligations = input?.obligations || [];
         const obligationsAfterHorizon = postHorizon
             && Number.isFinite(postStart)
             && postObligations.some((item) => Number(item.start_age) < (pensionEnd ?? postStart)

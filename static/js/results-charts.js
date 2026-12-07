@@ -420,16 +420,7 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
             : `ZUS startuje od ${zusStage.start_age} r.ż. To ustawowy wiek emerytalny (${statutoryAge} lat).`;
         add("zus", "ZUS", zusStage.start_age, zusText);
     }
-    const obligations = Array.isArray(input?.obligations) && input.obligations.length
-        ? input.obligations
-        : (Number(input?.mortgage_monthly) > 0 && input?.mortgage_end_age != null
-            ? [{
-                name: "Kredyt hipoteczny",
-                monthly: Number(input.mortgage_monthly),
-                end_age: Number(input.mortgage_end_age),
-                redirect_to_savings: input.redirect_mortgage_to_savings !== false,
-            }]
-            : []);
+    const obligations = input?.obligations || [];
     const obligationsByEnd = new Map();
     obligations.forEach((obligation) => {
         const endAge = Number(obligation.end_age);
@@ -1151,18 +1142,7 @@ function wzRenderChartSvg(container, model) {
 }
 
 function wzCostObligations(input) {
-    if (Array.isArray(input?.obligations) && input.obligations.length) {
-        return input.obligations.filter((item) => Number(item.monthly) > 0);
-    }
-    if (Number(input?.mortgage_monthly) > 0 && input?.mortgage_end_age != null) {
-        return [{
-            name: "Kredyt hipoteczny",
-            monthly: Number(input.mortgage_monthly),
-            start_age: 0,
-            end_age: Number(input.mortgage_end_age),
-        }];
-    }
-    return [];
+    return (input?.obligations || []).filter((item) => Number(item.monthly) > 0);
 }
 
 function wzRenderObligationCosts(input, projection) {

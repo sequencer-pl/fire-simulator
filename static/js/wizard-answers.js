@@ -314,9 +314,6 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
             ? (wzInt("wzReLiqAge", 0) || null)
             : null,
         obligations: wzGatherObligations(),
-        mortgage_monthly: 0,
-        mortgage_end_age: null,
-        redirect_mortgage_to_savings: false,
         semi_fire_enabled: semiEnabled,
         semi_fire_mode: fireStyle === "barista" ? "barista" : "coast",
         semi_fire_age: semiEnabled ? wzInt("wzSemiAge", 48) : null,
