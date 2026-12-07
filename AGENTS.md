@@ -111,8 +111,8 @@ Front:
 - Asystent: `wizard-state.js` → `wizard-steps.js` → `wizard-answers.js` →
   `wizard-allocation.js` → `wizard-plan.js` → `wizard.js` (zdarzenia i start,
   ładowany ostatni). Wspólny stan to globalne `let`/`const` z
-  `wizard-state.js`; kolejność skryptów w `wizard.html` i w harnessie jsdom
-  musi się zgadzać.
+  `wizard-state.js`. Harness jsdom ładuje skrypty w kolejności z
+  `base.html` i `wizard.html`.
 - Symulator: `simulator.js`, `sim-stages.js`, `sim-cards.js`,
   `sim-metadata.js`, `sim-events.js` (karty zdarzeń na liście etapów).
   Porównywarka: `compare.js`.

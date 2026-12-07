@@ -51,28 +51,11 @@ window.fetch = (url) => {
     return Promise.reject(new Error(`unexpected fetch ${url}`));
 };
 
-const scripts = [
-    "static/js/helpers.js",
-    "static/js/icons.js",
-    "static/js/sim-metadata.js",
-    "static/js/sim-utils.js",
-    "static/js/results-model.js",
-    "static/js/results-metrics.js",
-    "static/js/results-banners.js",
-    "static/js/results-view.js",
-    "static/js/results-summary.js",
-    "static/js/results-plan-time.js",
-    "static/js/results-charts.js",
-    "static/js/results-table.js",
-    "static/js/controls.js",
-    "static/js/hint-loader.js",
-    "static/js/wizard-state.js",
-    "static/js/wizard-steps.js",
-    "static/js/wizard-answers.js",
-    "static/js/wizard-allocation.js",
-    "static/js/wizard-plan.js",
-    "static/js/wizard.js",
-]
+// Load scripts in the same order as the page: base.html, then wizard.html.
+const scripts = ["app/templates/base.html", "app/templates/wizard.html"]
+    .flatMap((template) =>
+        [...readRel(template).matchAll(/<script src="\/(static\/js\/[\w.-]+\.js)/g)].map((m) => m[1])
+    )
     .map(readRel)
     .join("\n;\n");
 
