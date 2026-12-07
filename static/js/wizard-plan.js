@@ -729,7 +729,7 @@ function wzExportPlan() {
         ? `Plan FIRE — ${Math.round(target)} zł/mies.`
         : `Plan FIRE ${new Date().toISOString().slice(0, 10)}`;
     const payload = {
-        schema: "fire-simulation/v1",
+        schema: SIM_SCHEMA,
         name,
         exported_at: new Date().toISOString(),
         source: "wizard",
@@ -762,18 +762,7 @@ function wzBuildDraft(activeInput) {
     const input = activeInput || {};
     return {
         version: WZ_DRAFT_VERSION,
-        // Pełny input jest źródłem prawdy dla Symulatora; stare pola zostają
-        // dla zgodności z wcześniejszymi wersjami frontu.
         input,
-        gender: input.gender,
-        config: input.config,
-        stages: input.stages,
-        obligations: input.obligations || [],
-        withdrawal_policy: input.withdrawal_policy || "defer_tier",
-        max_age: input.max_age,
-        monthly_gross: input.monthly_gross,
-        start_year: input.start_year,
-        inflation: input.inflation,
         source: "wizard",
     };
 }

@@ -81,27 +81,6 @@ test("Symulator: nie dolicza drugi raz przekierowania z Asystenta", async ({ pag
     expect(annualMonthly(data.stages)).toBeCloseTo(before, 5);
 });
 
-test("Symulator: stary eksport nie dolicza przekierowania drugi raz", async ({ page }) => {
-    await page.goto("/sim", { waitUntil: "networkidle" });
-    const applied = await page.evaluate(() => {
-        const input = parseSimulationInput({
-            schema: "fire-simulation/v1",
-            input: {
-                stages: [{
-                    stage_type: "akumulacja",
-                    name: "Akumulacja (po zobowiązaniu: Zobowiązanie)",
-                    start_age: 40,
-                    end_age: 50,
-                    accounts: {},
-                }],
-                obligations: [{ monthly: 1000, start_age: 40, end_age: 45, redirect_to_savings: true }],
-            },
-        });
-        return input.redirects_applied;
-    });
-    expect(applied).toBe(true);
-});
-
 test("Symulator: resize nie przywraca gwarancji solvera", async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop resize check");
     const input = JSON.parse(JSON.stringify(PLAN.input));

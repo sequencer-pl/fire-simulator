@@ -92,24 +92,10 @@ const harness = `
     check("init: wejście bez ?restore nie zapisuje stanu", () => {
         return localStorage.getItem("fire.wizardState") == null;
     });
-    check("draft: zawiera pełny input i skalary pensji", () => {
-        const input = {
-            gender: "m",
-            stages: [{ stage_type: "akumulacja", name: "A", start_age: 40, end_age: 50, accounts: {} }],
-            max_age: 80,
-            monthly_gross: 9000,
-            start_year: 2026,
-            inflation: 0.025,
-            withdrawal_policy: "auto",
-        };
+    check("draft: niesie pełny input planu", () => {
+        const input = { stages: [], withdrawal_policy: "auto" };
         const draft = wzBuildDraft(input);
-        return draft.input === input
-            && draft.max_age === 80
-            && draft.monthly_gross === 9000
-            && draft.start_year === 2026
-            && draft.inflation === 0.025
-            && draft.stages === input.stages
-            && draft.withdrawal_policy === "auto";
+        return draft.input === input && draft.version === WZ_DRAFT_VERSION && draft.source === "wizard";
     });
     check("start: krok cel, 9 kroków", () => {
         const cel = document.querySelector('.wz-step[data-step-id="cel"]');
@@ -1272,7 +1258,7 @@ const harness = `
         localStorage.setItem("fire.wizardPlan", JSON.stringify({
             version: WZ_PLAN_VERSION,
             plan: wzPlan,
-            path: 1,
+            body: wzPlanBody(),
             selectedScenario: "realne",
         }));
         window.history.replaceState({}, "", "/wizard?restore=1");

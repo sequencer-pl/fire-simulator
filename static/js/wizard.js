@@ -426,13 +426,9 @@ function wzResumeLabel() {
     let hasPlan = false;
     try {
         state = JSON.parse(
-            localStorage.getItem(WZ_STATE_KEY)
-            || localStorage.getItem(WZ_LEGACY_STATE_KEY)
-            || "null"
+            localStorage.getItem(WZ_STATE_KEY) || "null"
         );
-        hasPlan = Boolean(
-            localStorage.getItem(WZ_PLAN_KEY) || localStorage.getItem(WZ_LEGACY_PLAN_KEY)
-        );
+        hasPlan = Boolean(localStorage.getItem(WZ_PLAN_KEY));
     } catch {
         state = null;
     }
@@ -447,9 +443,7 @@ function wzResumeLabel() {
 function wzClearSavedState() {
     try {
         localStorage.removeItem(WZ_STATE_KEY);
-        localStorage.removeItem(WZ_LEGACY_STATE_KEY);
         localStorage.removeItem(WZ_PLAN_KEY);
-        localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
     } catch {
         // Brak dostępu do localStorage nie może blokować resetu.
     }
@@ -485,7 +479,6 @@ function wzSaveState() {
     };
     try {
         localStorage.setItem(WZ_STATE_KEY, JSON.stringify(state));
-        localStorage.removeItem(WZ_LEGACY_STATE_KEY);
         wzRefreshSaveControls(true);
     } catch {
         // Brak miejsca w localStorage nie może blokować kreatora.
@@ -513,7 +506,6 @@ function wzSavePlanCache() {
             crashPlan: wzCrashPlanSignature === wzPlanSignature ? wzCrashPlan : null,
             crashMode: wzCrashMode,
         }));
-        localStorage.removeItem(WZ_LEGACY_PLAN_KEY);
         wzRefreshSaveControls(true);
     } catch {
         // Gdy localStorage jest pełny, powrót po prostu pominie cache planu.
@@ -582,11 +574,10 @@ function wzRestoreCapitalState(rows) {
     wzSyncMultiAddButtons();
 }
 
-function wzReadCachedPlan(allowLegacy = true) {
+function wzReadCachedPlan() {
     let raw = null;
     try {
-        raw = localStorage.getItem(WZ_PLAN_KEY)
-            || localStorage.getItem(WZ_LEGACY_PLAN_KEY);
+        raw = localStorage.getItem(WZ_PLAN_KEY);
     } catch {
         return null;
     }
@@ -599,37 +590,11 @@ function wzReadCachedPlan(allowLegacy = true) {
     }
     if (!stored || !stored.plan) return null;
     if (Number(stored.version) !== WZ_PLAN_VERSION) return null;
-    // Starsze cache'e nie mają serii do wykresów — wymuś świeże wyliczenie.
-    if (!stored.plan?.projection?.chart?.ages?.length) return null;
 
     const body = wzPlanBody();
     const signature = wzCanonicalJson(body);
-    if (stored.body) {
-        if (wzCanonicalJson(stored.body) !== signature) return null;
-    } else if (!allowLegacy || Number(stored.path || 1) !== wzCurrentPath()) {
-        return null;
-    }
+    if (wzCanonicalJson(stored.body) !== signature) return null;
     return { stored, body, signature };
-}
-
-function wzMigratePayrollState(state) {
-    const fields = state?.fields || [];
-    const hasPpkState = fields.some((field) => field.name === "wzPpkState");
-    const hasPpeState = fields.some((field) => field.name === "wzPpeState");
-    const fieldValue = (id) => fields.find((field) => field.id === id)?.value;
-    const fieldChecked = (id) => Boolean(fields.find((field) => field.id === id)?.checked);
-    if (!hasPpkState) {
-        const balance = parseFloat(fieldValue("wzPpkBalance")) || 0;
-        const next = fieldChecked("wzUsePpk") ? "active" : (balance > 0 ? "paused" : "never");
-        const radio = document.querySelector(`input[name="wzPpkState"][value="${next}"]`);
-        if (radio) radio.checked = true;
-    }
-    if (!hasPpeState) {
-        const balance = parseFloat(fieldValue("wzPpeBalance")) || 0;
-        const next = fieldChecked("wzUsePpe") ? "active" : (balance > 0 ? "paused" : "never");
-        const radio = document.querySelector(`input[name="wzPpeState"][value="${next}"]`);
-        if (radio) radio.checked = true;
-    }
 }
 
 // ?cel=1|2|3 z landingu zaznacza pytanie przewodnie bez zapisu stanu —
@@ -651,8 +616,7 @@ function wzRestoreIfRequested() {
 
     let state = null;
     try {
-        const rawState = localStorage.getItem(WZ_STATE_KEY)
-            || localStorage.getItem(WZ_LEGACY_STATE_KEY);
+        const rawState = localStorage.getItem(WZ_STATE_KEY);
         if (rawState) state = JSON.parse(rawState);
     } catch {
         state = null;
@@ -663,26 +627,19 @@ function wzRestoreIfRequested() {
     if (state) {
         try {
             wzRestoreFormState(state.fields || []);
-            wzMigratePayrollState(state);
-            wzRenderObligations(
-                state.obligations || wzLegacyObligationsFromFields(state.fields || [])
-            );
+            wzRenderObligations(state.obligations || []);
             wzRestoreCapitalState(state.rows || []);
             wzApplyDefaultAccountRois();
             wzAllocationMode = state.allocationMode === "manual" ? "manual" : "auto";
             wzManualAllocations = state.manualAllocations || null;
             wzManualVehicles = state.manualVehicles || {};
-            wzManualTouched = state.manualTouched == null
-                ? Boolean(state.manualAllocations)
-                : Boolean(state.manualTouched);
+            wzManualTouched = Boolean(state.manualTouched);
             wzSuggested = state.suggested || null;
             wzSuggestSignature = state.suggestSignature || "";
             wzSelectedScenario = state.selectedScenario || "realne";
             wzRetirementTouched = Boolean(state.retirementTouched);
             wzPlanEndTouched = Boolean(state.planEndTouched);
-            wzSalaryTouched = state.salaryTouched == null
-                ? true
-                : Boolean(state.salaryTouched);
+            wzSalaryTouched = Boolean(state.salaryTouched);
             wzPayrollRatesTouched = Boolean(state.payrollRatesTouched);
             if (Number.isFinite(Number(state.longevityGrowth))) {
                 wzLongevityGrowth = Number(state.longevityGrowth);
@@ -701,7 +658,7 @@ function wzRestoreIfRequested() {
     }
     wzRestoring = false;
 
-    const cached = wzReadCachedPlan(!state);
+    const cached = wzReadCachedPlan();
     if (cached) {
         wzPlan = cached.stored.plan;
         wzPlanBodyCache = cached.body;
@@ -799,10 +756,7 @@ function wzInit() {
 
     let savedState = false;
     try {
-        savedState = Boolean(
-            localStorage.getItem(WZ_STATE_KEY)
-            || localStorage.getItem(WZ_LEGACY_STATE_KEY)
-        );
+        savedState = Boolean(localStorage.getItem(WZ_STATE_KEY));
     } catch {
         savedState = false;
     }

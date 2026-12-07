@@ -1,6 +1,11 @@
 // helpers.js — wspólne, czysto funkcjonalne helpery dla WSZYSTKICH stron.
 // Ładowany w base.html przed skryptami strony; nie zawiera logiki UI.
 
+// Saved-data formats. Bump on any incompatible change: older saves are rejected,
+// there are no migrations.
+const SIM_SCHEMA = "fire-simulation/v1";
+const CONFIG_SCHEMA = "fire-config/v1";
+
 function $(id) {
     return document.getElementById(id);
 }

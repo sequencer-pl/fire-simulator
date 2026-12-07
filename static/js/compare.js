@@ -141,11 +141,11 @@ function chartDefaults() {
 /* ── Wczytywanie i obsługa JSON ──────────────────────────────── */
 
 function extractJsonItems(parsed, fallbackName) {
-    if (parsed?.schema === "fire-config/v1") {
+    if (parsed?.schema === CONFIG_SCHEMA) {
         throw new Error("To plik konfiguracji (.config.json) — wczytaj go w Konfiguracji.");
     }
-    if (parsed?.schema !== "fire-simulation/v1" || !Array.isArray(parsed?.input?.stages)) {
-        throw new Error("Oczekiwano pliku .sim.json (schema fire-simulation/v1).");
+    if (parsed?.schema !== SIM_SCHEMA || !Array.isArray(parsed?.input?.stages)) {
+        throw new Error(`Oczekiwano pliku .sim.json (schema ${SIM_SCHEMA}).`);
     }
     const name = (parsed.name || fallbackName || "Plan z pliku").slice(0, 200);
     return [{ name, input: parsed.input }];

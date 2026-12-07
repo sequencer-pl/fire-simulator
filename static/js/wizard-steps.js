@@ -441,29 +441,6 @@ function wzGatherObligations() {
         .filter((item) => item.monthly > 0 && item.end_age > item.start_age);
 }
 
-function wzLegacyObligationsFromFields(fields = []) {
-    const hasMortgage = fields.find(
-        (field) => field.name === "wzHasMortgage" && field.value === "yes"
-    );
-    if (!hasMortgage) return [];
-    const monthly = parseFloat(
-        fields.find((field) => field.id === "wzMortgageMonthly")?.value
-    ) || 0;
-    const endAge = parseInt(
-        fields.find((field) => field.id === "wzMortgageEndAge")?.value,
-        10
-    );
-    if (monthly <= 0 || !Number.isFinite(endAge) || endAge <= 0) return [];
-    const redirect = fields.find((field) => field.id === "wzRedirectMortgage");
-    return [{
-        name: "Kredyt hipoteczny",
-        monthly,
-        start_age: 0,
-        end_age: endAge,
-        redirect_to_savings: redirect ? Boolean(redirect.checked) : true,
-    }];
-}
-
 function wzSyncRealEstateBox() {
     const has = wzRadio("wzHasRealEstate", "no") === "yes";
     wzEl("wzRealEstateBox")?.classList.toggle("hidden", !has);

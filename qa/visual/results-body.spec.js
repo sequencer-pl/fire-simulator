@@ -8,13 +8,13 @@ const PLAN = JSON.parse(
 test("Asystent pokazuje wspólne Etapy i tabelę rok po roku", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.evaluate((plan) => {
-        localStorage.removeItem("fire.wizardState");
+        wzSaveState();
         localStorage.setItem(
             "fire.wizardPlan",
             JSON.stringify({
                 version: 3,
                 plan,
-                path: plan.path,
+                body: wzPlanBody(),
                 selectedScenario: "realne",
             })
         );
@@ -61,10 +61,10 @@ test("Dymek w kaflu Kluczowe liczby nie jest przycinany przez kontener", async (
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop hover check");
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.evaluate((plan) => {
-        localStorage.removeItem("fire.wizardState");
+        wzSaveState();
         localStorage.setItem(
             "fire.wizardPlan",
-            JSON.stringify({ version: 3, plan, path: plan.path, selectedScenario: "realne" })
+            JSON.stringify({ version: 3, plan, body: wzPlanBody(), selectedScenario: "realne" })
         );
     }, PLAN);
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
@@ -95,10 +95,10 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
     });
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.evaluate((plan) => {
-        localStorage.removeItem("fire.wizardState");
+        wzSaveState();
         localStorage.setItem(
             "fire.wizardPlan",
-            JSON.stringify({ version: 3, plan, path: plan.path, selectedScenario: "realne" })
+            JSON.stringify({ version: 3, plan, body: wzPlanBody(), selectedScenario: "realne" })
         );
     }, PLAN);
     const crashRequest = page.waitForRequest((r) => r.url().endsWith("/api/wizard/plan"));

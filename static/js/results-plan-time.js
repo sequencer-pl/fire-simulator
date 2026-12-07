@@ -440,75 +440,6 @@ function wzGanttTipPanel(title, subtitle, rows) {
         <dl class="wz-gantt-tip-list">${rows.join("")}</dl>`;
 }
 
-function wzAccumulationTipHtml(input, phase, accountLabel) {
-    const rows = [];
-    rows.push(wzGanttTipRow("Kapitał startowy", `${wzFmtZloty(phase.accumulation_start_balance)} zł`));
-
-    let annual = phase.accumulation_annual_contribution || 0;
-    if (phase.account === "ppk") {
-        const ppkCfg = input?.config?.ppk || {};
-        const ppkStage = (input?.stages || []).find(
-            (stage) => stage.stage_type === "akumulacja" && stage.accounts?.ppk
-        );
-        const topups = ppkStage?.accounts?.ppk?.state_topups !== false;
-        const stateAnnual = topups ? ppkCfg.state_annual ?? 240 : 0;
-        const welcoming = topups ? ppkCfg.state_welcoming ?? 250 : 0;
-        annual = Math.max(0, annual - stateAnnual);
-        if (annual > 0.5) {
-            rows.push(wzGanttTipRow(
-                "Wpłaty roczne",
-                `${wzFmtZloty(annual)} zł`,
-                `≈ ${wzFmtZloty(annual / 12)} zł/mies. (pracownik + pracodawca)`
-            ));
-        }
-        if (topups) {
-            rows.push(wzGanttTipRow(
-                "Dopłaty państwa",
-                `${wzFmtZloty(stateAnnual)} zł/rok`,
-                `+ ${wzFmtZloty(welcoming)} zł jednorazowo`
-            ));
-        }
-    } else if (annual > 0.5) {
-        rows.push(wzGanttTipRow(
-            "Wpłaty roczne",
-            `${wzFmtZloty(annual)} zł`,
-            `≈ ${wzFmtZloty(annual / 12)} zł/mies.`
-        ));
-    }
-
-    if (phase.accumulation_total_contributions > 0.5) {
-        rows.push(wzGanttTipRow(
-            "Wpłaty łącznie",
-            `${wzFmtZloty(phase.accumulation_total_contributions)} zł`
-        ));
-    }
-    const endAge = phase.accumulation_end_age;
-    rows.push(wzGanttTipRow(
-        endAge != null ? `Kapitał na koniec wpłat (${endAge} r.ż.)` : "Kapitał na koniec",
-        `${wzFmtZloty(phase.accumulation_end_balance)} zł`
-    ));
-    rows.push(wzGanttTipRow(
-        phase.account === "zus" ? "Wzrost (składki + waloryzacja)" : "Wzrost (odsetki)",
-        `${wzFmtZloty(phase.accumulation_growth)} zł`
-    ));
-    if (endAge != null && phase.start_age > endAge) {
-        const note = phase.starting_balance < phase.accumulation_end_balance
-            ? `po podatkach lub przepadku (${phase.start_age} r.ż.)`
-            : `po dalszym wzroście lub transferach (${phase.start_age} r.ż.)`;
-        rows.push(wzGanttTipRow(
-            "Saldo przed 1. wypłatą",
-            `${wzFmtZloty(phase.starting_balance)} zł`,
-            note
-        ));
-    }
-
-    const start = phase.accumulation_start_age;
-    const years = start != null && endAge != null ? Math.max(0, endAge - start) : null;
-    const period = start != null && endAge != null ? `${start}–${endAge} r.ż.` : "";
-    const subtitle = `Akumulacja · ${period}${years ? ` · wpłaty przez ${wzFormatYears(years)}` : ""}`;
-    return wzGanttTipPanel(accountLabel, subtitle, rows);
-}
-
 function wzPhaseTipHtml(phase, accountLabel, phaseLabel) {
     const rows = [];
     rows.push(wzGanttTipRow("Miesięcznie netto", `${wzFlowMonthlyLabel(phase)} zł`));
@@ -728,20 +659,6 @@ function wzRenderAccountFlows(input, projection) {
                 const tipLabel = `Akumulacja ${phase.start_age}–${phase.end_age} r.ż., ${wzFmtZloty(phase.monthly_contribution)} zł/mies. — szczegóły`;
                 bars += `<span class="wz-gantt-accum" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" data-tip-id="${tipIdx}" tabindex="0" aria-label="${escapeHtml(tipLabel)}"></span>`;
             });
-        } else if (list.length && account !== "zus") {
-            // Zgodność ze starymi zapisanymi planami bez accumulation_phases.
-            const starts = list.map((phase) => phase.accumulation_start_age).filter((value) => value != null);
-            const accumStart = starts.length ? Math.min(...starts) : null;
-            const firstStart = Math.min(...list.map((phase) => phase.start_age));
-            const firstPhase = list[0];
-            if (accumStart != null && firstStart > accumStart && accumStart >= range.min) {
-                const left = wzFlowPct(accumStart, range);
-                const width = wzFlowPct(firstStart, range) - left;
-                const tipIdx = addTip(wzAccumulationTipHtml(input, firstPhase, accountName(account)));
-                const accumEnd = firstPhase.accumulation_end_age ?? firstStart;
-                const tipLabel = `Akumulacja ${accumStart}–${accumEnd} r.ż. — szczegóły`;
-                bars += `<span class="wz-gantt-accum" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" data-tip-id="${tipIdx}" tabindex="0" aria-label="${escapeHtml(tipLabel)}"></span>`;
-            }
         }
         list.forEach((phase) => {
             const left = wzFlowPct(phase.start_age, range);

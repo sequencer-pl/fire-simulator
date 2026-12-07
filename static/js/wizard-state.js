@@ -6,9 +6,6 @@
 const WZ_STATE_KEY = "fire.wizardState";
 const WZ_PLAN_KEY = "fire.wizardPlan";
 const WZ_CONFIG_KEY = "fire.config";
-const WZ_LEGACY_CONFIG_KEY = "fire.config.anonymous";
-const WZ_LEGACY_STATE_KEY = "fire.wizardV2State";
-const WZ_LEGACY_PLAN_KEY = "fire.wizardV2Plan";
 const WZ_TINY_CASH_ANNUAL = 120;
 const WZ_MIN_TARGET_MONTHLY = 500;
 const WZ_STATE_SAVE_MS = 150;
@@ -423,16 +420,8 @@ function wzPostJson(url, body, errorLabel) {
 
 function wzAnonymousConfig() {
     try {
-        const raw = localStorage.getItem(WZ_CONFIG_KEY)
-            || localStorage.getItem(WZ_LEGACY_CONFIG_KEY);
-        if (!raw) return null;
-        const payload = JSON.parse(raw);
-        if (!payload || typeof payload !== "object" || !payload.config) return null;
-        if (!localStorage.getItem(WZ_CONFIG_KEY)) {
-            localStorage.setItem(WZ_CONFIG_KEY, raw);
-            localStorage.removeItem(WZ_LEGACY_CONFIG_KEY);
-        }
-        return payload.config;
+        const payload = JSON.parse(localStorage.getItem(WZ_CONFIG_KEY) || "null");
+        return payload?.schema === CONFIG_SCHEMA ? payload.config || null : null;
     } catch {
         return null;
     }

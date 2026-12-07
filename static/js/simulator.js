@@ -14,7 +14,6 @@ let CONFIG_BASELINE_NAME = "Domyślny 2026";
 let CONFIG_IS_CUSTOM = false;
 let CONFIG_OVERRIDE_PATHS = new Set();
 const CONFIG_KEY = "fire.config";
-const LEGACY_CONFIG_KEY = "fire.config.anonymous";
 const LOCAL_PRESETS_KEY = "fire.presets";
 
 let lastInput = null;
@@ -404,15 +403,9 @@ function applyWizardDraftIfPresent() {
             localStorage.removeItem(WIZARD_DRAFT_KEY);
             return false;
         }
-        // Wersję draftu ustala Asystent (wizard.js); Symulator czyta zawsze
-        // aktualny kształt pola `input` i nie duplikuje tej stałej.
-        const input = draft?.input && Array.isArray(draft.input.stages)
-            ? draft.input
-            : draft;
-        if (!input || !Array.isArray(input.stages) || !input.stages.length) return false;
-        loadedWithdrawalPolicy = input.withdrawal_policy
-            || draft.withdrawal_policy
-            || "defer_tier";
+        const input = draft.input;
+        if (!Array.isArray(input?.stages) || !input.stages.length) return false;
+        loadedWithdrawalPolicy = input.withdrawal_policy || "defer_tier";
         populateStages(input);
         showWizardDraftBanner();
         return true;
@@ -504,9 +497,9 @@ async function initConfig() {
         const localData = loadLocalConfig();
 
         if (localData) {
-            USER_CONFIG = backfillConfig(localData.config);
-            CONFIG_BASELINE = backfillConfig(localData.baseline || localData.config);
-            CONFIG_BASELINE_NAME = normalizePresetName(localData.preset_name);
+            USER_CONFIG = localData.config;
+            CONFIG_BASELINE = localData.baseline || structuredClone(localData.config);
+            CONFIG_BASELINE_NAME = localData.preset_name || "Własna konfiguracja";
             _currentPresetId = localData.preset_id ?? null;
             _currentPresetName = CONFIG_BASELINE_NAME === "Własna konfiguracja" ? null : CONFIG_BASELINE_NAME;
             CONFIG_OVERRIDE_PATHS = new Set(localData.overrides || []);
@@ -535,39 +528,6 @@ async function initConfig() {
     }
 }
 
-// Uzupełnia brakujące klucze wczytanego configu domyślnymi (stare zapisane symulacje).
-function normalizePresetName(name) {
-    if (!name) return "Własna konfiguracja";
-    if (name === "Domyślne 2026") return "Domyślny 2026";
-    if (["Realne", "Konserwatywne", "Optymistyczne", "2027 (projekt UD458)"].includes(name)) {
-        return "Własna konfiguracja";
-    }
-    return name;
-}
-
-function backfillConfig(config) {
-    if (!DEFAULT_CONFIG) return config;
-    const year = Number(config?.year);
-    const presetName = Number.isFinite(year) ? `Domyślny ${year}` : "";
-    const baseDefaults = (presetName && SERVER_PRESETS[presetName]) || DEFAULT_CONFIG;
-    const out = {};
-    for (const [section, defaults] of Object.entries(baseDefaults)) {
-        const loaded = config[section];
-        if (loaded && typeof defaults === "object" && defaults !== null && !Array.isArray(defaults)) {
-            out[section] = { ...defaults, ...loaded };
-        } else {
-            out[section] = loaded !== undefined ? loaded : defaults;
-        }
-    }
-    for (const profile of Object.values(out.risk_profiles || {})) {
-        if (profile && profile.max_market == null && profile.max_taxable_market != null) {
-            profile.max_market = profile.max_taxable_market;
-            delete profile.max_taxable_market;
-        }
-    }
-    return out;
-}
-
 function setConfigPath(path, value) {
     const parts = path.split(".");
     let obj = USER_CONFIG;
@@ -580,6 +540,7 @@ let _configSaveDirty = false;
 
 function configSavePayload() {
     return {
+        schema: CONFIG_SCHEMA,
         config: USER_CONFIG,
         baseline: CONFIG_BASELINE || USER_CONFIG,
         preset_id: _currentPresetId,
@@ -590,15 +551,8 @@ function configSavePayload() {
 
 function loadLocalConfig() {
     try {
-        const raw = localStorage.getItem(CONFIG_KEY)
-            || localStorage.getItem(LEGACY_CONFIG_KEY);
-        if (!raw) return null;
-        const payload = JSON.parse(raw);
-        if (!payload || typeof payload !== "object" || !payload.config) return null;
-        if (!localStorage.getItem(CONFIG_KEY)) {
-            localStorage.setItem(CONFIG_KEY, raw);
-            localStorage.removeItem(LEGACY_CONFIG_KEY);
-        }
+        const payload = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+        if (payload?.schema !== CONFIG_SCHEMA || !payload.config) return null;
         return payload;
     } catch {
         return null;
@@ -1056,7 +1010,6 @@ async function resetConfig() {
     updateStageHints(document.getElementById("stages-container"));
     refreshPresetBar();
     localStorage.removeItem(CONFIG_KEY);
-    localStorage.removeItem(LEGACY_CONFIG_KEY);
 }
 
 // --- Presety ---
@@ -1066,7 +1019,7 @@ function readLocalPresets() {
         const raw = localStorage.getItem(LOCAL_PRESETS_KEY);
         const list = raw ? JSON.parse(raw) : [];
         return Array.isArray(list)
-            ? list.filter((p) => p && p.id && p.name && p.config)
+            ? list.filter((p) => p?.schema === CONFIG_SCHEMA && p.id && p.name && p.config)
             : [];
     } catch {
         return [];
@@ -1135,6 +1088,7 @@ function initPresetBar() {
         if (!name || !name.trim()) return;
         const local = readLocalPresets();
         const saved = {
+            schema: CONFIG_SCHEMA,
             id: "local-" + Date.now(),
             name: name.trim().slice(0, 100),
             config: structuredClone(USER_CONFIG),
@@ -1168,7 +1122,7 @@ function initPresetBar() {
             ? (PRESETS.find((p) => String(p.id) === String(_currentPresetId))?.name || "preset")
             : (CONFIG_BASELINE_NAME || "preset");
         const payload = {
-            schema: "fire-config/v1",
+            schema: CONFIG_SCHEMA,
             name,
             exported_at: new Date().toISOString(),
             config: USER_CONFIG,
@@ -1187,14 +1141,14 @@ function initPresetBar() {
         try {
             const text = await file.text();
             const parsed = JSON.parse(text);
-            if (parsed?.schema === "fire-simulation/v1" || parsed?.input?.stages) {
+            if (parsed?.schema === SIM_SCHEMA || parsed?.input?.stages) {
                 throw new Error("To plik symulacji (.sim.json) — wczytaj go w Porównywarce.");
             }
-            if (parsed?.schema !== "fire-config/v1"
+            if (parsed?.schema !== CONFIG_SCHEMA
                 || !parsed.config
                 || typeof parsed.config !== "object"
                 || Array.isArray(parsed.config)) {
-                throw new Error("Oczekiwano pliku .config.json (schema fire-config/v1).");
+                throw new Error(`Oczekiwano pliku .config.json (schema ${CONFIG_SCHEMA}).`);
             }
             const config = parsed.config;
             const fallback = file.name.replace(/\.config\.json$|\.json$/i, "") || "Konfiguracja z pliku";
@@ -1203,6 +1157,7 @@ function initPresetBar() {
             if (CONFIG_OVERRIDE_PATHS.size && !confirm("Importowany preset zastąpi bieżące wartości i usunie ich nadpisania. Kontynuować?")) return;
             const local = readLocalPresets();
             const saved = {
+                schema: CONFIG_SCHEMA,
                 id: "local-" + Date.now(),
                 name: name.trim().slice(0, 100),
                 config,
@@ -1271,9 +1226,7 @@ async function refreshPresets() {
 
 async function applyPresetByName(name) {
     const preset = SERVER_PRESETS[name];
-    USER_CONFIG = preset
-        ? backfillConfig(structuredClone(preset))
-        : backfillConfig(structuredClone(DEFAULT_CONFIG));
+    USER_CONFIG = structuredClone(preset || DEFAULT_CONFIG);
     CONFIG_BASELINE = structuredClone(USER_CONFIG);
     CONFIG_BASELINE_NAME = name;
     CONFIG_IS_CUSTOM = false;
@@ -1293,7 +1246,7 @@ async function applyPresetById(presetId) {
         (p) => String(p.id) === String(presetId)
     );
     if (!preset) return;
-    USER_CONFIG = backfillConfig(preset.config);
+    USER_CONFIG = structuredClone(preset.config);
     CONFIG_BASELINE = structuredClone(USER_CONFIG);
     CONFIG_BASELINE_NAME = preset.name;
     CONFIG_IS_CUSTOM = false;
@@ -1322,26 +1275,13 @@ function simulationFileName(name) {
 }
 
 function parseSimulationInput(parsed) {
-    if (parsed?.schema === "fire-config/v1") {
+    if (parsed?.schema === CONFIG_SCHEMA) {
         throw new Error("To plik konfiguracji (.config.json) — wczytaj go w Konfiguracji.");
     }
-    if (parsed?.schema !== "fire-simulation/v1" || !Array.isArray(parsed?.input?.stages)) {
-        throw new Error("Oczekiwano pliku .sim.json (schema fire-simulation/v1).");
+    if (parsed?.schema !== SIM_SCHEMA || !Array.isArray(parsed?.input?.stages)) {
+        throw new Error(`Oczekiwano pliku .sim.json (schema ${SIM_SCHEMA}).`);
     }
-    const input = parsed.input;
-    // Starsze eksporty nie miały markera, ale mają już zmaterializowane
-    // wpłaty po zobowiązaniu. Nie doliczajmy ich drugi raz.
-    if (input.redirects_applied == null) {
-        const hasBakedSplit = input.stages.some(
-            (stage) => stage.stage_type === "akumulacja"
-                && /\(po zobowiązaniu/.test(stage.name || "")
-        );
-        const hasRedirect = (input.obligations || []).some(
-            (obligation) => obligation.redirect_to_savings
-        );
-        input.redirects_applied = hasBakedSplit && hasRedirect;
-    }
-    return input;
+    return parsed.input;
 }
 
 function initSimulationIO() {
@@ -1355,7 +1295,7 @@ function initSimulationIO() {
             const data = gatherFormData();
             const name = defaultSimName();
             const payload = {
-                schema: "fire-simulation/v1",
+                schema: SIM_SCHEMA,
                 name,
                 exported_at: new Date().toISOString(),
                 source: "simulator",
@@ -1388,18 +1328,6 @@ function initSimulationIO() {
             importInput.value = "";
         });
     }
-}
-
-function migrateLegacyAccounts(stage) {
-    // Stare zapisy miały jedno konto "oki" z wyborem typu aktywów
-    // (asset_exemption: 100000 inwestycyjne / 25000 oszczędnościowe).
-    if (!stage.accounts || !stage.accounts["oki"]) return;
-    const legacy = stage.accounts["oki"];
-    const target =
-        legacy.asset_exemption === 25000 ? "oki_osk" : "oki_inw";
-    const { asset_exemption, ...rest } = legacy;
-    delete stage.accounts["oki"];
-    stage.accounts[target] = rest;
 }
 
 function defaultObligationAges() {
@@ -1608,12 +1536,11 @@ function populateStages(inputData) {
         : null;
     loadedRedirectsApplied = Boolean(inputData.redirects_applied);
     simSyncWizardSource();
-    if (inputData.config) CONFIG = backfillConfig(inputData.config);
+    if (inputData.config) CONFIG = structuredClone(inputData.config);
     if (inputData.gender) setGender(inputData.gender);
     resetStartingBalanceValues();
     container.innerHTML = "";
     (inputData.stages || []).forEach((stage) => {
-        migrateLegacyAccounts(stage);
         container.appendChild(createStageBlock(stage));
     });
     // Karty zdarzeń dopiero po etapach: ich miejsce wynika z wieku startu etapów.
