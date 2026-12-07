@@ -263,43 +263,6 @@ function resolveBase(cfg, monthlyGross) {
     return monthlyGross || 0;
 }
 
-function computeTotalUserContributions(input) {
-    if (!input || !input.stages) return 0;
-    const monthlyGross = input.monthly_gross || 0;
-    let total = 0;
-    for (const stage of input.stages) {
-        if (stage.stage_type !== "accumulation") continue;
-        const years = Math.max(0, (stage.end_age || 0) - (stage.start_age || 0));
-        if (years <= 0) continue;
-        for (const [name, cfg] of Object.entries(stage.accounts || {})) {
-            const base = name === "zus:ofe" ? name : String(name).split(":")[0];
-            if (base === "zus") continue;
-            if (base === "ppk") {
-                total += (cfg.employee_pct || 0) * resolveBase(cfg, monthlyGross) * years * 12;
-            } else {
-                total += (cfg.annual_contribution || 0) * years;
-            }
-        }
-    }
-    return total;
-}
-
-function computeInitialCapital(input) {
-    if (!input || !input.stages) return 0;
-    const seen = new Set();
-    let total = 0;
-    const sorted = [...input.stages].sort((a, b) => (a.start_age || 0) - (b.start_age || 0));
-    for (const stage of sorted) {
-        for (const [name, cfg] of Object.entries(stage.accounts || {})) {
-            if (!seen.has(name) && (cfg.starting_balance || 0) > 0) {
-                total += cfg.starting_balance;
-                seen.add(name);
-            }
-        }
-    }
-    return total;
-}
-
 function _accountMonthly(name, cfg, monthlyGross) {
     const base = name === "zus:ofe" ? name : String(name).split(":")[0];
     if (base === "cash" || base === "deposit" || base === "zus") return 0;

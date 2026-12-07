@@ -332,9 +332,9 @@ def test_stages_summary_groups_split_realization():
     )
     data = P.build_stages(a)
     result = simulate(data)
-    from app.web.routes import _stages_summary
+    from app.simulation.summary import logical_stage_summaries
 
-    summary = _stages_summary(data, result)
+    summary = logical_stage_summaries(data, result)
     spans = {(stage["start_age"], stage["end_age"]) for stage in summary}
     assert (45, 55) in spans
     assert (45, 48) not in spans

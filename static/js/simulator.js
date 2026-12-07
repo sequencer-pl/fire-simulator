@@ -164,18 +164,7 @@ function renderResults(data) {
     // dopiero potem renderujemy sekcje — inaczej SVG dostaje fallback 640 px
     // i po pokazaniu sekcji jest rozciągany do rzeczywistej szerokości.
     showResults();
-    const totalContrib = computeTotalUserContributions(lastInput);
-    const initCap = computeInitialCapital(lastInput);
-    const summary = data.summary || {
-        initial_capital: initCap,
-        total_user_contributions: totalContrib,
-        peak_wealth: data.peak_wealth,
-        final_wealth: data.final_wealth,
-        final_wealth_net: data.final_wealth_net ?? data.final_wealth,
-        total_withdrawn: data.total_withdrawn,
-        total_tax: data.total_tax,
-        total_tax_refund: data.total_tax_refund,
-    };
+    const summary = data.summary;
     const planView = { result: data, summary, projection: data.projection || null };
 
     window.ResultsSummary.render(root, {

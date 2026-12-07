@@ -237,3 +237,39 @@ def test_phase_metrics_partial_fire_is_contiguous():
     ordered = sorted(phases, key=lambda phase: phase.start_age)
     for left, right in zip(ordered, ordered[1:], strict=False):
         assert left.end_age == right.start_age
+
+
+def test_logical_stage_summaries_merge_planner_splits_and_count_own_money():
+    from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
+    from app.simulation.summary import logical_stage_summaries
+
+    accumulation = dict(stage_type="accumulation", origin_stage_id="a")
+    data = SimulationInput(
+        monthly_gross=10_000,
+        stages=[
+            StageInput(
+                **accumulation,
+                name="Akumulacja (z zobowiązaniem)",
+                start_age=40,
+                end_age=45,
+                accounts={"broker": AccountConfig(annual_contribution=12_000)},
+            ),
+            StageInput(
+                **accumulation,
+                name="Akumulacja (po zobowiązaniu: Kredyt)",
+                start_age=45,
+                end_age=50,
+                accounts={
+                    "broker": AccountConfig(annual_contribution=12_000),
+                    "cash": AccountConfig(annual_contribution=12_000),
+                },
+            ),
+        ],
+    )
+    rows = logical_stage_summaries(data, simulate(data))
+    assert len(rows) == 1
+    assert rows[0]["name"] == "Akumulacja"
+    assert (rows[0]["start_age"], rows[0]["end_age"]) == (40, 50)
+    assert rows[0]["accounts"] == ["Broker", "Gotówka"]
+    # 1 000 zł/mies. przez 5 lat, potem 2 000 zł/mies. przez 5 lat.
+    assert rows[0]["monthly_contribution"] == pytest.approx(1_500)

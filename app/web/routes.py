@@ -1,4 +1,3 @@
-import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,12 +6,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from app.core.base import resolve_base
 from app.simulation.config import (
     ACCOUNT_LABELS,
     BUILTIN_PRESET_YEARS,
-    account_display_label,
-    base_account_key,
     default_config,
 )
 from app.simulation.engine import simulate
@@ -36,8 +32,8 @@ from app.simulation.planner import (
     suggest_priority,
 )
 from app.simulation.salary import salary_preview
-from app.simulation.schemas import SimulationInput, SimulationResult
-from app.simulation.summary import build_summary
+from app.simulation.schemas import SimulationInput
+from app.simulation.summary import build_summary, logical_stage_summaries
 from app.web.field_metadata import STAGE_META
 from app.web.limits import check_limit
 
@@ -49,136 +45,14 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 def _asset_version_uncached() -> str:
-    """Static asset version based on mtime — forces cache refresh after file changes."""
-    mtimes = [
-        os.path.getmtime(STATIC_DIR / rel)
-        for rel in (
-            "css/base.css",
-            "css/components.css",
-            "css/results.css",
-            "css/landing.css",
-            "css/wizard.css",
-            "css/library.css",
-            "css/sim.css",
-            "js/sim-utils.js",
-            "js/results-model.js",
-            "js/results-metrics.js",
-            "js/results-banners.js",
-            "js/results-view.js",
-            "js/results-summary.js",
-            "js/results-charts.js",
-            "js/results-plan-time.js",
-            "js/results-table.js",
-            "js/sim-metadata.js",
-            "js/sim-cards.js",
-            "js/sim-stages.js",
-            "js/simulator.js",
-            "js/wizard.js",
-            "js/compare.js",
-            "js/landing.js",
-        )
-        if (STATIC_DIR / rel).exists()
-    ]
+    """Static asset version from the newest mtime under static/ (cache busting)."""
+    mtimes = [path.stat().st_mtime for path in STATIC_DIR.rglob("*") if path.is_file()]
     return str(int(max(mtimes))) if mtimes else "0"
 
 
 @lru_cache(maxsize=1)
 def _asset_version() -> str:
     return _asset_version_uncached()
-
-
-def _monthly_contribution(stage, monthly_gross: float = 0.0) -> float | None:
-    """Employee's own monthly investment cost for an accumulation stage."""
-    total_annual = 0.0
-    for name, cfg in stage.accounts.items():
-        base_name = base_account_key(name)
-        if base_name in ("cash", "zus"):
-            continue
-        elif base_name == "ppk":
-            total_annual += cfg.employee_pct * resolve_base(cfg.model_dump(), monthly_gross) * 12
-        elif base_name == "ppe":
-            total_annual += cfg.annual_contribution
-        else:
-            total_annual += cfg.annual_contribution
-    return round(total_annual / 12, 2) if total_annual > 0 else None
-
-
-def _stage_display_name(name: str) -> str:
-    for marker in (" (z zobowiązaniem)", " (po zobowiązaniu"):
-        if marker in name:
-            return name.split(marker, 1)[0]
-    return name
-
-
-def _stages_summary(
-    input_data: SimulationInput, result: SimulationResult | None = None
-) -> list[dict]:
-    years_by_age = {y.age: y for y in result.years} if result else {}
-    groups: dict[str, list] = {}
-    order: list[str] = []
-    for index, stage in enumerate(input_data.stages):
-        key = stage.origin_stage_id or f"solo-{index}"
-        if key not in groups:
-            groups[key] = []
-            order.append(key)
-        groups[key].append(stage)
-
-    stages = []
-    for key in order:
-        group = groups[key]
-        first = group[0]
-        meta = STAGE_META.get(first.stage_type, {})
-        accounts = []
-        seen_accounts: set[str] = set()
-        for stage in group:
-            for account, cfg in stage.accounts.items():
-                if cfg.custom_name and cfg.custom_name.strip():
-                    acc_label = cfg.custom_name.strip()
-                else:
-                    base_key = base_account_key(account)
-                    acc_label = (
-                        meta.get("available_accounts", {}).get(account, {}).get("label")
-                        or account_display_label(account)
-                        or meta.get("available_accounts", {})
-                        .get(base_key, {})
-                        .get("label", account)
-                    )
-                if acc_label not in seen_accounts:
-                    seen_accounts.add(acc_label)
-                    accounts.append(acc_label)
-        start_age = min(stage.start_age for stage in group)
-        end_age = max(stage.end_age for stage in group)
-        info = {
-            "label": meta.get("label", first.stage_type),
-            "name": _stage_display_name(first.name),
-            "start_age": start_age,
-            "end_age": end_age,
-            "accounts": accounts,
-        }
-        if first.stage_type == "withdrawal" and years_by_age:
-            withdrawals = [
-                years_by_age[a].monthly_withdrawal
-                for a in range(start_age, end_age)
-                if a in years_by_age and years_by_age[a].monthly_withdrawal > 0
-            ]
-            if withdrawals:
-                info["avg_monthly_withdrawal"] = round(
-                    sum(withdrawals) / len(withdrawals), 2
-                )
-        elif first.stage_type == "accumulation":
-            duration = max(0, end_age - start_age)
-            weighted = 0.0
-            for stage in group:
-                monthly = _monthly_contribution(stage, input_data.monthly_gross)
-                if monthly is not None:
-                    weighted += monthly * max(0, stage.end_age - stage.start_age)
-            if duration > 0 and weighted > 0:
-                info["monthly_contribution"] = round(weighted / duration, 2)
-        stages.append(info)
-    return stages
-
-
-# --- Views ---
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -394,7 +268,7 @@ def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request):
             ) from e
         summary = build_summary(item.input, result).model_dump()
         summary["warnings"] = summary["warnings_count"]
-        summary["stages"] = _stages_summary(item.input, result)
+        summary["stages"] = logical_stage_summaries(item.input, result)
         items.append(
             {
                 "name": item.name.strip() or f"Plik JSON #{idx}",
