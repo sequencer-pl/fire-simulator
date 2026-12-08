@@ -63,7 +63,7 @@ function valueAt(sim, age) {
     if (exact) {
         return {
             age,
-            wealth: exact.total_wealth,
+            wealth: exact.private_wealth,
             monthly: exact.monthly_withdrawal,
             tax: exact.tax_paid,
         };
@@ -80,7 +80,7 @@ function valueAt(sim, age) {
     return best
         ? {
               age: best.age,
-              wealth: best.total_wealth,
+              wealth: best.private_wealth,
               monthly: best.monthly_withdrawal,
               tax: best.tax_paid,
           }
@@ -659,7 +659,7 @@ function renderWealthChart(sims) {
     const datasets = sims.map((s, i) => {
         const byAge = {};
         (s.result?.years || []).forEach((y) => {
-            byAge[y.age] = y.total_wealth;
+            byAge[y.age] = y.private_wealth;
         });
         return lineDataset(
             s,

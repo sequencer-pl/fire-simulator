@@ -238,7 +238,8 @@ class YearResult(BaseModel):
     age: int
     stage_name: str
     balances: dict[str, float] = Field(default_factory=dict)
-    total_wealth: float = 0.0
+    # End-of-year private wealth without ZUS/OFE capital (the "Majątek" column).
+    private_wealth: float = 0.0
     annual_withdrawal: float = 0.0
     monthly_withdrawal: float = 0.0
     zus_monthly: float = 0.0

@@ -243,8 +243,8 @@ def test_zus_conversion_ignores_manual_override():
     result = simulate(SimulationInput(stages=stages, max_age=100, config=cfg))
     y = next(y for y in result.years if y.age == 65)
     assert y.monthly_withdrawal == pytest.approx(4000)
-    # kapitał nie został skonsumowany — zostaje w majątku
-    assert y.total_wealth > 500000
+    # kapitał nie został skonsumowany — zostaje na koncie ZUS
+    assert y.balances["zus"] > 500000
 
 
 # --- Ostrzeżenia ---
@@ -436,3 +436,22 @@ def test_zus_waloryzacja_falls_back_to_global():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=41, config=cfg))
     assert result.years[1].balances["zus"] == pytest.approx(100000 * 1.02 + 18739.2)
+
+
+def test_private_wealth_is_end_of_year_without_zus():
+    stages = [
+        accumulation_stage(
+            {
+                "broker": acc(starting_balance=100_000, roi=0.05),
+                "zus": acc(starting_balance=400_000),
+            },
+            start=40,
+            end=42,
+        )
+    ]
+    result = simulate(
+        SimulationInput(stages=stages, max_age=41, monthly_gross=8_000, config=CFG_NOINFL)
+    )
+    first = result.years[0]
+    assert first.private_wealth == pytest.approx(105_000)
+    assert first.ending_balances["zus"] > 400_000

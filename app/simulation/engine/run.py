@@ -90,7 +90,7 @@ def _assemble_years(
             age=age,
             stage_name=c["stage_name"],
             balances={k: round(v, 2) for k, v in sb.items()},
-            total_wealth=round(sum(sb.values()), 2),
+            private_wealth=round(private_wealth(c["ending_balances"]), 2),
             annual_withdrawal=round(stage_withdrawal_net, 2),
             monthly_withdrawal=round(stage_withdrawal_net / MONTHS_PER_YEAR, 2),
             zus_monthly=round(zus_monthly, 2),

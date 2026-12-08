@@ -797,7 +797,7 @@ const harness = `
                         stage_name: "Realizacja",
                         balances: {},
                         ending_balances: {},
-                        total_wealth: 0,
+                        private_wealth: 0,
                         annual_withdrawal: 24000,
                         monthly_withdrawal: 2000,
                         lifestyle_monthly: 2000,
@@ -831,7 +831,7 @@ const harness = `
                         stage_name: "Akumulacja",
                         balances: { ike: 1000, zus: 200 },
                         ending_balances: { ike: 1100, zus: 300, "zus:ofe": 150 },
-                        total_wealth: 1550,
+                        private_wealth: 1100,
                         annual_withdrawal: 0,
                         monthly_withdrawal: 0,
                         tax_paid: 0,
@@ -841,7 +841,7 @@ const harness = `
                         stage_name: "Realizacja",
                         balances: { ike: 900, zus: 200 },
                         ending_balances: { ike: 800, zus: 250 },
-                        total_wealth: 1050,
+                        private_wealth: 800,
                         annual_withdrawal: 60000,
                         monthly_withdrawal: 5000,
                         tax_paid: 100,
@@ -875,7 +875,7 @@ const harness = `
             && Boolean(post?.querySelector("td.col-monthly"))
             && post?.dataset.keep === "true"
             && !firstRow.querySelector("strong")
-            // Salda i majątek liczone z ending_balances; ZUS poza majątkiem.
+            // Salda z ending_balances; majątek z private_wealth (API, bez ZUS).
             && text(firstRow, "ike").startsWith("1100")
             && text(secondRow, "ike").startsWith("800")
             && text(firstRow, "wealth").startsWith("1100")

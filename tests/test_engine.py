@@ -19,7 +19,7 @@ def test_stage_order_irrelevant_for_sequential():
 
     def months(stages):
         r = simulate(SimulationInput(stages=stages, max_age=49, config=CFG_NOINFL))
-        return [(y.monthly_withdrawal, y.total_wealth) for y in r.years]
+        return [(y.monthly_withdrawal, y.private_wealth) for y in r.years]
 
     assert months([stage_a, stage_b]) == months([stage_b, stage_a])
 

@@ -7,33 +7,10 @@
         return window.ResultsModel.fmtMoney(value, { dashZero: true });
     }
 
-    function baseKey(account) {
-        if (typeof window.baseAccountKey === "function") return window.baseAccountKey(account);
-        return String(account || "").split(":")[0];
-    }
-
     function endingBalances(year) {
         const ending = year?.ending_balances;
         if (ending && Object.keys(ending).length) return ending;
         return year?.balances || {};
-    }
-
-    // Majątek prywatny = salda na koniec roku bez ZUS i OFE. ZUS pokazujemy
-    // osobno, bo nie jest kapitałem, którym użytkownik zarządza.
-    function privateWealth(year) {
-        const source = endingBalances(year);
-        if (!source || !Object.keys(source).length) {
-            return Number(year?.total_wealth) || 0;
-        }
-        return Object.entries(source).reduce(
-            (sum, [account, value]) => {
-                const base = baseKey(account);
-                return base === "zus" || base === "zus:ofe"
-                    ? sum
-                    : sum + (Number(value) || 0);
-            },
-            0
-        );
     }
 
     function zusEndAge(input) {
@@ -136,7 +113,7 @@
             if (column.account) return money(ending[column.key] || 0);
             if (column.key === "monthly") return money(year.monthly_withdrawal);
             if (column.key === "lifestyle") return money(year.lifestyle_monthly);
-            if (column.key === "wealth") return money(privateWealth(year));
+            if (column.key === "wealth") return money(year.private_wealth);
             if (column.key === "annual") return money(year.annual_withdrawal);
             if (column.key === "tax") return money(year.tax_paid);
             return money(0);
@@ -200,7 +177,7 @@
                 age: postHorizon.ageLabel,
                 stage_name: postHorizon.stageName || "Tylko ZUS",
                 balances: {},
-                total_wealth: 0,
+                private_wealth: 0,
                 annual_withdrawal: postHorizon.annual,
                 monthly_withdrawal: postHorizon.monthly,
                 lifestyle_monthly: obligationsAfterHorizon ? null : postHorizon.monthly,
