@@ -32,18 +32,20 @@ def test_all_paths_return_valid_input(path):
 
 def test_path1_has_bridge_when_re_below_retirement():
     r = plan(1, answers(retire_early_age=55))
-    types = [s.stage_type for s in r.input.stages]
-    assert types == ["accumulation", "withdrawal", "withdrawal", "withdrawal"]
-    bridge = r.input.stages[1]
-    supplement = r.input.stages[2]
-    assert bridge.start_age == 55
-    assert bridge.end_age == 65
-    assert "zus" not in bridge.accounts
-    assert "ppk" in bridge.accounts
-    assert "broker" in bridge.accounts
+    stages = r.input.stages
+    assert stages[0].stage_type == "accumulation"
+    bridge = [s for s in stages if s.origin_stage_id == stages[1].origin_stage_id]
+    # The bridge is one logical stage split at the PPK qualifying age.
+    assert [(s.start_age, s.end_age) for s in bridge] == [(55, 60), (60, 65)]
+    for segment in bridge:
+        assert segment.stage_type == "withdrawal"
+        assert "zus" not in segment.accounts
+        assert {"ppk", "broker"} <= set(segment.accounts)
+    rest = stages[1 + len(bridge) :]
+    assert [s.stage_type for s in rest] == ["withdrawal", "withdrawal"]
+    supplement, zus_stage = rest
     assert supplement.start_age == 65
     assert "zus" not in supplement.accounts
-    zus_stage = r.input.stages[3]
     assert set(zus_stage.accounts) == {"zus"}
     assert zus_stage.start_age == 65
 
@@ -174,10 +176,12 @@ def test_path1_replay_keeps_guarantee():
 @pytest.mark.slow
 def test_realization_overlap_zus_starts_at_pension_age():
     r = plan(1, answers())
-    types = [s.stage_type for s in r.input.stages]
-    assert types.count("withdrawal") == 3
-    bridge, supplement, zus = r.input.stages[1], r.input.stages[2], r.input.stages[3]
-    assert bridge.end_age == 65
+    stages = r.input.stages
+    bridge_id = stages[1].origin_stage_id
+    bridge_end = max(s.end_age for s in stages if s.origin_stage_id == bridge_id)
+    supplement, zus = [s for s in stages[1:] if s.origin_stage_id != bridge_id]
+    bridge = stages[1]
+    assert bridge_end == 65
     assert supplement.start_age == 65
     assert zus.start_age == 65
     assert bridge.start_age < zus.start_age

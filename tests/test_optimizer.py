@@ -39,13 +39,14 @@ def _answers(**over) -> WizardAnswers:
 def test_build_stages_defers_zus_and_extends_bridge():
     data = build_stages(_answers(retirement_age=70, plan_end_age=85))
     zus = next(s for s in data.stages if set(s.accounts) == {"zus"})
-    bridge = next(
+    first = next(
         s
         for s in data.stages
         if s.stage_type == "withdrawal" and "zus" not in s.accounts and s.start_age == 55
     )
+    bridge = [s for s in data.stages if s.origin_stage_id == first.origin_stage_id]
     assert zus.start_age == 70
-    assert bridge.end_age == 70
+    assert max(s.end_age for s in bridge) == 70
     assert data.max_age == 84
 
 

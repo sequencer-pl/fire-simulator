@@ -280,13 +280,17 @@ na oszczędności). To koszt poza budżetem na życie:
   ograniczają budżet konsumpcyjny,
 - po FIRE zwiększają wypłatę z portfela.
 
-Planner dzieli realizację na granicach zobowiązań i ustawia osobny cel brutto
-dla każdego segmentu. Segmenty techniczne dziedziczą `origin_stage_id`; fazy,
+Planner dzieli realizację na granicach zobowiązań i na wieku uprawniającym kont
+etapu (`min_withdrawal_age`, np. IKE/OIPE/PPK/PPE i IKZE) i ustawia osobny cel
+brutto dla każdego segmentu. Dzięki temu budżet netto nie skacze, gdy znika
+podatek od wypłat. W segmencie budżet może się jeszcze lekko wahać przy
+przejściu z jednego konta na inne (inny udział zysku pod Belką); wiąże
+najsłabszy rok. Pomiar (grudzień 2026, 7 profili, ścieżka 1): minimalny budżet
++0…+2,5%. Segmenty techniczne dziedziczą `origin_stage_id`; fazy,
 Gantt i podsumowania grupują je z powrotem po etapie logicznym. Limit etapów
 dotyczy etapów logicznych. Jeśli zobowiązanie z przekierowaniem kończy się
 przed realizacją, planner dodaje etap akumulacji z uwolnioną kwotą;
-`redirects_applied` pilnuje, żeby Symulator nie doliczył jej drugi raz. Stare
-pola `mortgage_*` mapują się na jeden wpis (zgodność wsteczna).
+`redirects_applied` pilnuje, żeby Symulator nie doliczył jej drugi raz.
 
 ## 17. Polityki wypłat i IKZE
 

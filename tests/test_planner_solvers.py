@@ -724,3 +724,40 @@ def test_auto_policy_keeps_defer_when_ike_is_large():
     )
     result = plan(1, a)
     assert result.projection.withdrawal_policy == "defer_tier"
+
+
+def test_realization_splits_at_qualifying_age_keeping_logical_stage():
+    a = answers(
+        retire_early_age=50,
+        use_ike=True,
+        allocations={"ike": 100.0},
+        wrapper_vehicles={"ike": "broker"},
+    )
+    data = P.build_stages(a)
+    bridge = [
+        stage
+        for stage in data.stages
+        if stage.stage_type == "withdrawal" and "zus" not in stage.accounts and stage.start_age < 65
+    ]
+    assert [(stage.start_age, stage.end_age) for stage in bridge] == [(50, 60), (60, 65)]
+    assert len({stage.origin_stage_id for stage in bridge}) == 1
+    assert len({stage.name for stage in bridge}) == 1
+
+
+@pytest.mark.slow
+def test_constant_budget_does_not_jump_when_ike_tax_ends():
+    # IKE before 60 pays Belka on gains; after 60 it is tax-free. The budget
+    # after 60 must not exceed the guaranteed minimum (no unspent surplus).
+    a = answers(
+        retire_early_age=50,
+        capital={"ike": 300_000},
+        use_ike=True,
+        use_broker=False,
+        allocations={"ike": 100.0},
+        wrapper_vehicles={"ike": "broker"},
+    )
+    r = plan(1, a)
+    by_age = {y.age: y.lifestyle_monthly for y in simulate(r.input).years}
+    floor = r.projection.min_monthly
+    for age in range(60, 65):
+        assert by_age[age] == pytest.approx(floor, rel=0.005)

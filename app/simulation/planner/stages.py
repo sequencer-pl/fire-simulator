@@ -214,33 +214,44 @@ def _boost_stage_contributions(
     return boosted
 
 
-def _split_realization_for_obligations(
+def _split_realization(
     stages: list[StageInput],
     obligations: list[TemporaryObligation],
+    config: TaxConfig,
 ) -> list[StageInput]:
-    """Split withdrawal stages at obligation boundaries.
+    """Split withdrawal stages at obligation boundaries and qualifying ages.
 
-    Each segment then has a constant set of active obligations, and the solver
-    can set a separate gross target: budget + active obligations.
+    Each segment then has a constant set of active obligations and a constant
+    tax regime of its accounts (e.g. IKE/OIPE after 60, IKZE after 65), so the
+    solver can set a separate gross target per segment and the net budget
+    stays constant across a regime change.
     """
     active = [
         obligation
         for obligation in obligations
         if obligation.monthly > 0 and obligation.end_age > obligation.start_age
     ]
-    if not active:
-        return list(stages)
-
     result: list[StageInput] = []
     for stage in stages:
         if stage.stage_type != "withdrawal" or "zus" in stage.accounts:
             result.append(stage)
             continue
-        boundaries = {stage.start_age, stage.end_age}
-        for obligation in active:
-            for boundary in (obligation.start_age, obligation.end_age):
-                if stage.start_age < boundary < stage.end_age:
-                    boundaries.add(int(boundary))
+        obligation_ages = {
+            int(boundary)
+            for obligation in active
+            for boundary in (obligation.start_age, obligation.end_age)
+        }
+        qualifying_ages = {
+            rules.min_withdrawal_age
+            for name in stage.accounts
+            if (rules := config.get_account_rules(name)) is not None
+            and rules.min_withdrawal_age > 0
+        }
+        boundaries = {stage.start_age, stage.end_age} | {
+            age
+            for age in obligation_ages | qualifying_ages
+            if stage.start_age < age < stage.end_age
+        }
         points = sorted(boundaries)
         if len(points) == 2:
             result.append(stage)
@@ -256,7 +267,7 @@ def _split_realization_for_obligations(
             ]
             if current:
                 segment.name = f"{stage.name} (z zobowiązaniem)"
-            elif start > stage.start_age:
+            elif any(obligation.end_age <= start for obligation in active):
                 segment.name = f"{stage.name} (po zobowiązaniu)"
             result.append(segment)
     return result
@@ -596,7 +607,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         for obligation in obligations
     )
     stages = _apply_obligation_savings(stages, obligations, a, config, gross, retirement_age=re)
-    stages = _split_realization_for_obligations(stages, obligations)
+    stages = _split_realization(stages, obligations, config)
     _set_wrapper_vehicles(stages, a, config)
     data = SimulationInput(
         stages=stages,

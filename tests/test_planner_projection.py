@@ -17,7 +17,9 @@ from tests.planner_support import answers, plan
 def test_stage_metrics_cover_all_stages_and_split_zus():
     r = plan(2, answers(use_zus=True, capital={"broker": 100_000}), 5000)
     metrics = r.projection.stage_metrics
-    assert [m.name for m in metrics] == [s.name for s in r.input.stages]
+    # One metric per logical stage (segments share origin_stage_id).
+    logical = {s.origin_stage_id: s.name for s in r.input.stages}
+    assert [m.name for m in metrics] == list(logical.values())
 
     accum, bridge, supplement, zus = metrics
     assert accum.stage_type == "accumulation"
