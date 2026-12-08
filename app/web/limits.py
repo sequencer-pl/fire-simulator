@@ -80,7 +80,17 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def limits_disabled() -> bool:
+    """Only the local e2e harness (many requests from one IP) turns limits off;
+    production ignores the flag."""
+    return (
+        os.environ.get("FIRE_RATE_LIMITS") == "off" and os.environ.get("FIRE_ENV") != "production"
+    )
+
+
 def check_limit(bucket: str, request: Request) -> None:
+    if limits_disabled():
+        return
     LIMITS[bucket].hit(client_ip(request))
 
 

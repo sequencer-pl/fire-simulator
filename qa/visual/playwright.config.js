@@ -30,7 +30,9 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
+        // Cały zestaw idzie z jednego IP — limity zapytań wyłączamy (produkcja ignoruje flagę).
         command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
+        env: { ...process.env, FIRE_RATE_LIMITS: "off" },
         cwd: repoRoot,
         url: `${baseURL}/healthz`,
         reuseExistingServer: false,

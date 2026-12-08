@@ -24,3 +24,16 @@ def test_cross_origin_write_is_rejected(client):
         headers={"origin": "http://testserver", "host": "testserver"},
     )
     assert allowed.status_code == 200
+
+
+def test_rate_limit_flag_works_only_outside_production(monkeypatch):
+    from app.web.limits import limits_disabled
+
+    monkeypatch.setenv("FIRE_RATE_LIMITS", "off")
+    monkeypatch.delenv("FIRE_ENV", raising=False)
+    assert limits_disabled()
+    monkeypatch.setenv("FIRE_ENV", "production")
+    assert not limits_disabled()
+    monkeypatch.delenv("FIRE_RATE_LIMITS")
+    monkeypatch.delenv("FIRE_ENV")
+    assert not limits_disabled()
