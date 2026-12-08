@@ -171,7 +171,12 @@ test("mobile layout stays within the screen throughout the employment path", asy
     await expect(page.locator("#results")).toBeHidden();
     await page.locator("#simulateBtn").click();
     await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
-    await page.locator('[data-nav="asystent"].has-return:visible').click();
+    const back = page.locator('[data-nav="asystent"].has-return:visible');
+    await expect(back).toHaveAttribute("title", "Wróć do wyniku Asystenta");
+    if (await page.locator(".nav-item.has-return").isVisible()) {
+        await expect(page.locator(".nav-item.has-return span")).toHaveText("Asystent");
+    }
+    await back.click();
     await page.waitForURL("**/wizard?restore=1");
     await expect(page.locator("#wzResult")).toBeVisible();
     await expect(page.locator("#wzWithdrawalsChart svg")).toBeVisible();

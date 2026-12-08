@@ -543,12 +543,9 @@ function simSyncWizardSource() {
         const label = active ? "Wróć do wyniku Asystenta" : link.dataset.homeLabel;
         link.title = label;
         link.setAttribute("aria-label", label);
+        // Etykieta zostaje „Asystent” (stała szerokość menu); powrót znaczą strzałka i ramka.
         const icon = link.querySelector("svg");
         if (icon) icon.outerHTML = iconSvg(active ? "arrowLeft" : "bolt");
-        const text = link.querySelector("span");
-        if (text && link.classList.contains("nav-item")) {
-            text.textContent = active ? "Wróć do Asystenta" : link.dataset.homeLabel;
-        }
     });
 }
 
