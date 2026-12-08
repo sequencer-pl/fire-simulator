@@ -266,7 +266,6 @@ function renderPlanTime(root, data) {
         input: lastInput,
         projection: data.projection,
         summary: data.summary,
-        result: data,
     });
 }
 

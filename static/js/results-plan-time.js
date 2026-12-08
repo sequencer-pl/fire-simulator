@@ -33,49 +33,29 @@ function wzInputHorizonAge(input) {
     return window.ResultsModel.horizonAge(input);
 }
 
-function wzRenderStageSummaryFromResult(input, result, projection, target = null) {
+function wzRenderStageSummary(projection, target = null) {
     const box = target || el("wzStageSummary");
-    if (!box || !input || !result) return;
-    const stages = typeof computeStageSummaries === "function"
-        ? computeStageSummaries(input, result)
-        : [];
+    if (!box) return;
+    const stages = projection?.stage_lines || [];
     if (!stages.length) {
         box.classList.add("hidden");
         box.innerHTML = "";
         return;
     }
     const rows = stages.map((stage) => {
-        const isAccum = stage.type === "accumulation";
-        const accountKeys = (stage.accounts || []).map((account) => account.key || account);
-        const isZus = !isAccum && accountKeys.length > 0
-            && accountKeys.every((key) => key === "zus");
-        const stageClass = isAccum ? "is-accum" : isZus ? "is-zus" : "is-real";
-        const accounts = (stage.accounts || [])
-            .filter((account) => {
-                const key = account.key || account;
-                if (isAccum) {
-                    if (key === "zus") return false;
-                    return (account.monthly || 0) > 0 || (account.balance || 0) > 0;
-                }
-                return !(key === "zus" && stage.end_age <= 65 && accountKeys.length > 1);
-            })
-            .map((account) => `<span class="chip">${escapeHtml(accountDisplayLabel(account.key || account))}</span>`)
+        const isAccum = stage.kind === "accumulation";
+        const stageClass = isAccum ? "is-accum" : stage.kind === "zus" ? "is-zus" : "is-real";
+        const kind = isAccum ? "accum" : "withdraw";
+        const accounts = stage.accounts
+            .map((key) => `<span class="chip">${escapeHtml(accountDisplayLabel(key))}</span>`)
             .join("");
-        const phase = (projection?.phase_metrics || []).find(
-            (item) => item.cashflow === "payout"
-                && item.start_age < stage.end_age
-                && item.end_age > stage.start_age
-        );
-        const monthly = isAccum
-            ? stage.total_monthly
-            : (stage.avg_withdrawal || phase?.monthly || phase?.zus_monthly || 0);
-        const finance = monthly > 0 ? `~${formatMoney(monthly)}/mies.` : "";
+        const finance = stage.monthly > 0 ? `~${formatMoney(stage.monthly)}/mies.` : "";
         return `<div class="stage-line ${stageClass}">
-            <span class="stage-dot ${isAccum ? "accum" : "withdraw"}"></span>
-            <span class="stage-label ${isAccum ? "accum" : "withdraw"}">${escapeHtml(stage.label)}</span>
+            <span class="stage-dot ${kind}"></span>
+            <span class="stage-label ${kind}">${isAccum ? "Akumulacja" : "Realizacja"}</span>
             <span class="stage-age">${stage.start_age}→${stage.end_age} r.ż.</span>
             ${accounts}
-            ${finance ? `<span class="stage-finance ${isAccum ? "accum" : "withdraw"}">${finance}</span>` : ""}
+            ${finance ? `<span class="stage-finance ${kind}">${finance}</span>` : ""}
         </div>`;
     }).join("");
     box.classList.remove("hidden");
@@ -791,8 +771,6 @@ function wzRenderPolicy(projection) {
             input,
             projection,
             summary,
-            result,
-            loading = false,
         } = options;
         const phases = projection?.phase_metrics || [];
         const allAges = [
@@ -836,25 +814,10 @@ function wzRenderPolicy(projection) {
             ? { ...input, max_age: Number(summary.end_age) }
             : input;
         wzRenderTimeline(timelineInput, projection);
-        const stageBox = container.querySelector("#wzStageSummary");
-        if (result) {
-            wzRenderStageSummaryFromResult(input, result, projection, stageBox);
-        } else if (loading && stageBox) {
-            stageBox.classList.remove("hidden");
-            stageBox.innerHTML = '<p class="field-hint">Liczę etapy…</p>';
-        }
+        wzRenderStageSummary(projection, container.querySelector("#wzStageSummary"));
         if (projection) {
             wzRenderAccountFlows(input, projection);
             wzRenderPolicy(projection);
-        }
-    }
-
-    function renderStages(container, options = {}) {
-        const { input, projection, result } = options;
-        if (!container || !result) return;
-        const stageBox = container.querySelector("#wzStageSummary");
-        if (stageBox) {
-            wzRenderStageSummaryFromResult(input, result, projection, stageBox);
         }
     }
 
@@ -862,5 +825,5 @@ function wzRenderPolicy(projection) {
         wzGanttTipHide(true);
     }
 
-    window.ResultsPlanTime = { render, renderStages, hideTips };
+    window.ResultsPlanTime = { render, hideTips };
 })();

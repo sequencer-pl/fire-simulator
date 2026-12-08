@@ -17,6 +17,7 @@ from app.simulation.config import account_display_label, base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
 from app.simulation.engine.stages import STAGE_LABELS
 from app.simulation.schemas import (
+    AccountConfig,
     ResultSummary,
     SimulationInput,
     SimulationResult,
@@ -24,23 +25,26 @@ from app.simulation.schemas import (
 )
 
 
-def own_annual_contribution(stage: StageInput, monthly_gross: float) -> float:
-    """User's own yearly contributions in an accumulation stage.
+def own_account_contribution(name: str, cfg: AccountConfig, monthly_gross: float) -> float:
+    """User's own yearly contribution to one account in an accumulation stage.
 
     Counts own money (cash included) and the employee PPK part; skips ZUS
     contributions and the employer/state parts of PPK and PPE.
     """
-    total = 0.0
-    for name, cfg in stage.accounts.items():
-        base_name = base_account_key(name)
-        if base_name == "zus":
-            continue
-        if base_name == "ppk":
-            base_annual = resolve_base(cfg.model_dump(), monthly_gross) * MONTHS_PER_YEAR
-            total += cfg.employee_pct * base_annual
-        else:
-            total += cfg.annual_contribution
-    return total
+    base_name = base_account_key(name)
+    if base_name == "zus":
+        return 0.0
+    if base_name == "ppk":
+        base_annual = resolve_base(cfg.model_dump(), monthly_gross) * MONTHS_PER_YEAR
+        return float(cfg.employee_pct * base_annual)
+    return float(cfg.annual_contribution)
+
+
+def own_annual_contribution(stage: StageInput, monthly_gross: float) -> float:
+    """User's own yearly contributions in an accumulation stage."""
+    return sum(
+        own_account_contribution(name, cfg, monthly_gross) for name, cfg in stage.accounts.items()
+    )
 
 
 def total_user_contributions(input_data: SimulationInput) -> float:

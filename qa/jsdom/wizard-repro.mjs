@@ -890,29 +890,6 @@ const harness = `
         host.remove();
         return ok;
     });
-    check("etapy: techniczne segmenty wracają do jednego logicznego etapu", () => {
-        const input = {
-            monthly_gross: 0,
-            stages: [
-                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja (z zobowiązaniem)", start_age: 45, end_age: 48, accounts: {} },
-                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja (po zobowiązaniu)", start_age: 48, end_age: 50, accounts: {} },
-                { stage_type: "withdrawal", origin_stage_id: "r1", name: "Realizacja", start_age: 50, end_age: 55, accounts: {} },
-            ],
-        };
-        const result = {
-            years: [45, 46, 47, 48, 49, 50, 51, 52, 53, 54].map((age) => ({
-                age,
-                monthly_withdrawal: 3000,
-                zus_monthly: 0,
-                balances: {},
-            })),
-        };
-        const segments = computeStageSummaries(input, result);
-        return segments.length === 1
-            && segments[0].start_age === 45
-            && segments[0].end_age === 55
-            && segments[0].label === "Realizacja";
-    });
     check("wynik: hero nie dubluje liczby lat do FIRE", () => {
         const hero = wzHeroData({
             path: 3,
@@ -1285,6 +1262,31 @@ const harness = `
         const html = tipRich("Wiek {cfg:zus.retirement_age_f}.");
         setTipConfig(previous);
         return html.includes('data-cfg="zus.retirement_age_f"') && html.includes("…");
+    });
+
+    // Renders into detached hosts but writes shared ids too — keep these last.
+    check("etapy: wiersze z API, ZUS jako osobny typ", () => {
+        const host = document.createElement("div");
+        const input = { stages: [{ start_age: 40, end_age: 100 }] };
+        window.ResultsPlanTime.render(host, { input, projection: {
+            stage_lines: [
+                { kind: "accumulation", start_age: 40, end_age: 55, accounts: ["broker", "cash"], monthly: 2000 },
+                { kind: "zus", start_age: 65, end_age: 100, accounts: ["zus"], monthly: 3000 },
+            ],
+        } });
+        const rows = host.querySelectorAll("#wzStageSummary .stage-line");
+        return rows.length === 2
+            && rows[0].classList.contains("is-accum")
+            && rows[0].querySelectorAll(".chip").length === 2
+            && rows[0].textContent.includes("/mies.")
+            && rows[1].classList.contains("is-zus");
+    });
+    check("etapy: brak wierszy ukrywa sekcję", () => {
+        const host = document.createElement("div");
+        const input = { stages: [{ start_age: 40, end_age: 100 }] };
+        window.ResultsPlanTime.render(host, { input, projection: { stage_lines: [] } });
+        const box = host.querySelector("#wzStageSummary");
+        return box.classList.contains("hidden") && box.innerHTML === "";
     });
 
     const failed = results.filter((r) => !r.ok);

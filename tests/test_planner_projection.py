@@ -324,3 +324,59 @@ def test_barista_replay_matches_projection():
     assert replay.total_withdrawn == pytest.approx(result.total_withdrawn, abs=5.0)
     assert replay.final_wealth == pytest.approx(result.final_wealth, abs=5.0)
     assert replay.years[-1].age == result.years[-1].age
+
+
+def test_stage_lines_merge_segments_count_cash_and_hide_unpaid_zus():
+    from app.simulation.planner.projection import _stage_lines
+    from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
+
+    withdrawal = dict(stage_type="withdrawal", origin_stage_id="r1")
+    data = SimulationInput(
+        stages=[
+            StageInput(
+                stage_type="accumulation",
+                name="Akumulacja",
+                start_age=40,
+                end_age=45,
+                accounts={
+                    "broker": AccountConfig(starting_balance=500_000, annual_contribution=12_000),
+                    "cash": AccountConfig(annual_contribution=6_000),
+                },
+            ),
+            StageInput(
+                **withdrawal,
+                name="Realizacja (z zobowiązaniem)",
+                start_age=45,
+                end_age=48,
+                accounts={"broker": AccountConfig()},
+            ),
+            StageInput(
+                **withdrawal,
+                name="Realizacja (po zobowiązaniu: Kredyt)",
+                start_age=48,
+                end_age=55,
+                accounts={"broker": AccountConfig()},
+            ),
+        ],
+    )
+    result = simulate(data)
+    lines = _stage_lines(data, result, [])
+    assert [(line.kind, line.start_age, line.end_age) for line in lines] == [
+        ("accumulation", 40, 45),
+        ("withdrawal", 45, 55),
+    ]
+    assert lines[0].accounts == ["broker", "cash"]
+    assert lines[0].monthly == pytest.approx(1_500)
+    assert lines[1].monthly > 0
+
+
+@pytest.mark.slow
+def test_stage_lines_show_zus_only_when_it_pays():
+    a = answers(age_now=40, retire_early_age=50)
+    proj = plan(1, a).projection
+    kinds = [line.kind for line in proj.stage_lines]
+    assert kinds[0] == "accumulation"
+    assert kinds[-1] == "zus"
+    for line in proj.stage_lines:
+        if line.kind == "withdrawal" and line.end_age <= 65:
+            assert "zus" not in line.accounts

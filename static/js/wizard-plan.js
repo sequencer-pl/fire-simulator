@@ -159,17 +159,11 @@ function wzLoadFullResult(input, scenarioKey) {
         wzFullResults.clear();
         wzFullResultsSignature = wzPlanSignature;
     }
-    const planTimeBox = document.querySelector("[data-results-plan-time]");
     const tableBox = wzEl("wzYearTable");
     const cached = wzFullResults.get(key);
     if (cached) {
         // Unieważnij ewentualną odpowiedź w locie dla innego scenariusza.
         wzFullResultSeq += 1;
-        window.ResultsPlanTime?.renderStages(planTimeBox, {
-            input,
-            projection: cached.projection,
-            result: cached,
-        });
         wzRenderYearTableFromResult(cached, input);
         return;
     }
@@ -189,20 +183,10 @@ function wzLoadFullResult(input, scenarioKey) {
         .then((result) => {
             if (seq !== wzFullResultSeq) return;
             wzFullResults.set(key, result);
-            window.ResultsPlanTime?.renderStages(planTimeBox, {
-                input,
-                projection: result.projection,
-                result,
-            });
             wzRenderYearTableFromResult(result, input);
         })
         .catch(() => {
             if (seq !== wzFullResultSeq) return;
-            const stageBox = planTimeBox?.querySelector("#wzStageSummary");
-            if (stageBox) {
-                stageBox.classList.remove("hidden");
-                stageBox.innerHTML = '<p class="field-hint">Nie udało się wczytać etapów.</p>';
-            }
             if (tableBox) {
                 tableBox.innerHTML = '<p class="field-hint">Nie udało się wczytać tabeli rok po roku.</p>';
             }
@@ -250,8 +234,6 @@ function wzRenderResult(base) {
         input: active.input,
         projection: active.projection,
         summary,
-        result: null,
-        loading: true,
     });
     const chartSection = root.querySelector('[data-results-section="charts"]');
     chartSection?.classList.toggle(

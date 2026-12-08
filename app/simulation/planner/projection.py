@@ -17,11 +17,12 @@ from app.simulation.planner.models import (
     PhaseMetric,
     PlanProjection,
     ProjectionChart,
+    StageLine,
     StageMetric,
 )
 from app.simulation.planner.stages import _monthly_contribution, _tl
-from app.simulation.schemas import SimulationInput, SimulationResult, StageInput
-from app.simulation.summary import realization_window
+from app.simulation.schemas import AccountConfig, SimulationInput, SimulationResult, StageInput
+from app.simulation.summary import own_account_contribution, realization_window
 
 
 def _logical_stage_name(name: str) -> str:
@@ -69,9 +70,7 @@ def _stage_group_key(stage: StageInput) -> str:
     return stage.origin_stage_id or f"solo-{id(stage)}"
 
 
-def _stage_metrics(
-    data: SimulationInput, result: SimulationResult
-) -> list[StageMetric]:
+def _stage_metrics(data: SimulationInput, result: SimulationResult) -> list[StageMetric]:
     """Per-stage monthly amounts aligned with ``data.stages``.
 
     Accumulation shows average contributions; realization shows the average
@@ -82,8 +81,7 @@ def _stage_metrics(
     metrics: list[StageMetric] = []
     groups = _logical_realization_groups(data.stages)
     groups_by_key = {
-        _stage_group_key(first): (first, start, end, name)
-        for first, start, end, name in groups
+        _stage_group_key(first): (first, start, end, name) for first, start, end, name in groups
     }
     seen_realization: set[str] = set()
     for stage in data.stages:
@@ -141,9 +139,7 @@ def _payout_averages(
         return 0.0, 0.0, 0.0
     monthly = _average([year.monthly_withdrawal for year in years])
     zus = _average([year.zus_monthly for year in years])
-    portfolio = _average(
-        [max(0.0, year.monthly_withdrawal - year.zus_monthly) for year in years]
-    )
+    portfolio = _average([max(0.0, year.monthly_withdrawal - year.zus_monthly) for year in years])
     return monthly, portfolio, zus
 
 
@@ -156,9 +152,7 @@ def _lifestyle_averages(
         return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
     income = _average([total_net_income_monthly(data, year) for year in years])
     lifestyle = _average([lifestyle_monthly_net(data, year) for year in years])
-    obligations = _average([
-        obligations_monthly(data, year.age) for year in years
-    ])
+    obligations = _average([obligations_monthly(data, year.age) for year in years])
     _monthly, portfolio, zus = _payout_averages(result, start_age, end_age)
     part_time = 0.0
     for si in data.stages:
@@ -172,9 +166,7 @@ def _lifestyle_averages(
     return income, lifestyle, portfolio, zus, part_time, obligations
 
 
-def _average_obligations(
-    data: SimulationInput, start_age: int, end_age: int
-) -> float:
+def _average_obligations(data: SimulationInput, start_age: int, end_age: int) -> float:
     ages = range(max(0, start_age), max(0, end_age))
     return _average([obligations_monthly(data, age) for age in ages])
 
@@ -219,9 +211,7 @@ def _projected_zus_values(
     return actual + projected
 
 
-def _phase_metrics(
-    data: SimulationInput, result: SimulationResult
-) -> list[PhaseMetric]:
+def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[PhaseMetric]:
     """Build non-overlapping display phases for the wizard timeline."""
     if not data.stages:
         return []
@@ -231,18 +221,14 @@ def _phase_metrics(
         key=lambda stage: (stage.start_age, stage.end_age),
     )
     realizations = [
-        first.model_copy(
-            update={"start_age": start, "end_age": end, "name": name}
-        )
+        first.model_copy(update={"start_age": start, "end_age": end, "name": name})
         for first, start, end, name in _logical_realization_groups(data.stages)
     ]
     zus_stage = next(
         (stage for stage in realizations if set(stage.accounts) == {"zus"}),
         None,
     )
-    portfolio_stages = [
-        stage for stage in realizations if "zus" not in stage.accounts
-    ]
+    portfolio_stages = [stage for stage in realizations if "zus" not in stage.accounts]
     plan_end = data.max_age + 1
     phases: list[PhaseMetric] = []
 
@@ -331,8 +317,7 @@ def _phase_metrics(
         )
 
     has_portfolio_retirement = any(
-        stage.start_age < plan_end and stage.end_age > retirement
-        for stage in portfolio_stages
+        stage.start_age < plan_end and stage.end_age > retirement for stage in portfolio_stages
     )
     if retirement < plan_end and has_portfolio_retirement:
         income, lifestyle, portfolio, zus, _part, obligations = _lifestyle_averages(
@@ -357,10 +342,7 @@ def _phase_metrics(
                     lifestyle_monthly=round(
                         max(
                             0.0,
-                            zus_monthly
-                            - _average_obligations(
-                                data, retirement, zus_stage.end_age
-                            ),
+                            zus_monthly - _average_obligations(data, retirement, zus_stage.end_age),
                         ),
                         2,
                     ),
@@ -375,9 +357,7 @@ def _phase_metrics(
             PhaseMetric(
                 key="retirement_topup",
                 name=(
-                    "Emerytura + dopłata"
-                    if zus > 0 and portfolio > 0
-                    else "Emerytura z portfela"
+                    "Emerytura + dopłata" if zus > 0 and portfolio > 0 else "Emerytura z portfela"
                 ),
                 cashflow="payout",
                 start_age=retirement,
@@ -410,19 +390,13 @@ def _phase_metrics(
                     max(0.0, monthly - _average_obligations(data, retirement, zus_end)),
                     2,
                 ),
-                obligations_monthly=round(
-                    _average_obligations(data, retirement, zus_end), 2
-                ),
+                obligations_monthly=round(_average_obligations(data, retirement, zus_end), 2),
                 zus_monthly=round(monthly, 2),
             )
         )
         return phases
 
-    if (
-        zus_stage is not None
-        and has_portfolio_retirement
-        and plan_end < zus_stage.end_age
-    ):
+    if zus_stage is not None and has_portfolio_retirement and plan_end < zus_stage.end_age:
         values = _projected_zus_values(
             result,
             plan_end,
@@ -441,10 +415,7 @@ def _phase_metrics(
                 lifestyle_monthly=round(
                     max(
                         0.0,
-                        monthly
-                        - _average_obligations(
-                            data, plan_end, zus_stage.end_age
-                        ),
+                        monthly - _average_obligations(data, plan_end, zus_stage.end_age),
                     ),
                     2,
                 ),
@@ -481,9 +452,7 @@ def _accumulation_phases(
             funded = cfg.starting_balance > 0 or cfg.annual_contribution > 0
             if base in ("ppk", "ppe"):
                 funded = funded or (
-                    cfg.monthly_base > 0
-                    or cfg.employee_pct > 0
-                    or cfg.employer_pct > 0
+                    cfg.monthly_base > 0 or cfg.employee_pct > 0 or cfg.employer_pct > 0
                 )
             if not funded:
                 continue
@@ -522,9 +491,7 @@ def _accumulation_phases(
     return phases
 
 
-def _account_phases(
-    data: SimulationInput, result: SimulationResult
-) -> list[AccountPhase]:
+def _account_phases(data: SimulationInput, result: SimulationResult) -> list[AccountPhase]:
     """Group an account's payout years into contiguous phases.
 
     The one-off IKZE tax (early return) is shown separately: that year's
@@ -543,9 +510,7 @@ def _account_phases(
                 funded = funded or cfg.monthly_base > 0
             if acc in ("ppk", "ppe"):
                 funded = funded or (
-                    cfg.monthly_base > 0
-                    or cfg.employee_pct > 0
-                    or cfg.employer_pct > 0
+                    cfg.monthly_base > 0 or cfg.employee_pct > 0 or cfg.employer_pct > 0
                 )
             if funded:
                 accum_start.setdefault(acc, si.start_age)
@@ -713,11 +678,7 @@ def _extend_chart_to_100(
     chart_data.max_age = max_age
 
     zus_stage = next(
-        (
-            si
-            for si in chart_data.stages
-            if si.stage_type == "withdrawal" and "zus" in si.accounts
-        ),
+        (si for si in chart_data.stages if si.stage_type == "withdrawal" and "zus" in si.accounts),
         None,
     )
     if zus_stage is not None:
@@ -745,6 +706,102 @@ def _extend_chart_to_100(
     return projection
 
 
+def _logical_stages(data: SimulationInput) -> list[StageInput]:
+    """Stages with planner-split withdrawal segments merged back by origin id."""
+    merged: dict[str, StageInput] = {}
+    stages: list[StageInput] = []
+    for stage in data.stages:
+        key = stage.origin_stage_id
+        if stage.stage_type != "withdrawal" or not key:
+            stages.append(stage)
+            continue
+        existing = merged.get(key)
+        if existing is None:
+            merged[key] = stage.model_copy(update={"accounts": dict(stage.accounts)})
+            stages.append(merged[key])
+            continue
+        existing.start_age = min(existing.start_age, stage.start_age)
+        existing.end_age = max(existing.end_age, stage.end_age)
+        existing.accounts.update(stage.accounts)
+    return stages
+
+
+def _average_positive(values: list[float]) -> float:
+    positive = [value for value in values if value > 0]
+    return sum(positive) / len(positive) if positive else 0.0
+
+
+def _stage_lines(
+    data: SimulationInput, result: SimulationResult, phases: list[PhaseMetric]
+) -> list[StageLine]:
+    """Stage summary rows: one per span between logical stage boundaries."""
+    if not result.years:
+        return []
+    stages = _logical_stages(data)
+    years_by_age = {year.age: year for year in result.years}
+    last_age = result.years[-1].age
+    bounds = sorted({age for stage in stages for age in (stage.start_age, stage.end_age)})
+    lines: list[StageLine] = []
+    for start, end in zip(bounds, bounds[1:], strict=False):
+        active = [s for s in stages if s.start_age <= start and s.end_age >= end]
+        if not active:
+            continue
+        accounts: dict[str, AccountConfig] = {}
+        for stage in active:
+            accounts.update(stage.accounts)
+        if active[0].stage_type == "accumulation":
+            end_year = years_by_age.get(min(end - 1, last_age))
+            balances = end_year.balances if end_year is not None else {}
+            monthly = {
+                key: own_account_contribution(key, cfg, data.monthly_gross) / MONTHS_PER_YEAR
+                for key, cfg in accounts.items()
+            }
+            shown = [
+                key
+                for key in accounts
+                if key != "zus"
+                and (monthly[key] > 0 or balances.get(key, 0.0) > 0)
+            ]
+            lines.append(
+                StageLine(
+                    kind="accumulation",
+                    start_age=start,
+                    end_age=end,
+                    accounts=shown,
+                    monthly=round(sum(monthly.values()), 2),
+                )
+            )
+            continue
+        years = [years_by_age[age] for age in range(start, end) if age in years_by_age]
+        avg_zus = _average_positive([year.zus_monthly for year in years])
+        payout = _average_positive([year.monthly_withdrawal for year in years]) or avg_zus
+        if payout <= 0:
+            phase = next(
+                (
+                    p
+                    for p in phases
+                    if p.cashflow == "payout" and p.start_age < end and p.end_age > start
+                ),
+                None,
+            )
+            payout = (phase.monthly or phase.zus_monthly) if phase else 0.0
+        keys = list(accounts)
+        zus_only = bool(keys) and all(base_account_key(key) == "zus" for key in keys)
+        if not zus_only and avg_zus <= 0:
+            # ZUS does not pay yet in this span: do not list it next to the portfolio.
+            keys = [key for key in keys if base_account_key(key) != "zus"]
+        lines.append(
+            StageLine(
+                kind="zus" if zus_only else "withdrawal",
+                start_age=start,
+                end_age=end,
+                accounts=keys,
+                monthly=round(payout, 2),
+            )
+        )
+    return lines
+
+
 def _project(
     data: SimulationInput,
     result: SimulationResult,
@@ -762,9 +819,7 @@ def _project(
     mean_m = sum(values) / len(values) if values else 0.0
     lifestyle_values = [m for _, m in lifestyle_months]
     obligations_values = [
-        obligations_monthly(data, year.age)
-        for year in result.years
-        if start <= year.age < end
+        obligations_monthly(data, year.age) for year in result.years if start <= year.age < end
     ]
     # The target is the living budget after obligations. It is met when the
     # budget does not fall below it in any withdrawal year.
@@ -777,11 +832,7 @@ def _project(
             break
     bequest_met = bequest <= 0 or result.final_wealth_net >= bequest - _tl(bequest)
     early_return_age = next(
-        (
-            year.age
-            for year in result.years
-            if year.early_return_tax_by_account
-        ),
+        (year.age for year in result.years if year.early_return_tax_by_account),
         None,
     )
     capital_transfers: list[CapitalTransfer] = []
@@ -797,6 +848,7 @@ def _project(
                         kind="early_ikze_return",
                     )
                 )
+    phases = _phase_metrics(data, result)
     return PlanProjection(
         met=(target is None or exhaust is None) and bequest_met,
         target_monthly=target,
@@ -804,12 +856,12 @@ def _project(
         mean_monthly=round(mean_m, 2),
         min_lifestyle_monthly=round(min(lifestyle_values), 2) if lifestyle_values else 0.0,
         mean_lifestyle_monthly=(
-            round(sum(lifestyle_values) / len(lifestyle_values), 2)
-            if lifestyle_values else 0.0
+            round(sum(lifestyle_values) / len(lifestyle_values), 2) if lifestyle_values else 0.0
         ),
         avg_obligations_monthly=(
             round(sum(obligations_values) / len(obligations_values), 2)
-            if obligations_values else 0.0
+            if obligations_values
+            else 0.0
         ),
         final_wealth=round(result.final_wealth, 2),
         final_wealth_net=round(result.final_wealth_net, 2),
@@ -828,7 +880,8 @@ def _project(
         bequest_met=bequest_met,
         warnings=result.warnings,
         stage_metrics=_stage_metrics(data, result),
-        phase_metrics=_phase_metrics(data, result),
+        phase_metrics=phases,
+        stage_lines=_stage_lines(data, result, phases),
         account_phases=_account_phases(data, result),
         accumulation_phases=_accumulation_phases(data, result),
         capital_transfers=capital_transfers,
@@ -896,8 +949,5 @@ def _stage_budget_values(
 
 
 def _stage_obligations_average(data: SimulationInput, stage: StageInput) -> float:
-    values = [
-        obligations_monthly(data, age)
-        for age in range(stage.start_age, stage.end_age)
-    ]
+    values = [obligations_monthly(data, age) for age in range(stage.start_age, stage.end_age)]
     return sum(values) / len(values) if values else 0.0

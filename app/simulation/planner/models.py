@@ -264,6 +264,21 @@ class StageMetric(BaseModel):
     monthly: float = 0.0
 
 
+class StageLine(BaseModel):
+    """One row of the stage summary: a span between logical stage boundaries.
+
+    ``accounts`` are the account keys worth showing in the row; ``monthly`` is
+    the own monthly contribution in accumulation and the average monthly
+    payout in withdrawal. ``kind`` is "zus" for a ZUS-only withdrawal span.
+    """
+
+    kind: Literal["accumulation", "withdrawal", "zus"]
+    start_age: int
+    end_age: int
+    accounts: list[str] = Field(default_factory=list)
+    monthly: float = 0.0
+
+
 class PhaseMetric(BaseModel):
     """Non-overlapping display phase for the wizard timeline.
 
@@ -378,6 +393,7 @@ class PlanProjection(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     stage_metrics: list[StageMetric] = Field(default_factory=list)
     phase_metrics: list[PhaseMetric] = Field(default_factory=list)
+    stage_lines: list[StageLine] = Field(default_factory=list)
     account_phases: list[AccountPhase] = Field(default_factory=list)
     accumulation_phases: list[AccumulationPhase] = Field(default_factory=list)
     capital_transfers: list[CapitalTransfer] = Field(default_factory=list)
