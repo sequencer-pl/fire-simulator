@@ -460,15 +460,40 @@ def _add_taxable_safe(
             oki_rooms["savings"] = max(0.0, oki_rooms.get("savings", 0.0) - amount)
 
 
+def _take_market_wrapper(
+    amounts: dict[str, float],
+    vehicles: dict[str, str],
+    caps: dict[str, float],
+    config: TaxConfig,
+    name: str,
+    market_left: float,
+) -> float:
+    """Put up to ``market_left`` (% of pool) into a free wrapper's market vehicle."""
+    if market_left <= 1e-6 or name in vehicles or caps.get(name, 0.0) <= 1e-6:
+        return 0.0
+    allowed = _allowed_wrapper_vehicles(config, name)
+    market_vehicle = "broker" if "broker" in allowed else ("fund" if "fund" in allowed else None)
+    if market_vehicle is None:
+        return 0.0
+    take = min(caps[name], market_left)
+    if take <= 1e-6:
+        return 0.0
+    amounts[name] = amounts.get(name, 0.0) + take
+    vehicles[name] = market_vehicle
+    return take
+
+
 def suggest_allocation_plan(
     a: WizardAnswers, config: TaxConfig, annual_pool: float
 ) -> tuple[dict[str, float], dict[str, str]]:
     """Split the pool by risk profile and wrapper limits.
 
     Safe assets fill IKZE first (relief), then IKE if IKZE cannot hold the
-    whole safe part. The rest of IKE goes to the market. So the role of IKE
-    depends on the IKZE limit and pool size, not on the profile label. A small
-    pool (< MIX_MIN_ANNUAL) goes to one wrapper to avoid many transfers.
+    whole safe part. When the IKZE relief beats the exit lump sum, the market
+    part fills a free IKZE before IKE and OIPE. The rest of IKE goes to the
+    market. So the role of IKE depends on the IKZE limit and pool size, not on
+    the profile label. A small pool (< MIX_MIN_ANNUAL) goes to one wrapper to
+    avoid many transfers.
     """
     if annual_pool <= 0:
         return {}, {}
@@ -535,6 +560,11 @@ def suggest_allocation_plan(
     # Market specialists: OIPE (fund) before taxable; IKZE is usually safe.
     market_left = market_target
 
+    # When the IKZE relief beats the exit lump sum, IKZE not taken by safe
+    # assets gets the market part before IKE and OIPE (as in the small pool).
+    if _prefer_ikze(a, config):
+        market_left -= _take_market_wrapper(amounts, vehicles, caps, config, "ikze", market_left)
+
     # IKE is the buffer. First decide whether it gets safe or market — only
     # then fill OIPE, so OIPE is not preferred over IKE just because it was
     # filled earlier.
@@ -570,19 +600,7 @@ def suggest_allocation_plan(
     for name in ("oipe", "ikze"):
         if market_left <= 1e-6:
             break
-        if name in vehicles or name not in caps or caps[name] <= 1e-6:
-            continue
-        allowed = _allowed_wrapper_vehicles(config, name)
-        market_vehicle = (
-            "broker" if "broker" in allowed else ("fund" if "fund" in allowed else None)
-        )
-        if market_vehicle is None:
-            continue
-        take = min(caps[name], market_left)
-        if take > 1e-6:
-            amounts[name] = amounts.get(name, 0.0) + take
-            vehicles[name] = market_vehicle
-            market_left -= take
+        market_left -= _take_market_wrapper(amounts, vehicles, caps, config, name, market_left)
 
     if high_target > 1e-6:
         amounts["crypto"] = amounts.get("crypto", 0.0) + high_target

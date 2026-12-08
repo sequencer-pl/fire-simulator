@@ -304,7 +304,11 @@ domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
 istniejący portfel.
 
 Tryb „Asystent dobierze” działa na każdej ścieżce: podział nowych wpłat
-wynika z profilu ryzyka. Tylko na ścieżce 1 Asystent sprawdza też późniejsze
+wynika z profilu ryzyka. IKZE wypełnia się przed IKE i OIPE, gdy ulga
+z PIT przebija ryczałt na wyjściu (`IKZE_BREAKEVEN_RATE`), także przy dużej
+puli; inaczej IKZE dostaje tylko resztę. Przy bardzo wczesnym FIRE i niskiej
+stawce PIT wcześniejszy zwrot IKZE wg skali może kosztować ok. 2% budżetu —
+poniżej rozrzutu założeń, więc reguła zostaje jedna. Tylko na ścieżce 1 Asystent sprawdza też późniejsze
 starty ZUS (`optimizer.py`), bo tam wynikiem jest budżet, który ten wybór
 zmienia. Na ścieżkach 2 i 3 wiek ZUS to odpowiedź z kroku „ZUS i OFE”.
 

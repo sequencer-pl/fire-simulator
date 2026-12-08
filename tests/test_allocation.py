@@ -134,8 +134,9 @@ def test_suggest_minimal_single_account_for_small_pool():
 
 
 def test_suggest_rynkowy_uses_market_wrappers():
-    # 40k/rok, profil Rynkowy: 100% rynku, zero safe i krypto.
-    a = answers(allocations={}, capital={})
+    # 40k/rok, profil Rynkowy: 100% rynku, zero safe i krypto; bez dochodu
+    # ulga IKZE nie przebija ryczałtu na wyjściu.
+    a = answers(allocations={}, capital={}, gross_monthly=0)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 40_000)
     assert vehicles == {"ike": "broker", "oipe": "fund"}
     assert alloc["ike"] == pytest.approx(70.65, abs=0.05)
@@ -146,7 +147,14 @@ def test_suggest_rynkowy_uses_market_wrappers():
 
 
 def test_suggest_equal_capacity_fills_wrappers_then_taxable():
-    a = answers(allocations={}, use_ikze=True, use_ike=True, use_oipe=True, use_broker=True)
+    a = answers(
+        allocations={},
+        use_ikze=True,
+        use_ike=True,
+        use_oipe=True,
+        use_broker=True,
+        gross_monthly=0,
+    )
     small, small_vehicles = suggest_allocation_plan(a, default_config(), 40_000)
     assert small_vehicles == {"ike": "broker", "oipe": "fund"}
     assert set(small) >= {"ike", "oipe"}
@@ -360,11 +368,23 @@ def test_wrapper_vehicle_unknown_rejected():
 
 
 def test_suggest_small_dynamic_prefers_ike_market_over_oipe():
-    a = answers(risk_profile="dynamic", allocations={}, capital={})
+    a = answers(risk_profile="dynamic", allocations={}, capital={}, gross_monthly=0)
     alloc, vehicles = suggest_allocation_plan(a, default_config(), 20_000)
     assert vehicles.get("ike") == "broker"
     assert "oipe" not in vehicles
     assert alloc["ike"] == pytest.approx(70.0, abs=0.1)
+
+
+def test_suggest_large_pool_fills_ikze_first_when_relief_beats_exit_tax():
+    # 15k brutto: ulga IKZE po 32%, więc IKZE do limitu przed IKE i OIPE.
+    a = answers(allocations={}, capital={}, gross_monthly=15_000)
+    pool = 60_000
+    alloc, vehicles = suggest_allocation_plan(a, default_config(), pool)
+    limits = default_config().limits
+    assert vehicles["ikze"] == "broker"
+    assert alloc["ikze"] == pytest.approx(limits.ikze_annual / pool * 100, abs=0.02)
+    assert alloc["ike"] == pytest.approx(limits.ike_annual / pool * 100, abs=0.02)
+    assert sum(alloc.values()) == pytest.approx(100.0, abs=0.02)
 
 
 def test_suggest_small_balanced_prefers_ike_market_over_oipe():
