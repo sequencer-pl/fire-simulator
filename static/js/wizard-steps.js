@@ -42,11 +42,9 @@ function wzStepOrder() {
 
 // Nazwy ze słowniczka (DESIGN §7) są kanoniczne — UI normalizuje etykiety
 // z odpowiedzi API, żeby nie wracały warianty „kryzysowy/bazowy/optymistyczny”.
-const WZ_SCENARIO_LABELS = {
-    conservative: "Bessa",
-    base: "Realne",
-    optimistic: "Hossa",
-};
+const WZ_SCENARIO_LABELS = Object.fromEntries(
+    window.ResultsView.SCENARIOS.map((item) => [item.key, item.label])
+);
 
 const WZ_STEP_LABELS = {
     cel: "Cel",

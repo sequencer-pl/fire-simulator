@@ -430,19 +430,12 @@ function wzBaseHeroData(data) {
 }
 
 const WZ_SCENARIO_KEYS = ["conservative", "base", "optimistic"];
-const WZ_SCENARIO_ICONS = { conservative: "rain", base: "cloudSun", optimistic: "sun" };
 
 function wzScenarioInfeasible(scenario, path) {
     if (!scenario) return false;
     return path === 3
         ? !(scenario.feasible && scenario.retire_early_age != null)
         : !scenario.feasible;
-}
-
-function wzChoiceHtml(attrs, icon, label, selected, extra = "") {
-    return `<button type="button" class="wz-pick${selected ? " is-selected" : ""}" ${attrs} aria-pressed="${selected}">
-        ${iconSvg(icon)}<span class="wz-pick-label">${escapeHtml(label)}</span>${extra}
-    </button>`;
 }
 
 // Pasek wyboru: scenariusz rynkowy i test krachu. Bez liczb — te są w tabeli.
@@ -458,45 +451,24 @@ function wzRenderScenarios(data) {
         return;
     }
     const path = data.path || wzCurrentPath();
-    const scenarioButtons = keys.map((key) => {
-        const label = WZ_SCENARIO_LABELS[key] || scenarios[key].label;
-        const warn = wzScenarioInfeasible(scenarios[key], path)
-            ? `<span class="wz-pick-warn" title="Plan nieosiągalny w tym scenariuszu">${iconSvg("warning")}</span>`
-            : "";
-        return wzChoiceHtml(`data-scenario="${key}"`, WZ_SCENARIO_ICONS[key], label, key === wzSelectedScenario, warn);
-    }).join("");
     const base = data.crash_base || data;
-    const crash = base.input?.config?.crash || {};
-    const depth = Math.round((crash.depth ?? 0) * 100);
     // Ikona ostrzeżenia jest przypięta do rogu kafla: wynik dociągnięty
     // w tle dokłada ją bez przesuwania układu.
     const crashPlan = wzCrashPlanSignature === wzPlanSignature ? wzCrashPlan : null;
-    const crashWarn = wzScenarioInfeasible(crashPlan?.scenarios?.[wzSelectedScenario], path)
-        ? `<span class="wz-pick-warn" title="Plan nieosiągalny z krachem">${iconSvg("warning")}</span>`
-        : "";
-    const crashButtons = wzChoiceHtml('data-crash-mode="off"', "steady", "Bez krachu", !wzCrashMode)
-        + wzChoiceHtml('data-crash-mode="on"', "crash", `Krach −${depth}%`, wzCrashMode, crashWarn);
-    const scenarioTip = "Ten sam plan w trzech wersjach rynku:\n"
-        + "- **Bessa** — wyższa inflacja, niższy zwrot (na krypto nawet ujemny), słabsza waloryzacja ZUS,\n"
-        + "- **Realne** — założenia z Twojej Konfiguracji,\n"
-        + "- **Hossa** — niższa inflacja, wyższy zwrot, mocniejsza waloryzacja ZUS.\n\n"
-        + "Twoje odpowiedzi, podział wpłat i wiek ZUS się nie zmieniają. "
-        + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.";
-    const crashTip = `Ten sam plan, ale w pierwszym roku FIRE akcje i fundusze tracą **${depth}%** `
-        + `(krypto więcej), a przez ${crash.recovery_years ?? "—"} lat odrabiają stratę.\n\n`
-        + "Średni zwrot się nie zmienia, tylko kolejność: wypłaty w dołku sprzedają tanio. "
-        + "Lokaty, obligacje, oszczędnościowe IKE/IKZE/OIPE i ZUS nie tracą.\n\n"
-        + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
-    box.innerHTML = `<div class="wz-picks">
-        <div class="wz-pick-group" role="group" aria-label="Scenariusz rynkowy">
-            <span class="wz-pick-title">${tipLabelHtml("Scenariusz rynkowy", scenarioTip)}</span>
-            <div class="wz-pick-row">${scenarioButtons}</div>
-        </div>
-        <div class="wz-pick-group wz-crash-test" role="group" aria-label="Test krachu">
-            <span class="wz-pick-title">${tipLabelHtml("Test krachu", crashTip)}</span>
-            <div class="wz-pick-row">${crashButtons}</div>
-        </div>
-    </div>`;
+    box.innerHTML = window.ResultsView.picksHtml({
+        keys,
+        selected: wzSelectedScenario,
+        crashMode: wzCrashMode,
+        crash: base.input?.config?.crash || {},
+        warn: keys.filter((key) => wzScenarioInfeasible(scenarios[key], path)),
+        crashWarn: wzScenarioInfeasible(crashPlan?.scenarios?.[wzSelectedScenario], path),
+        scenarioTip: "Ten sam plan w trzech wersjach rynku:\n"
+            + "- **Bessa** — wyższa inflacja, niższy zwrot (na krypto nawet ujemny), słabsza waloryzacja ZUS,\n"
+            + "- **Realne** — założenia z Twojej Konfiguracji,\n"
+            + "- **Hossa** — niższa inflacja, wyższy zwrot, mocniejsza waloryzacja ZUS.\n\n"
+            + "Twoje odpowiedzi, podział wpłat i wiek ZUS się nie zmieniają. "
+            + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.",
+    });
     wzRenderCrashStatus(box, data);
 }
 
@@ -560,9 +532,7 @@ function wzRenderNumbers(data) {
             formatted: `${window.ResultsModel.fmtMoney(affordable)}/mies.`,
         }
         : null;
-    const variant = `${WZ_SCENARIO_LABELS[wzSelectedScenario] || wzSelectedScenario}${data.crash_mode ? " · krach" : ""}`;
-    const icon = iconSvg(data.crash_mode ? "crash" : WZ_SCENARIO_ICONS[wzSelectedScenario]);
-    box.innerHTML = `<div class="wz-metrics-variant"><span class="chip">${icon}${escapeHtml(variant)}</span></div>`
+    box.innerHTML = window.ResultsView.variantChipHtml(wzSelectedScenario, data.crash_mode)
         + window.ResultsMetrics.infographicHtml(view, { callout });
 }
 

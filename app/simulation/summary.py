@@ -5,17 +5,14 @@ and the comparison view. Screens do not compute their own versions of these
 metrics.
 """
 
-from typing import Any
-
 from app.core.base import resolve_base
 from app.simulation.cashflow import (
     lifestyle_monthly_net,
     obligations_monthly,
     total_net_income_monthly,
 )
-from app.simulation.config import account_display_label, base_account_key
+from app.simulation.config import base_account_key
 from app.simulation.constants import MONTHS_PER_YEAR
-from app.simulation.engine.stages import STAGE_LABELS
 from app.simulation.schemas import (
     AccountConfig,
     ResultSummary,
@@ -56,65 +53,6 @@ def total_user_contributions(input_data: SimulationInput) -> float:
         years = max(0, (stage.end_age or 0) - (stage.start_age or 0))
         total += own_annual_contribution(stage, input_data.monthly_gross) * years
     return round(total, 2)
-
-
-def _logical_name(name: str) -> str:
-    """Stage name without the obligation split suffix added by the planner."""
-    for marker in (" (z zobowiązaniem)", " (po zobowiązaniu"):
-        if marker in name:
-            return name.split(marker, 1)[0]
-    return name
-
-
-def logical_stage_summaries(
-    input_data: SimulationInput, result: SimulationResult
-) -> list[dict[str, Any]]:
-    """One row per logical stage (planner splits merged by ``origin_stage_id``)."""
-    years_by_age = {year.age: year for year in result.years}
-    groups: dict[str, list[StageInput]] = {}
-    for index, stage in enumerate(input_data.stages):
-        groups.setdefault(stage.origin_stage_id or f"solo-{index}", []).append(stage)
-
-    rows = []
-    for group in groups.values():
-        first = group[0]
-        accounts: list[str] = []
-        for stage in group:
-            for account, cfg in stage.accounts.items():
-                label = account_display_label(account, cfg.custom_name)
-                if account == "zus" and stage.stage_type == "accumulation":
-                    label = "ZUS (składki)"
-                if label not in accounts:
-                    accounts.append(label)
-        start_age = min(stage.start_age for stage in group)
-        end_age = max(stage.end_age for stage in group)
-        row: dict[str, Any] = {
-            "label": STAGE_LABELS[first.stage_type],
-            "name": _logical_name(first.name),
-            "start_age": start_age,
-            "end_age": end_age,
-            "accounts": accounts,
-        }
-        if first.stage_type == "withdrawal":
-            payouts = [
-                years_by_age[age].monthly_withdrawal
-                for age in range(start_age, end_age)
-                if age in years_by_age and years_by_age[age].monthly_withdrawal > 0
-            ]
-            if payouts:
-                row["avg_monthly_withdrawal"] = round(sum(payouts) / len(payouts), 2)
-        else:
-            duration = end_age - start_age
-            weighted = sum(
-                own_annual_contribution(stage, input_data.monthly_gross)
-                / MONTHS_PER_YEAR
-                * max(0, stage.end_age - stage.start_age)
-                for stage in group
-            )
-            if duration > 0 and weighted > 0:
-                row["monthly_contribution"] = round(weighted / duration, 2)
-        rows.append(row)
-    return rows
 
 
 def initial_capital(input_data: SimulationInput) -> float:

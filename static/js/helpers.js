@@ -8,6 +8,15 @@ const CONFIG_SCHEMA = "fire-config/v2";
 // Wizard → Simulator hand-off in localStorage.
 const WIZARD_DRAFT_KEY = "fire.wizardDraft";
 const WIZARD_DRAFT_VERSION = 4;
+// Last Assistant result (read by the Assistant restore and the comparison).
+const WIZARD_PLAN_KEY = "fire.wizardPlan";
+const WIZARD_PLAN_VERSION = 4;
+// Last plan computed in the Simulator — the comparison can add it without a file.
+const SIM_LAST_KEY = "fire.simLast";
+const SIM_LAST_VERSION = 1;
+// Plans in the comparison (inputs only; results are recomputed on load).
+const COMPARE_KEY = "fire.compare";
+const COMPARE_VERSION = 1;
 
 // Statutory ZUS retirement age for the gender ("f" / "m"), read from the config.
 function statutoryRetirementAge(config, gender) {

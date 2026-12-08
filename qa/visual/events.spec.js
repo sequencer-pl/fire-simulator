@@ -57,7 +57,7 @@ test("Symulator: zdarzenia dodane w UI trafiają do symulacji i tabeli", async (
     );
     expect(order).toEqual(["market", "cash"]);
 
-    const request = page.waitForRequest((r) => r.url().endsWith("/api/simulate"));
+    const request = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/simulate");
     await page.locator("#simulateBtn").click();
     const sent = JSON.parse((await request).postData());
     expect(sent.events).toEqual([

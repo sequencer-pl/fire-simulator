@@ -1,144 +1,191 @@
-// compare.js — porównanie 1–4 symulacji (z bazy oraz z plików JSON):
-// werdykt, karty legendy, tabela z deltami, wykresy, gantt, kamienie milowe.
-// $, show, escapeHtml, fmtMoney, iconSvg — wspólne helpery z base.html.
+// compare.js — porównanie 1–4 planów: karty planów, różnice w założeniach,
+// kluczowe liczby względem planu odniesienia, wykres w czasie, etapy na
+// wspólnej osi wieku i tabela rok po roku. Liczby czytamy z API
+// (summary/projection) — front ich nie liczy, tylko zestawia.
+// $, show, escapeHtml, fmtMoney, iconSvg, tipLabelHtml — helpery z base.html.
 
-let currentSims = [];
+const CMP_MAX_PLANS = 4;
+const CMP_SOURCE_LABELS = { simulator: "Symulator", wizard: "Asystent", file: "Plik" };
 
-function cssVar(name) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let cmpPlans = [];
+let cmpRef = 0;
+let cmpChartKind = "budget";
+let cmpTableKind = "budget";
+let cmpTableDensity = 5;
+let cmpChartAge = null;
+let cmpBusy = false;
+
+/* ── Formatowanie ─────────────────────────────────────────────── */
+
+function cmpColor(index) {
+    return `var(--series-${(index % 5) + 1})`;
 }
 
-const SERIES = () => [1, 2, 3, 4, 5].map((i) => cssVar(`--series-${i}`));
-
-function seriesColor(i) {
-    const list = SERIES();
-    return list[i % list.length];
+function cmpSigned(value, kind) {
+    const rounded = kind === "multiple" ? Math.round(value * 10) / 10 : Math.round(value);
+    if (!rounded) return "bez zmian";
+    const sign = rounded > 0 ? "+" : "−";
+    const abs = Math.abs(rounded);
+    if (kind === "multiple") return `${sign}${abs.toFixed(1).replace(".", ",")}`;
+    if (kind === "years") return `${sign}${abs} ${abs === 1 ? "rok" : abs < 5 ? "lata" : "lat"}`;
+    return `${sign}${abs.toLocaleString("pl-PL")} zł`;
 }
 
-function withAlpha(color, alpha) {
-    return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+function cmpPct(value) {
+    return value == null ? "—" : `${(value * 100).toFixed(1).replace(".", ",")}%`;
 }
 
-function fmtPct(v) {
-    if (v == null) return "—";
-    return v.toFixed(1).replace(".", ",") + "%";
+function cmpAxisNumber(value) {
+    const text = value.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+    const [integer, fraction] = text.split(",");
+    const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return fraction ? `${grouped},${fraction}` : grouped;
 }
 
-function fmtSignedMoney(v) {
-    if (v == null) return "—";
-    const r = Math.round(v) || 0;
-    const sign = r > 0 ? "+" : "";
-    return sign + r.toLocaleString("pl-PL") + " zł";
+function cmpNiceStep(value, targetTicks) {
+    if (!(value > 0)) return 1;
+    const raw = value / Math.max(1, targetTicks);
+    const power = 10 ** Math.floor(Math.log10(raw));
+    const normalized = raw / power;
+    const factor = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10;
+    return factor * power;
 }
 
-/* ── data helpers ─────────────────────────────────────────────── */
+/* ── Odczyt gotowych wartości planu ───────────────────────────── */
 
-function finalWealthNet(sim) {
-    return window.ResultsModel.metricValue(sim, "finalWealthNet");
+function cmpView(plan, index) {
+    return window.ResultsModel.fromCompare(plan, index);
 }
 
-function totalNetBenefit(sim) {
-    return window.ResultsModel.metricValue(sim, "totalNetBenefit");
+function cmpMetric(plan, key) {
+    return window.ResultsModel.metricValue(cmpView(plan), key);
 }
 
-function avgMonthly(sim) {
-    return window.ResultsModel.metricValue(sim, "avgMonthly");
+function cmpYears(plan) {
+    return plan.result?.years || [];
 }
 
-function avgIncome(sim) {
-    return window.ResultsModel.metricValue(sim, "avgIncome");
+function cmpPayoutPhases(plan) {
+    return (plan.result?.projection?.phase_metrics || []).filter((phase) => phase.cashflow === "payout");
 }
 
-function taxEfficiency(sim) {
-    return window.ResultsModel.metricValue(sim, "taxEfficiency");
+function cmpFireAge(plan) {
+    const phases = cmpPayoutPhases(plan);
+    return phases.length ? Math.min(...phases.map((phase) => phase.start_age)) : null;
 }
 
-function roiMultiple(sim) {
-    return window.ResultsModel.metricValue(sim, "roiMultiple");
+function cmpZusAge(plan) {
+    return window.ResultsSummary.zusStartAge(plan.input);
 }
 
-function valueAt(sim, age) {
-    const yrs = sim.result?.years || [];
-    const exact = yrs.find((y) => y.age === age);
-    if (exact) {
-        return {
-            age,
-            wealth: exact.private_wealth,
-            monthly: exact.monthly_withdrawal,
-            tax: exact.tax_paid,
-        };
+function cmpHorizon(plan) {
+    return window.ResultsModel.horizonAge(plan.input, plan.result?.summary);
+}
+
+function cmpStartAge(plan) {
+    const ages = (plan.input?.stages || []).map((stage) => Number(stage.start_age));
+    return ages.length ? Math.min(...ages) : null;
+}
+
+function cmpInflation(plan) {
+    return plan.input?.inflation ?? plan.input?.config?.inflation ?? null;
+}
+
+function cmpAccountsText(plan) {
+    const labels = plan.result?.account_labels || {};
+    return (plan.result?.accounts || [])
+        .map((key) => labels[key] || key)
+        .join(", ");
+}
+
+/* ── Źródła planów ────────────────────────────────────────────── */
+
+function cmpReadJson(key) {
+    try {
+        return JSON.parse(localStorage.getItem(key) || "null");
+    } catch {
+        return null;
     }
-    let best = null;
-    let bestD = Infinity;
-    for (const y of yrs) {
-        const d = Math.abs(y.age - age);
-        if (d < bestD) {
-            bestD = d;
-            best = y;
+}
+
+function cmpSimulatorSource() {
+    const stored = cmpReadJson(SIM_LAST_KEY);
+    if (Number(stored?.version) !== SIM_LAST_VERSION || !Array.isArray(stored?.input?.stages)) return null;
+    return { name: "Plan z Symulatora", source: "simulator", input: stored.input };
+}
+
+function cmpWizardSource() {
+    const stored = cmpReadJson(WIZARD_PLAN_KEY);
+    if (Number(stored?.version) !== WIZARD_PLAN_VERSION || !stored?.plan) return null;
+    const scenario = stored.selectedScenario || "base";
+    const input = stored.plan.scenario_inputs?.[scenario] || stored.plan.input;
+    if (!Array.isArray(input?.stages)) return null;
+    const label = window.ResultsView.scenarioLabel(scenario);
+    return { name: `Asystent · ${label}`, source: "wizard", input };
+}
+
+function cmpUniqueName(name) {
+    const taken = new Set(cmpPlans.map((plan) => plan.name));
+    if (!taken.has(name)) return name;
+    let n = 2;
+    while (taken.has(`${name} (${n})`)) n += 1;
+    return `${name} (${n})`;
+}
+
+function cmpSave() {
+    try {
+        localStorage.setItem(COMPARE_KEY, JSON.stringify({
+            version: COMPARE_VERSION,
+            ref: cmpRef,
+            items: cmpPlans.map(({ name, source, input }) => ({ name, source, input })),
+        }));
+    } catch {
+        // Bez miejsca w localStorage porównanie działa do odświeżenia strony.
+    }
+}
+
+async function cmpEvaluate(items) {
+    const res = await fetch("/api/compare/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items.map(({ name, input }) => ({ name, input })) }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        const detail = Array.isArray(data.detail)
+            ? data.detail.map((item) => item.msg).join("; ")
+            : data.detail;
+        throw new Error(detail || "Nie udało się przeliczyć planów.");
+    }
+    return data.map((item, index) => ({ ...item, source: items[index].source || "file" }));
+}
+
+async function cmpAdd(items) {
+    if (!items.length || cmpBusy) return;
+    show("errorMsg", false);
+    const free = CMP_MAX_PLANS - cmpPlans.length;
+    if (free <= 0) {
+        cmpShowError(`Porównasz najwyżej ${CMP_MAX_PLANS} plany naraz. Usuń jeden, aby dodać kolejny.`);
+        return;
+    }
+    const batch = items.slice(0, free).map((item) => ({ ...item, name: cmpUniqueName(item.name) }));
+    cmpBusy = true;
+    try {
+        const evaluated = await cmpEvaluate(batch);
+        cmpPlans = [...cmpPlans, ...evaluated].slice(0, CMP_MAX_PLANS);
+        cmpSave();
+        cmpRender();
+        if (items.length > free) {
+            cmpShowError(`Dodano ${free} z ${items.length} planów — porównasz najwyżej ${CMP_MAX_PLANS}.`);
         }
+    } catch (err) {
+        cmpShowError(err.message);
+    } finally {
+        cmpBusy = false;
     }
-    return best
-        ? {
-              age: best.age,
-              wealth: best.private_wealth,
-              monthly: best.monthly_withdrawal,
-              tax: best.tax_paid,
-          }
-        : null;
 }
 
-/* ── Chart.js — motyw z tokenów ───────────────────────────────── */
-
-function chartDefaults() {
-    const text3 = cssVar("--text-3");
-    const border = cssVar("--border");
-    return {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-            legend: {
-                display: true,
-                position: "top",
-                align: "end",
-                labels: {
-                    color: cssVar("--text-2"),
-                    boxWidth: 10,
-                    boxHeight: 10,
-                    usePointStyle: true,
-                    pointStyle: "circle",
-                    font: { size: 12 },
-                },
-            },
-            tooltip: {
-                backgroundColor: cssVar("--surface-hover"),
-                borderColor: cssVar("--border-strong"),
-                borderWidth: 1,
-                titleColor: cssVar("--text"),
-                bodyColor: cssVar("--text-2"),
-                bodySpacing: 4,
-                padding: 10,
-                cornerRadius: 8,
-                titleFont: { weight: "600" },
-            },
-        },
-        scales: {
-            x: {
-                grid: { color: border },
-                ticks: { color: text3, font: { size: 11 }, maxTicksLimit: 14 },
-                title: { display: true, text: "Wiek (r.ż.)", color: text3, font: { size: 12 } },
-            },
-            y: {
-                grid: { color: border },
-                ticks: { color: text3, font: { size: 11 } },
-            },
-        },
-    };
-}
-
-/* ── Wczytywanie i obsługa JSON ──────────────────────────────── */
-
-function extractJsonItems(parsed, fallbackName) {
+function cmpParseFile(parsed, fallbackName) {
     if (parsed?.schema === CONFIG_SCHEMA) {
         throw new Error("To plik konfiguracji (.config.json) — wczytaj go w Konfiguracji.");
     }
@@ -146,805 +193,627 @@ function extractJsonItems(parsed, fallbackName) {
         throw new Error(`Oczekiwano pliku .sim.json (schema ${SIM_SCHEMA}).`);
     }
     const name = (parsed.name || fallbackName || "Plan z pliku").slice(0, 200);
-    return [{ name, input: parsed.input }];
+    return { name, source: "file", input: parsed.input };
 }
 
-async function evaluateJsonItems(rawItems) {
-    if (!rawItems || !rawItems.length) return [];
-    const res = await fetch("/api/compare/evaluate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: rawItems.slice(0, 4) }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Nie udało się przeliczyć pliku JSON.");
-    return data;
-}
-
-async function handleJsonFiles(fileList) {
+async function cmpHandleFiles(fileList) {
     if (!fileList || !fileList.length) return;
-    show("errorMsg", false);
-    const remainingSlots = 4 - currentSims.length;
-    if (remainingSlots <= 0) {
-        showError("Możesz porównywać maksymalnie 4 symulacje naraz. Usuń jedną z kart, aby dodać kolejną.");
-        return;
-    }
-    const itemsToEvaluate = [];
+    const items = [];
     for (const file of Array.from(fileList)) {
         try {
-            const text = await file.text();
-            const parsed = JSON.parse(text);
-            const cleanName = file.name.replace(/\.sim\.json$|\.json$/i, "") || "Symulacja z JSON";
-            const extracted = extractJsonItems(parsed, cleanName);
-            if (!extracted.length) {
-                throw new Error(`Plik „${file.name}” nie zawiera poprawnych etapów symulacji.`);
-            }
-            itemsToEvaluate.push(...extracted);
+            const parsed = JSON.parse(await file.text());
+            const fallback = file.name.replace(/\.sim\.json$|\.json$/i, "") || "Plan z pliku";
+            items.push(cmpParseFile(parsed, fallback));
         } catch (err) {
-            showError(err.message || `Nieprawidłowy plik JSON: ${file.name}`);
+            cmpShowError(err instanceof SyntaxError ? `Nieprawidłowy plik JSON: ${file.name}` : err.message);
             return;
         }
     }
-    if (!itemsToEvaluate.length) return;
-    try {
-        const evaluated = await evaluateJsonItems(itemsToEvaluate.slice(0, remainingSlots));
-        currentSims = [...currentSims, ...evaluated].slice(0, 4);
-        render(currentSims);
-    } catch (err) {
-        showError(err.message);
-    }
+    await cmpAdd(items);
 }
 
-function showError(msg) {
-    const el = $("errorMsg");
-    if (!el) return;
-    window.ResultsBanners.error(el, msg);
+function cmpShowError(message) {
+    const node = $("errorMsg");
+    if (!node) return;
+    window.ResultsBanners.error(node, message);
     show("errorMsg", true);
 }
 
-/* ── orchestrator ─────────────────────────────────────────────── */
+function cmpRefreshSourceButtons() {
+    const available = { simulator: Boolean(cmpSimulatorSource()), wizard: Boolean(cmpWizardSource()) };
+    const full = cmpPlans.length >= CMP_MAX_PLANS;
+    document.querySelectorAll("[data-cmp-add]").forEach((button) => {
+        button.classList.toggle("hidden", !available[button.dataset.cmpAdd]);
+        button.disabled = full;
+    });
+    // Bez planów z Symulatora i Asystenta wczytanie pliku jest jedyną, więc główną akcją.
+    const onlyFile = !available.simulator && !available.wizard;
+    $("cmpEmptyJsonBtn")?.classList.toggle("btn-primary", onlyFile);
+    $("cmpEmptyJsonBtn")?.classList.toggle("btn-secondary", !onlyFile);
+}
 
-let wealthChartInst = null;
-let withdrawalChartInst = null;
+/* ── Karty planów ─────────────────────────────────────────────── */
 
-function render(sims) {
-    const hasSims = Array.isArray(sims) && sims.length > 0;
-    show("cmpEmptyState", !hasSims);
-    show("cmpClearBtn", hasSims);
-    if (!hasSims) {
-        show("verdictSection", false);
-        show("cardsSection", false);
-        show("metricsSection", false);
-        show("chartSection", false);
-        show("withdrawalSection", false);
-        show("stagesSection", false);
-        show("milestonesSection", false);
-        if (typeof initTipAnchoring === "function") initTipAnchoring();
+function cmpPlanCardHtml(plan, index) {
+    const ref = cmpPlans[cmpRef];
+    const isRef = index === cmpRef;
+    const budget = cmpMetric(plan, "avgMonthly");
+    const refBudget = cmpMetric(ref, "avgMonthly");
+    const fire = cmpFireAge(plan);
+    const zus = cmpZusAge(plan);
+    const horizon = cmpHorizon(plan);
+    const delta = isRef || cmpPlans.length < 2
+        ? (cmpPlans.length > 1 ? "punkt odniesienia" : "")
+        : `${cmpSigned((budget ?? 0) - (refBudget ?? 0))}/mies. względem odniesienia`;
+    const stats = window.ResultsSummary.heroStatsHtml([
+        fire != null ? { icon: "rocket", label: "Wypłaty", value: `od ${fire} lat` } : null,
+        zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
+        horizon != null ? { icon: "calendar", label: "Horyzont", value: `do ${horizon} lat` } : null,
+    ]);
+    const refControl = cmpPlans.length < 2
+        ? ""
+        : isRef
+            ? `<span class="chip chip-primary">${iconSvg("target")}Odniesienie</span>`
+            : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-ref="${index}">Ustaw jako odniesienie</button>`;
+    const name = escapeHtml(plan.name);
+    return `<article class="ig-tile cmp-plan${isRef && cmpPlans.length > 1 ? " is-ref" : ""}" style="--accent: ${cmpColor(index)}">
+        <div class="cmp-plan-head">
+            <span class="cmp-swatch" aria-hidden="true"></span>
+            <h3 class="cmp-plan-name" title="${name}">${name}</h3>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" data-cmp-remove="${index}" title="Usuń z porównania" aria-label="Usuń ${name} z porównania">${iconSvg("x")}</button>
+        </div>
+        <div class="chip-row cmp-plan-meta">
+            <span class="chip">${escapeHtml(CMP_SOURCE_LABELS[plan.source] || CMP_SOURCE_LABELS.file)}</span>
+            ${refControl}
+        </div>
+        <div class="cmp-plan-answer">
+            <span class="ig-head">${tipLabelHtml("Budżet na życie", "Średnio tyle co miesiąc zostaje na życie w latach wypłat: portfel, ZUS i praca na część etatu minus zobowiązania.")}</span>
+            <span class="ig-big">${budget != null ? Math.round(budget).toLocaleString("pl-PL") : "—"}<span class="ig-unit">zł/mies.</span></span>
+            <span class="cmp-plan-delta">${escapeHtml(delta)}</span>
+        </div>
+        ${stats}
+        <button type="button" class="btn btn-ghost btn-sm cmp-plan-open" data-cmp-open="${index}">${iconSvg("pencil")}Otwórz w Symulatorze</button>
+    </article>`;
+}
+
+/* ── Co się różni ─────────────────────────────────────────────── */
+
+const CMP_DIFF_ROWS = [
+    { label: "Start planu", value: cmpStartAge, fmt: (v) => `${v} lat` },
+    { label: "Początek wypłat", value: cmpFireAge, fmt: (v) => `od ${v} lat` },
+    { label: "ZUS", value: cmpZusAge, fmt: (v) => `od ${v} lat` },
+    { label: "Horyzont", value: cmpHorizon, fmt: (v) => `do ${v} lat` },
+    { label: "Kapitał początkowy", value: (p) => cmpMetric(p, "initialCapital"), fmt: fmtMoney },
+    { label: "Wpłaty własne", value: (p) => cmpMetric(p, "contributions"), fmt: fmtMoney },
+    { label: "Inflacja", value: cmpInflation, fmt: cmpPct },
+    { label: "Konta", value: cmpAccountsText, fmt: (v) => v || "—" },
+    { label: "Zdarzenia", value: (p) => (p.input?.events || []).length, fmt: (v) => String(v) },
+    { label: "Zobowiązania", value: (p) => (p.input?.obligations || []).length, fmt: (v) => String(v) },
+];
+
+function cmpDiffRows() {
+    return CMP_DIFF_ROWS.map((row) => {
+        const cells = cmpPlans.map((plan) => {
+            const value = row.value(plan);
+            return value == null ? "—" : row.fmt(value);
+        });
+        return { label: row.label, cells, differs: new Set(cells).size > 1 };
+    }).filter((row) => row.differs);
+}
+
+function cmpDiffHtml() {
+    if (cmpPlans.length < 2) return "";
+    const rows = cmpDiffRows();
+    const body = rows.length
+        ? `<div class="table-wrap cmp-table-wrap"><table class="cmp-table">
+            <thead><tr><th scope="col">Założenie</th>${cmpPlanHeadCells()}</tr></thead>
+            <tbody>${rows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th>${row.cells.map((cell, index) => `<td class="${index === cmpRef ? "is-ref" : ""}">${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table></div>`
+        : `<p class="cmp-empty-note">Plany mają te same główne założenia — różnią się szczegółami etapów.</p>`;
+    return cmpSectionHtml({
+        accent: "",
+        icon: "sliders",
+        title: tipLabelHtml("Co się różni", "Założenia, w których plany się różnią. Różnica w wynikach zawsze wynika z różnicy w założeniach.\n\nWiersze z identycznymi wartościami pomijamy."),
+        body,
+    });
+}
+
+function cmpPlanHeadCells() {
+    return cmpPlans.map((plan, index) => `<th scope="col" class="cmp-col-plan${index === cmpRef ? " is-ref" : ""}" style="--accent: ${cmpColor(index)}"><span class="cmp-swatch" aria-hidden="true"></span>${escapeHtml(plan.name)}</th>`).join("");
+}
+
+/* ── Kluczowe liczby ──────────────────────────────────────────── */
+
+const CMP_METRICS = [
+    { key: "avgMonthly", unit: "/mies." },
+    { key: "minMonthly", unit: "/mies." },
+    { key: "peakWealth" },
+    { key: "finalWealthNet" },
+    { key: "totalWithdrawn", sum: true },
+    { key: "taxAndHealth", sum: true },
+    { key: "roiMultiple", kind: "multiple" },
+];
+
+function cmpHorizonsDiffer() {
+    return new Set(cmpPlans.map(cmpHorizon)).size > 1;
+}
+
+function cmpMetricHtml(def) {
+    const meta = window.ResultsModel.METRIC_DEFS[def.key] || {};
+    const kind = def.kind || "money";
+    const values = cmpPlans.map((plan) => cmpMetric(plan, def.key));
+    const max = Math.max(0, ...values.map((value) => Math.abs(Number(value) || 0)));
+    const refValue = Number(values[cmpRef]) || 0;
+    const sumWarn = def.sum && cmpHorizonsDiffer()
+        ? `<span class="cmp-metric-warn" title="Plany mają różne horyzonty — suma z całego planu nie jest porównywalna">${iconSvg("warning")}</span>`
+        : "";
+    const rows = cmpPlans.map((plan, index) => {
+        const value = values[index];
+        const number = Number(value) || 0;
+        const width = max > 0 ? Math.max(1, (Math.abs(number) / max) * 100) : 0;
+        const formatted = kind === "multiple"
+            ? window.ResultsModel.fmtMultiple(value)
+            : `${fmtMoney(value)}${def.unit || ""}`;
+        const delta = cmpPlans.length < 2 || index === cmpRef
+            ? ""
+            : cmpSigned(number - refValue, kind);
+        return `<div class="cmp-bar-row${index === cmpRef ? " is-ref" : ""}" style="--accent: ${cmpColor(index)}">
+            <span class="cmp-bar-name" title="${escapeHtml(plan.name)}">${escapeHtml(plan.name)}</span>
+            <span class="cmp-bar" aria-hidden="true"><span class="cmp-bar-fill" style="width: ${width.toFixed(1)}%"></span></span>
+            <span class="cmp-bar-value">${formatted}</span>
+            <span class="cmp-bar-delta">${delta}</span>
+        </div>`;
+    }).join("");
+    return `<div class="cmp-metric">
+        <div class="ig-head">${tipLabelHtml(meta.label || def.key, meta.tip || "")}${sumWarn}</div>
+        <div class="cmp-bars">${rows}</div>
+    </div>`;
+}
+
+function cmpMetricsHtml() {
+    const banner = cmpHorizonsDiffer()
+        ? `<div class="banner banner-warn">${iconSvg("warning")}<span>Plany mają różne horyzonty — sumy z całego planu nie są porównywalne. Porównuj kwoty miesięczne.</span></div>`
+        : "";
+    return cmpSectionHtml({
+        accent: "",
+        icon: "bolt",
+        title: tipLabelHtml("Kluczowe liczby", "Te same wskaźniki co w wynikach planu, obok siebie.\n\nRóżnica przy każdym planie jest liczona względem **planu odniesienia** — zmienisz go na karcie planu. To nie jest ranking: lepszy wynik w jednej liczbie często kosztuje w innej."),
+        body: `${banner}<div class="cmp-metrics">${CMP_METRICS.map(cmpMetricHtml).join("")}</div>`,
+    });
+}
+
+/* ── Wykres w czasie ──────────────────────────────────────────── */
+
+const CMP_CHART_KINDS = {
+    budget: {
+        label: "Budżet na życie",
+        unit: "zł/mies.",
+        value: (year) => year.lifestyle_monthly,
+        // Przed wypłatami budżetu z planu nie ma — linia zaczyna się od FIRE.
+        skip: (year, plan) => {
+            const fire = cmpFireAge(plan);
+            return fire == null || year.age < fire;
+        },
+    },
+    wealth: {
+        label: "Majątek",
+        unit: "tys. zł",
+        scale: 1000,
+        value: (year) => year.private_wealth,
+        skip: () => false,
+    },
+};
+
+function cmpChartSeries(kind) {
+    const def = CMP_CHART_KINDS[kind];
+    const allAges = cmpPlans.flatMap((plan) => cmpYears(plan).map((year) => year.age));
+    if (!allAges.length) return null;
+    const minAge = Math.min(...allAges);
+    const maxAge = Math.max(...allAges);
+    const ages = [];
+    for (let age = minAge; age <= maxAge; age += 1) ages.push(age);
+    const series = cmpPlans.map((plan) => {
+        const byAge = new Map(cmpYears(plan).map((year) => [year.age, year]));
+        return ages.map((age) => {
+            const year = byAge.get(age);
+            if (!year || def.skip(year, plan)) return null;
+            return Number(def.value(year)) || 0;
+        });
+    });
+    return { ages, series, def };
+}
+
+function cmpLinePath(x, y, values) {
+    let path = "";
+    let open = false;
+    values.forEach((value, index) => {
+        if (value == null) {
+            open = false;
+            return;
+        }
+        path += `${open ? " L" : " M"} ${x(index).toFixed(2)} ${y(value).toFixed(2)}`;
+        open = true;
+    });
+    return path.trim();
+}
+
+function cmpChartSvg(container, data) {
+    const width = Math.max(280, Math.round(container.clientWidth || 640));
+    const compact = width < 560;
+    const height = compact ? 220 : 280;
+    const margin = { top: 18, right: 12, bottom: 28, left: compact ? 52 : 60 };
+    const plotW = width - margin.left - margin.right;
+    const plotH = height - margin.top - margin.bottom;
+    const { ages, series, def } = data;
+    const scale = def.scale || 1;
+    const count = ages.length;
+    const maxValue = Math.max(0, ...series.flat().filter((value) => value != null)) / scale;
+    const step = cmpNiceStep(Math.max(1, maxValue * 1.08), 5);
+    const yMax = Math.max(step, Math.ceil((maxValue * 1.08) / step) * step);
+    const x = (index) => margin.left + (count <= 1 ? plotW / 2 : (index / (count - 1)) * plotW);
+    const y = (value) => margin.top + plotH - (Math.max(0, value / scale) / yMax) * plotH;
+
+    const label = `${def.label} w czasie, ${cmpPlans.length} ${cmpPlans.length === 1 ? "plan" : "plany"}, wiek ${ages[0]}–${ages[count - 1]}. Strzałki zmieniają wiek odczytu.`;
+    let svg = `<svg class="wz-chart-svg cmp-chart-svg" viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" tabindex="0" aria-label="${escapeHtml(label)}">`;
+    svg += `<rect class="wz-chart-plot-bg" x="${margin.left}" y="${margin.top}" width="${plotW}" height="${plotH}" rx="8"/>`;
+    for (let tick = 0; tick * step <= yMax + 0.0001; tick += 1) {
+        const value = tick * step;
+        const yPos = margin.top + plotH - (value / yMax) * plotH;
+        svg += `<line class="wz-chart-grid" x1="${margin.left}" y1="${yPos.toFixed(2)}" x2="${margin.left + plotW}" y2="${yPos.toFixed(2)}"/>`;
+        svg += `<text class="wz-chart-axis-text wz-chart-axis-y" x="${margin.left - 8}" y="${yPos.toFixed(2)}" text-anchor="end">${cmpAxisNumber(Number(value.toFixed(2)))}</text>`;
+    }
+    const span = count > 1 ? ages[count - 1] - ages[0] : 1;
+    let ageStep = span <= 12 ? 1 : span <= 24 ? 2 : 5;
+    if (compact) ageStep = span <= 12 ? 2 : 10;
+    for (let age = Math.ceil(ages[0] / ageStep) * ageStep; age <= ages[count - 1]; age += ageStep) {
+        const xPos = x(ages.indexOf(age));
+        svg += `<line class="wz-chart-grid-v" x1="${xPos.toFixed(2)}" y1="${margin.top}" x2="${xPos.toFixed(2)}" y2="${margin.top + plotH}"/>`;
+        const anchor = xPos < margin.left + 20 ? "start" : xPos > margin.left + plotW - 20 ? "end" : "middle";
+        svg += `<text class="wz-chart-axis-text" x="${xPos.toFixed(2)}" y="${height - 8}" text-anchor="${anchor}">${age}</text>`;
+    }
+    svg += `<text class="wz-chart-unit" x="${margin.left}" y="11">${def.unit}</text>`;
+    svg += `<line class="cmp-chart-cursor" x1="0" y1="${margin.top}" x2="0" y2="${margin.top + plotH}"/>`;
+    series.forEach((values, index) => {
+        svg += `<path class="cmp-chart-line${index === cmpRef ? " is-ref" : ""}" style="--chart-color: ${cmpColor(index)}" d="${cmpLinePath(x, y, values)}"/>`;
+    });
+    series.forEach((values, index) => {
+        svg += `<circle class="cmp-chart-dot" data-series="${index}" r="4" cx="0" cy="0" style="--chart-color: ${cmpColor(index)}"/>`;
+    });
+    svg += `<rect class="wz-chart-hit" x="${margin.left}" y="${margin.top}" width="${plotW}" height="${plotH}"/>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    return { x, y, margin, plotW, count };
+}
+
+function cmpDefaultChartAge(data) {
+    // Domyślnie wiek, od którego plan odniesienia wypłaca — tam plany różnią się najbardziej.
+    const fire = cmpFireAge(cmpPlans[cmpRef]);
+    if (fire != null && data.ages.includes(fire)) return fire;
+    return data.ages[Math.floor(data.ages.length / 2)];
+}
+
+function cmpUpdateChartReadout(card, data, geom, age) {
+    const index = data.ages.indexOf(age);
+    if (index === -1) return;
+    cmpChartAge = age;
+    const svg = card.querySelector(".cmp-chart-svg");
+    const cursor = svg?.querySelector(".cmp-chart-cursor");
+    const xPos = geom.x(index);
+    cursor?.setAttribute("x1", xPos.toFixed(2));
+    cursor?.setAttribute("x2", xPos.toFixed(2));
+    svg?.querySelectorAll(".cmp-chart-dot").forEach((dot) => {
+        const value = data.series[Number(dot.dataset.series)][index];
+        dot.classList.toggle("hidden", value == null);
+        if (value == null) return;
+        dot.setAttribute("cx", xPos.toFixed(2));
+        dot.setAttribute("cy", geom.y(value).toFixed(2));
+    });
+    const ageNode = card.querySelector("[data-cmp-chart-age]");
+    if (ageNode) ageNode.textContent = `w wieku ${age} lat`;
+    card.querySelectorAll("[data-cmp-legend-value]").forEach((node) => {
+        const value = data.series[Number(node.dataset.cmpLegendValue)][index];
+        const suffix = data.def === CMP_CHART_KINDS.budget ? "/mies." : "";
+        node.textContent = value == null ? "—" : `${fmtMoney(value)}${suffix}`;
+    });
+}
+
+function cmpRenderChart() {
+    const card = document.querySelector("[data-cmp-chart]");
+    if (!card) return;
+    const box = card.querySelector("[data-cmp-chart-box]");
+    const data = cmpChartSeries(cmpChartKind);
+    if (!box || !data) return;
+    const geom = cmpChartSvg(box, data);
+    if (cmpChartAge == null || !data.ages.includes(cmpChartAge)) cmpChartAge = cmpDefaultChartAge(data);
+    cmpUpdateChartReadout(card, data, geom, cmpChartAge);
+    const svg = box.querySelector(".cmp-chart-svg");
+    const ageFromEvent = (event) => {
+        const rect = svg.getBoundingClientRect();
+        const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0;
+        const viewX = ratio * Number(svg.viewBox.baseVal.width);
+        const rel = (viewX - geom.margin.left) / Math.max(1, geom.plotW);
+        const index = Math.round(Math.min(1, Math.max(0, rel)) * (geom.count - 1));
+        return data.ages[index];
+    };
+    svg.addEventListener("pointermove", (event) => cmpUpdateChartReadout(card, data, geom, ageFromEvent(event)));
+    svg.addEventListener("click", (event) => cmpUpdateChartReadout(card, data, geom, ageFromEvent(event)));
+    svg.addEventListener("keydown", (event) => {
+        const index = data.ages.indexOf(cmpChartAge);
+        let next = null;
+        if (event.key === "ArrowRight") next = Math.min(data.ages.length - 1, index + 1);
+        else if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = data.ages.length - 1;
+        if (next == null) return;
+        event.preventDefault();
+        cmpUpdateChartReadout(card, data, geom, data.ages[next]);
+    });
+}
+
+function cmpSegmentedHtml(name, options, selected, label) {
+    return `<div class="segmented is-sm is-auto" role="group" aria-label="${escapeHtml(label)}">${options.map(([value, text]) => `<button type="button" class="seg-option" data-${name}="${value}" aria-pressed="${value === selected}">${escapeHtml(text)}</button>`).join("")}</div>`;
+}
+
+function cmpChartHtml() {
+    const legend = cmpPlans.map((plan, index) => `<span class="cmp-legend-item${index === cmpRef ? " is-ref" : ""}" style="--chart-color: ${cmpColor(index)}">
+            <span class="cmp-legend-line" aria-hidden="true"></span>
+            <span class="cmp-legend-name" title="${escapeHtml(plan.name)}">${escapeHtml(plan.name)}</span>
+            <strong class="cmp-legend-value" data-cmp-legend-value="${index}">—</strong>
+        </span>`).join("");
+    return cmpSectionHtml({
+        accent: "is-real",
+        icon: "chart",
+        title: tipLabelHtml("W czasie", "**Budżet na życie** — ile co miesiąc zostaje na życie w latach wypłat (portfel, ZUS i praca minus zobowiązania).\n\n**Majątek** — suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS.\n\nNajedź na wykres albo użyj strzałek, by odczytać wartości w danym wieku."),
+        actions: cmpSegmentedHtml("cmp-chart-kind", [["budget", "Budżet na życie"], ["wealth", "Majątek"]], cmpChartKind, "Co pokazać na wykresie"),
+        body: `<div class="wz-chart-card cmp-chart-card" data-cmp-chart>
+            <div class="cmp-legend">
+                <span class="cmp-legend-age" data-cmp-chart-age></span>
+                ${legend}
+            </div>
+            <div class="wz-chart" data-cmp-chart-box></div>
+        </div>`,
+    });
+}
+
+/* ── Etapy na wspólnej osi ────────────────────────────────────── */
+
+function cmpLanesHtml() {
+    const phasesOf = (plan) => [...(plan.result?.projection?.phase_metrics || [])]
+        .sort((a, b) => a.start_age - b.start_age);
+    const ages = cmpPlans.flatMap((plan) => [
+        ...phasesOf(plan).flatMap((phase) => [phase.start_age, phase.end_age]),
+        cmpHorizon(plan),
+    ]).filter((age) => Number.isFinite(age));
+    if (!ages.length) return "";
+    const min = Math.min(...ages);
+    const max = Math.max(...ages);
+    const width = max - min || 1;
+    const pct = (age) => ((age - min) / width) * 100;
+    const lanes = cmpPlans.map((plan, index) => {
+        const segments = phasesOf(plan).map((phase) => {
+            const isAccum = phase.cashflow === "contribution";
+            const name = phase.key === "partial_fire" ? "Częściowe FIRE" : phase.name;
+            const span = pct(phase.end_age) - pct(phase.start_age);
+            const amount = phase.monthly > 0 ? `~${fmtMoney(phase.monthly)}/mies.` : "";
+            const title = `${name}, ${phase.start_age}–${phase.end_age} r.ż.${amount ? `, ${isAccum ? "wpłaty" : "wypłata netto"} ${amount}` : ""}`;
+            return `<div class="cmp-lane-seg ${isAccum ? "is-acc" : "is-real"}" style="left: ${pct(phase.start_age).toFixed(2)}%; width: ${Math.max(1, span).toFixed(2)}%" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="img">
+                ${span >= 14 ? `<span class="wz-tl-name">${escapeHtml(name)}</span>` : ""}
+                ${span >= 8 ? `<span class="wz-tl-age">${phase.start_age}–${phase.end_age}</span>` : ""}
+            </div>`;
+        }).join("");
+        const horizon = cmpHorizon(plan);
+        const horizonLine = Number.isFinite(horizon)
+            ? `<span class="wz-gantt-horizon" style="left: ${pct(horizon).toFixed(2)}%" title="Horyzont planu: ${horizon} r.ż." role="img" aria-label="Horyzont planu: ${horizon} r.ż."></span>`
+            : "";
+        return `<div class="cmp-lane" style="--accent: ${cmpColor(index)}">
+            <span class="cmp-lane-name" title="${escapeHtml(plan.name)}"><span class="cmp-swatch" aria-hidden="true"></span>${escapeHtml(plan.name)}</span>
+            <div class="cmp-lane-track">${segments}${horizonLine}</div>
+        </div>`;
+    }).join("");
+    const tickStep = width <= 24 ? 2 : 5;
+    const ticks = [];
+    for (let age = Math.ceil(min / tickStep) * tickStep; age <= max; age += tickStep) {
+        ticks.push(`<span class="cmp-axis-tick${age % 10 ? " is-minor" : ""}" style="left: ${pct(age).toFixed(2)}%">${age}</span>`);
+    }
+    return cmpSectionHtml({
+        accent: "is-accum",
+        icon: "calendar",
+        title: tipLabelHtml("Etapy w czasie", "Etapy każdego planu na wspólnej osi wieku: akumulacja (wpłaty) i wypłaty. Kreska to horyzont planu.\n\nNajedź na etap, aby zobaczyć wiek i kwotę."),
+        body: `<div class="cmp-lanes">${lanes}
+            <div class="cmp-lane cmp-lane-axis" aria-hidden="true"><span></span><div class="cmp-axis">${ticks.join("")}</div></div>
+        </div>`,
+    });
+}
+
+/* ── Rok po roku ──────────────────────────────────────────────── */
+
+const CMP_TABLE_KINDS = {
+    budget: { label: "Budżet na życie", value: (year) => (year.lifestyle_monthly > 0 ? year.lifestyle_monthly : null), suffix: "/mies." },
+    wealth: { label: "Majątek", value: (year) => year.private_wealth, suffix: "" },
+    tax: { label: "Podatek", value: (year) => year.tax_paid, suffix: "" },
+};
+
+function cmpTableHtml() {
+    const def = CMP_TABLE_KINDS[cmpTableKind];
+    const allAges = cmpPlans.flatMap((plan) => cmpYears(plan).map((year) => year.age));
+    if (!allAges.length) return "";
+    const min = Math.min(...allAges);
+    const max = Math.max(...allAges);
+    const ages = [];
+    for (let age = min; age <= max; age += 1) {
+        if (age === min || age === max || age % cmpTableDensity === 0) ages.push(age);
+    }
+    const maps = cmpPlans.map((plan) => new Map(cmpYears(plan).map((year) => [year.age, year])));
+    const rows = ages.map((age) => {
+        const values = maps.map((byAge) => {
+            const year = byAge.get(age);
+            return year ? def.value(year) : null;
+        });
+        // Wiek, w którym żaden plan nie ma wartości (np. budżet przed FIRE), pomijamy.
+        if (values.every((value) => value == null)) return "";
+        const cells = values.map((value, index) => `<td class="amount${index === cmpRef ? " is-ref" : ""}">${value == null ? "—" : `${fmtMoney(value)}${def.suffix}`}</td>`).join("");
+        return `<tr><th scope="row">${age}</th>${cells}</tr>`;
+    }).join("");
+    const controls = `<div class="toolbar cmp-table-toolbar">
+        <div class="toolbar-left">${cmpSegmentedHtml("cmp-table-kind", Object.entries(CMP_TABLE_KINDS).map(([key, item]) => [key, item.label]), cmpTableKind, "Wartość w tabeli")}</div>
+        <div class="toolbar-right density-control">
+            <label class="dim" for="cmpDensity">Wiersze</label>
+            <select class="select" id="cmpDensity">
+                ${[1, 5, 10].map((n) => `<option value="${n}"${n === cmpTableDensity ? " selected" : ""}>${n === 1 ? "co roku" : `co ${n} lat`}</option>`).join("")}
+            </select>
+        </div>
+    </div>`;
+    return cmpSectionHtml({
+        accent: "is-event",
+        icon: "list",
+        title: tipLabelHtml("Rok po roku", "Wartości planów na koniec każdego roku, w tym samym wieku.\n\n**Majątek** to suma sald prywatnych kont przed podatkiem, bez ZUS. „—” znaczy, że plan w tym wieku już się skończył albo jeszcze nie wypłaca."),
+        body: `${controls}<div class="table-wrap cmp-table-wrap"><table class="cmp-table">
+            <thead><tr><th scope="col">Wiek</th>${cmpPlanHeadCells()}</tr></thead>
+            <tbody>${rows}</tbody>
+        </table></div>`,
+    });
+}
+
+/* ── Szkielet ─────────────────────────────────────────────────── */
+
+function cmpSectionHtml({ accent, icon, title, body, actions = "" }) {
+    return `<section class="wz-result-card accent-card ${accent}">
+        <div class="wz-section-head">
+            <h3 class="wz-section-title title-with-badge"><span class="icon-badge is-lg" aria-hidden="true">${iconSvg(icon)}</span>${title}</h3>
+            ${actions}
+        </div>
+        ${body}
+    </section>`;
+}
+
+function cmpRender() {
+    const has = cmpPlans.length > 0;
+    if (cmpRef >= cmpPlans.length) cmpRef = 0;
+    show("cmpEmptyState", !has);
+    show("cmpResults", has);
+    show("cmpClearBtn", has);
+    cmpRefreshSourceButtons();
+    const root = $("cmpResults");
+    if (!root) return;
+    if (!has) {
+        root.innerHTML = "";
         return;
     }
-    renderVerdict(sims);
-    renderCards(sims);
-    renderMetricsTable(sims);
-    renderWealthChart(sims);
-    renderWithdrawalChart(sims);
-    renderStageComparison(sims);
-    renderMilestones(sims);
+    root.innerHTML = `<section class="cmp-plans" style="--cmp-cols: ${cmpPlans.length}" aria-label="Porównywane plany">${cmpPlans.map(cmpPlanCardHtml).join("")}</section>
+        ${cmpDiffHtml()}
+        ${cmpMetricsHtml()}
+        ${cmpChartHtml()}
+        ${cmpLanesHtml()}
+        ${cmpTableHtml()}`;
+    cmpRenderChart();
     if (typeof initTipAnchoring === "function") initTipAnchoring();
 }
 
-/* ── Werdykt porównania ───────────────────────────────────────── */
-
-function renderVerdict(sims) {
-    const el = $("verdictSection");
-    if (!el) return;
-    if (sims.length < 2) {
-        el.innerHTML = "";
-        show("verdictSection", false);
-        return;
-    }
-
-    const scored = sims.map((s, idx) => ({
-        sim: s,
-        idx,
-        color: seriesColor(idx),
-        netBenefit: totalNetBenefit(s),
-        avg: avgMonthly(s) || 0,
-        finalNet: finalWealthNet(s),
-        tax: s.result?.total_tax ?? s.summary?.total_tax ?? 0,
-        taxEff: taxEfficiency(s),
-    }));
-
-    const byBenefit = [...scored].sort((a, b) => b.netBenefit - a.netBenefit);
-    const winner = byBenefit[0];
-    const runnerUp = byBenefit[1];
-    const worst = byBenefit[byBenefit.length - 1];
-    const diffRunner = winner.netBenefit - runnerUp.netBenefit;
-    const diffWorst = winner.netBenefit - worst.netBenefit;
-    const pctRunner =
-        runnerUp.netBenefit > 0 ? (diffRunner / runnerUp.netBenefit) * 100 : null;
-
-    const byAvg = [...scored].sort((a, b) => b.avg - a.avg);
-    const bestAvg = byAvg[0];
-    const secondAvg = byAvg[1];
-
-    const byFinal = [...scored].sort((a, b) => b.finalNet - a.finalNet);
-    const bestFinal = byFinal[0];
-    const secondFinal = byFinal[1];
-
-    const byTax = [...scored].sort((a, b) => a.tax - b.tax);
-    const bestTax = byTax[0];
-    const worstTax = byTax[byTax.length - 1];
-
-    let leadHtml = "";
-    if (Math.abs(diffRunner) < 1) {
-        leadHtml = `Plany <strong>${escapeHtml(winner.sim.name)}</strong> oraz <strong>${escapeHtml(runnerUp.sim.name)}</strong> przynoszą identyczną łączną korzyść netto (<strong>${fmtMoney(winner.netBenefit)}</strong>).`;
-    } else {
-        const pctPart = pctRunner != null ? ` (${pctRunner >= 0 ? "+" : ""}${fmtPct(pctRunner)})` : "";
-        const vsThird =
-            sims.length > 2 && diffWorst > diffRunner + 1
-                ? ` oraz o <strong>${fmtSignedMoney(diffWorst)}</strong> więcej niż „${escapeHtml(worst.sim.name)}”`
-                : "";
-        leadHtml = `Plan <strong>${escapeHtml(winner.sim.name)}</strong> daje łącznie <strong>${fmtMoney(winner.netBenefit)}</strong> na rękę — to o <strong>${fmtSignedMoney(diffRunner)}</strong>${pctPart} więcej niż „${escapeHtml(runnerUp.sim.name)}”${vsThird}.`;
-    }
-
-    const avgDelta = bestAvg.avg - secondAvg.avg;
-    const finalDelta = bestFinal.finalNet - secondFinal.finalNet;
-    const taxSaved = worstTax.tax - bestTax.tax;
-
-    el.innerHTML = `
-        <div class="card cmp-verdict" style="--winner:${winner.color}">
-            <div class="cmp-verdict-head">
-                <div class="cmp-verdict-title-row">
-                    <span class="cmp-swatch" style="--series:${winner.color}" aria-hidden="true"></span>
-                    <span class="chip chip-success">${iconSvg("check")}Najkorzystniejszy plan</span>
-                    <h3 class="cmp-verdict-winner">${escapeHtml(winner.sim.name)}</h3>
-                    ${tipHtml("Plany porównujemy po łącznej korzyści netto, w dzisiejszej sile nabywczej:\n- suma wszystkich wypłat na rękę w całym planie,\n- plus majątek końcowy netto — po podatku, gdyby na koniec wypłacić wszystko.")}
-                </div>
-                <p class="cmp-verdict-lead">${leadHtml}</p>
-            </div>
-            <div class="metric-grid is-wide cmp-verdict-metrics">
-                <div class="metric is-positive">
-                    <span class="metric-label">${tipLabelHtml("Łącznie na rękę (Lider)", "Suma wypłat na rękę w całym planie plus majątek końcowy netto (po podatku, gdyby na koniec wypłacić wszystko).")}</span>
-                    <span class="metric-value">${fmtMoney(winner.netBenefit)}</span>
-                    <span class="cmp-verdict-sub">${escapeHtml(winner.sim.name)}${diffRunner >= 1 ? ` · ${fmtSignedMoney(diffRunner)} vs #2` : ""}</span>
-                </div>
-                <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najwyższy średni budżet na życie", "Plan z najwyższym średnim miesięcznym budżetem na życie (po zobowiązaniach) w latach wypłat.")}</span>
-                    <span class="metric-value">${bestAvg.avg > 0 ? fmtMoney(bestAvg.avg) + "/mies." : "—"}</span>
-                    <span class="cmp-verdict-sub">${bestAvg.avg > 0 ? `${escapeHtml(bestAvg.sim.name)}${avgDelta >= 1 ? ` · ${fmtSignedMoney(avgDelta)}/mies. vs #2` : ""}` : "Brak etapu wypłat"}</span>
-                </div>
-                <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najwyższy majątek na koniec", "Majątek na koniec planu po podatku, gdyby wypłacić wszystko.")}</span>
-                    <span class="metric-value">${fmtMoney(bestFinal.finalNet)}</span>
-                    <span class="cmp-verdict-sub">${escapeHtml(bestFinal.sim.name)}${finalDelta >= 1 ? ` · ${fmtSignedMoney(finalDelta)} vs #2` : ""}</span>
-                </div>
-                <div class="metric">
-                    <span class="metric-label">${tipLabelHtml("Najniższe podatki", "Plan z najniższą sumą zapłaconych podatków, po odliczeniu ulgi IKZE.")}</span>
-                    <span class="metric-value">${fmtMoney(bestTax.tax)}</span>
-                    <span class="cmp-verdict-sub">${escapeHtml(bestTax.sim.name)}${taxSaved >= 1 ? ` · o ${fmtMoney(taxSaved)} mniej niż max` : ""}</span>
-                </div>
-            </div>
-        </div>
-    `;
-    show("verdictSection", true);
-}
-
-/* ── Karty legendy (kompaktowe) ───────────────────────────────── */
-
-function renderCards(sims) {
-    const el = $("cardsSection");
-    el.innerHTML = "";
-
-    const benefits = sims.map(totalNetBenefit);
-    const maxBenefit = Math.max(...benefits);
-    const hasDistinctWinner = sims.length > 1 && new Set(benefits.map((v) => Math.round(v))).size > 1;
-
-    sims.forEach((s, i) => {
-        const c = seriesColor(i);
-        const sum = s.summary || {};
-        const mult = roiMultiple(s);
-        const avg = avgMonthly(s);
-        const netBen = benefits[i];
-        const isWinner = hasDistinctWinner && Math.round(netBen) === Math.round(maxBenefit);
-        const diffToWinner = netBen - maxBenefit;
-
-        const card = document.createElement("article");
-        card.className = "card cmp-card" + (isWinner ? " is-winner" : "");
-        card.style.setProperty("--series", c);
-
-        const info = [];
-        if (sum.start_age != null && sum.end_age != null) info.push(`${sum.start_age}–${sum.end_age} r.ż.`);
-        const effInfl = s.input?.inflation ?? s.input?.config?.inflation;
-        if (effInfl != null) info.push(`inflacja ${(effInfl * 100).toFixed(1).replace(".", ",")}%`);
-        if (sum.has_pension) info.push("ZUS");
-
-        let rankBadge = "";
-        if (isWinner) {
-            rankBadge = `<span class="chip chip-success" title="Najwyższa łączna korzyść netto (wypłaty + majątek końcowy netto)">${iconSvg("check")}Najkorzystniejsza</span>`;
-        } else if (hasDistinctWinner && diffToWinner < -0.5) {
-            rankBadge = `<span class="chip" title="Różnica w łącznej korzyści netto względem najlepszego planu">${fmtSignedMoney(diffToWinner)} vs lider</span>`;
-        }
-
-        card.innerHTML = `
-            <div class="cmp-card-head">
-                <span class="cmp-swatch" aria-hidden="true"></span>
-                <h3 class="cmp-card-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</h3>
-                ${mult != null ? `<span class="chip chip-primary" title="Mnożnik: łączna korzyść netto / (kapitał początkowy + wpłaty własne)">×${mult.toFixed(1).replace(".", ",")}</span>` : ""}
-                <button type="button" class="btn btn-ghost btn-icon btn-sm cmp-card-remove" data-index="${i}" title="Usuń z porównania" aria-label="Usuń ${escapeHtml(s.name)} z porównania">${iconSvg("x")}</button>
-            </div>
-            <div class="cmp-card-badges">${rankBadge}</div>
-            <dl class="cmp-card-metrics">
-                <div><dt>Łącznie netto</dt><dd>${fmtMoney(netBen)}</dd></div>
-                <div><dt>Budżet mies.</dt><dd>${fmtMoney(avg)}</dd></div>
-                <div><dt>Podatki</dt><dd>${fmtMoney(sum.total_tax)}</dd></div>
-            </dl>
-            <div class="cmp-card-foot">
-                <div class="chip-row">${info.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join("")}${sum.warnings ? `<span class="chip chip-warn">${iconSvg("warning")}${sum.warnings}</span>` : ""}</div>
-                <button type="button" class="btn btn-ghost btn-sm cmp-card-open" data-index="${i}">Otwórz w symulatorze</button>
-            </div>
-        `;
-
-        card.querySelector(".cmp-card-remove").addEventListener("click", (e) => {
-            e.stopPropagation();
-            currentSims.splice(i, 1);
-            render(currentSims);
-        });
-
-        card.querySelector(".cmp-card-open").addEventListener("click", () => {
-            if (s.input) {
-                localStorage.setItem(
-                    WIZARD_DRAFT_KEY,
-                    JSON.stringify({ version: WIZARD_DRAFT_VERSION, input: s.input })
-                );
-                window.location.href = "/sim?wizard=1";
-            }
-        });
-
-        el.appendChild(card);
-    });
-    show("cardsSection", true);
-}
-
-/* ── Tabela wskaźników ─────────────────────────────────────────── */
-
-const METRIC_GROUPS = [
-    {
-        label: "Werdykt (Podsumowanie)",
-        metrics: [
-            {
-                key: "total_net_benefit",
-                label: "Łączna korzyść netto",
-                money: true,
-                better: "max",
-                hint: "Główny wskaźnik: suma wypłat na rękę w całym planie plus majątek końcowy netto (po podatku, gdyby na koniec wypłacić wszystko).",
-            },
-            {
-                key: "roi_mult",
-                label: "Mnożnik kapitału",
-                mult: true,
-                better: "max",
-                hint: "Ile razy łączna korzyść netto przewyższa Twoje pieniądze: kapitał na start plus wpłaty.",
-            },
-        ],
-    },
-    {
-        label: "Wypłaty",
-        metrics: [
-            {
-                key: "total_withdrawn",
-                label: "Suma wypłat netto",
-                money: true,
-                better: "max",
-                hint: "Łączna kwota wypłacona na rękę ze wszystkich kont, po podatku i składce zdrowotnej.",
-            },
-            {
-                key: "avg_income",
-                label: "Średni dochód netto",
-                money: true,
-                better: "max",
-                hint: "Średni miesięczny dochód na rękę z planu (portfel, ZUS i praca), przed odjęciem zobowiązań.",
-            },
-            {
-                key: "avg_monthly",
-                label: "Średni budżet na życie",
-                money: true,
-                better: "max",
-                hint: "Średni miesięczny budżet na życie, po odjęciu zobowiązań.",
-            },
-        ],
-    },
-    {
-        label: "Majątek",
-        metrics: [
-            {
-                key: "peak_wealth",
-                label: "Szczytowy",
-                money: true,
-                better: "max",
-                hint: "Najwyższy łączny stan wszystkich kont w trakcie planu.",
-            },
-            {
-                key: "final_wealth",
-                label: "Końcowy brutto",
-                money: true,
-                better: "max",
-                hint: "Majątek na koniec planu, zanim zapłacisz podatek od wypłaty wszystkiego.",
-            },
-            {
-                key: "final_wealth_net",
-                label: "Końcowy netto",
-                money: true,
-                better: "max",
-                hint: "Majątek na koniec planu po podatku, gdyby wypłacić wszystko — według zasad każdego konta i wieku na koniec planu.",
-            },
-        ],
-    },
-    {
-        label: "Podatki",
-        metrics: [
-            {
-                key: "total_tax",
-                label: "Suma podatków",
-                money: true,
-                better: "min",
-                hint: "Łączna kwota podatków po odliczeniu ulgi IKZE. Wartość ujemna oznacza, że ulga była większa niż podatki.",
-            },
-            {
-                key: "total_tax_refund",
-                label: "Zwrot z ulgi IKZE",
-                money: true,
-                better: "max",
-                hint: "Suma zwrotów podatku z wpłat na IKZE w całym planie.",
-            },
-            {
-                key: "tax_eff",
-                label: "Efektywność podatkowa",
-                pct: true,
-                better: "max",
-                hint: "Jaka część pieniędzy wypłacanych z planu zostaje Ci na rękę: wypłaty netto podzielone przez wypłaty netto plus podatki i składkę zdrowotną. Im wyżej, tym mniej oddajesz w podatkach.",
-            },
-        ],
-    },
-    {
-        label: "Wkład i parametry",
-        metrics: [
-            {
-                key: "initial_capital",
-                label: "Kapitał początkowy",
-                money: true,
-                better: null,
-                hint: "Suma sald wszystkich kont na starcie planu.",
-            },
-            {
-                key: "total_user_contributions",
-                label: "Wpłaty własne",
-                money: true,
-                better: null,
-                hint: "Suma Twoich wpłat w całym planie, razem z Twoją częścią PPK.",
-            },
-            {
-                key: "years",
-                label: "Lata symulacji",
-                money: false,
-                better: null,
-                hint: "Liczba lat objętych planem.",
-            },
-            {
-                key: "warnings",
-                label: "Ostrzeżenia",
-                money: false,
-                better: "min",
-                hint: "Liczba ostrzeżeń w planie.",
-            },
-        ],
-    },
-];
-
-function metricValue(s, m) {
-    if (m.key === "total_net_benefit") return totalNetBenefit(s);
-    if (m.key === "avg_income") return avgIncome(s);
-    if (m.key === "avg_monthly") return avgMonthly(s);
-    if (m.key === "tax_eff") return taxEfficiency(s);
-    if (m.key === "roi_mult") return roiMultiple(s);
-    if (m.key === "final_wealth_net") return finalWealthNet(s);
-    return s.summary?.[m.key] ?? s.result?.[m.key];
-}
-
-function seriesHeader(s, i) {
-    return `<th class="amount"><span class="cmp-th"><span class="cmp-swatch cmp-swatch-sm" style="--series:${seriesColor(i)}"></span>${escapeHtml(s.name)}</span></th>`;
-}
-
-function renderMetricsTable(sims) {
-    const thead = document.querySelector("#metricsTable thead tr");
-    const tbody = document.querySelector("#metricsTable tbody");
-    thead.innerHTML = "<th class='col-name'>Wskaźnik</th>" + sims.map(seriesHeader).join("");
-    tbody.innerHTML = "";
-
-    const best = {};
-    METRIC_GROUPS.forEach((g) =>
-        g.metrics.forEach((m) => {
-            if (!m.better) return;
-            const vals = sims.map((s) => metricValue(s, m)).filter((v) => v != null);
-            if (!vals.length) return;
-            best[m.key] = m.better === "max" ? Math.max(...vals) : Math.min(...vals);
-        })
+function cmpOpenInSimulator(plan) {
+    localStorage.setItem(
+        WIZARD_DRAFT_KEY,
+        JSON.stringify({ version: WIZARD_DRAFT_VERSION, input: plan.input, source: "compare" })
     );
-
-    METRIC_GROUPS.forEach((g) => {
-        const grpTr = document.createElement("tr");
-        grpTr.className = "table-group";
-        grpTr.innerHTML = `<td class="col-name" colspan="${sims.length + 1}">${escapeHtml(g.label)}</td>`;
-        tbody.appendChild(grpTr);
-
-        g.metrics.forEach((m) => {
-            const tr = document.createElement("tr");
-            let html = `<td class="col-name">${tipLabelHtml(m.label, m.hint)}</td>`;
-            const vals = sims.map((s) => metricValue(s, m));
-            const nonNull = vals.filter((v) => v != null);
-            const distinct = new Set(nonNull.map((v) => Number(v).toFixed(2))).size > 1;
-            const targetBest = best[m.key];
-
-            vals.forEach((v) => {
-                if (v == null) {
-                    html += `<td class="amount">—</td>`;
-                    return;
-                }
-                let txt;
-                if (m.pct) txt = fmtPct(v);
-                else if (m.mult) txt = "×" + v.toFixed(1).replace(".", ",");
-                else if (m.money) txt = fmtMoney(v);
-                else txt = v;
-
-                const isBest =
-                    m.better &&
-                    distinct &&
-                    Math.abs(v - targetBest) < 1e-4 &&
-                    sims.length > 1;
-
-                let deltaHtml = "";
-                if (distinct && sims.length > 1 && m.money && !isBest && targetBest != null) {
-                    const diff = v - targetBest;
-                    if (Math.abs(diff) >= 1) {
-                        deltaHtml = `<span class="cmp-cell-delta">${fmtSignedMoney(diff)}</span>`;
-                    }
-                } else if (isBest) {
-                    deltaHtml = `<span class="cmp-cell-best-tag">Lider</span>`;
-                }
-
-                html += `<td class="amount ${isBest ? "best" : ""}"><div class="cmp-cell-val">${txt}</div>${deltaHtml}</td>`;
-            });
-            tr.innerHTML = html;
-            tbody.appendChild(tr);
-        });
-    });
-    show("metricsSection", true);
+    window.location.href = "/sim?wizard=1";
 }
 
-/* ── Wykresy (Chart.js) ────────────────────────────────────────── */
-
-function ageLabelsFor(sims) {
-    const all = sims.map((s) => s.result?.years || []).flat();
-    const minAge = Math.min(...all.map((y) => y.age));
-    const maxAge = Math.max(...all.map((y) => y.age));
-    const labels = [];
-    for (let a = minAge; a <= maxAge; a++) labels.push(a);
-    return labels;
-}
-
-function lineDataset(s, i, data) {
-    const c = seriesColor(i);
-    return {
-        label: s.name,
-        data,
-        borderColor: c,
-        backgroundColor: withAlpha(c, 0.08),
-        fill: true,
-        tension: 0.25,
-        pointRadius: 0,
-        pointHoverRadius: 5,
-        pointHoverBackgroundColor: c,
-        borderWidth: 2.2,
-        spanGaps: false,
-    };
-}
-
-function renderWealthChart(sims) {
-    const allYears = sims.map((s) => s.result?.years || []);
-    if (!allYears.some((y) => y.length)) {
-        show("chartSection", false);
+function cmpOnClick(event) {
+    const target = event.target;
+    const remove = target.closest("[data-cmp-remove]");
+    if (remove) {
+        const index = Number(remove.dataset.cmpRemove);
+        cmpPlans.splice(index, 1);
+        if (cmpRef === index) cmpRef = 0;
+        else if (cmpRef > index) cmpRef -= 1;
+        cmpSave();
+        cmpRender();
         return;
     }
-    const ageLabels = ageLabelsFor(sims);
-
-    const datasets = sims.map((s, i) => {
-        const byAge = {};
-        (s.result?.years || []).forEach((y) => {
-            byAge[y.age] = y.private_wealth;
-        });
-        return lineDataset(
-            s,
-            i,
-            ageLabels.map((a) => (byAge[a] != null ? Math.round(byAge[a]) : null))
-        );
-    });
-
-    const base = chartDefaults();
-    const cfg = {
-        type: "line",
-        data: { labels: ageLabels, datasets },
-        options: {
-            ...base,
-            plugins: {
-                ...base.plugins,
-                tooltip: {
-                    ...base.plugins.tooltip,
-                    callbacks: {
-                        title: (items) => items[0].label + " r.ż.",
-                        label: (item) => " " + item.dataset.label + ": " + fmtMoney(item.parsed.y),
-                    },
-                },
-            },
-            scales: {
-                ...base.scales,
-                y: {
-                    ...base.scales.y,
-                    ticks: {
-                        ...base.scales.y.ticks,
-                        callback: (v) => {
-                            if (v >= 1000000) return (v / 1000000).toFixed(1).replace(".", ",") + " mln";
-                            if (v >= 1000) return (v / 1000).toFixed(0) + " tys.";
-                            return v;
-                        },
-                    },
-                },
-            },
-        },
-    };
-
-    if (wealthChartInst) wealthChartInst.destroy();
-    if (typeof Chart !== "undefined") {
-        wealthChartInst = new Chart($("wealthChart"), cfg);
-    }
-    show("chartSection", true);
-}
-
-function renderWithdrawalChart(sims) {
-    const allYears = sims.map((s) => s.result?.years || []);
-    const hasWithdrawals = allYears.some((y) => y.some((yr) => yr.monthly_withdrawal > 0));
-    if (!hasWithdrawals) {
-        show("withdrawalSection", false);
+    const ref = target.closest("[data-cmp-ref]");
+    if (ref) {
+        cmpRef = Number(ref.dataset.cmpRef);
+        cmpSave();
+        cmpRender();
         return;
     }
-    const ageLabels = ageLabelsFor(sims);
-
-    const datasets = sims.map((s, i) => {
-        const byAge = {};
-        (s.result?.years || []).forEach((y) => {
-            byAge[y.age] = y.monthly_withdrawal;
-        });
-        return lineDataset(
-            s,
-            i,
-            ageLabels.map((a) => (byAge[a] != null && byAge[a] > 0 ? Math.round(byAge[a]) : null))
-        );
-    });
-
-    const base = chartDefaults();
-    const cfg = {
-        type: "line",
-        data: { labels: ageLabels, datasets },
-        options: {
-            ...base,
-            plugins: {
-                ...base.plugins,
-                tooltip: {
-                    ...base.plugins.tooltip,
-                    callbacks: {
-                        title: (items) => items[0].label + " r.ż.",
-                        label: (item) =>
-                            " " + item.dataset.label + ": " + fmtMoney(item.parsed.y) + "/mies.",
-                    },
-                },
-            },
-            scales: {
-                ...base.scales,
-                y: {
-                    ...base.scales.y,
-                    beginAtZero: true,
-                    ticks: {
-                        ...base.scales.y.ticks,
-                        callback: (v) => fmtMoney(v),
-                    },
-                },
-            },
-        },
-    };
-
-    if (withdrawalChartInst) withdrawalChartInst.destroy();
-    if (typeof Chart !== "undefined") {
-        withdrawalChartInst = new Chart($("withdrawalChart"), cfg);
-    }
-    show("withdrawalSection", true);
-}
-
-/* ── Struktura etapów (gantt) ──────────────────────────────────── */
-
-function renderStageComparison(sims) {
-    const container = $("ganttContainer");
-    container.innerHTML = "";
-
-    let globalMin = Infinity;
-    let globalMax = -Infinity;
-    sims.forEach((s) => {
-        (s.summary?.stages || []).forEach((st) => {
-            if (st.start_age < globalMin) globalMin = st.start_age;
-            if (st.end_age > globalMax) globalMax = st.end_age;
-        });
-    });
-    if (globalMin === Infinity) {
-        show("stagesSection", false);
+    const open = target.closest("[data-cmp-open]");
+    if (open) {
+        cmpOpenInSimulator(cmpPlans[Number(open.dataset.cmpOpen)]);
         return;
     }
-
-    const range = globalMax - globalMin || 1;
-    const inner = document.createElement("div");
-    inner.className = "cmp-gantt-inner";
-
-    sims.forEach((s, i) => {
-        const row = document.createElement("div");
-        row.className = "cmp-gantt-row";
-
-        const label = document.createElement("div");
-        label.className = "cmp-gantt-label";
-        label.innerHTML = `<span class="cmp-swatch cmp-swatch-sm" style="--series:${seriesColor(i)}"></span><span class="cmp-gantt-name">${escapeHtml(s.name)}</span>`;
-
-        const track = document.createElement("div");
-        track.className = "cmp-gantt-track";
-
-        (s.summary?.stages || []).forEach((st) => {
-            const kind = /akumulacja/i.test(st.label) ? "accum" : "real";
-            const left = ((st.start_age - globalMin) / range) * 100;
-            const width = ((st.end_age - st.start_age) / range) * 100;
-
-            const seg = document.createElement("div");
-            seg.className = `cmp-gantt-segment ${kind}`;
-            seg.style.left = left + "%";
-            seg.style.width = Math.max(width, 0.5) + "%";
-            seg.title = `${st.label}: ${st.start_age}–${st.end_age} r.ż. · ${(st.accounts || []).join(", ")}`;
-            if (width > 8) {
-                seg.innerHTML = `<span class="cmp-gantt-seg-label">${escapeHtml(st.label)}</span><span class="cmp-gantt-seg-age">${st.start_age}–${st.end_age}</span>`;
-            }
-            track.appendChild(seg);
-        });
-
-        row.appendChild(label);
-        row.appendChild(track);
-        inner.appendChild(row);
-    });
-
-    const axis = document.createElement("div");
-    axis.className = "cmp-gantt-row cmp-gantt-axis-row";
-    axis.innerHTML = `<div></div>`;
-    const ageTrack = document.createElement("div");
-    ageTrack.className = "cmp-gantt-age-axis";
-    const step = range <= 20 ? 1 : range <= 40 ? 5 : 10;
-    for (let a = Math.ceil(globalMin / step) * step; a <= globalMax; a += step) {
-        const lbl = document.createElement("span");
-        lbl.className = "cmp-gantt-age-label";
-        lbl.style.left = ((a - globalMin) / range) * 100 + "%";
-        lbl.textContent = a;
-        if (a === globalMax || a + step > globalMax) lbl.classList.add("is-last");
-        ageTrack.appendChild(lbl);
-    }
-    axis.appendChild(ageTrack);
-    inner.appendChild(axis);
-
-    const legend = document.createElement("div");
-    legend.className = "chip-row cmp-gantt-legend";
-    legend.innerHTML = `<span class="chip chip-accum">Akumulacja</span><span class="chip chip-real">Realizacja</span><span class="dim">Oś: wiek w latach</span>`;
-
-    container.appendChild(inner);
-    container.appendChild(legend);
-    show("stagesSection", true);
-}
-
-/* ── Kamienie milowe ───────────────────────────────────────────── */
-
-function renderMilestones(sims) {
-    const all = sims.map((s) => s.result?.years || []).flat();
-    if (!all.length) {
-        show("milestonesSection", false);
+    const chartKind = target.closest("[data-cmp-chart-kind]");
+    if (chartKind) {
+        cmpChartKind = chartKind.dataset.cmpChartKind;
+        cmpRender();
         return;
     }
-    const minAge = Math.min(...all.map((y) => y.age));
-    const maxAge = Math.max(...all.map((y) => y.age));
-    const fixed = [minAge, 55, 60, 65, 70, maxAge];
-    const milestones = [...new Set(fixed)]
-        .filter((a) => a >= minAge && a <= maxAge)
-        .sort((a, b) => a - b);
-
-    const tip = (label, text) => tipLabelHtml(label, text);
-    const thead = document.querySelector("#milestonesTable thead");
-    thead.innerHTML = "";
-    const headRow1 = document.createElement("tr");
-    headRow1.innerHTML =
-        "<th rowspan='2' class='col-name'>Wiek</th>" +
-        sims
-            .map(
-                (s, i) =>
-                    `<th colspan="3" class="cmp-group-th"><span class="cmp-th"><span class="cmp-swatch cmp-swatch-sm" style="--series:${seriesColor(i)}"></span>${escapeHtml(s.name)}</span></th>`
-            )
-            .join("");
-    thead.appendChild(headRow1);
-    const headRow2 = document.createElement("tr");
-    headRow2.innerHTML = sims
-        .map(
-            () =>
-                `<th class="amount cmp-col-sub">${tip("Majątek", "Łączna wartość wszystkich kont na koniec roku.")}</th>` +
-                `<th class="amount cmp-col-sub">${tip("Wypłata mies.", "Miesięczna wypłata na rękę, po podatku.")}</th>` +
-                `<th class="amount cmp-col-sub">${tip("Podatek", "Suma podatków zapłaconych w danym roku.")}</th>`
-        )
-        .join("");
-    thead.appendChild(headRow2);
-    const tbody = document.querySelector("#milestonesTable tbody");
-    tbody.innerHTML = "";
-
-    milestones.forEach((age) => {
-        const cells = sims.map((s) => valueAt(s, age));
-        const bestW = Math.max(...cells.map((c) => (c ? c.wealth : -Infinity)));
-        const bestM = Math.max(...cells.map((c) => (c ? c.monthly : -Infinity)));
-        const ageLabel = age === maxAge ? maxAge + " (koniec)" : age;
-
-        const tr = document.createElement("tr");
-        let html = `<td class="col-name"><strong>${ageLabel}</strong></td>`;
-        cells.forEach((c) => {
-            if (!c) {
-                html += `<td class="amount">—</td><td class="amount">—</td><td class="amount">—</td>`;
-                return;
-            }
-            const approx = c.age !== age ? ` <span class="dim">~${c.age}</span>` : "";
-            const wBest = c.wealth === bestW && sims.length > 1;
-            const mBest = c.monthly > 0 && c.monthly === bestM && sims.length > 1;
-            html += `<td class="amount ${wBest ? "best" : ""}">${fmtMoney(c.wealth)}${approx}</td>`;
-            html += `<td class="amount ${mBest ? "best" : ""}">${fmtMoney(c.monthly)}${approx}</td>`;
-            html += `<td class="amount">${fmtMoney(c.tax)}</td>`;
-        });
-        tr.innerHTML = html;
-        tbody.appendChild(tr);
-    });
-    show("milestonesSection", true);
+    const tableKind = target.closest("[data-cmp-table-kind]");
+    if (tableKind) {
+        cmpTableKind = tableKind.dataset.cmpTableKind;
+        cmpRender();
+    }
 }
 
-/* ── init ─────────────────────────────────────────────────────── */
+async function cmpRestore() {
+    const stored = cmpReadJson(COMPARE_KEY);
+    if (Number(stored?.version) !== COMPARE_VERSION || !Array.isArray(stored?.items) || !stored.items.length) {
+        localStorage.removeItem(COMPARE_KEY);
+        cmpRender();
+        return;
+    }
+    try {
+        cmpPlans = await cmpEvaluate(stored.items.slice(0, CMP_MAX_PLANS));
+        cmpRef = Math.min(Number(stored.ref) || 0, cmpPlans.length - 1);
+    } catch (err) {
+        cmpPlans = [];
+        localStorage.removeItem(COMPARE_KEY);
+        cmpShowError(`Nie udało się odtworzyć porównania: ${err.message}`);
+    }
+    cmpRender();
+}
 
 document.addEventListener("DOMContentLoaded", () => {
-    const jsonInput = $("cmpJsonInput");
-    if (jsonInput) {
-        jsonInput.addEventListener("change", async (e) => {
-            await handleJsonFiles(e.target.files);
-            jsonInput.value = "";
+    const input = $("cmpJsonInput");
+    input?.addEventListener("change", async (event) => {
+        await cmpHandleFiles(event.target.files);
+        input.value = "";
+    });
+    $("cmpClearBtn")?.addEventListener("click", () => {
+        cmpPlans = [];
+        cmpRef = 0;
+        show("errorMsg", false);
+        cmpSave();
+        cmpRender();
+    });
+    document.querySelectorAll("[data-cmp-add]").forEach((button) => {
+        button.addEventListener("click", () => {
+            const item = button.dataset.cmpAdd === "wizard" ? cmpWizardSource() : cmpSimulatorSource();
+            if (item) cmpAdd([item]);
         });
-    }
-    const clearBtn = $("cmpClearBtn");
-    if (clearBtn) {
-        clearBtn.addEventListener("click", () => {
-            currentSims = [];
-            show("errorMsg", false);
-            render(currentSims);
-        });
-    }
-    const dropZone = $("cmpEmptyState");
-    if (dropZone) {
-        dropZone.addEventListener("dragover", (e) => {
-            e.preventDefault();
-            dropZone.classList.add("is-dragover");
-        });
-        dropZone.addEventListener("dragleave", () => dropZone.classList.remove("is-dragover"));
-        dropZone.addEventListener("drop", async (e) => {
-            e.preventDefault();
-            dropZone.classList.remove("is-dragover");
-            await handleJsonFiles(e.dataTransfer?.files);
-        });
-    }
-    render([]);
+    });
+    const results = $("cmpResults");
+    results?.addEventListener("click", cmpOnClick);
+    results?.addEventListener("change", (event) => {
+        if (event.target.id === "cmpDensity") {
+            cmpTableDensity = Number(event.target.value) || 5;
+            cmpRender();
+        }
+    });
+    const drop = $("cmpEmptyState");
+    drop?.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        drop.classList.add("is-dragover");
+    });
+    drop?.addEventListener("dragleave", () => drop.classList.remove("is-dragover"));
+    drop?.addEventListener("drop", async (event) => {
+        event.preventDefault();
+        drop.classList.remove("is-dragover");
+        await cmpHandleFiles(event.dataTransfer?.files);
+    });
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(cmpRenderChart, 150);
+    });
+    cmpRestore();
 });

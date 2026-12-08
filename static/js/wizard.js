@@ -428,7 +428,7 @@ function wzResumeLabel() {
         state = JSON.parse(
             localStorage.getItem(WZ_STATE_KEY) || "null"
         );
-        hasPlan = Boolean(localStorage.getItem(WZ_PLAN_KEY));
+        hasPlan = Boolean(localStorage.getItem(WIZARD_PLAN_KEY));
     } catch {
         state = null;
     }
@@ -443,7 +443,7 @@ function wzResumeLabel() {
 function wzClearSavedState() {
     try {
         localStorage.removeItem(WZ_STATE_KEY);
-        localStorage.removeItem(WZ_PLAN_KEY);
+        localStorage.removeItem(WIZARD_PLAN_KEY);
     } catch {
         // Brak dostępu do localStorage nie może blokować resetu.
     }
@@ -495,8 +495,8 @@ function wzSavePlanCache() {
     if (!wzPlan) return;
     const body = wzPlanBodyCache || wzPlanBody();
     try {
-        localStorage.setItem(WZ_PLAN_KEY, JSON.stringify({
-            version: WZ_PLAN_VERSION,
+        localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify({
+            version: WIZARD_PLAN_VERSION,
             plan: wzPlan,
             body,
             path: wzCurrentPath(),
@@ -577,7 +577,7 @@ function wzRestoreCapitalState(rows) {
 function wzReadCachedPlan() {
     let raw = null;
     try {
-        raw = localStorage.getItem(WZ_PLAN_KEY);
+        raw = localStorage.getItem(WIZARD_PLAN_KEY);
     } catch {
         return null;
     }
@@ -589,7 +589,7 @@ function wzReadCachedPlan() {
         return null;
     }
     if (!stored || !stored.plan) return null;
-    if (Number(stored.version) !== WZ_PLAN_VERSION) return null;
+    if (Number(stored.version) !== WIZARD_PLAN_VERSION) return null;
 
     const body = wzPlanBody();
     const signature = wzCanonicalJson(body);

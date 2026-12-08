@@ -99,3 +99,31 @@ test("nazwa etapu z importu jest escapowana", async ({ page }) => {
     expect(exported.schema).toBe("fire-simulation/v2");
     expect(exported.input.stages.length).toBeGreaterThan(0);
 });
+
+test("Symulator przełącza scenariusz rynkowy i test krachu w wynikach", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
+    const plan = JSON.parse(
+        fs.readFileSync(new URL("./fixtures/plan-response.json", import.meta.url), "utf8")
+    );
+    await page.goto("/sim", { waitUntil: "networkidle" });
+    await page.evaluate((input) => {
+        localStorage.setItem("fire.wizardDraft", JSON.stringify({ version: 4, input, source: "test" }));
+    }, plan.input);
+    await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
+    await page.locator("#simulateBtn").click();
+
+    const hero = page.locator("[data-results-hero]");
+    await expect(hero).toContainText("REALNE");
+    const base = await hero.locator(".wz-hero-value").textContent();
+
+    const bear = page.waitForRequest((r) => r.url().includes("/api/simulate?scenario=conservative&crash=false"));
+    await page.locator('[data-results-scenarios] [data-scenario="conservative"]').click();
+    await bear;
+    await expect(hero).toContainText("BESSA");
+    await expect(hero.locator(".wz-hero-value")).not.toHaveText(base);
+
+    await page.locator('[data-results-scenarios] [data-crash-mode="on"]').click();
+    await expect(hero).toContainText("Z KRACHEM");
+    await expect(hero).toContainText("Bez krachu:");
+    await expect(page.locator("[data-results-metrics] .wz-metrics-variant")).toContainText("Bessa · krach");
+});

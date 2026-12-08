@@ -79,7 +79,8 @@ def test_compare_evaluate_runs_without_session(client):
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert len(body) == 1
-    assert body[0]["summary"]["years"] == 10
+    assert body[0]["result"]["summary"]["years"] == 10
+    assert body[0]["result"]["projection"]["chart"]["ages"]
 
 
 def test_simulator_restore_links_use_single_wizard(client):

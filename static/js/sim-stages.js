@@ -1048,24 +1048,6 @@ function initStageEventHandlers(container) {
             alert("Uzupełnij brakujące ustawienia etapów (wiek, kolejność lub cel zwrotu IKZE).");
             return;
         }
-        const data = gatherFormData();
-
-        try {
-            const res = await fetch("/api/simulate", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(data),
-            });
-            const result = await res.json();
-            if (result.error) {
-                alert("Błąd: " + result.error);
-            } else {
-                lastInput = data;
-                lastResult = result;
-                renderResults(result);
-            }
-        } catch (err) {
-            alert("Błąd połączenia: " + err.message);
-        }
+        await simRun(gatherFormData());
     });
 }

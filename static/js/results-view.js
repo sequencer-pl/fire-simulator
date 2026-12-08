@@ -20,6 +20,83 @@
         return `<span class="icon-badge is-lg" aria-hidden="true">${svg}</span>`;
     }
 
+    // Scenariusze rynkowe — nazwy ze słowniczka (DESIGN §7).
+    const SCENARIOS = [
+        { key: "conservative", label: "Bessa", icon: "rain" },
+        { key: "base", label: "Realne", icon: "cloudSun" },
+        { key: "optimistic", label: "Hossa", icon: "sun" },
+    ];
+
+    function scenarioLabel(key) {
+        return SCENARIOS.find((item) => item.key === key)?.label || key;
+    }
+
+    function scenarioIcon(key) {
+        return SCENARIOS.find((item) => item.key === key)?.icon || "cloudSun";
+    }
+
+    function pickHtml(attrs, icon, label, selected, extra = "") {
+        const svg = typeof window.iconSvg === "function" ? window.iconSvg(icon) : "";
+        return `<button type="button" class="wz-pick${selected ? " is-selected" : ""}" ${attrs} aria-pressed="${selected}">
+        ${svg}<span class="wz-pick-label">${esc(label)}</span>${extra}
+    </button>`;
+    }
+
+    function warnBadge(title) {
+        const svg = typeof window.iconSvg === "function" ? window.iconSvg("warning") : "";
+        return `<span class="wz-pick-warn" title="${esc(title)}">${svg}</span>`;
+    }
+
+    // Pasek wyboru nad wynikiem: scenariusz rynkowy i test krachu, bez liczb.
+    // options: selected, crashMode, crash ({depth, recovery_years}),
+    // scenarioTip, keys, warn (klucze z ostrzeżeniem), crashWarn.
+    function picksHtml(options = {}) {
+        const keys = options.keys || SCENARIOS.map((item) => item.key);
+        const warn = new Set(options.warn || []);
+        const scenarioButtons = SCENARIOS.filter((item) => keys.includes(item.key)).map((item) => pickHtml(
+            `data-scenario="${item.key}"`,
+            item.icon,
+            item.label,
+            item.key === options.selected,
+            warn.has(item.key) ? warnBadge("Plan nieosiągalny w tym scenariuszu") : ""
+        )).join("");
+        const crash = options.crash || {};
+        const depth = Math.round((crash.depth ?? 0) * 100);
+        const crashMode = Boolean(options.crashMode);
+        const crashButtons = pickHtml('data-crash-mode="off"', "steady", "Bez krachu", !crashMode)
+            + pickHtml(
+                'data-crash-mode="on"',
+                "crash",
+                `Krach −${depth}%`,
+                crashMode,
+                options.crashWarn ? warnBadge("Plan nieosiągalny z krachem") : ""
+            );
+        const crashTip = `Ten sam plan, ale w pierwszym roku FIRE akcje i fundusze tracą **${depth}%** `
+            + `(krypto więcej), a przez ${crash.recovery_years ?? "—"} lat odrabiają stratę.\n\n`
+            + "Średni zwrot się nie zmienia, tylko kolejność: wypłaty w dołku sprzedają tanio. "
+            + "Lokaty, obligacje, oszczędnościowe IKE/IKZE/OIPE i ZUS nie tracą.\n\n"
+            + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
+        return `<div class="wz-picks">
+        <div class="wz-pick-group" role="group" aria-label="Scenariusz rynkowy">
+            <span class="wz-pick-title">${tip("Scenariusz rynkowy", options.scenarioTip || "")}</span>
+            <div class="wz-pick-row">${scenarioButtons}</div>
+        </div>
+        <div class="wz-pick-group wz-crash-test" role="group" aria-label="Test krachu">
+            <span class="wz-pick-title">${tip("Test krachu", crashTip)}</span>
+            <div class="wz-pick-row">${crashButtons}</div>
+        </div>
+    </div>`;
+    }
+
+    // Chip wariantu nad kaflami kluczowych liczb.
+    function variantChipHtml(scenario, crashMode) {
+        const icon = typeof window.iconSvg === "function"
+            ? window.iconSvg(crashMode ? "crash" : scenarioIcon(scenario))
+            : "";
+        const label = `${scenarioLabel(scenario)}${crashMode ? " · krach" : ""}`;
+        return `<div class="wz-metrics-variant"><span class="chip">${icon}${esc(label)}</span></div>`;
+    }
+
     function chartCard(kind, title) {
         const containerId = kind === "withdrawals" ? "wzWithdrawalsChart" : "wzCapitalChart";
         const legendId = kind === "withdrawals" ? "wzWithdrawalsLegend" : "wzCapitalLegend";
@@ -43,7 +120,8 @@
         // scenarios: Asystent — pasek wyboru warunków rynkowych nad odpowiedzią
         // i tabela liczb dla trzech scenariuszy zamiast siatki metryk.
         const scenarios = Boolean(options.scenarios);
-        const scenariosHtml = scenarios
+        const picks = Boolean(options.picks);
+        const scenariosHtml = scenarios || picks
             ? `<section class="wz-result-card" id="wzScenariosSection" data-results-section="scenarios">
                     <div id="wzScenariosBox" data-results-scenarios></div>
                 </section>`
@@ -122,5 +200,15 @@
         return root?.querySelector(`[data-results-${name}]`) || null;
     }
 
-    window.ResultsView = { mount, shellHtml, section, role };
+    window.ResultsView = {
+        mount,
+        shellHtml,
+        section,
+        role,
+        picksHtml,
+        variantChipHtml,
+        scenarioLabel,
+        scenarioIcon,
+        SCENARIOS,
+    };
 })();

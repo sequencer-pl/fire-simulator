@@ -89,9 +89,13 @@
     }
 
     // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze.
-    function renderMetrics(container, planView) {
+    // variant: { scenario, crashMode } — chip wybranego wariantu nad kaflami.
+    function renderMetrics(container, planView, variant = null) {
         if (!container) return;
-        container.innerHTML = window.ResultsMetrics.infographicHtml(planView);
+        const chip = variant
+            ? window.ResultsView.variantChipHtml(variant.scenario, variant.crashMode)
+            : "";
+        container.innerHTML = chip + window.ResultsMetrics.infographicHtml(planView);
     }
 
     function renderFacts(container, facts) {
@@ -300,7 +304,7 @@
         renderWarnings(hero("warnings"), critical);
         renderNotes(hero("notes"), notes);
         if (hero("metrics")) {
-            renderMetrics(hero("metrics"), view.planView);
+            renderMetrics(hero("metrics"), view.planView, view.variant);
         }
         renderFacts(hero("facts"), view.facts);
         renderWhy(hero("why"), view.why);
@@ -314,6 +318,7 @@
         policyText,
         render,
         renderHero,
+        heroStatsHtml,
         zusStartAge,
         incomeSourcesText,
         renderWarnings,

@@ -35,8 +35,9 @@ from app.simulation.planner import (
     suggest_priority,
 )
 from app.simulation.salary import salary_preview
+from app.simulation.scenarios import MarketScenario, scenario_input
 from app.simulation.schemas import SimulationInput
-from app.simulation.summary import build_summary, logical_stage_summaries
+from app.simulation.summary import build_summary
 from app.web.field_metadata import STAGE_META
 from app.web.limits import check_limit
 
@@ -191,17 +192,26 @@ def api_wizard_salary(body: SalaryPreviewRequest, request: Request) -> dict[str,
     }
 
 
-@router.post("/api/simulate", response_model=None)
-def api_simulate(input_data: SimulationInput, request: Request) -> dict[str, Any]:
-    check_limit("simulate", request)
-    try:
-        result = simulate(input_data)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    payload = result.model_dump()
+def _simulation_payload(input_data: SimulationInput) -> dict[str, Any]:
+    result = simulate(input_data)
+    payload = result.model_dump(mode="json")
     payload["summary"] = build_summary(input_data, result).model_dump()
     payload["projection"] = build_projection(input_data, result).model_dump()
     return payload
+
+
+@router.post("/api/simulate", response_model=None)
+def api_simulate(
+    input_data: SimulationInput,
+    request: Request,
+    scenario: MarketScenario = "base",
+    crash: bool = False,
+) -> dict[str, Any]:
+    check_limit("simulate", request)
+    try:
+        return _simulation_payload(scenario_input(input_data, scenario, crash=crash))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/api/stage-types", response_model=None)
@@ -251,18 +261,14 @@ def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request) -> l
     items: list[dict[str, Any]] = []
     for idx, item in enumerate(payload.items, start=1):
         try:
-            result = simulate(item.input)
+            result = _simulation_payload(item.input)
         except ValueError as e:
             raise HTTPException(status_code=400, detail=f"{item.name}: {e}") from e
-        summary = build_summary(item.input, result).model_dump()
-        summary["warnings"] = summary["warnings_count"]
-        summary["stages"] = logical_stage_summaries(item.input, result)
         items.append(
             {
-                "name": item.name.strip() or f"Plik JSON #{idx}",
+                "name": item.name.strip() or f"Plan #{idx}",
                 "input": item.input.model_dump(mode="json"),
-                "result": result.model_dump(mode="json"),
-                "summary": summary,
+                "result": result,
             }
         )
     return items

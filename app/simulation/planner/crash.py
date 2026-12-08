@@ -8,7 +8,8 @@ from app.simulation.cashflow import lifestyle_monthly_net
 from app.simulation.config import base_account_key
 from app.simulation.engine import simulate
 from app.simulation.planner.models import CrashTest
-from app.simulation.planner.stages import _tl, crash_at_fire_event
+from app.simulation.planner.stages import _tl
+from app.simulation.scenarios import crash_at_fire_event
 from app.simulation.schemas import SimulationInput, SimulationResult
 from app.simulation.summary import realization_window
 

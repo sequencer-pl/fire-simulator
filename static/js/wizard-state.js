@@ -4,7 +4,6 @@
 // Wymaga: helpers.js, icons.js, sim-utils.js, controls.js, sim-metadata.js.
 
 const WZ_STATE_KEY = "fire.wizardState";
-const WZ_PLAN_KEY = "fire.wizardPlan";
 const WZ_CONFIG_KEY = "fire.config";
 const WZ_TINY_CASH_ANNUAL = 120;
 const WZ_MIN_TARGET_MONTHLY = 500;
@@ -12,7 +11,6 @@ const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
 const WZ_STATE_VERSION = 4;
-const WZ_PLAN_VERSION = 4;
 
 
 const WZ_SHELTERS = [

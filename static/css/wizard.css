@@ -863,49 +863,6 @@
     .wz-hero-stats li { flex: 1 1 calc(50% - var(--sp-2)); }
 }
 
-/* Pasek wyboru nad wynikiem: scenariusz rynkowy i test krachu, bez liczb. */
-.wz-picks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-4) var(--sp-6);
-}
-
-.wz-pick-group {
-    display: grid;
-    gap: var(--sp-2);
-    min-width: 0;
-}
-
-.wz-pick-group:first-child { flex: 3 1 320px; }
-.wz-pick-group.wz-crash-test { flex: 2 1 220px; }
-
-.wz-pick-title {
-    font-size: var(--fs-sm);
-    font-weight: 650;
-    color: var(--text-2);
-}
-
-.wz-pick-row {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: var(--sp-2);
-}
-
-.wz-pick-warn {
-    position: absolute;
-    top: var(--sp-2);
-    right: var(--sp-2);
-    animation: wz-pick-warn-in var(--t-fast);
-}
-
-@keyframes wz-pick-warn-in {
-    from { opacity: 0; }
-}
-
-.wz-pick .wz-pick-warn .icon { width: 16px; height: 16px; color: var(--warning); }
-
-.wz-crash-status { margin-top: var(--sp-3); }
 
 /* Wariant z krachem jeszcze się liczy: zamiast wyniku tylko loader. */
 .wz-result.is-waiting > [data-results-section]:not([data-results-section="scenarios"]) { display: none; }

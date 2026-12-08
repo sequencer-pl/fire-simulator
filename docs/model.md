@@ -206,6 +206,16 @@ scenariusze przesuwają jej wartości.
 To założenia, nie prognozy. Przez procent składany „Realne” nie jest środkiem
 wypłat — wynik leży bliżej bessy niż hossy.
 
+**Scenariusze w Symulatorze** (`app/simulation/scenarios.py`,
+`/api/simulate?scenario=…&crash=…`). Ta sama reguła co w Asystencie, ale
+nakładana na gotowy plan: ROI każdego konta przesuwa się o deltę scenariusza
+(IKE/IKZE/OIPE — o deltę rodzaju inwestycji z pierwszego etapu konta),
+inflacja i waloryzacja ZUS o delty configu; własna inflacja planu przesuwa się
+razem z nią. Gotówka zostaje przy ROI = −inflacja scenariusza. Etapy i wpłaty
+się nie zmieniają; wypłaty etapów realizacji liczą się od nowa, jak zawsze
+w Symulatorze (PMT do bufora). Każdy wariant to jedna symulacja, liczona
+dopiero przy wyborze — bez dodatkowego kosztu dla domyślnego widoku.
+
 ## 12. Limity wpłat
 
 Limity roczne wynikają z prognozowanego przeciętnego wynagrodzenia z ustawy
@@ -224,8 +234,8 @@ pasywnie z ostatnim znanym ROI (domyślnie `DEFAULT_ROI`).
 ## 14. Czego model nie robi
 
 - **Ryzyko sekwencji jest na żądanie (§19).** Domyślnie plan liczy się przy
-  stałym ROI; krach na starcie FIRE włącza przełącznik w wynikach Asystenta,
-  a dowolne zdarzenia — lista zdarzeń w Symulatorze.
+  stałym ROI; krach na starcie FIRE włącza przełącznik w wynikach Asystenta
+  i Symulatora, a dowolne zdarzenia — lista zdarzeń w Symulatorze.
 - Nie przewiduje rynku, inflacji, stóp procentowych ani zmian prawa.
 - Nie jest Monte Carlo.
 - Nie modeluje psychiki, nieprzewidzianych wydatków ani decyzji życiowych.
@@ -369,6 +379,12 @@ samo pytanie: niższa wypłata (ścieżka 1), wyższe oszczędności (2) albo
 późniejszy wiek FIRE (3). Osobno, dla każdego scenariusza, liczymy jedną
 symulację gotowego planu z krachem (`planner/crash.py`): co się stanie, jeśli
 nic w planie nie zmienisz.
+
+**Test krachu w Symulatorze** dokłada to samo zdarzenie
+(`scenarios.crash_at_fire_event`) do planu w wybranym scenariuszu, w pierwszym
+roku realizacji. Nie ma solvera, więc krach pokazuje skutek dla gotowego planu:
+wypłaty PMT liczone od niższego salda. Nagłówek wyniku podaje różnicę budżetu
+względem tego samego scenariusza bez krachu.
 
 **Ablacja** (grudzień 2026, 3 profile: FIRE 45 z akcjami, FIRE 55 z buforem
 obligacji, Barista 48→58; ścieżka 1):

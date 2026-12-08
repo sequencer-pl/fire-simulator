@@ -365,13 +365,13 @@
 
     function fromCompare(item, index = 0) {
         return {
-            id: item?.id ?? `file-${index}`,
+            id: item?.id ?? `plan-${index}`,
             name: item?.name || `Plan ${index + 1}`,
-            source: "file",
+            source: item?.source || "file",
             color: item?.color || null,
             input: item?.input || null,
             result: item?.result || null,
-            projection: item?.projection || null,
+            projection: item?.projection || item?.result?.projection || null,
             summary: item?.summary || item?.result?.summary || {},
             scenarios: {},
             optimization: null,

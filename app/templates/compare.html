@@ -2,20 +2,28 @@
 {% block title %}FIRE Simulator — Porównywarka{% endblock %}
 {% block subtitle %}Porównywarka planów FIRE{% endblock %}
 {% block section %}porownywarka{% endblock %}
-{% block head_extra %}<link rel="stylesheet" href="/static/css/library.css?v={{ version }}"><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/static/css/wizard.css?v={{ version }}"><link rel="stylesheet" href="/static/css/library.css?v={{ version }}">{% endblock %}
 {% block content %}
         <div class="page-head cmp-head">
             <div>
                 <h2 class="page-title">Porównywarka planów</h2>
-                <p class="page-lead">Wczytaj zapisane pliki <strong>.sim.json</strong> i zestaw do czterech planów. Liczymy na serwerze, ale niczego tam nie zapisujemy — pliki zostają u Ciebie.</p>
+                <p class="page-lead">Zestaw do czterech planów i zobacz, co je różni.</p>
             </div>
             <div class="btn-row cmp-head-actions">
+                <button type="button" class="btn btn-secondary btn-sm hidden" data-cmp-add="simulator" title="Dodaj ostatnio przeliczony plan z Symulatora">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Z Symulatora</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm hidden" data-cmp-add="wizard" title="Dodaj ostatni wynik Asystenta">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Z Asystenta</span>
+                </button>
                 <label class="btn btn-secondary btn-sm" for="cmpJsonInput">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg>
                     <span>Wczytaj JSON</span>
                 </label>
                 <input type="file" id="cmpJsonInput" accept=".sim.json" multiple hidden>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Plan zapiszesz jako plik <strong>.sim.json</strong> w Asystencie albo Symulatorze. Możesz wczytać jeden plik albo kilka naraz.</span><span class="tt-p">Pliki konfiguracji (.config.json) wczytujesz w Konfiguracji.</span></span></span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Plan dodasz na trzy sposoby: ostatni plan przeliczony w <strong>Symulatorze</strong>, ostatni wynik <strong>Asystenta</strong> (w wybranym scenariuszu) albo plik <strong>.sim.json</strong>.</span><span class="tt-p">Liczymy na serwerze, ale niczego tam nie zapisujemy. Lista planów zostaje w tej przeglądarce.</span></span></span>
                 <button type="button" id="cmpClearBtn" class="btn btn-ghost btn-sm hidden">Wyczyść</button>
             </div>
         </div>
@@ -23,56 +31,15 @@
 
         <div id="cmpEmptyState" class="empty-state cmp-dropzone hidden">
             <h3>Dodaj plany do porównania</h3>
-            <p>Przeciągnij tutaj od 1 do 4 plików <strong>.sim.json</strong> albo wybierz je z dysku.</p>
+            <p>Przeciągnij tutaj pliki <strong>.sim.json</strong> albo dodaj plan z Symulatora lub Asystenta.</p>
             <div class="btn-row">
-                <label class="btn btn-primary" for="cmpJsonInput">Wczytaj JSON</label>
+                <button type="button" class="btn btn-primary hidden" data-cmp-add="simulator">Plan z Symulatora</button>
+                <button type="button" class="btn btn-primary hidden" data-cmp-add="wizard">Wynik Asystenta</button>
+                <label class="btn btn-secondary" id="cmpEmptyJsonBtn" for="cmpJsonInput">Wczytaj JSON</label>
             </div>
         </div>
 
-        <section id="verdictSection" class="cmp-verdict-wrap hidden" aria-label="Werdykt porównania"></section>
-
-        <section id="cardsSection" class="cmp-cards hidden" aria-label="Porównywane symulacje"></section>
-
-        <section id="metricsSection" class="cmp-section hidden">
-            <h3 class="section-title">Kluczowe wskaźniki</h3>
-            <div class="table-wrap">
-                <table id="metricsTable">
-                    <thead><tr></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="chartSection" class="cmp-section hidden">
-            <h3 class="section-title">Majątek w czasie</h3>
-            <div class="card chart-card">
-                <div class="chart-container"><canvas id="wealthChart"></canvas></div>
-            </div>
-        </section>
-
-        <section id="withdrawalSection" class="cmp-section hidden">
-            <h3 class="section-title">Miesięczne wypłaty netto</h3>
-            <div class="card chart-card">
-                <div class="chart-container"><canvas id="withdrawalChart"></canvas></div>
-            </div>
-        </section>
-
-        <section id="stagesSection" class="cmp-section hidden">
-            <h3 class="section-title">Struktura etapów</h3>
-            <div class="card">
-                <div id="ganttContainer" class="cmp-gantt"></div>
-            </div>
-        </section>
-
-        <section id="milestonesSection" class="cmp-section hidden">
-            <h3 class="section-title">Kamienie milowe</h3>
-            <div class="table-wrap">
-                <table id="milestonesTable">
-                    <thead><tr></tr></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </section>
+        <div id="cmpResults" class="cmp-results hidden" aria-live="polite"></div>
 {% endblock %}
 {% block scripts %}
     <script src="/static/js/compare.js?v={{ version }}"></script>

@@ -152,14 +152,112 @@ function pensionAge(config) {
 }
 
 let simResultsRoot = null;
+// Wybrany wariant wyników: scenariusz rynkowy i test krachu. Każdy wariant
+// to jedno przeliczenie tego samego planu na serwerze, liczone przy wyborze.
+let simScenario = "base";
+let simCrashMode = false;
+let simVariantCache = new Map();
+let simVariantSeq = 0;
 
-function renderResults(data) {
+function simVariantKey(scenario, crash) {
+    return `${scenario}${crash ? ":krach" : ""}`;
+}
+
+async function simFetchVariant(input, scenario, crash) {
+    const key = simVariantKey(scenario, crash);
+    if (simVariantCache.has(key)) return simVariantCache.get(key);
+    const params = new URLSearchParams({ scenario, crash: String(crash) });
+    const res = await fetch(`/api/simulate?${params}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+    });
+    const result = await res.json();
+    if (!res.ok) {
+        const detail = Array.isArray(result.detail)
+            ? result.detail.map((item) => item.msg).join("; ")
+            : result.detail;
+        throw new Error(detail || `HTTP ${res.status}`);
+    }
+    simVariantCache.set(key, result);
+    return result;
+}
+
+// Symuluj: nowy plan, stary cache wariantów przestaje obowiązywać.
+async function simRun(input) {
+    simVariantCache = new Map();
+    lastInput = input;
+    try {
+        localStorage.setItem(SIM_LAST_KEY, JSON.stringify({
+            version: SIM_LAST_VERSION,
+            saved_at: new Date().toISOString(),
+            input,
+        }));
+    } catch {
+        // Pełny localStorage nie blokuje symulacji — Porównywarka po prostu nie zobaczy planu.
+    }
+    await simShowVariant({ scroll: true });
+}
+
+async function simShowVariant({ scroll = false } = {}) {
+    if (!lastInput) return;
+    const seq = ++simVariantSeq;
+    const scenario = simScenario;
+    const crash = simCrashMode;
+    try {
+        const [result, crashBase] = await Promise.all([
+            simFetchVariant(lastInput, scenario, crash),
+            crash ? simFetchVariant(lastInput, scenario, false) : null,
+        ]);
+        if (seq !== simVariantSeq) return;
+        lastResult = result;
+        renderResults(result, { scenario, crash, crashBase, scroll });
+    } catch (err) {
+        if (seq !== simVariantSeq) return;
+        alert(`Błąd: ${err.message}`);
+    }
+}
+
+function simSetVariant({ scenario = simScenario, crash = simCrashMode } = {}) {
+    if (scenario === simScenario && crash === simCrashMode) return;
+    simScenario = scenario;
+    simCrashMode = crash;
+    simShowVariant();
+}
+
+function renderSimPicks(root) {
+    const box = root.querySelector("[data-results-scenarios]");
+    if (!box) return;
+    box.innerHTML = window.ResultsView.picksHtml({
+        selected: simScenario,
+        crashMode: simCrashMode,
+        crash: lastInput?.config?.crash || USER_CONFIG?.crash || {},
+        scenarioTip: "Ten sam plan w trzech wersjach rynku:\n"
+            + "- **Bessa** — wyższa inflacja, niższy zwrot (na krypto nawet ujemny), słabsza waloryzacja ZUS,\n"
+            + "- **Realne** — ROI kont z etapów i założenia z Konfiguracji,\n"
+            + "- **Hossa** — niższa inflacja, wyższy zwrot, mocniejsza waloryzacja ZUS.\n\n"
+            + "Etapy i wpłaty się nie zmieniają; wypłaty liczymy od nowa dla innego rynku. "
+            + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.",
+    });
+    if (!box.dataset.bound) {
+        box.dataset.bound = "1";
+        box.addEventListener("click", (event) => {
+            const scenario = event.target.closest("[data-scenario]")?.dataset.scenario;
+            if (scenario) simSetVariant({ scenario });
+            const crash = event.target.closest("[data-crash-mode]")?.dataset.crashMode;
+            if (crash) simSetVariant({ crash: crash === "on" });
+        });
+    }
+}
+
+function renderResults(data, variant = {}) {
     const body = document.getElementById("simResultBody");
     if (!body) return;
     if (!simResultsRoot || !body.contains(simResultsRoot)) {
-        simResultsRoot = window.ResultsView.mount(body, { scenarios: false });
+        simResultsRoot = window.ResultsView.mount(body, { picks: true });
     }
     const root = simResultsRoot;
+    renderSimPicks(root);
     // Wykresy liczą szerokość z żywego DOM. Najpierw pokazujemy wyniki,
     // dopiero potem renderujemy sekcje — inaczej SVG dostaje fallback 640 px
     // i po pokazaniu sekcji jest rozciągany do rzeczywistej szerokości.
@@ -168,7 +266,8 @@ function renderResults(data) {
     const planView = { result: data, summary, projection: data.projection || null };
 
     window.ResultsSummary.render(root, {
-        hero: simulatorHero(data, summary),
+        hero: simulatorHero(data, summary, variant),
+        variant: { scenario: simScenario, crashMode: simCrashMode },
         warnings: data.warnings || [],
         planView,
         facts: window.ResultsSummary.factsForSimulator(
@@ -182,10 +281,27 @@ function renderResults(data) {
     renderSharedCharts(root, data);
     renderSimulatorTable(root, data);
 
-    scrollToResults();
+    if (variant.scroll) scrollToResults();
 }
 
-function simulatorHero(data, summary) {
+// Kicker nagłówka: wariant wyniku (scenariusz, krach).
+function simHeroKicker(variant) {
+    const label = window.ResultsView.scenarioLabel(variant.scenario || "base").toUpperCase();
+    return `TWÓJ PLAN · ${label}${variant.crash ? " · Z KRACHEM" : ""}`;
+}
+
+// Różnica budżetu względem tego samego scenariusza bez krachu.
+function simCrashNote(data, variant) {
+    if (!variant.crash || !variant.crashBase) return "";
+    const before = variant.crashBase.projection?.mean_monthly;
+    const after = data.projection?.mean_monthly;
+    if (!(before > 0) || !(after > 0)) return "";
+    const fmt = (value) => Math.round(value).toLocaleString("pl-PL");
+    const diff = after - before;
+    return ` Bez krachu: ${fmt(before)} zł/mies. (${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))} zł).`;
+}
+
+function simulatorHero(data, summary, variant = {}) {
     const fmt = window.ResultsModel.fmtMoney;
     const projection = data.projection || {};
     const payoutPhases = (projection.phase_metrics || []).filter(
@@ -221,7 +337,7 @@ function simulatorHero(data, summary) {
     if (monthly > 0 && start != null && end != null) {
         const zus = window.ResultsSummary.zusStartAge(lastInput);
         return {
-            kicker: "TWÓJ PLAN",
+            kicker: simHeroKicker(variant),
             headline: `Budżet na życie: średnio ${fmt(monthly)}/mies.`,
             label: "Budżet na życie, średnio",
             value: Math.round(monthly).toLocaleString("pl-PL"),
@@ -232,11 +348,11 @@ function simulatorHero(data, summary) {
                 zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
                 { icon: "calendar", label: "Horyzont", value: `do ${end} lat` },
             ],
-            desc: `Średnio tyle co miesiąc zostaje Ci na życie${afterObligations}. Majątek na koniec: <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}`,
+            desc: `Średnio tyle co miesiąc zostaje Ci na życie${afterObligations}. Majątek na koniec: <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}${simCrashNote(data, variant)}`,
         };
     }
     return {
-        kicker: "TWÓJ PLAN",
+        kicker: simHeroKicker(variant),
         warn: true,
         headline: `Plan kończy się w wieku ${end ?? "—"}`,
         desc: `Majątek końcowy netto: <strong>${fmt(finalNet)}</strong>.${zusOnlyNote}`,

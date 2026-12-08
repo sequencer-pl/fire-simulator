@@ -383,10 +383,10 @@ const harness = `
     });
     check("zapis: reset czyści stan i cache planu", () => {
         localStorage.setItem(WZ_STATE_KEY, "{}");
-        localStorage.setItem(WZ_PLAN_KEY, "{}");
+        localStorage.setItem(WIZARD_PLAN_KEY, "{}");
         wzClearSavedState();
         return localStorage.getItem(WZ_STATE_KEY) === null
-            && localStorage.getItem(WZ_PLAN_KEY) === null;
+            && localStorage.getItem(WIZARD_PLAN_KEY) === null;
     });
     check("pasek akcji: wtórne przyciski są ikonami z etykietą dla czytnika", () => {
         const ids = ["wzBackBtn", "wzResetBtn", "wzExportBtn"];
@@ -1199,7 +1199,7 @@ const harness = `
     check("cache: stara wersja planu jest odrzucana", () => {
         localStorage.removeItem("fire.wizardState");
         localStorage.setItem("fire.wizardPlan", JSON.stringify({
-            version: WZ_PLAN_VERSION - 1,
+            version: WIZARD_PLAN_VERSION - 1,
             plan: wzPlan,
             path: 1,
             selectedScenario: "base",
@@ -1210,7 +1210,7 @@ const harness = `
     check("restore: ?restore=1 odtwarza krok wyniku z zapisanego planu", () => {
         localStorage.removeItem("fire.wizardState");
         localStorage.setItem("fire.wizardPlan", JSON.stringify({
-            version: WZ_PLAN_VERSION,
+            version: WIZARD_PLAN_VERSION,
             plan: wzPlan,
             body: wzPlanBody(),
             selectedScenario: "base",

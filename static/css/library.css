@@ -1,6 +1,6 @@
-/* library.css — Porównywarka planów. Układ strony; klocki z components.css. */
-
-/* --- Porównanie --- */
+/* library.css — Porównywarka planów. Układ strony; klocki z components.css,
+   results.css i wizard.css (kafle, karty sekcji, wykresy, oś etapów).
+   Kolor planu to --accent (tokeny --series-*), domieszki z drabinki 7/14/40%. */
 
 .cmp-head {
     display: flex;
@@ -12,327 +12,7 @@
 
 .cmp-head .page-title { margin-top: var(--sp-2); }
 
-.cmp-head-actions {
-    margin-top: var(--sp-2);
-}
-
-
-.cmp-section { margin-top: var(--sp-8); }
-
-.cmp-verdict-wrap {
-    margin-bottom: var(--sp-5);
-}
-
-.cmp-verdict {
-    --winner: var(--success);
-    border-left: 4px solid var(--winner);
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-4);
-}
-
-.cmp-verdict-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-}
-
-.cmp-verdict-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-}
-
-.cmp-verdict-winner {
-    margin: 0;
-    font-size: var(--fs-lg);
-    font-weight: 700;
-}
-
-.cmp-verdict-lead {
-    margin: 0;
-    color: var(--text-2);
-    font-size: var(--fs-md);
-    line-height: 1.5;
-}
-
-.cmp-verdict-lead strong {
-    color: var(--text);
-}
-
-.cmp-verdict-sub {
-    display: block;
-    margin-top: 2px;
-    font-size: var(--fs-xs);
-    color: var(--text-2);
-    font-variant-numeric: tabular-nums;
-}
-
-.cmp-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: var(--sp-4);
-}
-
-.cmp-cards .card + .card { margin-top: 0; }
-
-.cmp-card {
-    --series: var(--primary);
-    display: flex;
-    flex-direction: column;
-    color: inherit;
-    text-decoration: none;
-    border-top: 3px solid var(--series);
-    transition: border-color var(--t-fast), background var(--t-fast);
-}
-
-.cmp-card.is-winner {
-    border-color: color-mix(in srgb, var(--success) 45%, var(--border));
-    border-top: 3px solid var(--series);
-}
-
-.cmp-card:hover {
-    text-decoration: none;
-    background: var(--surface-2);
-}
-
-.cmp-card-head {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-2);
-}
-
-.cmp-card-badges {
-    min-height: 22px;
-    margin-bottom: var(--sp-3);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-1);
-}
-
-.cmp-card-foot {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    padding-top: var(--sp-2);
-    border-top: 1px solid var(--border);
-}
-
-.cmp-cell-val {
-    font-variant-numeric: tabular-nums;
-}
-
-.cmp-cell-delta {
-    display: block;
-    font-size: var(--fs-xs);
-    color: var(--text-3);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-}
-
-.cmp-cell-best-tag {
-    display: inline-block;
-    font-size: var(--fs-xs);
-    color: var(--success);
-    font-weight: 600;
-}
-
-.cmp-swatch {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--series, var(--primary));
-    flex-shrink: 0;
-}
-
-.cmp-swatch-sm { width: 9px; height: 9px; }
-
-.cmp-th {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    justify-content: flex-end;
-    max-width: 22ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cmp-card-name {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--fs-md);
-    font-weight: 650;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cmp-card-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-3);
-}
-
-.cmp-card-metrics dt {
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.cmp-card-metrics dd {
-    margin: 2px 0 0;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.chart-card { padding: var(--sp-4) var(--sp-5); }
-
-.chart-container {
-    position: relative;
-    width: 100%;
-    height: 340px;
-}
-
-td.col-name,
-th.col-name {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    min-width: 170px;
-    max-width: 260px;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-}
-
-th.col-name { z-index: 3; background: var(--surface-2); }
-
-.table-group td.col-name { background: var(--surface-2); }
-
-tbody tr:hover td.col-name { background: var(--surface-hover); }
-
-.cmp-group-th { text-align: center; border-left: 1px solid var(--border); }
-
-.cmp-col-sub {
-    font-weight: 500;
-    letter-spacing: 0.03em;
-}
-
-/* --- Gantt --- */
-
-.cmp-gantt { overflow-x: auto; }
-
-.cmp-gantt-inner { min-width: 480px; }
-
-.cmp-gantt-row {
-    display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: var(--sp-3);
-    align-items: center;
-    padding: var(--sp-2) 0;
-}
-
-.cmp-gantt-row + .cmp-gantt-row { border-top: 1px solid var(--border); }
-
-.cmp-gantt-axis-row { border-top: 0 !important; padding-top: 0; }
-
-.cmp-gantt-label {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    min-width: 0;
-    font-size: var(--fs-sm);
-    font-weight: 650;
-}
-
-.cmp-gantt-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cmp-gantt-track {
-    position: relative;
-    height: 40px;
-    background: var(--surface-2);
-    border-radius: var(--r-sm);
-    overflow: hidden;
-}
-
-.cmp-gantt-segment {
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 0 var(--sp-2);
-    border-radius: var(--r-sm);
-    font-size: var(--fs-xs);
-    line-height: 1.2;
-    overflow: hidden;
-    white-space: nowrap;
-    min-width: 3px;
-}
-
-.cmp-gantt-segment.accum {
-    background: var(--stage-accum-soft);
-    border: 1px solid var(--stage-accum-line);
-    color: var(--stage-accum);
-}
-
-.cmp-gantt-segment.real {
-    background: var(--stage-real-soft);
-    border: 1px solid var(--stage-real-line);
-    color: var(--stage-real);
-}
-
-.cmp-gantt-seg-label { font-weight: 650; }
-.cmp-gantt-seg-age { color: var(--text-2); font-variant-numeric: tabular-nums; }
-
-.cmp-gantt-age-axis {
-    position: relative;
-    height: 18px;
-    border-top: 1px solid var(--border);
-}
-
-.cmp-gantt-age-label {
-    position: absolute;
-    top: 3px;
-    transform: translateX(-50%);
-    font-size: var(--fs-xs);
-    color: var(--text-3);
-    font-variant-numeric: tabular-nums;
-}
-
-.cmp-gantt-age-label.is-last { transform: translateX(-100%); }
-
-.cmp-gantt-legend { margin-top: var(--sp-3); }
-
-@media (max-width: 900px) {
-    .cmp-gantt-row { grid-template-columns: 130px 1fr; }
-}
-
-@media (max-width: 640px) {
-    .cmp-card-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
-    .chart-container { height: 260px; }
-    .cmp-gantt-row { grid-template-columns: 100px 1fr; }
-    td.col-name, th.col-name { min-width: 130px; }
-}
-
-/* --- Porównywarka: strefa upuszczania plików -------------------------------- */
+.cmp-head-actions { margin-top: var(--sp-2); }
 
 .cmp-dropzone {
     transition: border-color var(--t-fast), background var(--t-fast);
@@ -341,4 +21,362 @@ tbody tr:hover td.col-name { background: var(--surface-hover); }
 .cmp-dropzone.is-dragover {
     border-color: var(--primary);
     background: var(--primary-soft);
+}
+
+.cmp-results {
+    display: grid;
+    gap: var(--sp-6);
+    margin-top: var(--sp-4);
+}
+
+.cmp-swatch {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+}
+
+/* --- Karty planów -------------------------------------------------------- */
+
+.cmp-plans {
+    display: grid;
+    grid-template-columns: repeat(var(--cmp-cols, 2), minmax(0, 1fr));
+    gap: var(--sp-3);
+}
+
+.cmp-plan { gap: var(--sp-3); }
+
+.cmp-plan.is-ref { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+.cmp-plan-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+
+.cmp-plan-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmp-plan-meta { min-height: var(--control-h-sm); align-items: center; }
+
+.cmp-plan-answer { display: grid; gap: var(--sp-1); }
+
+.cmp-plan-delta {
+    min-height: 1.3em;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-plan .wz-hero-stats { margin: 0; }
+
+.cmp-plan .wz-hero-stats li { flex: 1 1 auto; }
+
+.cmp-plan-open { align-self: flex-start; margin-top: auto; }
+
+/* --- Tabele (różnice, rok po roku) --------------------------------------- */
+
+.cmp-table th[scope="row"] {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+}
+
+.cmp-table td,
+.cmp-table .cmp-col-plan { text-align: right; }
+
+.cmp-col-plan {
+    white-space: nowrap;
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cmp-col-plan .cmp-swatch {
+    display: inline-block;
+    margin-right: var(--sp-2);
+    vertical-align: middle;
+}
+
+.cmp-table td.is-ref { background: var(--primary-tint); }
+
+.cmp-empty-note {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+}
+
+.cmp-table-toolbar { margin-bottom: var(--sp-3); }
+
+/* --- Kluczowe liczby: słupki planów ------------------------------------- */
+
+.cmp-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+}
+
+.cmp-metric {
+    display: grid;
+    gap: var(--sp-3);
+    min-width: 0;
+    padding: var(--sp-4);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface-2);
+}
+
+.cmp-metric-warn { display: inline-flex; color: var(--warning); }
+
+.cmp-metric-warn .icon { width: 14px; height: 14px; }
+
+.cmp-bars { display: grid; gap: var(--sp-2); }
+
+.cmp-bar-row {
+    display: grid;
+    grid-template-columns: minmax(4rem, 8rem) minmax(3rem, 1fr) auto 6.5rem;
+    align-items: center;
+    gap: var(--sp-3);
+    font-size: var(--fs-sm);
+}
+
+.cmp-bar-name {
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmp-bar {
+    height: 10px;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background: var(--surface-hover);
+}
+
+.cmp-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+}
+
+.cmp-bar-value {
+    color: var(--text);
+    font-weight: 700;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cmp-bar-delta {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cmp-bar-row.is-ref .cmp-bar-name { color: var(--text); font-weight: 650; }
+
+/* --- Wykres w czasie ----------------------------------------------------- */
+
+.cmp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    margin-bottom: var(--sp-2);
+    font-size: var(--fs-sm);
+}
+
+.cmp-legend-age {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+}
+
+.cmp-legend-line {
+    width: 14px;
+    height: 3px;
+    border-radius: var(--r-pill);
+    background: var(--chart-color);
+}
+
+.cmp-legend-name {
+    max-width: 12rem;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmp-legend-value {
+    min-width: 6.5rem;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-chart-line {
+    fill: none;
+    stroke: var(--chart-color);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.cmp-chart-line.is-ref { stroke-width: 3; }
+
+.cmp-chart-cursor {
+    stroke: var(--text-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.cmp-chart-dot {
+    fill: var(--chart-color);
+    stroke: var(--surface);
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.cmp-chart-svg .wz-chart-hit { fill: transparent; }
+
+/* --- Etapy na wspólnej osi ---------------------------------------------- */
+
+.cmp-lanes { display: grid; gap: var(--sp-2); }
+
+.cmp-lane {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-3);
+}
+
+.cmp-lane-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmp-lane-track {
+    position: relative;
+    height: 48px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+}
+
+.cmp-lane-seg {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: var(--sp-1);
+    border-left: 1px solid var(--surface);
+    overflow: hidden;
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+    text-align: center;
+}
+
+.cmp-lane-seg.is-acc {
+    background: var(--stage-accum-soft);
+    box-shadow: inset 0 3px 0 0 var(--stage-accum);
+}
+
+.cmp-lane-seg.is-real {
+    background: var(--stage-real-soft);
+    box-shadow: inset 0 3px 0 0 var(--stage-real);
+}
+
+.cmp-axis {
+    position: relative;
+    height: 1.25rem;
+}
+
+.cmp-axis-tick {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Responsywność ------------------------------------------------------- */
+
+@media (max-width: 1024px) {
+    .cmp-plans { grid-template-columns: repeat(min(var(--cmp-cols, 2), 2), minmax(0, 1fr)); }
+    .cmp-metrics { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+    .cmp-plans {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(16rem, 85%);
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: var(--sp-2);
+    }
+
+    .cmp-plan { scroll-snap-align: start; }
+
+    .cmp-bar-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--sp-1) var(--sp-3);
+    }
+
+    .cmp-bar-row .cmp-bar { grid-column: 1 / -1; grid-row: 2; }
+
+    .cmp-bar-delta { grid-column: 2; grid-row: 3; }
+
+    .cmp-lane { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+
+    .cmp-lane-axis > span:first-child { display: none; }
+
+    .cmp-axis-tick.is-minor { display: none; }
 }

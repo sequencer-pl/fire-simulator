@@ -116,7 +116,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - Wspólne klocki wyników: `ResultsMetrics` (infografika `infographicHtml`, `.ig-*`), `ResultsBanners`
   (`.banner`), `ResultsSection` (`.res-section-head`), `ResultsPlanTime`
   (timeline + Etapy + Gantt), `ResultsTable` (rok po roku). Ekrany komponują
-  je w swoich układach.
+  je w swoich układach. Pasek scenariusza i testu krachu (`.wz-picks`) oraz
+  chip wariantu nad kluczowymi liczbami dają `ResultsView.picksHtml`
+  i `variantChipHtml` — jeden kod dla Asystenta i Symulatora.
 
 ## 4. Layout i responsywność
 
@@ -198,6 +200,15 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - **Plan z Asystenta w Symulatorze.** Bez banera nad etapami: chip
   `#simSourceChip` „Z Asystenta” przy nagłówku „Etapy” z dymkiem, a pozycja
   „Asystent” w menu (`.has-return`, strzałka) wraca do wyniku.
+- **Porównywarka.** Zestawia do czterech planów (Symulator, Asystent, plik).
+  Każdy plan ma stały kolor `--series-*` we wszystkich sekcjach. Pierwszy plan
+  jest **planem odniesienia** (zmienialnym), a różnice pokazujemy neutralnie
+  względem niego — bez rankingu, „lidera” ani „najkorzystniejszego planu”.
+  Kolejność sekcji: karty planów (budżet na życie, wypłaty/ZUS/horyzont) →
+  „Co się różni” (tylko założenia, które się różnią) → kluczowe liczby jako
+  słupki → wykres w czasie z odczytem wartości w wybranym wieku → etapy na
+  wspólnej osi wieku → rok po roku. Różne horyzonty zawsze sygnalizuje baner:
+  sumy z całego planu nie są wtedy porównywalne.
 - **Tabele i Gantt.** Sticky etykiety, własny scroll poziomy, czytelne nagłówki;
   na mobile tabela może zamienić się w karty wierszy.
 
@@ -235,9 +246,11 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **Profil ryzyka** — limity koncentracji **nowych wpłat** (krypto, rynkowe,
   bezpieczne); działa na całą pulę, także w IKE/IKZE/OIPE, nie zmienia istniejącego portfela.
 - **Scenariusz rynkowy** — bessa, realne lub hossa: ten sam plan przy innej
-  inflacji, zwrotach i waloryzacji ZUS. Realne to założenia z Konfiguracji.
+  inflacji, zwrotach i waloryzacji ZUS. Realne to założenia z Konfiguracji
+  (w Symulatorze — ROI kont z etapów). Wybór jest w wynikach Asystenta
+  i Symulatora.
   Nie jest prognozą. Pliku planu nie nazywamy scenariuszem — to „plan”.
-- **Test krachu** — przełącznik w wynikach Asystenta: ten sam plan
+- **Test krachu** — przełącznik w wynikach Asystenta i Symulatora: ten sam plan
   przeliczony z krachem w pierwszym roku FIRE i odrobieniem straty w
   kolejnych latach. Nie jest scenariuszem ani prognozą.
 - **Zdarzenie** — wpis w Symulatorze w jednym z trzech rodzajów: *zmiana

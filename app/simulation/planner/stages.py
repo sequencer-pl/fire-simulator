@@ -20,10 +20,10 @@ from app.simulation.planner.allocation import (
 )
 from app.simulation.planner.models import SAVINGS_ACCOUNTS, WizardAnswers
 from app.simulation.salary import b2b_gross_from_net, b2b_social_timeboxed, gross_from_net
+from app.simulation.scenarios import crash_at_fire_event
 from app.simulation.schemas import (
     MAX_LOGICAL_STAGES,
     AccountConfig,
-    MarketEvent,
     SimulationInput,
     StageInput,
     TemporaryObligation,
@@ -621,18 +621,6 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     if a.crash_at_fire:
         data.events = [crash_at_fire_event(data)] if realization_window(data)[1] else []
     return data
-
-
-def crash_at_fire_event(data: SimulationInput) -> MarketEvent:
-    """Krach z Konfiguracji w pierwszym roku realizacji planu (start FIRE)."""
-    start, _ = realization_window(data)
-    crash = data.config.crash
-    return MarketEvent(
-        name="Krach",
-        age=start,
-        change=-crash.depth,
-        recovery_years=crash.recovery_years,
-    )
 
 
 def _set_wrapper_vehicles(stages: list[StageInput], a: WizardAnswers, config: TaxConfig) -> None:

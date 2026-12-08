@@ -270,11 +270,12 @@ def test_stages_summary_groups_split_realization():
         obligations=[TemporaryObligation(name="Zob", monthly=2_000, start_age=48, end_age=50)],
     )
     data = P.build_stages(a)
-    result = simulate(data)
-    from app.simulation.summary import logical_stage_summaries
-
-    summary = logical_stage_summaries(data, result)
-    spans = {(stage["start_age"], stage["end_age"]) for stage in summary}
+    groups: dict[str, list[int]] = {}
+    for stage in data.stages:
+        groups.setdefault(stage.origin_stage_id or stage.name, []).extend(
+            [stage.start_age, stage.end_age]
+        )
+    spans = {(min(ages), max(ages)) for ages in groups.values()}
     assert (45, 55) in spans
     assert (45, 48) not in spans
 

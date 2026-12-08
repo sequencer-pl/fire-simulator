@@ -4,7 +4,6 @@ from app.core.tax import scale_tax
 from app.simulation.config import (
     WRAPPER_ACCOUNTS,
     RiskProfile,
-    ScenarioModifier,
     TaxConfig,
     base_account_key,
     default_config,
@@ -29,6 +28,7 @@ from app.simulation.salary import (
     gross_from_net,
     net_from_gross,
 )
+from app.simulation.scenarios import apply_scenario_modifier, scenario_modifier
 
 
 def _retirement_age(a: WizardAnswers, config: TaxConfig) -> int:
@@ -88,46 +88,11 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
     return a.model_copy(update={"salary_mode": "gross"})
 
 
-def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> TaxConfig:
-    """Apply bear/bull market deltas to the global (or saved) config."""
-    data = config.model_dump()
-    inflation = data["inflation"] + modifier.inflation_delta
-    data["inflation"] = max(-0.99, min(2.0, inflation))
-
-    # Nominal PIT threshold indexation is a fiscal-policy assumption, not a
-    # market one, so scenarios do not change it. The real value of thresholds
-    # still depends on the scenario's inflation (TaxConfig.threshold_factor).
-    data["zus"]["contribution_indexation"] = max(
-        0.0,
-        min(
-            2.0,
-            data["zus"]["contribution_indexation"] + modifier.zus_contribution_indexation_delta,
-        ),
-    )
-    data["zus"]["pension_indexation"] = max(
-        0.0,
-        min(2.0, data["zus"]["pension_indexation"] + modifier.zus_pension_indexation_delta),
-    )
-
-    for name, delta in modifier.account_roi_deltas.items():
-        if name in data["accounts"]:
-            data["accounts"][name]["default_roi"] = max(
-                -0.99, data["accounts"][name]["default_roi"] + delta
-            )
-    for name, delta in modifier.wrapper_roi_deltas.items():
-        if name in data["wrapper_vehicles"]:
-            data["wrapper_vehicles"][name]["default_roi"] = max(
-                -0.99, data["wrapper_vehicles"][name]["default_roi"] + delta
-            )
-    return TaxConfig.model_validate(data)
-
-
 def _config_for_answers(a: WizardAnswers) -> TaxConfig:
     config = a.base_config.model_copy(deep=True) if a.base_config is not None else default_config()
-    if a.assumptions == "conservative":
-        config = _apply_scenario_modifier(config, config.scenarios.bear)
-    elif a.assumptions == "optimistic":
-        config = _apply_scenario_modifier(config, config.scenarios.bull)
+    modifier = scenario_modifier(config, a.assumptions)
+    if modifier is not None:
+        config = apply_scenario_modifier(config, modifier)
     if a.life_expectancy_growth_months_per_year is not None:
         config.longevity.growth_months_per_year = a.life_expectancy_growth_months_per_year
     return config

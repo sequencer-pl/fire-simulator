@@ -35,7 +35,7 @@ for (const [name, input] of Object.entries(INPUTS)) {
         }, input);
         await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
 
-        const request = page.waitForRequest((r) => r.url().endsWith("/api/simulate"));
+        const request = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/simulate");
         await page.locator("#simulateBtn").click();
         const sent = JSON.parse((await request).postData());
 
