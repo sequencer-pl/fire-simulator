@@ -101,7 +101,7 @@ class WizardAnswers(BaseModel):
     use_real_estate: bool = False
 
     # Parametry B2B (Asystent):
-    b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
+    b2b_tax_form: Literal["lump_sum", "flat", "scale"] = "lump_sum"
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
     # None = the configured standard B2B ZUS base (TaxConfig.zus.b2b_base_monthly).
@@ -236,7 +236,7 @@ class SalaryPreviewRequest(BaseModel):
     employment: Literal["employee", "b2b", "not_working"] = "employee"
     use_ppk: bool = False
     ppk_employee_pct: float = 0.02
-    b2b_tax_form: Literal["lump_sum", "flat", "scale"] | None = None
+    b2b_tax_form: Literal["lump_sum", "flat", "scale"] = "lump_sum"
     b2b_lump_rate: float = Field(default=0.12, ge=0.0, le=0.5)
     b2b_zus_mode: Literal["full", "preferential", "startup_relief", "custom"] = "full"
     # None = the configured standard B2B ZUS base (TaxConfig.zus.b2b_base_monthly).

@@ -137,11 +137,7 @@ def _build_accum_stage_accounts(
             zus_base = zus_base_override
             zus_base_explicit = True
         elif a.employment == "b2b" and employed:
-            zus_base = (
-                _b2b_zus_base(a, config)
-                if a.b2b_tax_form is not None or a.b2b_zus_mode != "full"
-                else min(gross, config.zus.b2b_base_monthly)
-            )
+            zus_base = _b2b_zus_base(a, config)
             # B2B always has an explicit base — 0 zł too, under the startup relief.
             zus_base_explicit = True
         else:
@@ -540,7 +536,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     else 0.0
                 )
             )
-            if a.employment == "b2b" and a.semi_fire_net_monthly > 0 and a.b2b_tax_form:
+            if a.employment == "b2b" and a.semi_fire_net_monthly > 0:
                 pt_gross = b2b_gross_from_net(
                     a.semi_fire_net_monthly,
                     config,

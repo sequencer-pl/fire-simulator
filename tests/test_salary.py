@@ -54,10 +54,11 @@ def test_gross_from_net_with_ppk_round_trip():
     assert gross_from_net(net, CFG, ppk_pct=0.02) == pytest.approx(8_000, rel=1e-6)
 
 
-def test_salary_preview_b2b_has_no_net():
-    gross, net = salary_preview(25_000, "net", "b2b", CFG)
-    assert gross == 25_000
-    assert net is None
+def test_salary_preview_b2b_defaults_to_lump_sum():
+    default = salary_preview(25_000, "net", "b2b", CFG)
+    lump_sum = salary_preview(25_000, "net", "b2b", CFG, b2b_tax_form="lump_sum")
+    assert default == lump_sum
+    assert default[1] == pytest.approx(25_000, abs=1)
 
 
 def test_salary_endpoint_gross(client):

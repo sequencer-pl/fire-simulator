@@ -43,7 +43,7 @@ def _savings_monthly(a: WizardAnswers) -> float:
 
 
 def _answers_net_monthly(a: WizardAnswers) -> float | None:
-    """Net pay for an etat or B2B (when b2b_tax_form is specified)."""
+    """Net pay for an etat or B2B."""
     if a.gross_monthly <= 0:
         return None
     if a.employment == "employee":
@@ -51,7 +51,7 @@ def _answers_net_monthly(a: WizardAnswers) -> float | None:
         return net_from_gross(
             a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
         )
-    if a.employment == "b2b" and a.b2b_tax_form in ("lump_sum", "flat", "scale"):
+    if a.employment == "b2b":
         return b2b_net_from_gross(
             a.gross_monthly,
             _config_for_answers(a),
@@ -76,7 +76,7 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
             a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
         )
         return a.model_copy(update={"gross_monthly": gross, "salary_mode": "gross"})
-    if a.employment == "b2b" and a.b2b_tax_form in ("lump_sum", "flat", "scale"):
+    if a.employment == "b2b":
         gross = b2b_gross_from_net(
             a.gross_monthly,
             _config_for_answers(a),

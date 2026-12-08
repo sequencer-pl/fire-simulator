@@ -199,3 +199,18 @@ def test_coast_warning_flags_salary_below_target():
     projection = PlanProjection(met=True, min_monthly=5_000)
     _append_coast_warning(projection, answers, 5_000)
     assert any("Brakuje ok." in warning for warning in projection.warnings)
+
+
+
+@pytest.mark.parametrize("tax_form", ["lump_sum", "flat", "scale"])
+def test_b2b_ikze_contribution_gets_tax_relief(tax_form):
+    """B2B w każdej formie opodatkowania: wpłata na IKZE daje ulgę."""
+    a = answers(
+        employment="b2b",
+        b2b_tax_form=tax_form,
+        gross_monthly=20_000,
+        use_ikze=True,
+        savings=2_000,
+        allocations={"ikze": 100},
+    )
+    assert simulate(P.build_stages(a)).total_tax_refund > 0

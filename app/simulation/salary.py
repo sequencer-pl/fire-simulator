@@ -318,7 +318,7 @@ def salary_preview(
     config: TaxConfig,
     *,
     ppk_pct: float = 0.0,
-    b2b_tax_form: str | None = None,
+    b2b_tax_form: str = "lump_sum",
     b2b_lump_rate: float = 0.12,
     b2b_zus_mode: str = "full",
     b2b_custom_zus_base: float | None = None,
@@ -329,12 +329,10 @@ def salary_preview(
     """Return ``(gross_monthly, net_monthly)`` for the wizard preview.
 
     For ``employee`` converts gross↔net using employee ZUS, health, PIT and PPK.
-    For ``b2b`` when ``b2b_tax_form`` is provided (Asystent), converts between
-    monthly invoice revenue and take-home net. Legacy calls without
-    ``b2b_tax_form`` return ``(value, None)``.
+    For ``b2b`` converts between monthly invoice revenue and take-home net.
     """
     value = max(0.0, amount)
-    if employment == "b2b" and b2b_tax_form in ("lump_sum", "flat", "scale"):
+    if employment == "b2b":
         if salary_mode == "net":
             gross = b2b_gross_from_net(
                 value,
