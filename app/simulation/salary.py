@@ -113,9 +113,7 @@ def b2b_social_timeboxed(
     relief_base, relief_social = b2b_social_monthly(
         zus_mode, config, custom_base, sickness=sickness
     )
-    full_base, full_social = b2b_social_monthly(
-        "full", config, custom_base, sickness=sickness
-    )
+    full_base, full_social = b2b_social_monthly("full", config, custom_base, sickness=sickness)
     weight = months / horizon
     return (
         relief_base * weight + full_base * (1.0 - weight),

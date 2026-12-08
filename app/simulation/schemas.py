@@ -230,9 +230,7 @@ class SimulationInput(BaseModel):
             for index, stage in enumerate(self.stages)
         }
         if len(keys) > MAX_LOGICAL_STAGES:
-            raise ValueError(
-                f"Plan może mieć maksymalnie {MAX_LOGICAL_STAGES} etapów logicznych."
-            )
+            raise ValueError(f"Plan może mieć maksymalnie {MAX_LOGICAL_STAGES} etapów logicznych.")
         return self
 
 

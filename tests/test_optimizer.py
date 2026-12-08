@@ -40,7 +40,8 @@ def test_build_stages_defers_zus_and_extends_bridge():
     data = build_stages(_answers(retirement_age=70, plan_end_age=85))
     zus = next(s for s in data.stages if set(s.accounts) == {"zus"})
     bridge = next(
-        s for s in data.stages
+        s
+        for s in data.stages
         if s.stage_type == "withdrawal" and "zus" not in s.accounts and s.start_age == 55
     )
     assert zus.start_age == 70
@@ -133,18 +134,12 @@ def test_plan_optimized_uses_the_recommended_variant():
     )
     assert result.optimization is not None
     recommended = result.optimization["recommended"]
-    assert result.projection.min_monthly == pytest.approx(
-        recommended["payout_monthly"], abs=1.0
-    )
+    assert result.projection.min_monthly == pytest.approx(recommended["payout_monthly"], abs=1.0)
     zus = next(s for s in result.input.stages if set(s.accounts) == {"zus"})
     assert zus.start_age == recommended["zus_start_age"]
-    accumulation = next(
-        s for s in result.input.stages if s.stage_type == "accumulation"
-    )
+    accumulation = next(s for s in result.input.stages if s.stage_type == "accumulation")
     for account in recommended["allocations"]:
         assert accumulation.accounts[account].annual_contribution > 0
-
-
 
 
 def test_optimizer_candidate_carries_vehicles_and_asset_mix():
@@ -162,8 +157,6 @@ def test_optimizer_candidate_carries_vehicles_and_asset_mix():
 
 
 def test_optimizer_respects_oipe_fund_only():
-    result = optimize_plan(
-        _answers(risk_profile="dynamic", savings=5000), search_budget=6
-    )
+    result = optimize_plan(_answers(risk_profile="dynamic", savings=5000), search_budget=6)
     assert result.recommended is not None
     assert result.recommended.vehicles.get("oipe") == "fund"

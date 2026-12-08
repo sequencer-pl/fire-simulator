@@ -759,8 +759,7 @@ def _stage_lines(
             shown = [
                 key
                 for key in accounts
-                if key != "zus"
-                and (monthly[key] > 0 or balances.get(key, 0.0) > 0)
+                if key != "zus" and (monthly[key] > 0 or balances.get(key, 0.0) > 0)
             ]
             lines.append(
                 StageLine(

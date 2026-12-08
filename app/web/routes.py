@@ -116,17 +116,13 @@ def api_wizard_plan(body: WizardPlanRequest, request: Request) -> WizardPlanResu
             return plan_optimized(
                 body.path, body.answers, body.target_monthly, scenarios=body.scenarios
             )
-        return plan(
-            body.path, body.answers, body.target_monthly, scenarios=body.scenarios
-        )
+        return plan(body.path, body.answers, body.target_monthly, scenarios=body.scenarios)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/api/wizard/optimize", response_model=None)
-def api_wizard_optimize(
-    body: WizardOptimizeRequest, request: Request
-) -> PlanOptimizerResult:
+def api_wizard_optimize(body: WizardOptimizeRequest, request: Request) -> PlanOptimizerResult:
     check_limit("wizard_optimize", request)
     try:
         return optimize_plan(
@@ -143,15 +139,11 @@ def api_wizard_suggest(body: WizardSuggestRequest, request: Request) -> dict[str
     check_limit("wizard_suggest", request)
     try:
         answers = body.answers
-        pool_monthly = estimate_pool_monthly(
-            answers, body.path, body.target_monthly
-        )
+        pool_monthly = estimate_pool_monthly(answers, body.path, body.target_monthly)
         pool = pool_monthly * 12.0
         config = resolve_config(answers)
         allocations, wrapper_vehicles = suggest_allocation_plan(answers, config, pool)
-        mix_answers = answers.model_copy(
-            update={"wrapper_vehicles": wrapper_vehicles}, deep=True
-        )
+        mix_answers = answers.model_copy(update={"wrapper_vehicles": wrapper_vehicles}, deep=True)
         strategy_previews = {
             strategy: suggest_allocations(
                 answers.model_copy(update={"strategy": strategy}), config, pool
@@ -159,9 +151,7 @@ def api_wizard_suggest(body: WizardSuggestRequest, request: Request) -> dict[str
             for strategy in ("conservative", "balanced", "aggressive")
         }
         strategy_priorities = {
-            strategy: suggest_priority(
-                answers.model_copy(update={"strategy": strategy}), config
-            )
+            strategy: suggest_priority(answers.model_copy(update={"strategy": strategy}), config)
             for strategy in ("conservative", "balanced", "aggressive")
         }
         return {
@@ -240,12 +230,7 @@ async def api_plan_end(
 
 @router.get("/api/presets", response_model=None)
 async def api_presets() -> dict[str, Any]:
-    return {
-        name: default_config(year).model_dump()
-        for name, year in BUILTIN_PRESET_YEARS.items()
-    }
-
-
+    return {name: default_config(year).model_dump() for name, year in BUILTIN_PRESET_YEARS.items()}
 
 
 # --- Comparison (stateless JSON) ---
@@ -261,18 +246,14 @@ class CompareEvaluatePayload(BaseModel):
 
 
 @router.post("/api/compare/evaluate", response_model=None)
-def api_compare_evaluate(
-    payload: CompareEvaluatePayload, request: Request
-) -> list[dict[str, Any]]:
+def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request) -> list[dict[str, Any]]:
     check_limit("simulate", request)
     items: list[dict[str, Any]] = []
     for idx, item in enumerate(payload.items, start=1):
         try:
             result = simulate(item.input)
         except ValueError as e:
-            raise HTTPException(
-                status_code=400, detail=f"{item.name}: {e}"
-            ) from e
+            raise HTTPException(status_code=400, detail=f"{item.name}: {e}") from e
         summary = build_summary(item.input, result).model_dump()
         summary["warnings"] = summary["warnings_count"]
         summary["stages"] = logical_stage_summaries(item.input, result)

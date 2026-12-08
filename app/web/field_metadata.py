@@ -137,8 +137,7 @@ FIELD_HINTS = {
     "annual_contribution": "Wpłata roczna, w równych ratach przez cały etap.",
     "buffer": "Kwota, która zostaje na koncie na koniec etapu i nie jest wypłacana.",
     "monthly_base": (
-        "Miesięczna pensja brutto. Od niej liczymy składki ZUS, PPK i PPE oraz "
-        "ulgę z IKZE."
+        "Miesięczna pensja brutto. Od niej liczymy składki ZUS, PPK i PPE oraz ulgę z IKZE."
     ),
     "employee_pct": "Twoja wpłata, w % pensji brutto.",
     "employer_pct": "Wpłata pracodawcy, w % pensji brutto.",
@@ -188,8 +187,7 @@ ROI_HINTS = {
     "crypto": _ROI_BELKA,
     "bonds": _ROI_BELKA,
     "deposit": (
-        f"{_ROI_REAL}, brutto — przed Belką. Belkę plan pobiera na koniec "
-        "każdego okresu lokaty."
+        f"{_ROI_REAL}, brutto — przed Belką. Belkę plan pobiera na koniec każdego okresu lokaty."
     ),
     "ike": _roi_wrapper_hint("ike"),
     "ikze": (
@@ -210,8 +208,7 @@ ROI_HINTS = {
     ),
     "zus": "Zwrot części kapitału w OFE. Reszta kapitału w ZUS rośnie o waloryzację.",
     "real_estate": (
-        "Realna zmiana wartości samej nieruchomości, ponad inflację. Czynsz "
-        "podaj w osobnym polu."
+        "Realna zmiana wartości samej nieruchomości, ponad inflację. Czynsz podaj w osobnym polu."
     ),
 }
 
@@ -269,10 +266,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Dopłata roczna",
                         "type": "number",
                         "step": 1000,
-                        "hint": (
-                            "Wpłata roczna, do ustawowego limitu (wartość "
-                            "w Konfiguracji)."
-                        ),
+                        "hint": ("Wpłata roczna, do ustawowego limitu (wartość w Konfiguracji)."),
                     },
                     "roi": {
                         "label": "ROI",
@@ -408,10 +402,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Dopłata roczna",
                         "type": "number",
                         "step": 1000,
-                        "hint": (
-                            "Wpłata roczna, do ustawowego limitu (wartość "
-                            "w Konfiguracji)."
-                        ),
+                        "hint": ("Wpłata roczna, do ustawowego limitu (wartość w Konfiguracji)."),
                     },
                     "roi": {
                         "label": "ROI",
@@ -586,9 +577,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "label": "Składka dodatkowa",
                         "type": "number",
                         "step": 1000,
-                        "hint": (
-                            "Twoja dodatkowa składka roczna, do ustawowego limitu."
-                        ),
+                        "hint": ("Twoja dodatkowa składka roczna, do ustawowego limitu."),
                     },
                     "roi": {
                         "label": "ROI",

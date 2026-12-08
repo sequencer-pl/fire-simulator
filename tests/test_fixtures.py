@@ -15,9 +15,7 @@ def _load(name: str):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize(
-    "name", ["barista-obligation-input.json", "no-zus-obligation-input.json"]
-)
+@pytest.mark.parametrize("name", ["barista-obligation-input.json", "no-zus-obligation-input.json"])
 def test_simulation_input_fixtures_validate(name: str) -> None:
     SimulationInput.model_validate(_load(name))
 

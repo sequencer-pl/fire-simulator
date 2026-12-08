@@ -136,9 +136,7 @@ def test_b2b_gross_net_round_trip(tax_form, lump_rate, zus_mode, gross):
     net = b2b_net_from_gross(gross, CFG, **kwargs)
     assert net > 0
     recovered_gross = b2b_gross_from_net(net, CFG, **kwargs)
-    assert b2b_net_from_gross(recovered_gross, CFG, **kwargs) == pytest.approx(
-        net, rel=1e-6
-    )
+    assert b2b_net_from_gross(recovered_gross, CFG, **kwargs) == pytest.approx(net, rel=1e-6)
 
 
 def test_b2b_net_uses_higher_ikze_limit_for_self_employed():
@@ -284,16 +282,12 @@ def test_b2b_custom_base_at_minimum_wage_includes_fundusz_pracy():
     ],
 )
 def test_b2b_ryczalt_health_threshold_uses_revenue_after_social(revenue, expected_net):
-    net = b2b_net_from_gross(
-        revenue, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
-    )
+    net = b2b_net_from_gross(revenue, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full")
     assert net == pytest.approx(expected_net, abs=0.02)
 
 
 def test_b2b_ryczalt_costs_only_reduce_cash():
-    no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
-    )
+    no_costs = b2b_net_from_gross(20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full")
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
@@ -306,9 +300,7 @@ def test_b2b_ryczalt_costs_only_reduce_cash():
 
 
 def test_b2b_linear_costs_reduce_taxable_income():
-    no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="flat", lump_rate=0.12, zus_mode="full"
-    )
+    no_costs = b2b_net_from_gross(20_000, CFG, tax_form="flat", lump_rate=0.12, zus_mode="full")
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
@@ -321,9 +313,7 @@ def test_b2b_linear_costs_reduce_taxable_income():
 
 
 def test_b2b_scale_costs_reduce_taxable_income():
-    no_costs = b2b_net_from_gross(
-        20_000, CFG, tax_form="scale", lump_rate=0.12, zus_mode="full"
-    )
+    no_costs = b2b_net_from_gross(20_000, CFG, tax_form="scale", lump_rate=0.12, zus_mode="full")
     with_costs = b2b_net_from_gross(
         20_000,
         CFG,
@@ -347,9 +337,7 @@ def test_b2b_costs_round_trip():
         )
         net = b2b_net_from_gross(20_000, CFG, **kwargs)
         recovered = b2b_gross_from_net(net, CFG, **kwargs)
-        assert b2b_net_from_gross(recovered, CFG, **kwargs) == pytest.approx(
-            net, rel=1e-6
-        )
+        assert b2b_net_from_gross(recovered, CFG, **kwargs) == pytest.approx(net, rel=1e-6)
 
 
 def test_b2b_sickness_reduces_net_for_all_tax_forms():
@@ -406,9 +394,7 @@ def test_b2b_timeboxed_net_sits_between_whole_year_ulga_and_full_zus():
         zus_mode="startup_relief",
         zus_months_left=6,
     )
-    full = b2b_net_from_gross(
-        20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full"
-    )
+    full = b2b_net_from_gross(20_000, CFG, tax_form="lump_sum", lump_rate=0.12, zus_mode="full")
     assert whole_year > timeboxed > full
 
 
@@ -423,9 +409,7 @@ def test_b2b_2027_constants_are_in_config():
     assert cfg.b2b.linear_health_deduction_annual == pytest.approx(15_100)
     assert cfg.b2b.min_wage == pytest.approx(4_950)
     assert cfg.b2b.health_amounts_projected is True
-    assert cfg.b2b.lump_health_amounts == pytest.approx(
-        (541.78, 902.97, 1_625.35)
-    )
+    assert cfg.b2b.lump_health_amounts == pytest.approx((541.78, 902.97, 1_625.35))
     assert default_config(2026).b2b.health_amounts_projected is False
 
 

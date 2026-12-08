@@ -21,9 +21,7 @@ from app.simulation.schemas import SimulationInput
 CFG_NOINFL = TaxConfig(inflation=0.0, threshold_indexation=None)
 
 
-def ikze_zwrot_scenario(
-    balance, start=50, end=55, roi=0.0, buffer=0.0, target="cash", config=None
-):
+def ikze_zwrot_scenario(balance, start=50, end=55, roi=0.0, buffer=0.0, target="cash", config=None):
     """500k -> podatek skali 132 400; netto reinwestowane i wypłacane ratami."""
     cfg = config or CFG_NOINFL
     return simulate(
@@ -199,9 +197,7 @@ def test_zwrot_year_mixed_with_broker_belka_is_additive():
     assert solo_y.tax_paid > 0  # broker płaci Belkę od zysku
     # Podatek zwrotu jest DODATKOWY, nie pochłania wypłaty brokera.
     assert combo_y.tax_paid == pytest.approx(solo_y.tax_paid + 132_400, rel=1e-3)
-    assert combo_y.annual_withdrawal == pytest.approx(
-        solo_y.annual_withdrawal + 73_520, rel=1e-3
-    )
+    assert combo_y.annual_withdrawal == pytest.approx(solo_y.annual_withdrawal + 73_520, rel=1e-3)
 
 
 def test_zwrot_year_mixed_with_zus_scale_is_additive():
@@ -338,5 +334,11 @@ def test_early_return_never_auto_invests_in_krypto():
     assert result.early_return_total > 0
     assert "crypto" not in result.early_return_allocations
     assert set(result.early_return_allocations) <= {
-        "ike", "oipe", "bonds", "deposit", "oki_osk", "broker", "cash"
+        "ike",
+        "oipe",
+        "bonds",
+        "deposit",
+        "oki_osk",
+        "broker",
+        "cash",
     }

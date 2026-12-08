@@ -217,9 +217,7 @@ def test_lokata_longer_term_deferral_benefit_over_full_terms():
 
 def test_lokata_multi_year_tax_only_at_maturity():
     stages = [
-        accumulation_stage(
-            {"deposit": acc(starting_balance=BAL, roi=ROI, deposit_term_months=24)}
-        ),
+        accumulation_stage({"deposit": acc(starting_balance=BAL, roi=ROI, deposit_term_months=24)}),
     ]
     result = simulate(SimulationInput(stages=stages, max_age=45, config=CFG_NOINFL))
     # 24 mies. (=2 lata), start_age=40. years[k] ma age=40+k; Belka jest w latach,
@@ -235,4 +233,3 @@ def test_lokata_multi_year_with_inflation_positive():
     # Z inflacją model wieloletni nadal działa i daje rozsądne dodatnie saldo.
     assert mult_year_balance(36, 6, config=cfg) > 0
     assert mult_year_balance(36, 6, config=cfg) > mult_year_balance(12, 6, config=cfg)
-

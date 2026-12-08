@@ -48,9 +48,7 @@ def _answers_net_monthly(a: WizardAnswers) -> float | None:
         return None
     if a.employment == "employee":
         ppk_pct = a.ppk_employee_pct if (a.use_ppk and a.ppk_contributions) else 0.0
-        return net_from_gross(
-            a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
-        )
+        return net_from_gross(a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct)
     if a.employment == "b2b":
         return b2b_net_from_gross(
             a.gross_monthly,
@@ -72,9 +70,7 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
         return a
     if a.employment == "employee":
         ppk_pct = a.ppk_employee_pct if (a.use_ppk and a.ppk_contributions) else 0.0
-        gross = gross_from_net(
-            a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct
-        )
+        gross = gross_from_net(a.gross_monthly, _config_for_answers(a), ppk_pct=ppk_pct)
         return a.model_copy(update={"gross_monthly": gross, "salary_mode": "gross"})
     if a.employment == "b2b":
         gross = b2b_gross_from_net(
@@ -127,11 +123,7 @@ def _apply_scenario_modifier(config: TaxConfig, modifier: ScenarioModifier) -> T
 
 
 def _config_for_answers(a: WizardAnswers) -> TaxConfig:
-    config = (
-        a.base_config.model_copy(deep=True)
-        if a.base_config is not None
-        else default_config()
-    )
+    config = a.base_config.model_copy(deep=True) if a.base_config is not None else default_config()
     if a.assumptions == "conservative":
         config = _apply_scenario_modifier(config, config.scenarios.bear)
     elif a.assumptions == "optimistic":
@@ -324,9 +316,7 @@ def _prefer_ikze(a: WizardAnswers, config: TaxConfig) -> bool:
     return _ikze_deduction_rate(a, config) > IKZE_BREAKEVEN_RATE
 
 
-def _shelter_order(
-    a: WizardAnswers, active: set[str], config: TaxConfig
-) -> list[str]:
+def _shelter_order(a: WizardAnswers, active: set[str], config: TaxConfig) -> list[str]:
     """Priority order for filling the annual pool into tax-sheltered accounts.
 
     Shelters are opened even when the user does not hold them yet — that is the
@@ -398,9 +388,7 @@ def _oki_exemption_room(a: WizardAnswers, config: TaxConfig) -> tuple[float, flo
         if base_account_key(name) in ("oki_inw", "oki_osk")
     )
     existing_savings = sum(
-        value
-        for name, value in a.capital.items()
-        if base_account_key(name) == "oki_osk"
+        value for name, value in a.capital.items() if base_account_key(name) == "oki_osk"
     )
     return (
         max(0.0, total_limit - existing_total),
@@ -435,9 +423,7 @@ def _add_taxable_market(
     if oki > 1e-6:
         amounts["oki_inw"] = amounts.get("oki_inw", 0.0) + oki
         if oki_rooms is not None:
-            oki_rooms["total"] = max(
-                0.0, oki_rooms.get("total", 0.0) - oki / 100.0 * annual_pool
-            )
+            oki_rooms["total"] = max(0.0, oki_rooms.get("total", 0.0) - oki / 100.0 * annual_pool)
     if rest > 1e-6:
         # The profile caps a single taxable account. Whatever does not fit in
         # OKI goes to cash (a visible, safe sink), not above the broker cap.
@@ -471,9 +457,7 @@ def _add_taxable_safe(
         if oki_rooms is not None:
             amount = oki_share / 100.0 * annual_pool
             oki_rooms["total"] = max(0.0, oki_rooms.get("total", 0.0) - amount)
-            oki_rooms["savings"] = max(
-                0.0, oki_rooms.get("savings", 0.0) - amount
-            )
+            oki_rooms["savings"] = max(0.0, oki_rooms.get("savings", 0.0) - amount)
 
 
 def suggest_allocation_plan(
@@ -531,10 +515,7 @@ def suggest_allocation_plan(
 
     amounts: dict[str, float] = {}
     vehicles: dict[str, str] = {}
-    caps = {
-        name: _shelter_cap(a, config, name) / annual_pool * 100.0
-        for name in WRAPPER_ACCOUNTS
-    }
+    caps = {name: _shelter_cap(a, config, name) / annual_pool * 100.0 for name in WRAPPER_ACCOUNTS}
 
     # Specialists: IKZE (relief) and OIPE (if it ever allows safe) for safe assets.
     safe_left = safe_target
@@ -606,9 +587,7 @@ def suggest_allocation_plan(
     if high_target > 1e-6:
         amounts["crypto"] = amounts.get("crypto", 0.0) + high_target
     if market_left > 1e-6:
-        _add_taxable_market(
-            amounts, market_left, annual_pool, profile, oki_rooms
-        )
+        _add_taxable_market(amounts, market_left, annual_pool, profile, oki_rooms)
     if safe_left > 1e-6:
         _add_taxable_safe(amounts, safe_left, annual_pool, oki_rooms)
 

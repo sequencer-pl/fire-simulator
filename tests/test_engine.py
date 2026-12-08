@@ -269,9 +269,7 @@ def test_constant_target_zus_offset_keeps_total_stable():
         95,
     )
     bridge.withdrawal_target_gross_monthly = 5000
-    zus = realization_stage(
-        "Emerytura", {"zus": acc(monthly_pension=2000)}, 65, 95
-    )
+    zus = realization_stage("Emerytura", {"zus": acc(monthly_pension=2000)}, 65, 95)
     by = {
         y.age: y.monthly_withdrawal
         for y in simulate(

@@ -72,9 +72,7 @@ def plan(
         for name, weight in a.allocations.items()
         if weight > 0 and base_account_key(name) in WRAPPER_ACCOUNTS
     }
-    used_wrappers |= {
-        wrapper for wrapper in WRAPPER_ACCOUNTS if a.capital.get(wrapper, 0.0) > 0
-    }
+    used_wrappers |= {wrapper for wrapper in WRAPPER_ACCOUNTS if a.capital.get(wrapper, 0.0) > 0}
     effective_vehicles = {
         wrapper: vehicle
         for wrapper in used_wrappers

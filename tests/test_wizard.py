@@ -157,9 +157,7 @@ def test_barista_fire_creates_part_time_realization_stage():
         semi_fire_net_monthly=4_000,
     )
     stages = build_stages(a).stages
-    barista = next(
-        stage for stage in stages if stage.name == "Częściowe FIRE (praca + portfel)"
-    )
+    barista = next(stage for stage in stages if stage.name == "Częściowe FIRE (praca + portfel)")
     assert barista.stage_type == "withdrawal"
     assert barista.start_age == 48
     assert barista.end_age == 55

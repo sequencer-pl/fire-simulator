@@ -60,6 +60,7 @@ harness-jsdom:
 ## Uruchamia linter (ruff check)
 lint:
 	$(PYTHON) ruff check .
+	$(PYTHON) ruff format --check .
 
 ## Sprawdza typy (mypy)
 typecheck:

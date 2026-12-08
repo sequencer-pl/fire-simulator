@@ -81,9 +81,7 @@ def _accumulate_zus(
         zus_contrib = total_contrib - ofe_contrib
         indexation_param = cfg.get("contribution_indexation")
         indexation = (
-            indexation_param
-            if indexation_param is not None
-            else zus_cfg.contribution_indexation
+            indexation_param if indexation_param is not None else zus_cfg.contribution_indexation
         )
         balances["zus"] = balances.get("zus", 0.0) * (1 + indexation) + zus_contrib
         balances["zus:ofe"] = (
@@ -92,9 +90,7 @@ def _accumulate_zus(
     else:
         indexation_param = cfg.get("contribution_indexation")
         indexation = (
-            indexation_param
-            if indexation_param is not None
-            else zus_cfg.contribution_indexation
+            indexation_param if indexation_param is not None else zus_cfg.contribution_indexation
         )
         balances["zus"] = balances.get("zus", 0.0) * (1 + indexation) + total_contrib
 

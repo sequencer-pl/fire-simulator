@@ -83,9 +83,7 @@ def test_scale_tax_backward_compat_none():
 def test_danina_solidarnosciowa():
     assert solidarity_levy(900_000) == 0
     assert solidarity_levy(1_200_000) == pytest.approx(200_000 * 0.04)
-    assert solidarity_levy(1_200_000, rate=0.05) == pytest.approx(
-        200_000 * 0.05
-    )
+    assert solidarity_levy(1_200_000, rate=0.05) == pytest.approx(200_000 * 0.05)
 
 
 def test_default_config_years():
@@ -389,9 +387,7 @@ def ikze_growth(accounts, gross=25_000, start=40, end=65):
 
 def test_ikze_refund_goes_to_selected_target_not_auto_broker():
     accounts = {
-        "ikze": acc(
-            annual_contribution=11_304, roi=0.05, ikze_refund_target="deposit"
-        ),
+        "ikze": acc(annual_contribution=11_304, roi=0.05, ikze_refund_target="deposit"),
         "broker": acc(roi=0.05),
         "deposit": acc(roi=0.05),
     }
@@ -418,9 +414,7 @@ def test_ikze_refund_target_none_only_lowers_tax():
     solo = ikze_growth({"ikze": acc(annual_contribution=11_304, roi=0.05)})
     none = ikze_growth(
         {
-            "ikze": acc(
-                annual_contribution=11_304, roi=0.05, ikze_refund_target="none"
-            ),
+            "ikze": acc(annual_contribution=11_304, roi=0.05, ikze_refund_target="none"),
             "broker": acc(roi=0.05),
         }
     )
@@ -437,9 +431,7 @@ def test_ikze_refund_without_target_warns():
 def test_ikze_refund_missing_explicit_target_does_not_reinvest():
     result = ikze_growth(
         {
-            "ikze": acc(
-                annual_contribution=11_304, roi=0.05, ikze_refund_target="crypto"
-            ),
+            "ikze": acc(annual_contribution=11_304, roi=0.05, ikze_refund_target="crypto"),
             "broker": acc(roi=0.05),
         }
     )
@@ -450,9 +442,7 @@ def test_ikze_refund_missing_explicit_target_does_not_reinvest():
 def test_ikze_refund_empty_target_does_not_reinvest():
     result = ikze_growth(
         {
-            "ikze": acc(
-                annual_contribution=11_304, roi=0.05, ikze_refund_target=""
-            ),
+            "ikze": acc(annual_contribution=11_304, roi=0.05, ikze_refund_target=""),
             "broker": acc(roi=0.05),
         }
     )
@@ -461,9 +451,7 @@ def test_ikze_refund_empty_target_does_not_reinvest():
 
 
 def test_peak_wealth_includes_final_year():
-    result = ikze_growth(
-        {"broker": acc(annual_contribution=20_000, roi=0.05)}, end=43
-    )
+    result = ikze_growth({"broker": acc(annual_contribution=20_000, roi=0.05)}, end=43)
     assert result.peak_wealth >= result.final_wealth
     assert result.peak_wealth == pytest.approx(result.final_wealth)
 
@@ -596,9 +584,7 @@ def test_ikze_refund_splits_between_ike_and_broker():
 def test_ikze_refund_explicit_ike_full_warns():
     result = ikze_growth(
         {
-            "ikze": acc(
-                annual_contribution=11_304, roi=0.05, ikze_refund_target="ike"
-            ),
+            "ikze": acc(annual_contribution=11_304, roi=0.05, ikze_refund_target="ike"),
             "ike": acc(annual_contribution=28_260, roi=0.05),
         }
     )

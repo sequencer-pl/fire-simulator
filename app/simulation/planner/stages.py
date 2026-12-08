@@ -106,9 +106,7 @@ def _build_accum_stage_accounts(
         )
     ppk_active = employed and payroll_contributions and a.use_ppk and a.ppk_contributions
     ppk_present = a.use_ppk or a.capital.get("ppk", 0.0) > 0
-    if ppk_present and (
-        ppk_active or (include_starting and a.capital.get("ppk", 0.0) > 0)
-    ):
+    if ppk_present and (ppk_active or (include_starting and a.capital.get("ppk", 0.0) > 0)):
         accum_accounts["ppk"] = AccountConfig(
             starting_balance=a.capital.get("ppk", 0.0) if include_starting else 0.0,
             monthly_base=gross if ppk_active else 0.0,
@@ -119,9 +117,7 @@ def _build_accum_stage_accounts(
         )
     ppe_active = employed and payroll_contributions and a.use_ppe and a.ppe_contributions
     ppe_present = a.use_ppe or a.capital.get("ppe", 0.0) > 0
-    if ppe_present and (
-        ppe_active or (include_starting and a.capital.get("ppe", 0.0) > 0)
-    ):
+    if ppe_present and (ppe_active or (include_starting and a.capital.get("ppe", 0.0) > 0)):
         accum_accounts["ppe"] = AccountConfig(
             starting_balance=a.capital.get("ppe", 0.0) if include_starting else 0.0,
             monthly_base=gross if ppe_active else 0.0,
@@ -129,9 +125,7 @@ def _build_accum_stage_accounts(
             annual_contribution=0.0,
             roi=_roi(a, "ppe", config),
         )
-    has_zus_capital = (
-        a.capital.get("zus", 0.0) > 0 or a.capital.get("zus:ofe", 0.0) > 0
-    )
+    has_zus_capital = a.capital.get("zus", 0.0) > 0 or a.capital.get("zus:ofe", 0.0) > 0
     if a.use_zus and (employed or has_zus_capital):
         if zus_base_override is not None:
             zus_base = zus_base_override
@@ -291,10 +285,7 @@ def _has_accumulation_after(stages: list[StageInput], end_age: int) -> bool:
     Barista accumulation ends when part-time work starts; in Coast it lasts
     until full FIRE — the actual stage schedule decides.
     """
-    return any(
-        stage.stage_type == "accumulation" and stage.end_age > end_age
-        for stage in stages
-    )
+    return any(stage.stage_type == "accumulation" and stage.end_age > end_age for stage in stages)
 
 
 def _apply_obligation_savings(
@@ -337,12 +328,10 @@ def _apply_obligation_savings(
                 first = stage.model_copy(deep=True)
                 first.end_age = end_age
                 first.name = f"{stage.name} (z zobowiązaniem)"
-                second = _boost_stage_contributions(
-                    stage, obligation.monthly, config, gross, a
-                )
+                second = _boost_stage_contributions(stage, obligation.monthly, config, gross, a)
                 second.start_age = end_age
                 second.name = f"{stage.name} (po zobowiązaniu: {obligation.name})"
-                result[index:index + 1] = [first, second]
+                result[index : index + 1] = [first, second]
                 break
             if stage.end_age == end_age:
                 for following in range(index + 1, len(result)):
@@ -369,10 +358,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     plan_end = max(a.plan_end_age, zus_start + 1)
     annual_pool = _savings_monthly(a) * 12.0
     alloc = _resolve_allocation(a, config, annual_pool)
-    cash_present = (
-        a.capital.get("cash", 0.0) > 0
-        or alloc.get("cash", 0.0) >= TINY_CASH_ANNUAL
-    )
+    cash_present = a.capital.get("cash", 0.0) > 0 or alloc.get("cash", 0.0) >= TINY_CASH_ANNUAL
 
     stages: list[StageInput] = []
 
@@ -380,36 +366,25 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     extra_instances = [
         k
         for k in list(a.capital.keys()) + list(a.allocations.keys())
-        if ":" in k
-        and k != "zus:ofe"
-        and base_account_key(k) in base_inv
+        if ":" in k and k != "zus:ofe" and base_account_key(k) in base_inv
     ]
     all_candidates = list(dict.fromkeys(base_inv + extra_instances))
     inv_names = [n for n in all_candidates if _account_present(a, n, alloc)]
 
     semi_active = (
-        a.semi_fire_enabled
-        and a.semi_fire_age is not None
-        and a.age_now < a.semi_fire_age < re
+        a.semi_fire_enabled and a.semi_fire_age is not None and a.age_now < a.semi_fire_age < re
     )
     barista_active = semi_active and a.semi_fire_mode == "barista"
     coast_active = semi_active and a.semi_fire_mode == "coast"
     accum_end = int(a.semi_fire_age) if barista_active and a.semi_fire_age is not None else re
     a = a.model_copy(
-        update={
-            "b2b_zus_horizon_months": max(
-                1, (accum_end - a.age_now) * MONTHS_PER_YEAR
-            )
-        }
+        update={"b2b_zus_horizon_months": max(1, (accum_end - a.age_now) * MONTHS_PER_YEAR)}
     )
 
-    has_zus_capital = (
-        a.use_zus
-        and (a.capital.get("zus", 0.0) > 0 or a.capital.get("zus:ofe", 0.0) > 0)
+    has_zus_capital = a.use_zus and (
+        a.capital.get("zus", 0.0) > 0 or a.capital.get("zus:ofe", 0.0) > 0
     )
-    has_payroll_capital = (
-        a.capital.get("ppk", 0.0) > 0 or a.capital.get("ppe", 0.0) > 0
-    )
+    has_payroll_capital = a.capital.get("ppk", 0.0) > 0 or a.capital.get("ppe", 0.0) > 0
     # --- Stage A: accumulation from today until FIRE (or Barista FIRE start) ---
     if a.age_now < accum_end and (
         employed
@@ -454,15 +429,17 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                 if a.employment == "employee" and a.semi_fire_net_monthly > 0
                 else a.semi_fire_net_monthly
             )
-            coast_zus = (
-                _b2b_zus_base(a, config)
-                if a.employment == "b2b"
-                else coast_gross
-            )
+            coast_zus = _b2b_zus_base(a, config) if a.employment == "b2b" else coast_gross
             acc2 = _build_accum_stage_accounts(
-                a, config, inv_names, coast_alloc, cash_present,
-                employed and coast_gross > 0, coast_gross,
-                zus_base_override=coast_zus, include_starting=False,
+                a,
+                config,
+                inv_names,
+                coast_alloc,
+                cash_present,
+                employed and coast_gross > 0,
+                coast_gross,
+                zus_base_override=coast_zus,
+                include_starting=False,
                 payroll_contributions=False,
             )
             if acc2:
@@ -558,9 +535,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     part_time_net_monthly=a.semi_fire_net_monthly,
                     part_time_gross_monthly=pt_gross,
                     part_time_zus_base=pt_zus if a.use_zus else 0.0,
-                    accounts={
-                        k: v.model_copy(deep=True) for k, v in bridge_accounts.items()
-                    },
+                    accounts={k: v.model_copy(deep=True) for k, v in bridge_accounts.items()},
                 )
             )
         if re < zus_start:
@@ -570,9 +545,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     name="Brydż do emerytury",
                     start_age=re,
                     end_age=zus_start,
-                    accounts={
-                        k: v.model_copy(deep=True) for k, v in bridge_accounts.items()
-                    },
+                    accounts={k: v.model_copy(deep=True) for k, v in bridge_accounts.items()},
                 )
             )
         if zus_start < plan_end:
@@ -586,9 +559,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
                     ),
                     start_age=zus_start,
                     end_age=plan_end,
-                    accounts={
-                        k: v.model_copy(deep=True) for k, v in bridge_accounts.items()
-                    },
+                    accounts={k: v.model_copy(deep=True) for k, v in bridge_accounts.items()},
                 )
             )
 
@@ -624,9 +595,7 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         and _has_accumulation_after(stages, obligation.end_age)
         for obligation in obligations
     )
-    stages = _apply_obligation_savings(
-        stages, obligations, a, config, gross, retirement_age=re
-    )
+    stages = _apply_obligation_savings(stages, obligations, a, config, gross, retirement_age=re)
     stages = _split_realization_for_obligations(stages, obligations)
     _set_wrapper_vehicles(stages, a, config)
     data = SimulationInput(

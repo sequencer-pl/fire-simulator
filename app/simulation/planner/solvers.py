@@ -108,9 +108,7 @@ def _solve_stage_targets(
                     and actual <= last_actual + 0.01
                 ):
                     no_response = state["no_response"]
-                    no_response = (
-                        no_response + 1 if isinstance(no_response, int) else 1
-                    )
+                    no_response = no_response + 1 if isinstance(no_response, int) else 1
                     state["no_response"] = no_response
                     if no_response >= 3:
                         state["stalled"] = True
@@ -125,9 +123,7 @@ def _solve_stage_targets(
                     and high > gross + 0.01
                     and high_actual - actual > 0.05
                 ):
-                    proposed = gross + (target - actual) * (
-                        (high - gross) / (high_actual - actual)
-                    )
+                    proposed = gross + (target - actual) * ((high - gross) / (high_actual - actual))
                     span = high - gross
                     proposed = max(
                         gross + span * 0.05,
@@ -135,9 +131,7 @@ def _solve_stage_targets(
                     )
                 elif actual <= 0.01:
                     zero_attempts = state["zero_attempts"]
-                    zero_attempts = (
-                        zero_attempts + 1 if isinstance(zero_attempts, int) else 1
-                    )
+                    zero_attempts = zero_attempts + 1 if isinstance(zero_attempts, int) else 1
                     state["zero_attempts"] = zero_attempts
                     if zero_attempts > 10:
                         state["stalled"] = True
@@ -184,9 +178,7 @@ def _solve_stage_targets(
                     and gross > low + 0.01
                     and actual - low_actual > 0.05
                 ):
-                    proposed = low + (target - low_actual) * (
-                        (gross - low) / (actual - low_actual)
-                    )
+                    proposed = low + (target - low_actual) * ((gross - low) / (actual - low_actual))
                     span = gross - low
                     proposed = max(
                         low + span * 0.05,
@@ -359,8 +351,7 @@ def _append_semi_warning(
         )
     else:
         has_part_time = any(
-            si.stage_type == "withdrawal" and si.part_time_net_monthly > 0
-            for si in data.stages
+            si.stage_type == "withdrawal" and si.part_time_net_monthly > 0 for si in data.stages
         )
     if not has_part_time:
         proj.warnings.append(
@@ -446,9 +437,7 @@ def _vary_re(a: WizardAnswers, re: int) -> SimulationInput:
     return build_stages(na)
 
 
-def _max_concurrent_obligations(
-    a: WizardAnswers, start_age: float, end_age: float
-) -> float:
+def _max_concurrent_obligations(a: WizardAnswers, start_age: float, end_age: float) -> float:
     """Highest sum of obligations active at the same time in the withdrawal window."""
     if end_age <= start_age:
         return 0.0
@@ -479,9 +468,7 @@ def _savings_upper_bound(a: WizardAnswers, target: float) -> float:
     horizon = max(1.0, float(a.plan_end_age) - re)
     window = max(0.1, re - float(a.age_now))
     # The portfolio must fund the budget AND obligations active during withdrawal.
-    effective_target = target + _max_concurrent_obligations(
-        a, re, float(a.plan_end_age)
-    )
+    effective_target = target + _max_concurrent_obligations(a, re, float(a.plan_end_age))
     return max(1.0, 2.0 * effective_target * 12.0 * horizon / window)
 
 
@@ -494,9 +481,7 @@ def _solve_savings(a: WizardAnswers, target: float) -> tuple[float, bool]:
     tol = _tl(target)
 
     def meets(amount: float) -> bool:
-        projected = _evaluate(
-            _vary_savings(a, amount), target, a.bequest_target
-        )
+        projected = _evaluate(_vary_savings(a, amount), target, a.bequest_target)
         return projected.met
 
     if meets(0.0):
@@ -606,8 +591,7 @@ def _best_policy(
 ) -> tuple[SimulationInput, PlanProjection, SimulationResult]:
     """Compares withdrawal orders: deferred IKZE vs early IKZE return."""
     best: (
-        tuple[tuple[bool, float, float], SimulationInput, PlanProjection, SimulationResult]
-        | None
+        tuple[tuple[bool, float, float], SimulationInput, PlanProjection, SimulationResult] | None
     ) = None
     for policy in WIZARD_POLICIES:
         candidate = data.model_copy(update={"withdrawal_policy": policy}, deep=True)
@@ -649,9 +633,7 @@ def _plan_single(
     if target is None or target <= 0:
         raise ValueError("target_monthly jest wymagany dla tej ścieżki.")
     if target < MIN_TARGET_MONTHLY:
-        raise ValueError(
-            f"Cel budżetu musi wynosić co najmniej {MIN_TARGET_MONTHLY:.0f} zł/mies."
-        )
+        raise ValueError(f"Cel budżetu musi wynosić co najmniej {MIN_TARGET_MONTHLY:.0f} zł/mies.")
 
     if path == 2:
         amount, feasible = _solve_savings(a, target)

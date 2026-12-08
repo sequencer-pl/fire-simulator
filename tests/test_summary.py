@@ -28,23 +28,13 @@ def test_wizard_summary_matches_simulator_for_same_input():
     replay = simulate(result.input)
     summary = build_summary(result.input, replay)
 
-    assert result.summary.total_net_benefit == pytest.approx(
-        summary.total_net_benefit, abs=2.0
-    )
-    assert result.summary.total_withdrawn == pytest.approx(
-        summary.total_withdrawn, abs=2.0
-    )
-    assert result.summary.final_wealth_net == pytest.approx(
-        summary.final_wealth_net, abs=2.0
-    )
+    assert result.summary.total_net_benefit == pytest.approx(summary.total_net_benefit, abs=2.0)
+    assert result.summary.total_withdrawn == pytest.approx(summary.total_withdrawn, abs=2.0)
+    assert result.summary.final_wealth_net == pytest.approx(summary.final_wealth_net, abs=2.0)
     assert result.summary.peak_wealth == pytest.approx(summary.peak_wealth, abs=2.0)
     assert result.summary.total_tax == pytest.approx(summary.total_tax, abs=2.0)
-    assert result.summary.avg_monthly == pytest.approx(
-        summary.avg_monthly, abs=0.05
-    )
-    assert result.summary.roi_multiple == pytest.approx(
-        summary.roi_multiple, abs=0.001
-    )
+    assert result.summary.avg_monthly == pytest.approx(summary.avg_monthly, abs=0.05)
+    assert result.summary.roi_multiple == pytest.approx(summary.roi_multiple, abs=0.001)
 
 
 def test_summary_derived_metrics_are_consistent():
@@ -69,12 +59,8 @@ def test_summary_derived_metrics_are_consistent():
 
 def test_summary_separates_income_from_lifestyle_after_obligations():
     result = plan(1, WizardAnswers(**BASE), scenarios=False, extend_chart=False)
-    obligation = TemporaryObligation(
-        name="Alimenty", monthly=2_000, start_age=55, end_age=70
-    )
-    input_data = result.input.model_copy(
-        update={"obligations": [obligation]}, deep=True
-    )
+    obligation = TemporaryObligation(name="Alimenty", monthly=2_000, start_age=55, end_age=70)
+    input_data = result.input.model_copy(update={"obligations": [obligation]}, deep=True)
     simulation = simulate(input_data)
     summary = build_summary(input_data, simulation)
 

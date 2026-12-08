@@ -201,7 +201,6 @@ def test_coast_warning_flags_salary_below_target():
     assert any("Brakuje ok." in warning for warning in projection.warnings)
 
 
-
 @pytest.mark.parametrize("tax_form", ["lump_sum", "flat", "scale"])
 def test_b2b_ikze_contribution_gets_tax_relief(tax_form):
     """B2B w każdej formie opodatkowania: wpłata na IKZE daje ulgę."""

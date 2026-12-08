@@ -39,6 +39,5 @@ def lifestyle_monthly_net(input_data: SimulationInput, year: YearResult) -> floa
     """Living budget: total net income minus active obligations."""
     return max(
         0.0,
-        total_net_income_monthly(input_data, year)
-        - obligations_monthly(input_data, year.age),
+        total_net_income_monthly(input_data, year) - obligations_monthly(input_data, year.age),
     )
