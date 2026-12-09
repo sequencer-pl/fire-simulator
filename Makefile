@@ -3,7 +3,7 @@ APP := app.main:app
 QA := qa/visual
 QA_JS := qa/jsdom
 
-.PHONY: setup visual-setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual harness-jsdom clean
+.PHONY: setup visual-setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual-fixtures visual harness-jsdom clean
 
 ## Instaluje zależności Pythona (.venv) i harnessu jsdom (potrzebny w check-fast)
 setup:
@@ -52,6 +52,10 @@ visual:
 ## Odświeża baseline'y po świadomej zmianie wizualnej
 visual-baseline:
 	npm --prefix $(QA) run shots
+
+## Odświeża fixture planu Asystenta dla testów wizualnych (po zmianie formatu lub modelu)
+visual-fixtures:
+	PYTHONPATH=. $(PYTHON) python $(QA)/fixtures/generate_plan_response.py
 
 ## Harness jsdom — regresywne testy JS (wizard) bez przeglądarki
 harness-jsdom:
