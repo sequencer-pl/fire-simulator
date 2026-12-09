@@ -165,5 +165,7 @@ def test_api_config_exposes_prog_indexation(client):
 
 def test_api_presets_exposes_two_tax_year_bases(client):
     body = client.get("/api/presets").json()
-    assert set(body) == {"Domyślny 2026", "Domyślny 2027"}
-    assert body["Domyślny 2027"]["limits"]["ike_annual"] == pytest.approx(30_099.0)
+    assert body["default"] == "Domyślny 2026"
+    presets = body["presets"]
+    assert set(presets) == {"Domyślny 2026", "Domyślny 2027"}
+    assert presets["Domyślny 2027"]["limits"]["ike_annual"] == pytest.approx(30_099.0)

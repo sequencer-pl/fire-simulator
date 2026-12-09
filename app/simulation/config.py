@@ -1,3 +1,5 @@
+import os
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -443,6 +445,7 @@ def default_scenarios() -> ScenarioConfig:
 
 
 class TaxConfig(BaseModel):
+    # Tax year the rates and limits come from (built-in preset), not "today".
     year: int = 2026
     tax_free_amount: float = 30_000
     threshold: float = 120_000
@@ -559,7 +562,10 @@ class TaxConfig(BaseModel):
         return self.accounts.get(base_account_key(name))
 
 
-def default_config(year: int = 2026) -> TaxConfig:
+def default_config(year: int | None = None) -> TaxConfig:
+    """Built-in preset for ``year``; None = the default preset for today."""
+    if year is None:
+        year = default_preset_year()
     cfg = TaxConfig(year=year)
     if year == 2027:
         # Draft UD458 (12/24/32% scale, 130/150k thresholds, 5% levy) was
@@ -596,6 +602,34 @@ BUILTIN_PRESET_YEARS: dict[str, int] = {
     "Domyślny 2026": 2026,
     "Domyślny 2027": 2027,
 }
+
+# Month of the last review of rates, limits and rules against the statutes.
+# Update it with the yearly checklist in docs/model.md §20.
+LEGAL_REVIEW_LABEL = "grudzień 2026"
+
+
+def current_year() -> int:
+    """Calendar year of today; plans start in it.
+
+    Tests and the e2e server pin it with ``FIRE_CURRENT_YEAR`` so results and
+    screenshots do not change on New Year's Day; production ignores the pin.
+    """
+    pinned = os.environ.get("FIRE_CURRENT_YEAR")
+    if pinned and os.environ.get("FIRE_ENV") != "production":
+        return int(pinned)
+    return date.today().year
+
+
+def default_preset_year() -> int:
+    """Newest built-in preset not later than this year (the oldest if none)."""
+    years = sorted(BUILTIN_PRESET_YEARS.values())
+    eligible = [year for year in years if year <= current_year()]
+    return eligible[-1] if eligible else years[0]
+
+
+def default_preset_name() -> str:
+    year = default_preset_year()
+    return next(name for name, value in BUILTIN_PRESET_YEARS.items() if value == year)
 
 
 def get_builtin_preset(name: str) -> dict[str, Any] | None:

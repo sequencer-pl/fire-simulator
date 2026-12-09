@@ -7,6 +7,7 @@ from app.simulation.config import (
     TaxConfig,
     account_display_label,
     base_account_key,
+    current_year,
 )
 from app.simulation.schemas import (
     AccountConfig,
@@ -129,7 +130,7 @@ def init_state(data: SimulationInput) -> SimulationState:
     zus_pensions: dict[str, float] = {}
     welcomed_ppk: set[str] = set()
     start_age = min((s.start_age for s in data.stages), default=0)
-    start_year = data.start_year if data.start_year is not None else config.year
+    start_year = data.start_year if data.start_year is not None else current_year()
     basis_vintages: dict[str, list[tuple[int, float]]] = {}
     for stage_input in sorted(data.stages, key=lambda s: s.start_age):
         for name, cfg in stage_input.accounts.items():

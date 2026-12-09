@@ -12,6 +12,13 @@ CFG_NOINFL = TaxConfig(
     oki_nbp_reference_rate=0.0085 / 0.19,
 )
 
+
+@pytest.fixture(autouse=True)
+def _plans_start_in_2027(monkeypatch):
+    """OKI exists from 2027; plans here start in that year."""
+    monkeypatch.setenv("FIRE_CURRENT_YEAR", "2027")
+
+
 # --- OKI: osobne konta inwestycyjne i oszczędnościowe (2027), brak Belki w limicie ---
 
 
@@ -190,7 +197,7 @@ def test_oki_no_tax_before_2027():
     stages = [
         accumulation_stage({"oki_inw": acc(starting_balance=200000, roi=0.02)}, start=40, end=41)
     ]
-    result = simulate(SimulationInput(stages=stages, max_age=40, config=cfg))
+    result = simulate(SimulationInput(stages=stages, max_age=40, config=cfg, start_year=2026))
     assert result.total_tax == 0.0
 
 
@@ -225,7 +232,7 @@ def test_oki_full_simulation_2026_2027_2028():
             end=43,
         )
     ]
-    result = simulate(SimulationInput(stages=stages, max_age=42, config=cfg))
+    result = simulate(SimulationInput(stages=stages, max_age=42, config=cfg, start_year=2026))
     assert result.years[0].tax_paid == 0.0
     assert result.years[1].tax_paid == pytest.approx(100_000 * 0.0085, abs=0.01)
     assert result.years[2].tax_paid == pytest.approx(941.92, abs=2.0)

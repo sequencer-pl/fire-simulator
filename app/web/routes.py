@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 from app.simulation.config import (
     ACCOUNT_LABELS,
     BUILTIN_PRESET_YEARS,
+    LEGAL_REVIEW_LABEL,
     default_config,
+    default_preset_name,
 )
 from app.simulation.engine import simulate
 from app.simulation.longevity import Gender, plan_end_table
@@ -66,6 +68,7 @@ async def landing(request: Request) -> Response:
         "landing.html",
         {
             "version": _asset_version(),
+            "legal_review": LEGAL_REVIEW_LABEL,
         },
     )
 
@@ -78,6 +81,8 @@ async def sim(request: Request) -> Response:
         {
             "version": _asset_version(),
             "stage_types": STAGE_META,
+            "default_preset": default_preset_name(),
+            "legal_review": LEGAL_REVIEW_LABEL,
         },
     )
 
@@ -240,7 +245,13 @@ async def api_plan_end(
 
 @router.get("/api/presets", response_model=None)
 async def api_presets() -> dict[str, Any]:
-    return {name: default_config(year).model_dump() for name, year in BUILTIN_PRESET_YEARS.items()}
+    """Built-in presets and the default one for this year."""
+    return {
+        "default": default_preset_name(),
+        "presets": {
+            name: default_config(year).model_dump() for name, year in BUILTIN_PRESET_YEARS.items()
+        },
+    }
 
 
 # --- Comparison (stateless JSON) ---

@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from app.core.base import resolve_base
-from app.simulation.config import TaxConfig
+from app.simulation.config import TaxConfig, current_year
 from app.simulation.constants import DEFAULT_ROI, MONTHS_PER_YEAR
 from app.simulation.schemas import StageInput
 from app.simulation.tablica_sdtz import sdtz_months
@@ -32,7 +32,7 @@ def _estimate_zus_pension(
         config = state.config
     assert balances is not None and zus_pensions is not None and config is not None
     retirement_year = (
-        state.start_year + (age - state.start_age) if state is not None else config.year
+        state.start_year + (age - state.start_age) if state is not None else current_year()
     )
     for si in active_stages:
         if si.stage_type != "withdrawal" or "zus" not in si.accounts:

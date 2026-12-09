@@ -1,3 +1,9 @@
+import os
+
+# Plans start in "this year" and the default preset follows the clock; tests
+# pin the year so results do not change on New Year's Day.
+os.environ.setdefault("FIRE_CURRENT_YEAR", "2026")
+
 import pytest
 
 from app.simulation.config import default_config

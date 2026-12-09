@@ -8,9 +8,11 @@ let DEFAULT_CONFIG = null;
 let PRESETS = [];
 let SERVER_PRESETS = {};
 let _currentPresetId = null;
-let _currentPresetName = "Domyślny 2026";
+// Nazwę domyślnego presetu (najnowszy rok podatkowy) podaje /api/presets.
+let DEFAULT_PRESET_NAME = "Domyślna konfiguracja";
+let _currentPresetName = DEFAULT_PRESET_NAME;
 let CONFIG_BASELINE = null;
-let CONFIG_BASELINE_NAME = "Domyślny 2026";
+let CONFIG_BASELINE_NAME = DEFAULT_PRESET_NAME;
 let CONFIG_IS_CUSTOM = false;
 let CONFIG_OVERRIDE_PATHS = new Set();
 const CONFIG_KEY = "fire.config";
@@ -581,12 +583,14 @@ async function initConfig() {
         DEFAULT_CONFIG = await defaultsRes.json();
         try {
             const presetsRes = await fetch("/api/presets");
-            SERVER_PRESETS = presetsRes.ok ? await presetsRes.json() : {};
+            const presetsBody = presetsRes.ok ? await presetsRes.json() : {};
+            SERVER_PRESETS = presetsBody.presets || {};
+            if (presetsBody.default) DEFAULT_PRESET_NAME = presetsBody.default;
         } catch {
             SERVER_PRESETS = {};
         }
         if (!Object.keys(SERVER_PRESETS).length) {
-            SERVER_PRESETS = { "Domyślny 2026": structuredClone(DEFAULT_CONFIG) };
+            SERVER_PRESETS = { [DEFAULT_PRESET_NAME]: structuredClone(DEFAULT_CONFIG) };
         }
         const localData = loadLocalConfig();
 
@@ -602,9 +606,9 @@ async function initConfig() {
         } else {
             USER_CONFIG = structuredClone(DEFAULT_CONFIG);
             CONFIG_BASELINE = structuredClone(DEFAULT_CONFIG);
-            CONFIG_BASELINE_NAME = "Domyślny 2026";
+            CONFIG_BASELINE_NAME = DEFAULT_PRESET_NAME;
             _currentPresetId = null;
-            _currentPresetName = "Domyślny 2026";
+            _currentPresetName = DEFAULT_PRESET_NAME;
             CONFIG_OVERRIDE_PATHS = new Set();
             CONFIG_IS_CUSTOM = false;
         }
@@ -690,7 +694,7 @@ function renderConfigView() {
     const root = document.getElementById("config-content");
     root.innerHTML = "";
 
-    const skalaBadge = String(Number(USER_CONFIG.year) || 2026);
+    const skalaBadge = String(USER_CONFIG.year ?? DEFAULT_CONFIG?.year ?? "");
     root.appendChild(configSection("Skala podatkowa", [
         configNumberField("tax_free_amount", "Kwota wolna od podatku", USER_CONFIG.tax_free_amount, "Kwota wolna od podatku w skali PIT."),
         configNumberField("threshold", "Próg I", USER_CONFIG.threshold, "Próg wejścia w stawkę środkową (skala 3-progowa) albo wyższą (skala 2-progowa)."),
@@ -1094,11 +1098,11 @@ async function resetConfig() {
     _configSaveDirty = false;
     USER_CONFIG = structuredClone(DEFAULT_CONFIG);
     CONFIG_BASELINE = structuredClone(DEFAULT_CONFIG);
-    CONFIG_BASELINE_NAME = "Domyślny 2026";
+    CONFIG_BASELINE_NAME = DEFAULT_PRESET_NAME;
     CONFIG_IS_CUSTOM = false;
     CONFIG_OVERRIDE_PATHS.clear();
     _currentPresetId = null;
-    _currentPresetName = "Domyślny 2026";
+    _currentPresetName = DEFAULT_PRESET_NAME;
     renderConfigView();
     initTipAnchoring();
     updateStageHints(document.getElementById("stages-container"));
@@ -1203,12 +1207,12 @@ function initPresetBar() {
     });
 
     deleteBtn.addEventListener("click", async () => {
-        if (_currentPresetId === null || !confirm("Na pewno usunąć ten preset? Po usunięciu zostanie wczytana konfiguracja Domyślny 2026.")) return;
+        if (_currentPresetId === null || !confirm(`Na pewno usunąć ten preset? Po usunięciu zostanie wczytana konfiguracja ${DEFAULT_PRESET_NAME}.`)) return;
         writeLocalPresets(readLocalPresets().filter(
             (p) => String(p.id) !== String(_currentPresetId)
         ));
         await refreshPresets();
-        await applyPresetByName("Domyślny 2026");
+        await applyPresetByName(DEFAULT_PRESET_NAME);
     });
 
     exportBtn.addEventListener("click", () => {

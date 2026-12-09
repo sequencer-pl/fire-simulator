@@ -206,7 +206,7 @@ class SimulationInput(BaseModel):
         ge=1900,
         le=2200,
         description=(
-            "Calendar year corresponding to the first stage's start age. None = use config.year."
+            "Calendar year corresponding to the first stage's start age. None = this year."
         ),
     )
     inflation: float | None = Field(

@@ -30,9 +30,10 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        // Cały zestaw idzie z jednego IP — limity zapytań wyłączamy (produkcja ignoruje flagę).
+        // Cały zestaw idzie z jednego IP — limity zapytań wyłączamy, a rok przypinamy,
+        // żeby baseline'y nie zmieniały się 1 stycznia (produkcja ignoruje obie flagi).
         command: `uv run uvicorn app.main:app --host 127.0.0.1 --port ${port}`,
-        env: { ...process.env, FIRE_RATE_LIMITS: "off" },
+        env: { ...process.env, FIRE_RATE_LIMITS: "off", FIRE_CURRENT_YEAR: "2026" },
         cwd: repoRoot,
         url: `${baseURL}/healthz`,
         reuseExistingServer: false,

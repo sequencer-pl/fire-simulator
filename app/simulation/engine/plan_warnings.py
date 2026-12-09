@@ -7,6 +7,7 @@ from app.simulation.config import (
     TaxConfig,
     account_display_label,
     base_account_key,
+    current_year,
 )
 from app.simulation.constants import PPK_ZUS_FRACTION
 from app.simulation.engine.pension import IKZE_REINVEST_ORDER
@@ -201,6 +202,17 @@ def _accumulation_stage_warnings(config: TaxConfig, stage: StageInput) -> list[s
     return warnings
 
 
+def _stale_config_warning(config: TaxConfig) -> str | None:
+    """Rates and limits from an earlier tax year than today."""
+    now = current_year()
+    if config.year >= now:
+        return None
+    return (
+        f"Stawki i limity są z {config.year} r., a mamy {now} r. — mogą być "
+        "nieaktualne. Sprawdź preset w Konfiguracji."
+    )
+
+
 def _cash_inflation_warning(data: SimulationInput) -> str | None:
     """Cash with inflation <= 0% does not erode — an unlikely assumption."""
     inflation = data.inflation if data.inflation is not None else data.config.inflation
@@ -223,6 +235,9 @@ def collect_warnings(
 ) -> list[str]:
     """Warnings about suboptimal configuration (premature withdrawals, contribution limits)."""
     warnings: list[str] = []
+    stale = _stale_config_warning(data.config)
+    if stale:
+        warnings.append(stale)
     warned_early: set[str] = set()
     for stage in data.stages:
         if stage.stage_type == "withdrawal":
