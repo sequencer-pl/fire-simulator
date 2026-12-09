@@ -106,7 +106,8 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - `.wz-hero-answer` — odpowiedź planu z akcentem `--grad-hero` i paskiem
   `--grad-brand`; `.banner` jest tylko dla stanu. Wariant `.is-big`: duża
   liczba w `--grad-brand`, odznaka z ikoną pytania i mini-statystyki
-  `.wz-hero-stats` (FIRE, ZUS, horyzont); plan do korekty zostaje zdaniem.
+  `.wz-hero-stats` (przedział bessa–hossa, FIRE, ZUS, horyzont); plan do
+  korekty zostaje zdaniem.
 - Akcje kroku (wstecz, powrót do zapisu, kosz, eksport) to ikony w `.action-bar`,
   nie banery nad treścią.
 - `.num-control`, `.range`, `.field`, `.field-label`, `.field-hint`.

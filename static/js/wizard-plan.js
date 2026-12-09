@@ -312,6 +312,29 @@ function wzCrashHeroNote(data) {
     return `Bez krachu: ${before} lat (${signed(diff)} ${wzFormatYears(Math.abs(diff)).replace(/^\d+ /, "")}).`;
 }
 
+// Rozrzut odpowiedzi między bessą a hossą: niepewność widać w nagłówku bez
+// przełączania scenariuszy. Tylko gdy każdy scenariusz ma odpowiedź.
+function wzScenarioRangeStat(data, path) {
+    const values = window.ResultsView.SCENARIOS.map(({ key }) => {
+        const proj = data.scenario_projections?.[key];
+        const solved = data.scenario_solved?.[key];
+        if (!proj || !solved?.feasible || !proj.met) return null;
+        if (path === 1) return proj.min_monthly > 0 ? proj.min_monthly : null;
+        if (path === 2) return solved.savings_monthly ?? null;
+        return solved.retire_early_age ?? null;
+    });
+    if (values.length < 2 || values.some((value) => value == null)) return null;
+    const fmt = (value) => Math.round(value).toLocaleString("pl-PL");
+    const low = fmt(Math.min(...values));
+    const high = fmt(Math.max(...values));
+    const unit = path === 3 ? "lat" : "zł/mies.";
+    return {
+        icon: "arrows",
+        label: "Bessa–hossa",
+        value: low === high ? `${low} ${unit}` : `${low}–${high} ${unit}`,
+    };
+}
+
 // Mini-statystyki nagłówka: start FIRE, start ZUS i horyzont planu.
 function wzHeroStats(input, { fire = null, end = null } = {}) {
     const zus = window.ResultsSummary.zusStartAge(input);
@@ -339,7 +362,7 @@ function wzBaseHeroData(data) {
         const endAge = wzInputHorizonAge(input) ?? wzInt("wzPlanEnd", 85);
         const totalObjective = data.optimization?.objective === "total";
         if (solved.feasible && proj.met && payout > 0) {
-            const stats = wzHeroStats(input, { fire: reAge, end: endAge });
+            const stats = [wzScenarioRangeStat(data, path), ...wzHeroStats(input, { fire: reAge, end: endAge })];
             if (totalObjective) {
                 return {
                     kicker: escapeHtml(kicker),
@@ -389,7 +412,7 @@ function wzBaseHeroData(data) {
                 value: fmt(savings),
                 unit: "zł/mies.",
                 icon: "cash",
-                stats: [share, ...wzHeroStats(input, { fire })],
+                stats: [wzScenarioRangeStat(data, path), share, ...wzHeroStats(input, { fire })],
                 desc: `Tyle wystarczy, aby utrzymać budżet na życie <strong>${fmt(target)} zł/mies.</strong> przez cały horyzont planu.`,
             };
         }
@@ -414,6 +437,7 @@ function wzBaseHeroData(data) {
             unit: "lat",
             icon: "calendar",
             stats: [
+                wzScenarioRangeStat(data, path),
                 { icon: "clock", label: "Za", value: wzFormatYears(yearsLeft) },
                 { icon: "target", label: "Budżet", value: `${fmt(target)} zł/mies.` },
                 ...wzHeroStats(input, {}),

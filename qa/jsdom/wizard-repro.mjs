@@ -1256,6 +1256,30 @@ const harness = `
         return first.replaceAll(NBSP, " ") === "Po 60. r.ż., wcześniej 19%, limit 28 260 zł."
             && second.startsWith("Po 55.");
     });
+    check("nagłówek: przedział od bessy do hossy w jednostce ścieżki", () => {
+        const scenario = (min_monthly, savings_monthly, retire_early_age, feasible = true) => ({
+            projection: { met: true, min_monthly },
+            solved: { feasible, savings_monthly, retire_early_age },
+        });
+        const data = (items) => ({
+            scenario_projections: Object.fromEntries(Object.entries(items).map(([k, v]) => [k, v.projection])),
+            scenario_solved: Object.fromEntries(Object.entries(items).map(([k, v]) => [k, v.solved])),
+        });
+        const all = data({
+            conservative: scenario(1433.4, 3100, 58),
+            base: scenario(2152, 2400, 55),
+            optimistic: scenario(3154, 1900, 52),
+        });
+        const failed = data({
+            conservative: scenario(0, null, null, false),
+            base: scenario(2152, 2400, 55),
+            optimistic: scenario(3154, 1900, 52),
+        });
+        return wzScenarioRangeStat(all, 1).value === "1433–3154 zł/mies."
+            && wzScenarioRangeStat(all, 2).value === "1900–3100 zł/mies."
+            && wzScenarioRangeStat(all, 3).value === "52–58 lat"
+            && wzScenarioRangeStat(failed, 1) === null;
+    });
     check("dymek: brak configu nie wstawia pustej liczby", () => {
         const previous = _tipConfigSource;
         setTipConfig(null);
