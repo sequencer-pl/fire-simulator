@@ -7,7 +7,7 @@ services:
     startCommand: gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 1 --bind 0.0.0.0:$PORT
     healthCheckPath: /healthz
     # Deploy uruchamia tylko hook z .github/workflows/deploy.yml po zielonym CI.
-    autoDeploy: false
+    autoDeployTrigger: "off"
     # Aplikacja jest bezstanowa: nie ma bazy ani logowania. Konfiguracja i plany
     # zostają w przeglądarce użytkownika, a wynik można wyeksportować do .sim.json.
     envVars:
