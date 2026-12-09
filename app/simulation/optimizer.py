@@ -14,6 +14,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.core.fmt import fmt_pct
 from app.simulation.config import WRAPPER_ACCOUNTS, RiskProfile, TaxConfig, base_account_key
 from app.simulation.planner import (
     PlanProjection,
@@ -155,11 +156,11 @@ def _binding_limits(
     totals = _bucket_totals(weights, config, vehicles)
     labels: list[str] = []
     if profile.max_crypto > 0 and totals["high"] >= profile.max_crypto * 100 - 0.5:
-        labels.append(f"krypto ≤ {profile.max_crypto * 100:.0f}%")
+        labels.append(f"krypto ≤ {fmt_pct(profile.max_crypto)}")
     if profile.max_market < 1.0 and totals["market"] >= profile.max_market * 100 - 0.5:
-        labels.append(f"rynkowe ≤ {profile.max_market * 100:.0f}%")
+        labels.append(f"rynkowe ≤ {fmt_pct(profile.max_market)}")
     if profile.min_safe > 0 and totals["safe"] <= profile.min_safe * 100 + 0.5:
-        labels.append(f"safe ≥ {profile.min_safe * 100:.0f}%")
+        labels.append(f"bezpieczne ≥ {fmt_pct(profile.min_safe)}")
 
     wrapper_cap = _wrapper_capacity(a, config, pool_annual)
     wrapper_weight = sum(

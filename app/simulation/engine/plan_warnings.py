@@ -1,5 +1,6 @@
 """Plan warnings: premature withdrawals, contribution limits, ZUS minimum."""
 
+from app.core.fmt import fmt_money, fmt_pct
 from app.simulation.config import (
     ACCOUNT_LABELS,
     AccountRules,
@@ -23,10 +24,6 @@ def _first_withdrawal_age(state: SimulationState, name: str) -> int | None:
         elif name in computed.get("early_return_tax_by_account", {}):
             ages.append(age)
     return min(ages) if ages else None
-
-
-def _pct(rate: float) -> str:
-    return f"{rate * 100:.0f}%"
 
 
 def _scale_label(config: TaxConfig) -> str:
@@ -72,8 +69,8 @@ def _early_withdrawal_text(
         return (
             f"{label}: pierwsza wypłata w wieku {first_age} lat — przed "
             f"{min_age} r.ż. dopłaty państwa przepadają, "
-            f"a {_pct(PPK_ZUS_FRACTION)} środków z wpłat pracodawcy trafia do ZUS; podatek "
-            f"Belki {_pct(rules.early_tax_rate)} od zysku, {after} {_pct(rules.tax_rate)}."
+            f"a {fmt_pct(PPK_ZUS_FRACTION)} środków z wpłat pracodawcy trafia do ZUS; podatek "
+            f"Belki {fmt_pct(rules.early_tax_rate)} od zysku, {after} {fmt_pct(rules.tax_rate)}."
         )
     if rules.early_tax_model == "scale":
         early_return = name == "ikze" and name in state.early_returned
@@ -83,14 +80,14 @@ def _early_withdrawal_text(
             f"{label}: {intro} w wieku {first_age} lat — przed "
             f"{min_age} r.ż. jednorazowe opodatkowanie całości "
             f"{moment} (podatek wg skali {_scale_label(config)}); netto jest "
-            f"reinwestowane w konto docelowe. {after} ryczałt {_pct(rules.tax_rate)} "
+            f"reinwestowane w konto docelowe. {after} ryczałt {fmt_pct(rules.tax_rate)} "
             f"od każdej wypłaty."
         )
     if rules.early_tax_model in ("flat", "none") and rules.early_tax_rate != rules.tax_rate:
         return (
             f"{label}: pierwsza wypłata w wieku {first_age} lat — przed "
-            f"{min_age} r.ż. podatek {_pct(rules.early_tax_rate)} od zysku; "
-            f"{after} {_pct(rules.tax_rate)}."
+            f"{min_age} r.ż. podatek {fmt_pct(rules.early_tax_rate)} od zysku; "
+            f"{after} {fmt_pct(rules.tax_rate)}."
         )
     return None
 
@@ -173,13 +170,13 @@ def _payroll_rate_warning(config: TaxConfig, name: str, cfg: AccountConfig) -> s
         total_pct = cfg.employee_pct + cfg.employer_pct
         if total_pct > config.ppk.max_total_pct:
             return (
-                f"Suma wpłat do PPK ({total_pct * 100:.1f}% podstawy) "
-                f"przekracza ustawowy limit {_pct(config.ppk.max_total_pct)}."
+                f"Suma wpłat do PPK ({fmt_pct(total_pct)} podstawy) "
+                f"przekracza ustawowy limit {fmt_pct(config.ppk.max_total_pct)}."
             )
     elif name == "ppe" and cfg.employer_pct > config.ppe.max_employer_pct:
         return (
-            f"Składka podstawowa PPE ({cfg.employer_pct * 100:.1f}% podstawy) "
-            f"przekracza ustawowy limit {_pct(config.ppe.max_employer_pct)}."
+            f"Składka podstawowa PPE ({fmt_pct(cfg.employer_pct)} podstawy) "
+            f"przekracza ustawowy limit {fmt_pct(config.ppe.max_employer_pct)}."
         )
     return None
 
@@ -191,8 +188,8 @@ def _accumulation_stage_warnings(config: TaxConfig, stage: StageInput) -> list[s
         if limit is not None:
             warnings.append(
                 f"Dopłaty na {ACCOUNT_LABELS.get(name, name)} "
-                f"({cfg.annual_contribution:,.0f} zł/rok) przekraczają "
-                f"roczny limit wpłat ({limit:,.0f} zł)."
+                f"({fmt_money(cfg.annual_contribution)}/rok) przekraczają "
+                f"roczny limit wpłat ({fmt_money(limit)})."
             )
         if name == "ikze" and cfg.annual_contribution > 0:
             text = _ikze_refund_warning(config, stage, cfg)
@@ -213,7 +210,7 @@ def _cash_inflation_warning(data: SimulationInput) -> str | None:
     if not has_cash or inflation > 1e-9:
         return None
     return (
-        f"Gotówka — inflacja {inflation * 100:.1f}% — zakładasz brak inflacji lub "
+        f"Gotówka — inflacja {fmt_pct(inflation)} — zakładasz brak inflacji lub "
         f"wieloletnią deflację. Realnie gotówka traci na wartości o inflację; "
         f"wynik mało prawdopodobny."
     )

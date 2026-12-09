@@ -153,7 +153,7 @@ def test_ppe_warning_additional_over_limit():
         )
     ]
     result = simulate(SimulationInput(stages=stages, max_age=40, config=CFG_NOINFL))
-    assert any("42,390" in w for w in result.warnings)
+    assert any("42\u00a0390" in w for w in result.warnings)
 
 
 def test_ppe_employer_contribution_stays_in_ppe():

@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from app.core.fmt import fmt_money
 from app.simulation.cashflow import (
     extra_income_monthly,
     lifestyle_monthly_net,
@@ -317,8 +318,8 @@ def _finalize_result(
         elif state.config.zus.min_pension > 0 and pension < state.config.zus.min_pension:
             warnings.append(
                 f"{ACCOUNT_LABELS.get(name, name)}: wyliczona emerytura "
-                f"{pension:,.0f} zł/mies. jest niższa od emerytury "
-                f"minimalnej ({state.config.zus.min_pension:,.0f} zł). "
+                f"{fmt_money(pension)}/mies. jest niższa od emerytury "
+                f"minimalnej ({fmt_money(state.config.zus.min_pension)}). "
                 f"ZUS podnosi świadczenie do minimum przy spełnieniu "
                 f"warunków stażowych."
             )

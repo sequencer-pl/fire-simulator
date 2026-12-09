@@ -1,5 +1,6 @@
 """Wizard solvers: budget target, max payout, savings, FIRE age."""
 
+from app.core.fmt import fmt_money, fmt_number, fmt_pct
 from app.simulation.engine import simulate
 from app.simulation.planner.allocation import (
     _answers_net_monthly,
@@ -328,11 +329,11 @@ def _append_cash_warning(proj: PlanProjection, data: SimulationInput) -> PlanPro
         if etap.stage_type == "accumulation" and "cash" in etap.accounts:
             monthly = etap.accounts["cash"].annual_contribution / 12.0
             if monthly >= 1.0:
-                infl = data.config.inflation * 100.0
                 proj.warnings.append(
-                    f"Z oszczędności {round(monthly):,} zł/mies. pozostaje w gotówce "
-                    f"— inflacja ({infl:.1f}%/rok) realnie je zjada. Rozważ konto "
-                    f"maklerskie, lokatę albo obligacje w kroku „Jak zaplanować wpłaty?”."
+                    f"Z oszczędności {fmt_money(monthly)}/mies. pozostaje w gotówce "
+                    f"— inflacja ({fmt_pct(data.config.inflation)}/rok) realnie je zjada. "
+                    "Rozważ konto maklerskie, lokatę albo obligacje w kroku "
+                    "„Jak zaplanować wpłaty?”."
                 )
             break
     return proj
@@ -416,11 +417,11 @@ def _append_coast_warning(
         proj.warnings.append(
             "Coast FIRE zakłada, że pensja z części etatu pokrywa życie, "
             "zobowiązania i ewentualne oszczędności. "
-            f"W wieku {age} r.ż. wymagany przepływ to ok. {required:,.0f} zł/mies. "
-            f"(budżet {reference:,.0f} + zobowiązania {active:,.0f} "
-            f"+ oszczędności {a.semi_fire_savings_monthly:,.0f}), a pensja "
-            f"z części etatu to {a.semi_fire_net_monthly:,.0f} zł/mies. "
-            f"Brakuje ok. {shortfall:,.0f} zł/mies. Plan może być zbyt optymistyczny."
+            f"W wieku {age} r.ż. wymagany przepływ to ok. {fmt_money(required)}/mies. "
+            f"(budżet {fmt_number(reference)} + zobowiązania {fmt_number(active)} "
+            f"+ oszczędności {fmt_number(a.semi_fire_savings_monthly)}), a pensja "
+            f"z części etatu to {fmt_money(a.semi_fire_net_monthly)}/mies. "
+            f"Brakuje ok. {fmt_money(shortfall)}/mies. Plan może być zbyt optymistyczny."
         )
     return proj
 
@@ -625,7 +626,7 @@ def _plan_single(
         if not feasible:
             note = (
                 "Nie da się jednocześnie utrzymać budżetu i zostawić "
-                f"{a.bequest_target:,.0f} zł na koniec horyzontu. "
+                f"{fmt_money(a.bequest_target)} na koniec horyzontu. "
                 "Obniż spadek, wydłuż horyzont lub zwiększ oszczędności."
             )
         return data, proj, PlanSolved(feasible=feasible, note=note), result
@@ -633,7 +634,9 @@ def _plan_single(
     if target is None or target <= 0:
         raise ValueError("target_monthly jest wymagany dla tej ścieżki.")
     if target < MIN_TARGET_MONTHLY:
-        raise ValueError(f"Cel budżetu musi wynosić co najmniej {MIN_TARGET_MONTHLY:.0f} zł/mies.")
+        raise ValueError(
+            f"Cel budżetu musi wynosić co najmniej {fmt_money(MIN_TARGET_MONTHLY)}/mies."
+        )
 
     if path == 2:
         amount, feasible = _solve_savings(a, target)
@@ -646,9 +649,9 @@ def _plan_single(
             pct = round(amount / net * 100.0, 1)
             if feasible and amount > 0 and amount > net:
                 proj.warnings.append(
-                    f"Wymagane oszczędności ({amount:,.0f} zł/mies.) przekraczają "
-                    f"Twoją pensję netto ({net:,.0f} zł/mies.) — to "
-                    f"{pct:,.0f}% pensji netto. Symulacja zakłada wzrost dochodów, "
+                    f"Wymagane oszczędności ({fmt_money(amount)}/mies.) przekraczają "
+                    f"Twoją pensję netto ({fmt_money(net)}/mies.) — to "
+                    f"{fmt_number(pct)}% pensji netto. Symulacja zakłada wzrost dochodów, "
                     "cięcie kosztów lub dłuższy horyzont."
                 )
         note = ""
@@ -696,7 +699,8 @@ def _plan_single(
             retire_early_age=re,
             feasible=feasible,
             note=(
-                f"Najwcześniejszy wiek FIRE z gwarancją budżetu {target:,.0f} zł/mies. to {re} lat."
+                "Najwcześniejszy wiek FIRE z gwarancją budżetu "
+                f"{fmt_money(target)}/mies. to {re} lat."
                 if re <= _retirement_age(a, _config_for_answers(a))
                 else (
                     f"Wiek FIRE {re} lat — po ustawowym wieku emerytalnym; "

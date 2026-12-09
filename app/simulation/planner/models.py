@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.fmt import fmt_money
 from app.simulation.config import (
     WRAPPER_ACCOUNTS,
     WRAPPER_VEHICLE_KEYS,
@@ -207,7 +208,7 @@ class WizardPlanRequest(BaseModel):
             and self.target_monthly < MIN_TARGET_MONTHLY
         ):
             raise ValueError(
-                f"Cel budżetu musi wynosić co najmniej {MIN_TARGET_MONTHLY:.0f} zł/mies."
+                f"Cel budżetu musi wynosić co najmniej {fmt_money(MIN_TARGET_MONTHLY)}/mies."
             )
         return self
 
@@ -225,7 +226,7 @@ class WizardSuggestRequest(BaseModel):
             and self.target_monthly < MIN_TARGET_MONTHLY
         ):
             raise ValueError(
-                f"Cel budżetu musi wynosić co najmniej {MIN_TARGET_MONTHLY:.0f} zł/mies."
+                f"Cel budżetu musi wynosić co najmniej {fmt_money(MIN_TARGET_MONTHLY)}/mies."
             )
         return self
 

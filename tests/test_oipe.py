@@ -62,4 +62,4 @@ def test_oipe_in_accounts_list():
 def test_oipe_warning_over_limit():
     stages = [accumulation_stage({"oipe": acc(annual_contribution=30000)})]
     result = simulate(SimulationInput(stages=stages, max_age=40, config=CFG_NOINFL))
-    assert any("28,260" in w for w in result.warnings)
+    assert any("28\u00a0260" in w for w in result.warnings)

@@ -294,7 +294,7 @@ def test_warning_ikze_limit_self_employed_over():
         ),
     ]
     result = simulate(SimulationInput(stages=stages, max_age=44, config=CFG_NOINFL))
-    assert any("16,956" in w and "IKZE" in w for w in result.warnings)
+    assert any("16\u00a0956" in w and "IKZE" in w for w in result.warnings)
 
 
 def test_scale_tax_indexed_with_inflation():

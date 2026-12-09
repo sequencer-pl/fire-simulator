@@ -203,7 +203,7 @@ def test_coast_warning_includes_obligations():
     )
     result = plan(2, a, 3_000)
     assert any(
-        "Brakuje ok." in warning and "45 r.ż." in warning and "1,000" in warning
+        "Brakuje ok." in warning and "45 r.ż." in warning and "1000 zł/mies." in warning
         for warning in result.projection.warnings
     )
 
