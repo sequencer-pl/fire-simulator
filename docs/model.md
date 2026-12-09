@@ -211,6 +211,12 @@ PIT z 2026 r.**: projekt UD458 (12/24/32%, progi 130/150 tys. zł, danina 5%)
 został zawetowany 27.11.2026 i nie został opublikowany. Pola `threshold2` i
 `rate_middle` pozostają w configu dla ręcznych wariantów.
 
+Domyślny jest najnowszy wbudowany preset nie późniejszy niż bieżący rok
+(`default_preset_year`), a plan startuje w bieżącym roku (`current_year`),
+niezależnie od roku presetu. Gdy stawki i limity są z wcześniejszego roku niż
+bieżący, plan pokazuje ostrzeżenie. Konfiguracja i stopka landingu podają
+miesiąc ostatniego przeglądu przepisów (`LEGAL_REVIEW_LABEL`, §21).
+
 `threshold_indexation` to nominalna roczna indeksacja kwoty wolnej, progów PIT, KUP
 i progu daniny: `None` = równa inflacji (progi stałe realnie), `0.0` = progi
 zamrożone nominalnie (realnie maleją o inflację). Domyślna wartość jest niższa
@@ -478,3 +484,27 @@ budżet spada o 19% przy FIRE w 45 r.ż. (20 lat składki), o 7% przy Bariście
 3 ten sam budżet przesuwa wiek FIRE o 0–2 lata. Przy wczesnym FIRE to więcej
 niż ROI −0,5 pp (§2), a sam mechanizm to tani realizm prawny i decyzja
 użytkownika (AGENTS §5).
+
+## 21. Coroczna aktualizacja
+
+Model jest tak aktualny, jak jego dane. Kolejność kalendarzowa; daty są
+orientacyjne, a każdą wartość sprawdzamy w źródle (AGENTS §1).
+
+| Kiedy | Co | Gdzie w kodzie |
+| --- | --- | --- |
+| styczeń | podstawa zdrowotnej ryczałtu z przeciętnego wynagrodzenia w IV kw. (GUS); zdjąć oznaczenie projekcji | `B2bConfig.lump_health_amounts`, `health_amounts_projected` |
+| co kwartał (wystarczy raz w roku) | dobrowolna składka zdrowotna NFZ | `voluntary_health_monthly` |
+| marzec | tablica średniego dalszego trwania życia GUS (obowiązuje od 1 kwietnia); emerytura minimalna po waloryzacji | `tablica_sdtz.py`, `zus.min_pension` |
+| wrzesień | płaca minimalna na kolejny rok | `ppk.min_wage`, `b2b.min_wage` i pochodne podstawy B2B |
+| październik–listopad | limity IKE/IKZE/OIPE/PPE i 30-krotność; stopa referencyjna NBP z 31 października (OKI) | nowy rok w `default_config`, `BUILTIN_PRESET_YEARS`, `oki_nbp_reference_rate` |
+| przy zmianie ustawy | skala PIT, kwota wolna, danina, zasady kont | `TaxConfig`, `AccountRules`, ten dokument |
+
+Po przeglądzie:
+
+1. dodaj preset nowego roku, jeśli zmieniły się limity albo stawki,
+2. ustaw `LEGAL_REVIEW_LABEL` na miesiąc przeglądu,
+3. `make visual-fixtures`, `make visual-baseline` i przejrzyj diff,
+4. `make check`.
+
+Bez przeglądu aplikacja dalej działa: od 1 stycznia domyślny jest najnowszy
+preset, a plany ze starszymi stawkami pokazują ostrzeżenie (§10).

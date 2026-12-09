@@ -56,7 +56,10 @@ Zasady testów:
 - Testy wizualne: tylko gdy regresji nie złapie unit ani jsdom. Bez
   testowania dokładnego copy. Testy mobilne tylko w projekcie mobile.
 - Jeśli test nie dotyczy przejścia przez kreator, używaj fixture/API zamiast
-  klikania kroków.
+  klikania kroków. Fixture planu Asystenta odświeża `make visual-fixtures`.
+- Plan startuje w bieżącym roku, a domyślny preset zależy od daty. Testy
+  i serwer Playwrighta przypinają rok (`FIRE_CURRENT_YEAR`); test zależny od
+  roku ustawia go sam (`monkeypatch.setenv`).
 
 CI na pushu jest backstopem, nie zamiennikiem lokalnego gate'u.
 
@@ -67,7 +70,7 @@ CI na pushu jest backstopem, nie zamiennikiem lokalnego gate'u.
 | szybki gate | `make check-fast` |
 | pełny gate | `make check` |
 | testy | `make test`, `make test-fast`, `make harness-jsdom`, `make visual` |
-| baseline'y | `make visual-baseline` |
+| baseline'y i fixture'y | `make visual-baseline`, `make visual-fixtures` |
 | jakość | `make lint`, `make typecheck`, `make format` |
 
 ## 3. Architektura
@@ -224,6 +227,7 @@ najczęściej:
 | konkretne zachowanie | testy |
 | opis projektu dla czytelnika GitHuba | `README.md` |
 | otwarte zadania | `docs/tasks/` |
+| decyzje architektoniczne | `docs/adr/` |
 
 Nie duplikuj wartości między tymi plikami. Zmiana globalnej reguły →
 `AGENTS.md`/`DESIGN.md`; zmiana zachowania → kod, testy, `docs/model.md`.

@@ -1,6 +1,26 @@
 # ADR 0001 — strategia inwestora vs scenariusz rynkowy
 
-Status: przyjęte (A), model docelowy (B) odłożony.
+Status: przyjęte (A), model docelowy (B) odłożony. Aktualizacja z grudnia 2026
+niżej: część B weszła w uproszczonej formie.
+
+## Aktualizacja (grudzień 2026)
+
+Opis kontekstu poniżej dotyczy stanu z chwili decyzji. Od tego czasu:
+
+- **Rodzaj inwestycji w opakowaniu** (Maklerskie, Funduszowe,
+  Oszczędnościowe) ustala ROI i klasę ryzyka IKE/IKZE/OIPE
+  (`TaxConfig.wrapper_vehicles`). To jest warstwa aktywa z modelu B w
+  uproszczeniu: jedno konto ma jeden dominujący rodzaj, a mieszany rachunek
+  modelujemy własnym ROI. PPK i PPE nie mają wyboru.
+- **Scenariusze** przesuwają też ROI rodzajów inwestycji
+  (`wrapper_roi_deltas`) i pozostają jedynym mechanizmem zmiany ROI, więc
+  ryzyko nie jest liczone podwójnie.
+- **Strategia** stała się **profilem ryzyka**: limitami koncentracji nowych
+  wpłat (krypto, rynkowe, bezpieczne), a nie miksem aktywów.
+- Otwarte pytania z końca dokumentu: krypto w IKE/IKZE nie wchodzi (rodzaje
+  to tylko trzy powyższe), a migracji planów nie robimy (AGENTS §3: przed
+  produkcją stare zapisy są odrzucane). Kolejność Broker przed OKI
+  inwestycyjnym nadal czeka na przegląd.
 
 ## Kontekst
 
