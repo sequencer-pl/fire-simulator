@@ -440,3 +440,41 @@ FIRE wyraźnie łagodzą efekt. Jednorazowe wydatki i wpływy modelujemy, bo są
 decyzją użytkownika (AGENTS §5, p. 2) i nie są marginalne: przy profilu FIRE 45
 (szczyt majątku ok. 1,9 mln zł, wypłata PMT) wydatek 100 tys. zł obniża sumę
 wypłat o 5–6%, tyle co ROI −0,5 pp, a wpływ 250 tys. zł podnosi ją o ok. 10%.
+
+## 20. Składka zdrowotna po FIRE
+
+Kto nie pracuje, nie prowadzi firmy i nie pobiera emerytury, nie ma tytułu
+do obowiązkowego ubezpieczenia zdrowotnego. Dochody z kapitału i prywatny
+najem go nie dają. Ubezpieczenie w NFZ zapewnia wtedy umowa dobrowolna
+(ustawa z 27.08.2004 o świadczeniach opieki zdrowotnej finansowanych ze
+środków publicznych, tekst jednolity Dz.U. 2025 poz. 1461):
+
+- art. 68 ust. 1 — dobrowolnie może się ubezpieczyć osoba niewymieniona
+  w art. 66 ust. 1,
+- art. 68 ust. 4 pkt 1 i art. 5 pkt 31 — podstawa to co najmniej przeciętne
+  wynagrodzenie w sektorze przedsiębiorstw z poprzedniego kwartału,
+- art. 79 ust. 1 — składka wynosi 9% podstawy,
+- art. 66 ust. 1 pkt 16 — emeryt jest ubezpieczony obowiązkowo, a składkę
+  potrąca się z emerytury (§3),
+- art. 5 pkt 3 lit. b — małżonek osoby ubezpieczonej może być zgłoszony jako
+  członek rodziny i wtedy nie płaci składki.
+
+Asystent pyta, czy po FIRE będziesz w NFZ jako członek rodziny. Domyślnie
+nie: planer dodaje zobowiązanie czasowe „Składka zdrowotna (dobrowolna)” od
+wieku pełnego FIRE do startu emerytury ZUS (bez ZUS w planie — do końca
+horyzontu). Praca na część etatu w Coast i Barista FIRE ubezpiecza, więc
+składka zaczyna się dopiero po niej. Kwota to `voluntary_health_monthly`
+w configu (kwota NFZ na IV kw. 2026). Jest stała realnie, jak limity wpłat
+(§12): realny wzrost płac, który podnosi podstawę, pomijamy. W Symulatorze to
+zwykła karta kosztu miesięcznego z Asystenta; edytor jej sam nie dodaje.
+
+Pomijamy opłatę dodatkową za przerwę w ubezpieczeniu (art. 68 ust. 7–8):
+nalicza się dopiero od 3 miesięcy przerwy, a zgłoszenie od razu po odejściu
+z pracy jej unika.
+
+Pomiar (grudzień 2026, ścieżka 1, sugerowany podział wpłat): maksymalny
+budżet spada o 19% przy FIRE w 45 r.ż. (20 lat składki), o 7% przy Bariście
+48→58 i o 3% przy FIRE w 55 r.ż. kobiety (5 lat do emerytury ZUS). Na ścieżce
+3 ten sam budżet przesuwa wiek FIRE o 0–2 lata. Przy wczesnym FIRE to więcej
+niż ROI −0,5 pp (§2), a sam mechanizm to tani realizm prawny i decyzja
+użytkownika (AGENTS §5).

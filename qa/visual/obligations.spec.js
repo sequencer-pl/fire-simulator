@@ -246,7 +246,9 @@ test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", as
     await expect(page.locator("#wzYearTable thead")).toContainText("Budżet na życie");
     await expect(page.locator("#wzObligationsCosts")).toBeVisible();
     await expect(page.locator("#wzObligationsCosts")).toContainText("Zobowiązania");
-    await expect(page.locator("#wzObligationsCosts .wz-cost-row")).toHaveCount(1);
+    // Alimenty i domyślna dobrowolna składka zdrowotna od FIRE do emerytury ZUS.
+    await expect(page.locator("#wzObligationsCosts .wz-cost-row")).toHaveCount(2);
+    await expect(page.locator("#wzObligationsCosts")).toContainText("Składka zdrowotna");
     await expect(page.locator(".wz-chart-lifestyle")).toHaveCount(0);
     await expect(
         page.locator(".wz-chart-milestone", { hasText: "Koniec zob." }).first()

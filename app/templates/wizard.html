@@ -434,6 +434,19 @@
                 <input type="range" id="wzRetirementRange" min="50" max="95" step="1" value="65" aria-label="Wiek emerytury ZUS, suwak">
             </div>
         </div>
+
+        <div class="card-inset wz-panel" id="wzHealthGroup">
+            <h3 class="eyebrow wz-panel-title">
+                <span class="tip-label-row">
+                    <span class="tip-label-text">Czy po FIRE będziesz w NFZ jako członek rodziny?</span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Bez etatu i firmy NFZ Cię nie ubezpiecza. Do emerytury ZUS płacisz wtedy dobrowolną składkę: <span data-cfg="voluntary_health_monthly" data-fmt="zl">…</span> miesięcznie (<span data-cfg="health_rate" data-fmt="pct">…</span> przeciętnego wynagrodzenia). Plan dolicza ją do wypłat z portfela.</span><span class="tt-p">Wybierz „Tak”, jeśli małżonek z etatem lub firmą zgłosi Cię jako członka rodziny albo masz inne ubezpieczenie. Wtedy składki nie ma.</span><span class="tt-p">Praca na część etatu w Coast i Barista FIRE też ubezpiecza, więc składka liczy się od pełnego FIRE.</span></span></span>
+                </span>
+            </h3>
+            <div class="segmented is-auto is-yesno">
+                <label class="seg-option gender-option"><input type="radio" name="wzFamilyHealth" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzFamilyHealth" value="yes" /> Tak</label>
+            </div>
+        </div>
     </section>
 
     <!-- KROK: MIESIĘCZNE OSZCZĘDNOŚCI I ZOBOWIĄZANIA -->

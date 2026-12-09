@@ -30,6 +30,8 @@ from app.simulation.schemas import (
 )
 from app.simulation.summary import realization_window
 
+VOLUNTARY_HEALTH_NAME = "Składka zdrowotna (dobrowolna)"
+
 
 def _base_account(a: WizardAnswers, name: str, starting: float, roi: float) -> dict[str, Any]:
     cfg: dict[str, Any] = {
@@ -256,18 +258,26 @@ def _split_realization(
         if len(points) == 2:
             result.append(stage)
             continue
+        # Only an obligation that starts or ends inside the stage tells its
+        # segments apart; one covering the whole stage does not rename them.
+        partial = [
+            obligation
+            for obligation in active
+            if stage.start_age < obligation.start_age < stage.end_age
+            or stage.start_age < obligation.end_age < stage.end_age
+        ]
         for start, end in zip(points, points[1:], strict=False):
             segment = stage.model_copy(deep=True)
             segment.start_age = start
             segment.end_age = end
             current = [
                 obligation
-                for obligation in active
+                for obligation in partial
                 if obligation.start_age < end and obligation.end_age > start
             ]
             if current:
                 segment.name = f"{stage.name} (z zobowiązaniem)"
-            elif any(obligation.end_age <= start for obligation in active):
+            elif any(obligation.end_age <= start for obligation in partial):
                 segment.name = f"{stage.name} (po zobowiązaniu)"
             result.append(segment)
     return result
@@ -599,6 +609,9 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
         )
 
     _validate_logical_stages(stages)
+    health = _voluntary_health_obligation(a, config, re, zus_start if a.use_zus else plan_end)
+    if health is not None:
+        obligations.append(health)
     redirects_applied = any(
         obligation.redirect_to_savings
         and obligation.monthly > 0
@@ -621,6 +634,26 @@ def build_stages(a: WizardAnswers) -> SimulationInput:
     if a.crash_at_fire:
         data.events = [crash_at_fire_event(data)] if realization_window(data)[1] else []
     return data
+
+
+def _voluntary_health_obligation(
+    a: WizardAnswers, config: TaxConfig, fire_age: int, insured_from: int
+) -> TemporaryObligation | None:
+    """Voluntary NFZ contribution while nothing else insures the person.
+
+    From full FIRE (Coast/Barista work still insures) until the ZUS pension
+    (a pensioner is insured compulsorily) or the end of the plan without ZUS.
+    """
+    if not a.voluntary_health or config.voluntary_health_monthly <= 0:
+        return None
+    if fire_age >= insured_from:
+        return None
+    return TemporaryObligation(
+        name=VOLUNTARY_HEALTH_NAME,
+        monthly=config.voluntary_health_monthly,
+        start_age=fire_age,
+        end_age=insured_from,
+    )
 
 
 def _set_wrapper_vehicles(stages: list[StageInput], a: WizardAnswers, config: TaxConfig) -> None:

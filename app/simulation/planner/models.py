@@ -79,6 +79,9 @@ class WizardAnswers(BaseModel):
 
     use_zus: bool = True
     ofe_member: bool = False
+    # Pays voluntary NFZ health insurance from full FIRE until the ZUS pension;
+    # False = insured otherwise (e.g. as a spouse's family member).
+    voluntary_health: bool = True
     use_ppk: bool = False
     # A PPK/PPE balance may exist without current contributions (e.g. PPE of a
     # former employer). ``use_*`` means the account itself, ``*_contributions``
@@ -122,7 +125,8 @@ class WizardAnswers(BaseModel):
     semi_fire_savings_monthly: float = Field(default=0.0, ge=0.0, le=1e8)
 
     # Temporary obligations (loan, alimony, rent) and investment real estate:
-    obligations: list[TemporaryObligation] = Field(default_factory=list, max_length=20)
+    # One slot of the simulation limit (20) stays for the voluntary health contribution.
+    obligations: list[TemporaryObligation] = Field(default_factory=list, max_length=19)
     real_estate_rental_monthly: float = Field(default=0.0, ge=0.0, le=1e7)
     real_estate_liquidation_age: int | None = Field(default=None, ge=0, le=120)
 

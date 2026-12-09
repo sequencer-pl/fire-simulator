@@ -122,6 +122,7 @@ def test_barista_lifestyle_does_not_overshoot_after_part_time_gross_fix():
         retirement_age=65,
         plan_end_age=85,
         allocations={"broker": 100},
+        voluntary_health=False,
     )
     r = _plan_single(1, a)
     data, proj = r[0], r[1]

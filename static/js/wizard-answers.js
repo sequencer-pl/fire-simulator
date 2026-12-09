@@ -292,6 +292,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         roi_overrides: roiOverrides,
         use_zus: true,
         ofe_member: ofeMember,
+        voluntary_health: wzRadio("wzFamilyHealth", "no") !== "yes",
         use_ppk: usePpk,
         use_ppe: usePpe,
         ppk_contributions: ppkContributions,

@@ -461,6 +461,11 @@ class TaxConfig(BaseModel):
     solidarity_levy_rate: float = 0.04
     # Employee health contribution (9% of the base after employee ZUS).
     health_rate: float = 0.09
+    # Voluntary NFZ health insurance between FIRE and the ZUS pension: 9% of the
+    # average enterprise-sector wage from the previous quarter (art. 68(4)(1),
+    # art. 79(1), art. 5(31) of the Act of 27.08.2004; NFZ: 844.77 PLN for
+    # Q4 2026). Constant in real terms, like contribution limits.
+    voluntary_health_monthly: float = Field(default=844.77, ge=0.0, le=100_000.0)
     # Income cap for 50% author costs (120k in 2026 and 2027; 130k manual only).
     author_costs_limit: float = 120_000
     # Standard employee costs (PIT Act, art. 22(2)(1)): 250 PLN a month.
@@ -604,7 +609,7 @@ BUILTIN_PRESET_YEARS: dict[str, int] = {
 }
 
 # Month of the last review of rates, limits and rules against the statutes.
-# Update it with the yearly checklist in docs/model.md §20.
+# Update it with the yearly checklist in docs/model.md §21.
 LEGAL_REVIEW_LABEL = "grudzień 2026"
 
 

@@ -31,6 +31,7 @@ def test_target_is_budget_after_obligations():
         retirement_age=65,
         plan_end_age=85,
         allocations={"broker": 100},
+        voluntary_health=False,
         obligations=[
             TemporaryObligation(
                 name="Kredyt",

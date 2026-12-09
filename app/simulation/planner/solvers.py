@@ -468,8 +468,11 @@ def _savings_upper_bound(a: WizardAnswers, target: float) -> float:
     re = float(a.retire_early_age if a.retire_early_age is not None else retirement)
     horizon = max(1.0, float(a.plan_end_age) - re)
     window = max(0.1, re - float(a.age_now))
-    # The portfolio must fund the budget AND obligations active during withdrawal.
+    # The portfolio must fund the budget AND obligations active during withdrawal
+    # (including the voluntary health contribution until the ZUS pension).
     effective_target = target + _max_concurrent_obligations(a, re, float(a.plan_end_age))
+    if a.voluntary_health:
+        effective_target += config.voluntary_health_monthly
     return max(1.0, 2.0 * effective_target * 12.0 * horizon / window)
 
 
