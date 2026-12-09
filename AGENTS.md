@@ -236,9 +236,9 @@ Nie duplikuj wartości między tymi plikami. Zmiana globalnej reguły →
 - Conventional commits po polsku: `feat(scope):`, `fix(scope):`,
   `refactor(scope):`, `perf(scope):`, `docs(scope):`, `test(scope):`.
 - Push i deploy tylko na wyraźną prośbę. Push `main` = CI, a po zielonym CI auto-deploy
-  (Render). „Bez deployu” = commit lokalnie bez pusha.
+  (Render, „After CI Checks Pass”). „Bez deployu” = commit lokalnie bez pusha.
 - Nie commituj sekretów.
 
 **Produkcja:** gunicorn + uvicorn, jeden worker (`render.yaml`, `make prod`).
 `FIRE_ENV=production` wyłącza `/docs` i `/openapi.json`; `GET /healthz` zwraca
-`{"status": "ok"}`. CI: `ci.yml` przy pushu/PR, `deploy.yml` po zielonym CI na `main`.
+`{"status": "ok"}`. CI: `ci.yml` przy pushu/PR; deploy robi Render po zielonym CI na `main`.

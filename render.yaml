@@ -6,8 +6,8 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 1 --bind 0.0.0.0:$PORT
     healthCheckPath: /healthz
-    # Deploy uruchamia tylko hook z .github/workflows/deploy.yml po zielonym CI.
-    autoDeployTrigger: "off"
+    # Render wdraża commit z main dopiero po zielonych checkach CI na GitHubie.
+    autoDeployTrigger: checksPass
     # Aplikacja jest bezstanowa: nie ma bazy ani logowania. Konfiguracja i plany
     # zostają w przeglądarce użytkownika, a wynik można wyeksportować do .sim.json.
     envVars:
