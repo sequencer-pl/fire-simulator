@@ -7,6 +7,7 @@ from app.simulation.schemas import SimulationInput
 from app.simulation.tablica_sdtz import sdtz_months
 
 CFG_NOINFL = TaxConfig(inflation=0.0, health_rate=0.0, threshold_indexation=None)
+ZUS_IDX = 1 + CFG_NOINFL.zus.contribution_indexation
 
 # --- Składka i wzrost kapitału ---
 
@@ -31,7 +32,7 @@ def test_zus_skladka_19_52_from_monthly_base():
     after_one_year = simulate(SimulationInput(stages=stages, max_age=41, config=CFG_NOINFL)).years[
         1
     ]
-    assert after_one_year.balances["zus"] == pytest.approx(100000 * 1.02 + 18739.2)
+    assert after_one_year.balances["zus"] == pytest.approx(100000 * ZUS_IDX + 18739.2)
 
 
 def test_zus_zero_base_override_adds_no_contribution():
@@ -50,7 +51,7 @@ def test_zus_zero_base_override_adds_no_contribution():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=41, config=CFG_NOINFL))
     y = result.years[1]
-    assert y.balances["zus"] == pytest.approx(100000 * 1.02)
+    assert y.balances["zus"] == pytest.approx(100000 * ZUS_IDX)
 
 
 def test_zus_positive_base_without_override_keeps_legacy_behavior():
@@ -114,7 +115,7 @@ def test_zus_ofe_capital_ignored_when_not_member():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=41, config=CFG_NOINFL))
     y = result.years[1]
-    assert y.balances["zus"] == pytest.approx(100000 * 1.02 + 18739.2)
+    assert y.balances["zus"] == pytest.approx(100000 * ZUS_IDX + 18739.2)
     assert "zus:ofe" not in y.balances
 
 
@@ -169,7 +170,7 @@ def test_zus_conversion_uses_projected_sdtz_for_future_retirement():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=65, config=cfg))
     y = next(year for year in result.years if year.age == 65)
-    capital = 500000 * 1.02**25
+    capital = 500000 * (1 + cfg.zus.contribution_indexation) ** 25
     expected = capital / sdtz_months(65, year=2051, improvement_months_per_year=1.5)
     assert y.monthly_withdrawal == pytest.approx(expected, abs=0.01)
 
@@ -210,10 +211,11 @@ def test_zus_waloryzacja_swiadczenia_yearly():
     ]
     result = simulate(SimulationInput(stages=stages, max_age=68, config=cfg))
     gross = 500000 / sdtz_months(65)
+    idx = 1 + cfg.zus.pension_indexation
     assert result.years[0].monthly_withdrawal == pytest.approx(gross, abs=0.005)
-    assert result.years[1].monthly_withdrawal == pytest.approx(gross * 1.01, abs=0.01)
-    assert result.years[2].monthly_withdrawal == pytest.approx(gross * 1.01**2, abs=0.01)
-    assert result.years[3].monthly_withdrawal == pytest.approx(gross * 1.01**3, abs=0.01)
+    assert result.years[1].monthly_withdrawal == pytest.approx(gross * idx, abs=0.01)
+    assert result.years[2].monthly_withdrawal == pytest.approx(gross * idx**2, abs=0.01)
+    assert result.years[3].monthly_withdrawal == pytest.approx(gross * idx**3, abs=0.01)
 
 
 def test_zus_manual_mode_not_converted():

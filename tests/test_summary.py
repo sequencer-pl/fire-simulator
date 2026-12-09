@@ -193,8 +193,10 @@ def test_barista_lifestyle_min_matches_projection_and_portfolio_is_separate():
     assert summary.min_monthly == pytest.approx(result.projection.min_monthly, abs=1)
     assert summary.avg_monthly == pytest.approx(result.projection.mean_monthly, abs=1)
     # Barista ma pensję 4 500 zł netto; portfel może podnieść budżet powyżej
-    # tej kwoty, ale nie może go obniżyć poniżej pensji z części etatu.
-    assert result.projection.min_monthly >= 4_500 - 1
+    # tej kwoty, ale w latach częściowego FIRE nie może go obniżyć poniżej pensji.
+    barista_years = [y for y in simulate(result.input).years if 45 <= y.age < 55]
+    assert barista_years
+    assert all(y.lifestyle_monthly >= 4_500 - 1 for y in barista_years)
     # Wariant portfelowy jest osobnym polem i nie zawiera części etatu.
     assert summary.min_monthly_portfolio is not None
     assert summary.min_monthly_portfolio < summary.min_monthly

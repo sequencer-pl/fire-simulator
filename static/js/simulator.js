@@ -733,7 +733,7 @@ function renderConfigView() {
     root.appendChild(configSection("Profile ryzyka — limity nowych wpłat", riskFields));
 
     const vehicleFields = [
-        configPercentField("wrapper_vehicles.broker.default_roi", "Maklerskie — ROI", USER_CONFIG.wrapper_vehicles?.broker?.default_roi ?? 0.05, "Domyślny realny zwrot (ROI) z samodzielnego inwestowania w akcje i ETF wewnątrz IKE, IKZE i OIPE."),
+        configPercentField("wrapper_vehicles.broker.default_roi", "Maklerskie — ROI", USER_CONFIG.wrapper_vehicles?.broker?.default_roi ?? 0.05, "Domyślny realny zwrot (ROI) z samodzielnego inwestowania w akcje i ETF wewnątrz IKE, IKZE i OIPE. Wpisz go już po opłatach ETF i prowizjach."),
         configPercentField("wrapper_vehicles.fund.default_roi", "Funduszowe — ROI", USER_CONFIG.wrapper_vehicles?.fund?.default_roi ?? 0.045, "Domyślny realny zwrot (ROI) funduszy i portfeli zarządzanych. Wpisz go już po opłatach za zarządzanie."),
         configPercentField("wrapper_vehicles.savings.default_roi", "Oszczędnościowe — ROI", USER_CONFIG.wrapper_vehicles?.savings?.default_roi ?? 0.018, "Domyślny realny zwrot (ROI) z lokat, obligacji i funduszy obligacji wewnątrz IKE, IKZE i OIPE."),
         configWrapperOptionsField("ike", "IKE — dostępne rodzaje", "Zaznacz rodzaje inwestycji, które chcesz dopuścić w IKE."),
@@ -759,8 +759,8 @@ function renderConfigView() {
         configPercentField("zus.contribution_rate", "Składka emerytalna", USER_CONFIG.zus.contribution_rate, "Część podstawy, która co miesiąc trafia na Twoje konto emerytalne w ZUS."),
         configPercentField("zus.ofe_rate", "Część składki do OFE", USER_CONFIG.zus.ofe_rate, "Część podstawy, która u członków OFE trafia do funduszu zamiast do ZUS."),
         configNumberField("zus.limit_base_annual", "Limit rocznej podstawy (30×)", USER_CONFIG.zus.limit_base_annual, "Roczna podstawa wymiaru składek (30× przeciętne wynagrodzenie; 0 = brak limitu)."),
-        configPercentField("zus.contribution_indexation", "Waloryzacja składek", USER_CONFIG.zus.contribution_indexation, "Roczna waloryzacja kapitału zgromadzonego w ZUS."),
-        configPercentField("zus.pension_indexation", "Waloryzacja świadczenia", USER_CONFIG.zus.pension_indexation, "Roczna waloryzacja wypłacanej emerytury."),
+        configPercentField("zus.contribution_indexation", "Waloryzacja składek", USER_CONFIG.zus.contribution_indexation, "Roczna waloryzacja kapitału zgromadzonego w ZUS, ponad inflację."),
+        configPercentField("zus.pension_indexation", "Waloryzacja świadczenia", USER_CONFIG.zus.pension_indexation, "Roczna waloryzacja wypłacanej emerytury, ponad inflację. Ustawowe minimum to inflacja plus 20% realnego wzrostu płac."),
         configNumberField("zus.retirement_age_f", "Wiek emerytalny — kobiety", USER_CONFIG.zus.retirement_age_f, "Powszechny wiek emerytalny kobiet (od 1.10.2017)."),
         configNumberField("zus.retirement_age_m", "Wiek emerytalny — mężczyźni", USER_CONFIG.zus.retirement_age_m, "Powszechny wiek emerytalny mężczyzn (od 1.10.2017)."),
         configNumberField("zus.min_pension", "Emerytura minimalna", USER_CONFIG.zus.min_pension, "Najniższa gwarantowana emerytura. Model jej nie dopłaca — tylko ostrzega, gdy emerytura z kapitału jest niższa."),
@@ -1051,7 +1051,7 @@ function renderAccountRulesCard(key, rules) {
     });
 
     const body = card.querySelector(".account-rules-body");
-    body.appendChild(configPercentField("accounts." + key + ".default_roi", "Domyślne ROI (realne)", rules.default_roi ?? 0.04, "Domyślny zwrot ponad inflację dla tego konta — w Asystencie i w nowej karcie konta w Symulatorze."));
+    body.appendChild(configPercentField("accounts." + key + ".default_roi", "Domyślne ROI (realne)", rules.default_roi ?? 0.04, "Domyślny zwrot ponad inflację i po opłatach dla tego konta — w Asystencie i w nowej karcie konta w Symulatorze."));
     body.appendChild(configSelect("accounts." + key + ".tax_model", "Model podatkowy", rules.tax_model, TAX_MODEL_LABELS, "Sposób opodatkowania wypłat z konta."));
     body.appendChild(configPercentField("accounts." + key + ".tax_rate", "Stawka ryczałtowa", rules.tax_rate, "Stawka podatku od wypłaty (od zysku albo od całości) od wieku z pola „Wiek zmiany zasad”."));
     body.appendChild(configSelect("accounts." + key + ".tax_basis", "Podstawa", rules.tax_basis, TAX_BASIS_LABELS, "Podstawa opodatkowania ryczałtem: zysk albo cała wypłata."));

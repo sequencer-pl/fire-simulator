@@ -49,6 +49,29 @@ Przykład lokaty: 5% realnie brutto, inflacja 2,5% → nominalnie ≈7,63%, po B
 Model jest deterministyczny: 6% średnio znaczy 6% co roku. Konsekwencje
 opisuje §14.
 
+**ROI po opłatach.** Model nie liczy opłat za zarządzanie (TER), prowizji ani
+spreadów walutowych, więc ROI podajesz już po nich. Domyślne wartości są
+celowo ostrożne — lepiej, żeby wynik pozytywnie zaskoczył:
+
+- akcje leżą poniżej długoterminowej historii światowych rynków (UBS Global
+  Investment Returns Yearbook 2026): dzisiejsze wyceny obniżają prognozy
+  instytucji na kolejne dekady, a zwrot inwestora liczącego w złotych obniża
+  realne umacnianie się PLN,
+- fundusze (IKE/IKZE/OIPE funduszowe) są niżej niż maklerskie ETF-y przez
+  wyższe opłaty; PPK i PPE także przez malejący z wiekiem udział akcji,
+- lokaty, OKI oszczędnościowe i rodzaj oszczędnościowy zakładają średnie
+  oprocentowanie, nie promocje; obligacje zostawiają zapas na obniżkę marży
+  obligacji indeksowanych,
+- nieruchomość rośnie wolno, bo czynsz w modelu nie uwzględnia pustostanów
+  ani remontów, a budynek się starzeje,
+- inflacja jest nieco powyżej celu NBP, bo w tym modelu wyższa inflacja
+  działa ostrożnie (Belka od nominalnego zysku, realnie malejące progi PIT).
+
+Pomiar (grudzień 2026, 3 profile, Asystent ścieżka 1, sugerowany podział
+wpłat): ROI akcji −0,5 pp obniża maksymalny budżet o 7–8%; cały pakiet
+ostrożniejszych założeń (akcje, fundusze, PPK, lokaty, inflacja, waloryzacja
+ZUS) o 11–13%, a emeryturę ZUS na koniec horyzontu o 21–24%.
+
 ## 3. Emerytura ZUS = kapitał ÷ ŚDTŻ
 
 Emerytura to zgromadzony kapitał (konto i subkonto łącznie) podzielony przez
@@ -131,6 +154,14 @@ i subkonta ZUS ani suwaka OFE — łączny wpływ jest poniżej rozrzutu założ
 Po przejściu na emeryturę świadczenie jest waloryzowane
 `zus.pension_indexation` (realnie).
 
+Ustawowo emerytura rośnie co roku o średnioroczną inflację (dla gospodarstw
+emerytów) zwiększoną o co najmniej 20% realnego wzrostu przeciętnego
+wynagrodzenia (art. 89 ustawy z 17.12.1998 o emeryturach i rentach z FUS).
+Domyślna realna waloryzacja świadczeń leży blisko tego minimum, a scenariusz
+bessy nie schodzi poniżej zera realnie. Waloryzacja kapitału w ZUS zależy od
+inflacji i wzrostu sumy składek; domyślnie jest niższa niż w ostatnich latach,
+bo kurczy się liczba pracujących.
+
 ### B2B (JDG)
 
 Przychód B2B to przychód z faktur plus osobne koszty miesięczne. Na ryczałcie
@@ -198,7 +229,8 @@ wrapperach, waloryzacja ZUS. Jeśli użytkownik zapisał własną konfigurację,
 scenariusze przesuwają jej wartości.
 
 - **Kryzys / bessa** — słaby rynek przez cały horyzont, nie jednorazowy krach:
-  akcje około zera realnie, wyższa inflacja, słabsza waloryzacja ZUS.
+  akcje około zera realnie, wyższa inflacja, słabsza waloryzacja ZUS
+  (emerytury nie poniżej inflacji, §8).
 - **Realne / bazowe** — ostrożne, długoterminowe założenia.
 - **Hossa / optymistyczne** — mocniejszy rynek, niższa inflacja, mocniejsza
   waloryzacja ZUS.
@@ -240,7 +272,8 @@ pasywnie z ostatnim znanym ROI (domyślnie `DEFAULT_ROI`).
 - Nie jest Monte Carlo.
 - Nie modeluje psychiki, nieprzewidzianych wydatków ani decyzji życiowych.
 - Nie sprawdza 5-letniego stażu wpłat IKE/IKZE.
-- Nie liczy prowizji, spreadów ani kosztów transakcyjnych.
+- Nie liczy prowizji, spreadów ani kosztów transakcyjnych — ROI podajesz po
+  nich (§2).
 - Nie gwarantuje, że ZUS, PPK/PPE, IKE/IKZE/OIPE i OKI będą działać tak samo
   za 20–30 lat.
 

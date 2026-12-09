@@ -267,8 +267,8 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   konto ma jeden dominujący rodzaj; mieszany rachunek modelujemy własnym ROI.
   Dostępne rodzaje ustawia Konfiguracja (OIPE domyślnie tylko Funduszowe).
 - **ZUS / wiek ZUS** — publiczna emerytura i wiek, od którego ją pobierasz.
-- **ROI** — średnioroczny zwrot przyjęty w symulacji; założenie scenariuszowe,
-  nie prognoza.
+- **ROI** — średnioroczny zwrot przyjęty w symulacji: ponad inflację, po
+  opłatach produktu, przed podatkiem. Założenie scenariuszowe, nie prognoza.
 - **Siła nabywcza** — wartość pieniądza w dzisiejszych cenach. Kwoty w planie
   są realne, bez przyszłej inflacji.
 - **Netto / „na rękę”** — kwota po podatkach i składkach. W UI mówimy „na rękę”,

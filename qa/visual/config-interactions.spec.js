@@ -47,13 +47,14 @@ test("pole jest edytowalne od razu, zmiana przełącza preset na Własną, przyw
     const badge = section(page, "Skala podatkowa").locator(".config-section-modified");
 
     await expect(input).toBeVisible();
-    await expect(input).toHaveValue("2.5");
+    await expect(input).not.toHaveValue("");
+    const presetValue = await input.inputValue();
     await expect(f.locator(".config-edit-btn")).toHaveCount(0);
     await expect(indicator).toBeHidden();
     await expect(restore).toBeDisabled();
     await expect(badge).toBeHidden();
 
-    await input.fill("3.5");
+    await input.fill(String(Number(presetValue) + 1));
     await expect(indicator).toBeVisible();
     await expect(f).toHaveClass(/has-override/);
     await expect(restore).toBeEnabled();
@@ -62,7 +63,7 @@ test("pole jest edytowalne od razu, zmiana przełącza preset na Własną, przyw
     await expect(page.locator("#presetSelect option:checked")).toHaveText("Własna konfiguracja");
 
     await restore.click();
-    await expect(input).toHaveValue("2.5");
+    await expect(input).toHaveValue(presetValue);
     await expect(indicator).toBeHidden();
     await expect(restore).toBeDisabled();
     await expect(badge).toBeHidden();

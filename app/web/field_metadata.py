@@ -169,7 +169,7 @@ FIELD_HINTS = {
     ),
 }
 
-_ROI_REAL = "Średni roczny zwrot ponad inflację"
+_ROI_REAL = "Średni roczny zwrot ponad inflację i po opłatach"
 
 
 def _roi_wrapper_hint(account: str) -> str:

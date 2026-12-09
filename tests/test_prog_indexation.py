@@ -52,7 +52,7 @@ def test_scale_kwargs_deflates_thresholds_but_not_rates():
     assert kw["rate_middle"] == 0.24
     assert kw["rate_upper"] == 0.32
     assert cfg.solidarity_levy_threshold_at(10) == pytest.approx(1_000_000 * f)
-    assert cfg.deductible_costs_at(10) == pytest.approx(3600 * f)
+    assert cfg.deductible_costs_at(10) == pytest.approx(cfg.deductible_costs * f)
 
 
 def test_scale_kwargs_year_zero_unchanged():
@@ -91,18 +91,20 @@ def test_default_config_uses_real_threshold_indexation():
 def test_bear_scenario_reproduces_expected_market_assumptions():
     cfg = default_config()
     bear = apply_scenario_modifier(cfg, cfg.scenarios.bear)
-    assert bear.inflation == pytest.approx(0.035)
+    assert bear.inflation == pytest.approx(0.04)
     # Indeksacja progów to założenie fiskalne — scenariusz rynkowy jej nie zmienia.
     assert bear.threshold_indexation == pytest.approx(cfg.threshold_indexation)
     bull = apply_scenario_modifier(cfg, cfg.scenarios.bull)
     assert bull.threshold_indexation == pytest.approx(cfg.threshold_indexation)
-    assert bear.accounts["broker"].default_roi == pytest.approx(0.0)
+    assert bear.accounts["broker"].default_roi == pytest.approx(-0.005)
     assert bear.accounts["crypto"].default_roi == pytest.approx(-0.08)
+    # Ustawa gwarantuje emerytom co najmniej inflację (art. 89 ustawy o FUS).
+    assert bear.zus.pension_indexation == pytest.approx(0.0)
     assert bear.accounts["bonds"].default_roi == pytest.approx(0.005)
-    assert bear.accounts["deposit"].default_roi == pytest.approx(0.0)
-    assert bear.accounts["ppk"].default_roi == pytest.approx(0.005)
-    assert bear.wrapper_vehicles["broker"].default_roi == pytest.approx(0.0)
-    assert bear.wrapper_vehicles["fund"].default_roi == pytest.approx(0.005)
+    assert bear.accounts["deposit"].default_roi == pytest.approx(-0.005)
+    assert bear.accounts["ppk"].default_roi == pytest.approx(0.0)
+    assert bear.wrapper_vehicles["broker"].default_roi == pytest.approx(-0.005)
+    assert bear.wrapper_vehicles["fund"].default_roi == pytest.approx(-0.005)
 
 
 def test_real_default_sits_between_bear_and_bull():

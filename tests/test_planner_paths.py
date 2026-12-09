@@ -362,7 +362,7 @@ def test_wizard_market_overlay_keeps_saved_structural_config():
     data = P.build_stages(a)
     assert data.config.tax_free_amount == pytest.approx(12_345)
     assert data.config.zus.contribution_indexation == pytest.approx(0.01)
-    assert data.config.inflation == pytest.approx(0.035)
+    assert data.config.inflation == pytest.approx(base.inflation + 0.01)
 
 
 def test_path3_finds_earliest_fire_age():

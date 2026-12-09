@@ -27,11 +27,11 @@ BASE = dict(
 
 def test_net_from_gross_8000():
     # 8000 − ZUS 13,71% − zdrowotna 9% − PIT 12% (z KUP i kwotą wolną)
-    assert net_from_gross(8_000, CFG) == pytest.approx(5_789.53, abs=0.02)
+    assert net_from_gross(8_000, CFG) == pytest.approx(5_783.53, abs=0.02)
 
 
 def test_net_from_gross_12000():
-    assert net_from_gross(12_000, CFG) == pytest.approx(8_505.33, abs=0.02)
+    assert net_from_gross(12_000, CFG) == pytest.approx(8_489.33, abs=0.02)
 
 
 def test_net_from_gross_zero():
@@ -40,7 +40,7 @@ def test_net_from_gross_zero():
 
 
 def test_net_from_gross_with_ppk():
-    assert net_from_gross(8_000, CFG, ppk_pct=0.02) == pytest.approx(5_629.53, abs=0.02)
+    assert net_from_gross(8_000, CFG, ppk_pct=0.02) == pytest.approx(5_623.53, abs=0.02)
 
 
 @pytest.mark.parametrize("gross", [3_000, 8_000, 12_000, 25_000, 80_000])
@@ -69,18 +69,18 @@ def test_salary_endpoint_gross(client):
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["gross_monthly"] == pytest.approx(8_000)
-    assert body["net_monthly"] == pytest.approx(5_789.53, abs=0.02)
+    assert body["net_monthly"] == pytest.approx(5_783.53, abs=0.02)
 
 
 def test_salary_endpoint_net(client):
     resp = client.post(
         "/api/wizard/salary",
-        json={"salary_mode": "net", "amount": 5_789.53, "employment": "employee"},
+        json={"salary_mode": "net", "amount": 5_783.53, "employment": "employee"},
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["gross_monthly"] == pytest.approx(8_000, abs=0.05)
-    assert body["net_monthly"] == pytest.approx(5_789.53, abs=0.05)
+    assert body["net_monthly"] == pytest.approx(5_783.53, abs=0.05)
 
 
 def test_salary_endpoint_ppk(client):
@@ -94,7 +94,7 @@ def test_salary_endpoint_ppk(client):
         },
     )
     assert resp.status_code == 200, resp.text
-    assert resp.json()["net_monthly"] == pytest.approx(5_629.53, abs=0.02)
+    assert resp.json()["net_monthly"] == pytest.approx(5_623.53, abs=0.02)
 
 
 @pytest.mark.slow
@@ -102,17 +102,17 @@ def test_planner_net_salary_mode_matches_gross():
     gross_plan = plan(1, WizardAnswers(**BASE, gross_monthly=8_000), scenarios=False)
     net_plan = plan(
         1,
-        WizardAnswers(**BASE, gross_monthly=5_789.53, salary_mode="net"),
+        WizardAnswers(**BASE, gross_monthly=5_783.53, salary_mode="net"),
         scenarios=False,
     )
     assert net_plan.input.monthly_gross == pytest.approx(gross_plan.input.monthly_gross, rel=1e-3)
-    assert net_plan.net_monthly == pytest.approx(5_789.53, abs=0.1)
+    assert net_plan.net_monthly == pytest.approx(5_783.53, abs=0.1)
 
 
 @pytest.mark.slow
 def test_planner_net_monthly_includes_ppk():
     result = plan(1, WizardAnswers(**BASE, gross_monthly=8_000, use_ppk=True), scenarios=False)
-    assert result.net_monthly == pytest.approx(5_629.53, abs=0.1)
+    assert result.net_monthly == pytest.approx(5_623.53, abs=0.1)
 
 
 B2B_TAX_FORMS = [

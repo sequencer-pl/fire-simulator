@@ -105,11 +105,11 @@ class Limits(BaseModel):
 def default_account_rules() -> dict[str, AccountRules]:
     return {
         "broker": AccountRules(
-            tax_model="flat", tax_rate=0.19, risk_class="market", default_roi=0.035
+            tax_model="flat", tax_rate=0.19, risk_class="market", default_roi=0.03
         ),
         "crypto": AccountRules(tax_model="flat", tax_rate=0.19, risk_class="high", default_roi=0.0),
         "deposit": AccountRules(
-            tax_model="flat", tax_rate=0.19, tax_periodic=True, risk_class="safe", default_roi=0.01
+            tax_model="flat", tax_rate=0.19, tax_periodic=True, risk_class="safe", default_roi=0.005
         ),
         "bonds": AccountRules(
             tax_model="flat", tax_rate=0.19, risk_class="safe", default_roi=0.015
@@ -124,7 +124,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             early_tax_rate=0.19,
             early_tax_basis="gains",
             risk_class="wrapper",
-            default_roi=0.035,
+            default_roi=0.03,
         ),
         "ikze": AccountRules(
             tax_model="flat",
@@ -133,7 +133,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             min_withdrawal_age=65,
             early_tax_model="scale",
             risk_class="wrapper",
-            default_roi=0.035,
+            default_roi=0.03,
         ),
         "ppk": AccountRules(
             tax_model="none",
@@ -142,7 +142,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             early_tax_rate=0.19,
             early_tax_basis="gains",
             risk_class="wrapper",
-            default_roi=0.03,
+            default_roi=0.025,
         ),
         "ppe": AccountRules(
             tax_model="none",
@@ -151,7 +151,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             early_tax_rate=0.19,
             early_tax_basis="gains",
             risk_class="wrapper",
-            default_roi=0.03,
+            default_roi=0.025,
         ),
         "oipe": AccountRules(
             tax_model="flat",
@@ -162,7 +162,7 @@ def default_account_rules() -> dict[str, AccountRules]:
             early_tax_rate=0.19,
             early_tax_basis="gains",
             risk_class="wrapper",
-            default_roi=0.035,
+            default_roi=0.03,
         ),
         "oki_inw": AccountRules(
             tax_model="assets",
@@ -178,10 +178,10 @@ def default_account_rules() -> dict[str, AccountRules]:
             asset_group="oki",
             asset_class="savings",
             risk_class="safe",
-            default_roi=0.01,
+            default_roi=0.005,
         ),
         "zus": AccountRules(tax_model="scale", risk_class="wrapper", default_roi=0.03),
-        "real_estate": AccountRules(tax_model="none", risk_class="illiquid", default_roi=0.01),
+        "real_estate": AccountRules(tax_model="none", risk_class="illiquid", default_roi=0.005),
     }
 
 
@@ -203,11 +203,12 @@ class ZusConfig(BaseModel):
     ofe_rate: float = 0.0292
     # 30 × 9,420 (average salary used for 2026 IKE/IKZE/OIPE limits).
     limit_base_annual: float = 282_600
-    contribution_indexation: float = 0.02
-    pension_indexation: float = 0.01
+    contribution_indexation: float = 0.015
+    # Statutory minimum: prices + 20% of real wage growth (FUS Act, art. 89).
+    pension_indexation: float = 0.005
     retirement_age_f: int = 60
     retirement_age_m: int = 65
-    min_pension: float = 2_000
+    min_pension: float = 1_978.49
     b2b_base_monthly: float = 5_652.0
 
 
@@ -357,9 +358,9 @@ WRAPPER_VEHICLE_KEYS = ("broker", "fund", "savings")
 
 def default_wrapper_vehicles() -> dict[str, WrapperVehicle]:
     return {
-        "broker": WrapperVehicle(label="Maklerskie", risk_class="market", default_roi=0.035),
-        "fund": WrapperVehicle(label="Funduszowe", risk_class="market", default_roi=0.03),
-        "savings": WrapperVehicle(label="Oszczędnościowe", risk_class="safe", default_roi=0.01),
+        "broker": WrapperVehicle(label="Maklerskie", risk_class="market", default_roi=0.03),
+        "fund": WrapperVehicle(label="Funduszowe", risk_class="market", default_roi=0.02),
+        "savings": WrapperVehicle(label="Oszczędnościowe", risk_class="safe", default_roi=0.005),
     }
 
 
@@ -397,7 +398,8 @@ def default_scenarios() -> ScenarioConfig:
             label="Kryzys / bessa",
             inflation_delta=0.010,
             zus_contribution_indexation_delta=-0.010,
-            zus_pension_indexation_delta=-0.010,
+            # Down to 0% real, not below: pensions get at least prices (art. 89).
+            zus_pension_indexation_delta=-0.005,
             account_roi_deltas={
                 "broker": -0.035,
                 "ike": -0.035,
@@ -419,7 +421,7 @@ def default_scenarios() -> ScenarioConfig:
             label="Hossa / optymistyczne",
             inflation_delta=-0.010,
             zus_contribution_indexation_delta=0.005,
-            zus_pension_indexation_delta=0.010,
+            zus_pension_indexation_delta=0.005,
             account_roi_deltas={
                 "broker": 0.030,
                 "ike": 0.030,
@@ -458,8 +460,9 @@ class TaxConfig(BaseModel):
     health_rate: float = 0.09
     # Income cap for 50% author costs (120k in 2026 and 2027; 130k manual only).
     author_costs_limit: float = 120_000
-    deductible_costs: float = 3600.0
-    inflation: float = 0.025
+    # Standard employee costs (PIT Act, art. 22(2)(1)): 250 PLN a month.
+    deductible_costs: float = 3000.0
+    inflation: float = 0.03
     # Nominal indexation of PIT thresholds (tax-free amount, thresholds, KUP,
     # levy threshold). None = indexed with inflation (constant in real terms);
     # 0.0 = frozen nominally, so they shrink in real terms by inflation.
