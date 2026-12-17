@@ -111,6 +111,18 @@ async def wizard(request: Request) -> Response:
     )
 
 
+@router.get("/help", response_class=HTMLResponse)
+async def help_page(request: Request) -> Response:
+    """Where to find the numbers the wizard asks for."""
+    return templates.TemplateResponse(
+        request,
+        "help.html",
+        {
+            "version": _asset_version(),
+        },
+    )
+
+
 # --- Simulation API (existing) ---
 
 

@@ -84,6 +84,27 @@
     padding: 0 var(--sp-6);
 }
 
+.ln-help-link {
+    margin-top: var(--sp-4);
+    color: var(--text-3);
+    font-size: var(--fs-sm);
+}
+
+.ln-help-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    font-weight: 600;
+}
+
+.ln-help-link .icon {
+    width: 14px;
+    height: 14px;
+    transition: transform var(--t-fast);
+}
+
+.ln-help-link a:hover .icon { transform: translateX(2px); }
+
 .ln-cta .icon { transition: transform var(--t-fast); }
 .ln-cta:hover .icon { transform: translateX(3px); }
 

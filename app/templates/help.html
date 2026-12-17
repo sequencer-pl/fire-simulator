@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}FIRE Simulator — Skąd wziąć dane{% endblock %}
+{% block subtitle %}Skąd wziąć dane do planu{% endblock %}
+{% block section %}pomoc{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/static/css/help.css?v={{ version }}">{% endblock %}
+{% block content %}
+<div class="help">
+    <div class="page-head help-head">
+        <div>
+            <h2 class="page-title">Skąd wziąć dane do planu</h2>
+            <p class="page-lead">Asystent pyta o kilka kwot, które masz w ZUS, OFE i w pracy. Tu jest, gdzie je znaleźć.</p>
+        </div>
+        <div class="btn-row help-head-actions">
+            <a href="/wizard" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>Wróć do Asystenta</a>
+        </div>
+    </div>
+
+    <div class="card-inset help-note">
+        <span class="icon-badge" data-icon="info" aria-hidden="true"></span>
+        <p><strong>Nie musisz mieć wszystkiego pod ręką.</strong> Kwotę z ZUS możesz zostawić jako „Nie znam”, a puste konta pominąć — policzymy szacunek. Potrzebujemy tylko kwot, nie numerów kont ani haseł.</p>
+    </div>
+
+    <nav class="help-toc" aria-label="Przejdź do danych">
+        <a class="help-toc-link" href="#zus"><span data-icon="zus" aria-hidden="true"></span>ZUS</a>
+        <a class="help-toc-link" href="#ofe"><span data-icon="chart" aria-hidden="true"></span>OFE</a>
+        <a class="help-toc-link" href="#ppk"><span data-icon="ppk" aria-hidden="true"></span>PPK</a>
+        <a class="help-toc-link" href="#ppe"><span data-icon="ppe" aria-hidden="true"></span>PPE</a>
+        <a class="help-toc-link" href="#ike"><span data-icon="ike" aria-hidden="true"></span>IKE</a>
+        <a class="help-toc-link" href="#ikze"><span data-icon="ikze" aria-hidden="true"></span>IKZE</a>
+        <a class="help-toc-link" href="#oipe"><span data-icon="oipe" aria-hidden="true"></span>OIPE</a>
+    </nav>
+
+    <div class="help-list">
+        <!-- Źródła sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.
+             Po zmianie portalu lub regulaminu zaktualizuj kroki i datę niżej. -->
+        <section id="zus" class="card help-card">
+            <div class="help-card-head">
+                <span class="icon-badge is-lg" data-icon="zus" aria-hidden="true"></span>
+                <div>
+                    <h3 class="help-card-title">ZUS — Twoja emerytura</h3>
+                    <p class="help-card-where">W Asystencie: kapitał w ZUS (konto + subkonto)</p>
+                </div>
+            </div>
+            <p class="help-text">ZUS zapisuje Twoje pieniądze w dwóch miejscach: na koncie i subkoncie. Do planu potrzebujesz ich sumy — w dokumencie jest gotowa.</p>
+            <ol class="help-steps">
+                <li>Na komputerze: <a href="https://www.zus.pl/ezus/logowanie?jezyk=pl" target="_blank" rel="noopener">zaloguj się do eZUS</a> → <strong>Panel ubezpieczonego</strong> → <strong>Informacje o stanie konta</strong> → najnowsza informacja. Poszukaj „Suma kwot na koncie i subkoncie”.</li>
+                <li>W telefonie: <a href="https://www.zus.pl/mzus" target="_blank" rel="noopener">mZUS</a> → <strong>Ubezpieczenia i składki</strong> → <strong>Twoja informacja o stanie konta w ZUS</strong> → <strong>Pokaż PDF</strong>.</li>
+            </ol>
+            <p class="help-hint">Nie masz konta w eZUS? <a href="https://www.zus.pl/ezus/rejestracja?jezyk=pl" target="_blank" rel="noopener">Załóż je online</a> przez login.gov.pl (np. Profilem Zaufanym lub mObywatelem). eZUS to dawna PUE ZUS — to samo konto.</p>
+        </section>
+
+        <section id="ofe" class="card help-card">
+            <div class="help-card-head">
+                <span class="icon-badge is-lg" data-icon="chart" aria-hidden="true"></span>
+                <div>
+                    <h3 class="help-card-title">OFE — fundusz emerytalny</h3>
+                    <p class="help-card-where">W Asystencie: czy należysz do OFE i kapitał w OFE</p>
+                </div>
+            </div>
+            <p class="help-text">OFE to fundusz, do którego część Twoich składek emerytalnych mogła trafiać. Nie każdy ma OFE.</p>
+            <ol class="help-steps">
+                <li>Sprawdź, czy należysz: w <a href="https://www.zus.pl/ezus/logowanie?jezyk=pl" target="_blank" rel="noopener">eZUS</a> wybierz <strong>Panel ubezpieczonego</strong> → <strong>OFE</strong> → <strong>Członkostwo w OFE</strong>. Zobaczysz tam nazwę funduszu.</li>
+                <li>Saldo sprawdzisz na stronie swojego OFE albo na ostatnim wyciągu. eZUS pokazuje tylko składki przekazane do OFE, nie aktualne saldo.</li>
+            </ol>
+            <p class="help-hint">Nie wiesz, gdzie się zalogować? <a href="https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/pte_ofe_podmioty" target="_blank" rel="noopener">Lista OFE i ich stron (KNF)</a>. Nie ma Cię w OFE? Wybierz w Asystencie „Nie”.</p>
+        </section>
+
+        <div class="help-grid is-two">
+            <section id="ppk" class="card help-card">
+                <div class="help-card-head">
+                    <span class="icon-badge is-lg" data-icon="ppk" aria-hidden="true"></span>
+                    <div>
+                        <h3 class="help-card-title">PPK — program w pracy</h3>
+                        <p class="help-card-where">W Asystencie: saldo PPK</p>
+                    </div>
+                </div>
+                <p class="help-text">PPK to program, w którym pracodawca i państwo dokładają do Twoich wpłat. Konto zostaje po zmianie pracy.</p>
+                <p class="help-text">Zaloguj się do <a href="https://rachunek.mojeppk.pl/auth/login" target="_blank" rel="noopener">MojePPK</a> Profilem Zaufanym albo kontem w serwisie. Zobaczysz łączną kwotę wszystkich swoich rachunków PPK — także z byłych prac.</p>
+                <p class="help-hint">Nie wiesz, czy masz PPK? Sprawdź listę płac albo zapytaj kadry.</p>
+            </section>
+
+            <section id="ppe" class="card help-card">
+                <div class="help-card-head">
+                    <span class="icon-badge is-lg" data-icon="ppe" aria-hidden="true"></span>
+                    <div>
+                        <h3 class="help-card-title">PPE — drugi program w pracy</h3>
+                        <p class="help-card-where">W Asystencie: saldo PPE</p>
+                    </div>
+                </div>
+                <p class="help-text">PPE to program, który prowadzi pracodawca. Zwykle wpłaca do niego pracodawca, a Ty możesz dopłacać.</p>
+                <p class="help-text">Saldo poda Ci dział kadr lub instytucja, która prowadzi program (bank, fundusz, ubezpieczyciel). Nie ma wspólnego serwisu jak MojePPK.</p>
+                <p class="help-hint">Nie wiesz, kto prowadzi program? Sprawdź w <a href="https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/PPE" target="_blank" rel="noopener">rejestrze PPE (KNF)</a>.</p>
+            </section>
+        </div>
+
+        <div class="help-grid is-three">
+            <section id="ike" class="card help-card">
+                <div class="help-card-head">
+                    <span class="icon-badge is-lg" data-icon="ike" aria-hidden="true"></span>
+                    <div>
+                        <h3 class="help-card-title">IKE — Twoje konto emerytalne</h3>
+                        <p class="help-card-where">W Asystencie: saldo IKE</p>
+                    </div>
+                </div>
+                <p class="help-text">IKE to prywatne konto emerytalne. Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej.</p>
+                <p class="help-text">Saldo sprawdzisz w serwisie instytucji, która prowadzi konto, albo na ostatnim wyciągu.</p>
+            </section>
+
+            <section id="ikze" class="card help-card">
+                <div class="help-card-head">
+                    <span class="icon-badge is-lg" data-icon="ikze" aria-hidden="true"></span>
+                    <div>
+                        <h3 class="help-card-title">IKZE — konto z ulgą podatkową</h3>
+                        <p class="help-card-where">W Asystencie: saldo IKZE</p>
+                    </div>
+                </div>
+                <p class="help-text">IKZE to prywatne konto emerytalne z ulgą podatkową. Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej.</p>
+                <p class="help-text">Saldo sprawdzisz w serwisie instytucji, która prowadzi konto, albo na ostatnim wyciągu.</p>
+            </section>
+
+            <section id="oipe" class="card help-card">
+                <div class="help-card-head">
+                    <span class="icon-badge is-lg" data-icon="oipe" aria-hidden="true"></span>
+                    <div>
+                        <h3 class="help-card-title">OIPE — europejskie konto emerytalne</h3>
+                        <p class="help-card-where">W Asystencie: saldo OIPE</p>
+                    </div>
+                </div>
+                <p class="help-text">OIPE to europejskie konto emerytalne. Zakładasz je sam — masz je tylko wtedy, jeśli je otworzyłeś.</p>
+                <p class="help-text">Saldo sprawdzisz w serwisie instytucji, która prowadzi konto, albo na ostatnim wyciągu.</p>
+            </section>
+        </div>
+
+        <p class="help-hint help-hint-block">Nie masz któregoś z kont IKE, IKZE lub OIPE? Pomiń je — nie musisz nic wpisywać.</p>
+    </div>
+
+    <footer class="help-footer">
+        <p>Sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
+        <a href="/wizard" class="btn btn-primary btn-sm">Wróć do Asystenta<span data-icon="arrow" aria-hidden="true"></span></a>
+    </footer>
+</div>
+{% endblock %}
+{% block scripts %}
+    <script src="/static/js/help.js?v={{ version }}"></script>
+{% endblock %}

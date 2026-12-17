@@ -696,7 +696,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "step": 1000,
                         "hint": (
                             "Kapitał na koncie i subkoncie ZUS "
-                            "(sprawdzisz na PUE ZUS albo w mObywatelu)."
+                            "(sprawdzisz w eZUS albo w aplikacji mZUS)."
                         ),
                     },
                     "starting_balance_ofe": {

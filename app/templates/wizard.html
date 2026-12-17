@@ -173,6 +173,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span></span></span>
                 </span>
             </h3>
+            <p class="field-hint wz-data-help">Nie wiesz, czy masz PPK lub PPE? <a href="/help#ppk">Sprawdź w pomocy</a>.</p>
             <div class="wz-payroll-grid">
                 <div class="wz-payroll-program">
                     <span class="field-label-lg">PPK</span>
@@ -366,9 +367,10 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz na PUE ZUS („Informacja o stanie konta”) albo w mObywatelu.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz w eZUS („Informacja o stanie konta”) albo w aplikacji mZUS.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span></span></span>
                 </span>
             </h3>
+            <p class="field-hint wz-data-help">Nie wiesz, skąd wziąć kwotę? <a href="/help#zus">Sprawdź w pomocy</a>.</p>
             <div class="segmented is-auto is-yesno">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę</label>
@@ -394,9 +396,10 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy należysz do OFE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span><span class="tt-p">Nie wiesz, czy należysz do OFE? Sprawdź w eZUS w zakładce „Członkostwo w OFE”.</span></span></span>
                 </span>
             </h3>
+            <p class="field-hint wz-data-help">Nie wiesz, czy masz OFE? <a href="/help#ofe">Sprawdź w pomocy</a>.</p>
             <div class="segmented is-auto is-yesno">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak</label>
@@ -520,6 +523,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span></span></span>
                 </span>
             </h3>
+            <p class="field-hint wz-data-help">Skąd wziąć saldo? <a href="/help#ike">IKE</a> · <a href="/help#ikze">IKZE</a> · <a href="/help#oipe">OIPE</a></p>
             <div class="pill-grid" id="wzSheltersPicker"></div>
             <div class="wz-capital-grid wz-cap-list" id="wzSheltersList"></div>
         </div>
@@ -632,6 +636,7 @@
                     <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span></span>
                 </span>
             </h3>
+            <p class="field-hint wz-data-help">Skąd wziąć saldo? <a href="/help#ppk">PPK</a> · <a href="/help#ppe">PPE</a></p>
             <div class="wz-grid">
                 <div class="field wz-field-block" id="wzPpkBalanceField">
                     <label class="field-label-lg" for="wzPpkBalance">Saldo PPK (z obecnej lub byłej pracy, zł)</label>

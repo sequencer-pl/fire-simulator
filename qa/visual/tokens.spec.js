@@ -38,21 +38,21 @@ test("wkłady i kontrolki = --surface-2", async ({ page }) => {
 });
 
 test("brak kolorów poza tokens.css i brak emoji w JS", async ({ request }) => {
-    const files = ["base.css", "components.css", "landing.css", "library.css", "sim.css", "wizard.css"];
+    const files = ["base.css", "components.css", "landing.css", "library.css", "sim.css", "wizard.css", "help.css"];
     for (const f of files) {
         const css = await (await request.get(`/static/css/${f}`)).text();
         const stripped = css.replace(/url\("data:[^"]*"\)/g, "");
         expect(stripped, `${f}: kolor hex poza tokens.css`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
         expect(stripped, `${f}: rgba() poza tokens.css`).not.toMatch(/rgba?\(/);
     }
-    for (const f of ["sim-metadata.js", "sim-stages.js", "sim-cards.js", "wizard-state.js", "wizard-steps.js", "wizard-answers.js", "wizard-allocation.js", "wizard-plan.js", "wizard.js", "simulator.js", "compare.js"]) {
+    for (const f of ["sim-metadata.js", "sim-stages.js", "sim-cards.js", "wizard-state.js", "wizard-steps.js", "wizard-answers.js", "wizard-allocation.js", "wizard-plan.js", "wizard.js", "simulator.js", "compare.js", "help.js"]) {
         const js = await (await request.get(`/static/js/${f}`)).text();
         expect(js, `${f}: emoji w kodzie UI`).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
     }
 });
 
 test("rozmiary fontu tylko z tokenów (min 12 px)", async ({ request }) => {
-    const files = ["base.css", "components.css", "landing.css", "library.css", "sim.css", "wizard.css"];
+    const files = ["base.css", "components.css", "landing.css", "library.css", "sim.css", "wizard.css", "help.css"];
     for (const f of files) {
         const css = await (await request.get(`/static/css/${f}`)).text();
         const sizes = [...css.matchAll(/font-size:\s*([0-9.]+)(rem|px)/g)].map((m) => (m[2] === "px" ? Number(m[1]) : Number(m[1]) * 16));

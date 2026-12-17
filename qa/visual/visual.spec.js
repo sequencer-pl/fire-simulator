@@ -7,6 +7,7 @@ const PAGES = [
     "/sim?view=config",
     "/wizard",
     "/compare",
+    "/help",
 ];
 
 for (const path of PAGES) {

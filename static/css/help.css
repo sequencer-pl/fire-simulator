@@ -1,0 +1,209 @@
+/* help.css — Skąd wziąć dane do planu. Układ strony; klocki z components.css,
+   kolory i odstępy z tokens.css. */
+
+.help {
+    display: grid;
+    gap: var(--sp-5);
+    max-width: 960px;
+    margin: 0 auto;
+    padding-bottom: var(--sp-8);
+}
+
+.help-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    margin-bottom: 0;
+}
+
+.help-head .page-lead {
+    max-width: 56ch;
+    margin-top: var(--sp-2);
+}
+
+.help-head-actions { margin-top: var(--sp-1); }
+
+.help-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+}
+
+.help-note p {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+}
+
+.help-note strong {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.help-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+}
+
+.help-toc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: var(--control-h-sm);
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color var(--t-fast), background var(--t-fast);
+}
+
+.help-toc-link .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--primary-text);
+}
+
+.help-toc-link:hover {
+    border-color: var(--primary-line);
+    background: var(--primary-tint);
+    text-decoration: none;
+}
+
+.help-list {
+    display: grid;
+    gap: var(--sp-4);
+}
+
+.help-grid {
+    display: grid;
+    gap: var(--sp-4);
+}
+
+.help-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.help-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.help-card { scroll-margin-top: var(--sp-4); }
+
+.help-card:target { border-color: var(--primary-line); }
+
+.help-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-3);
+}
+
+.help-card-title {
+    margin: 0;
+    font-size: var(--fs-lg);
+    line-height: 1.25;
+}
+
+.help-card-where {
+    margin-top: 2px;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+}
+
+.help-text,
+.help-steps li,
+.help-hint {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+}
+
+.help-text strong,
+.help-steps strong {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.help-card p + p,
+.help-card p + .help-steps,
+.help-card .help-steps + p {
+    margin-top: var(--sp-3);
+}
+
+.help-steps {
+    display: grid;
+    gap: var(--sp-2);
+    margin: var(--sp-3) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: help-step;
+}
+
+.help-steps li {
+    position: relative;
+    padding-left: 28px;
+    counter-increment: help-step;
+}
+
+.help-steps li::before {
+    content: counter(help-step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--r-pill);
+    background: var(--primary-soft);
+    color: var(--primary-text);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.help-hint { color: var(--text-3); }
+
+.help-hint-block { margin-top: 0; }
+
+.help-text a,
+.help-steps a,
+.help-hint a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.help-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border);
+}
+
+.help-footer p {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+}
+
+@media (max-width: 900px) {
+    .help-grid.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .help-grid.is-two,
+    .help-grid.is-three { grid-template-columns: minmax(0, 1fr); }
+
+    .help-card { padding: var(--sp-4); }
+
+    .help-footer .btn { width: 100%; }
+}
