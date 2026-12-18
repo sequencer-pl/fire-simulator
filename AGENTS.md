@@ -209,12 +209,16 @@ reguła w dwóch ścieżkach, wartości z `config.py` powtórzone w copy UI.
 ## 7. UI
 
 Zasady wyglądu, komponenty, wzorce interakcji, dostępność i słowniczek są
-w `DESIGN.md` — czytaj go przed każdą zmianą UI. Trzy reguły, które łamie się
-najczęściej:
+w `DESIGN.md` — czytaj go przed każdą zmianą UI. Cztery reguły, które łamie
+się najczęściej:
 
 - widoczny tekst jest krótki; mechanika i wyliczenia idą do `.tip`,
 - tylko istniejące komponenty i tokeny, bez nowych kolorów i rozmiarów,
-- copy zgodne ze słowniczkiem (DESIGN §7), bez synonimów.
+- copy zgodne ze słowniczkiem (DESIGN §7), bez synonimów,
+- **precyzja zdania.** Każde zdanie ma mieć jasny podmiot i orzeczenie. Nie
+  skracaj do konstrukcji, w których trzeba się domyślać, co istnieje, kto co
+  robi albo gdzie. Krótki tekst to nie urwane zdanie: jeśli notatka nie mówi
+  wprost, co jest i gdzie, przepisz ją na pełne zdanie.
 
 ## 8. Źródła prawdy
 
