@@ -209,7 +209,7 @@ reguła w dwóch ścieżkach, wartości z `config.py` powtórzone w copy UI.
 ## 7. UI
 
 Zasady wyglądu, komponenty, wzorce interakcji, dostępność i słowniczek są
-w `DESIGN.md` — czytaj go przed każdą zmianą UI. Cztery reguły, które łamie
+w `DESIGN.md` — czytaj go przed każdą zmianą UI. Pięć reguł, które łamie
 się najczęściej:
 
 - widoczny tekst jest krótki; mechanika i wyliczenia idą do `.tip`,
@@ -219,6 +219,12 @@ się najczęściej:
   skracaj do konstrukcji, w których trzeba się domyślać, co istnieje, kto co
   robi albo gdzie. Krótki tekst to nie urwane zdanie: jeśli notatka nie mówi
   wprost, co jest i gdzie, przepisz ją na pełne zdanie.
+- **sprawczość.** Czynność wykonuje człowiek albo instytucja, która naprawdę
+  może ją wykonać — nie przedmiot, pieniądze ani parametr. Zamiast „pensja
+  wyznacza składki” pisz „od pensji liczymy składki”; zamiast „portfel
+  wypłaca” — „wypłacasz z portfela”. Plan i Asystent mogą liczyć i doliczać,
+  ZUS wypłaca, pracodawca i państwo dopłacają. Relacje opisuj przez „zależy
+  od” albo „na podstawie X liczymy Y”.
 
 ## 8. Źródła prawdy
 

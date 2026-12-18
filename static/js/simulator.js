@@ -1060,7 +1060,7 @@ function renderAccountRulesCard(key, rules) {
     body.appendChild(configNumberField("accounts." + key + ".min_withdrawal_age", "Wiek zmiany zasad", rules.min_withdrawal_age, "Od tego wieku obowiązuje stawka ryczałtowa konta. Wcześniej — zasady „przed wiekiem”."));
     body.appendChild(configSelect("accounts." + key + ".early_tax_model", "Model przed wiekiem", rules.early_tax_model, TAX_MODEL_LABELS, "Jak opodatkowane są wypłaty przed wiekiem zmiany zasad (np. IKZE: skala PIT)."));
     body.appendChild(configPercentField("accounts." + key + ".early_tax_rate", "Stawka przed wiekiem", rules.early_tax_rate, "Stawka podatku przed wiekiem zmiany zasad."));
-    body.appendChild(configNumberField("accounts." + key + ".asset_exemption", "Próg zwolnienia aktywów", rules.asset_exemption, "Do tej kwoty konto nie płaci corocznego podatku od wartości aktywów."));
+    body.appendChild(configNumberField("accounts." + key + ".asset_exemption", "Próg zwolnienia aktywów", rules.asset_exemption, "Do tej kwoty nie płacisz corocznego podatku od wartości aktywów na koncie."));
 
     return card;
 }

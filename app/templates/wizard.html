@@ -58,7 +58,7 @@
     <!-- KROK: PROFIL I ZATRUDNIENIE -->
     <section class="card accent-card wz-step hidden" data-step-id="profil" data-icon="user">
         <h2>Kilka słów o Tobie</h2>
-        <p class="subtitle">Wiek i płeć wyznaczają horyzont planu i wiek emerytalny ZUS. Praca decyduje o kolejnych pytaniach.</p>
+        <p class="subtitle">Od wieku i płci zależą horyzont planu i wiek emerytalny ZUS. Od pracy zależą kolejne pytania.</p>
 
         <div class="card-inset wz-panel">
             <div class="wz-grid">
@@ -66,7 +66,7 @@
                     <label class="field-label-lg">
                         <span class="tip-label-row">
                             <span class="tip-label-text">Płeć</span>
-                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Płeć wyznacza ustawowy wiek emerytalny: <strong><span data-cfg="zus.retirement_age_f">…</span> lat</strong> dla kobiet i <strong><span data-cfg="zus.retirement_age_m">…</span> lat</strong> dla mężczyzn. Od tego wieku plan dolicza dożywotnią emeryturę ZUS.</span><span class="tt-p">Od płci zależy też domyślny horyzont planu.</span></span></span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Ustawowy wiek emerytalny zależy od płci: <strong><span data-cfg="zus.retirement_age_f">…</span> lat</strong> dla kobiet i <strong><span data-cfg="zus.retirement_age_m">…</span> lat</strong> dla mężczyzn. Od tego wieku plan dolicza dożywotnią emeryturę ZUS.</span><span class="tt-p">Od płci zależy też domyślny horyzont planu.</span></span></span>
                         </span>
                     </label>
                     <div class="segmented">
@@ -126,7 +126,7 @@
     <!-- KROK: GAŁĄŹ ETAT -->
     <section class="card accent-card wz-step hidden" data-step-id="employee" data-icon="ppk">
         <h2>Twoja praca na etacie</h2>
-        <p class="subtitle">Pensja wyznacza składki ZUS, a programy w pracy dokładają do Twojego kapitału.</p>
+        <p class="subtitle">Od pensji liczymy składki ZUS, a w PPK i PPE dokłada pracodawca (w PPK także państwo).</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
@@ -170,10 +170,9 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy obecnie wpłacasz do PPK lub PPE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span><span class="tt-p">Nie wiesz, czy masz PPK lub PPE? <a href="/help#ppk">Sprawdź w pomocy: PPK</a> · <a href="/help#ppe">PPE</a>.</span></span></span>
                 </span>
             </h3>
-            <p class="field-hint wz-data-help">Nie wiesz, czy masz PPK lub PPE? <a href="/help#ppk">Sprawdź w pomocy</a>.</p>
             <div class="wz-payroll-grid">
                 <div class="wz-payroll-program">
                     <span class="field-label-lg">PPK</span>
@@ -218,7 +217,7 @@
     <!-- KROK: GAŁĄŹ B2B -->
     <section class="card accent-card wz-step hidden" data-step-id="b2b" data-icon="ppe">
         <h2>Twoja działalność B2B</h2>
-        <p class="subtitle">Forma opodatkowania i składka ZUS decydują o kwocie na rękę i przyszłej emeryturze.</p>
+        <p class="subtitle">Od formy opodatkowania i składki ZUS zależą kwota na rękę i przyszła emerytura.</p>
         <p class="subtitle" id="wzB2bProjectionNote" hidden>Kwoty składki zdrowotnej są szacunkiem. GUS ogłosi oficjalną podstawę składki zdrowotnej w styczniu.</p>
 
         <div class="card-inset wz-panel">
@@ -367,10 +366,9 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz w eZUS („Informacja o stanie konta”) albo w aplikacji mZUS.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz w eZUS („Informacja o stanie konta”) albo w aplikacji mZUS.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span><span class="tt-p">Skąd wziąć kwotę z ZUS? <a href="/help#zus">Zobacz w pomocy</a>.</span></span></span>
                 </span>
             </h3>
-            <p class="field-hint wz-data-help">Nie wiesz, skąd wziąć kwotę? <a href="/help#zus">Sprawdź w pomocy</a>.</p>
             <div class="segmented is-auto is-yesno">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę</label>
@@ -396,10 +394,9 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy należysz do OFE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span><span class="tt-p">Nie wiesz, czy należysz do OFE? Sprawdź w eZUS w zakładce „Członkostwo w OFE”.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span><span class="tt-p">Nie wiesz, czy należysz do OFE? Sprawdź w eZUS w zakładce „Członkostwo w OFE” — <a href="/help#ofe">zobacz w pomocy</a>.</span></span></span>
                 </span>
             </h3>
-            <p class="field-hint wz-data-help">Nie wiesz, czy masz OFE? <a href="/help#ofe">Sprawdź w pomocy</a>.</p>
             <div class="segmented is-auto is-yesno">
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak</label>
@@ -487,7 +484,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy spłacasz coś przez określony czas?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Kredyt, alimenty, czynsz, czesne — koszt ponad budżet na życie.</span><span class="tt-list"><span class="tt-li"><strong>przed FIRE</strong> płaci je pensja: wpłata się nie zmienia, mniej zostaje na bieżące wydatki,</span><span class="tt-li"><strong>po FIRE</strong> wypłacasz z portfela budżet plus zobowiązanie, a po jego końcu już sam budżet.</span></span><span class="tt-p">Jeśli zobowiązanie skończy się przed FIRE, uwolnioną kwotę możesz dołożyć do oszczędzania.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Kredyt, alimenty, czynsz, czesne — koszt ponad budżet na życie.</span><span class="tt-list"><span class="tt-li"><strong>przed FIRE</strong> płacisz je z pensji: wpłata się nie zmienia, mniej zostaje na bieżące wydatki,</span><span class="tt-li"><strong>po FIRE</strong> wypłacasz z portfela budżet plus zobowiązanie, a po jego końcu już sam budżet.</span></span><span class="tt-p">Jeśli zobowiązanie skończy się przed FIRE, uwolnioną kwotę możesz dołożyć do oszczędzania.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno" id="wzObligationsSwitch">
@@ -520,10 +517,9 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Konta emerytalne z ulgą podatkową</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help#ike">IKE</a> · <a href="/help#ikze">IKZE</a> · <a href="/help#oipe">OIPE</a>.</span></span></span>
                 </span>
             </h3>
-            <p class="field-hint wz-data-help">Skąd wziąć saldo? <a href="/help#ike">IKE</a> · <a href="/help#ikze">IKZE</a> · <a href="/help#oipe">OIPE</a></p>
             <div class="pill-grid" id="wzSheltersPicker"></div>
             <div class="wz-capital-grid wz-cap-list" id="wzSheltersList"></div>
         </div>
@@ -633,10 +629,9 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">PPK / PPE</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help#ppk">PPK</a> · <a href="/help#ppe">PPE</a>.</span></span></span>
                 </span>
             </h3>
-            <p class="field-hint wz-data-help">Skąd wziąć saldo? <a href="/help#ppk">PPK</a> · <a href="/help#ppe">PPE</a></p>
             <div class="wz-grid">
                 <div class="field wz-field-block" id="wzPpkBalanceField">
                     <label class="field-label-lg" for="wzPpkBalance">Saldo PPK (z obecnej lub byłej pracy, zł)</label>
@@ -846,7 +841,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Jak inwestować nowe wpłaty?</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Profil wyznacza, jaka część nowych wpłat trafia do bezpiecznych, rynkowych i krypto — także wewnątrz IKE, IKZE i OIPE. Obecny portfel zostaje bez zmian.</span><span class="tt-p">Rodzaj inwestycji w IKE, IKZE i OIPE dobieramy do profilu. To, co nie zmieści się w limitach kont, trafia do gotówki.</span></span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Od profilu zależy, jaka część nowych wpłat trafia do bezpiecznych, rynkowych i krypto — także wewnątrz IKE, IKZE i OIPE. Obecny portfel zostaje bez zmian.</span><span class="tt-p">Rodzaj inwestycji w IKE, IKZE i OIPE dobieramy do profilu. To, co nie zmieści się w limitach kont, trafia do gotówki.</span></span></span>
                     </span>
                 </h3>
                 <div class="wz-paths wz-choice-cards" id="wzRiskProfileCards">

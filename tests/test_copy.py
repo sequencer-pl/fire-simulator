@@ -16,6 +16,20 @@ BANNED = re.compile(
     re.IGNORECASE,
 )
 
+# Rzecz, pieniądze ani parametr nie wykonują czynności człowieka (AGENTS §7).
+INANIMATE_SUBJECT = (
+    r"(?:pensj\w*|wynagrodzeni\w*|płci|płeć|profil\w*|portfel\w*|"
+    r"program\w*|konto|konta|kontu|kontem)"
+)
+INANIMATE_VERB = (
+    r"(?:wyznacza|wyznaczają|wypłaca|wypłacają|dokłada|dokładają|"
+    r"decyduje|decydują|płaci|płacą)"
+)
+INANIMATE_AGENT = re.compile(
+    rf"\b{INANIMATE_SUBJECT}\b[^.!?,;\n]{{0,60}}\b{INANIMATE_VERB}\b",
+    re.IGNORECASE,
+)
+
 # Napisy w JS: "…", '…' i `…`; z szablonów `${…}` usuwamy wyrażenia.
 _JS_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`')
 _TEMPLATE_EXPR = re.compile(r"\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}")
@@ -82,6 +96,15 @@ def test_ui_copy_has_no_code_jargon() -> None:
         f"{source}: …{m.group(0)}… w „{text.strip()[:80]}”"
         for source, text in _sources()
         for m in BANNED.finditer(text)
+    ]
+    assert not hits, "\n".join(hits)
+
+
+def test_ui_copy_does_not_make_inanimate_things_act() -> None:
+    hits = [
+        f"{source}: …{m.group(0)}… w „{text.strip()[:100]}”"
+        for source, text in _sources()
+        for m in INANIMATE_AGENT.finditer(text)
     ]
     assert not hits, "\n".join(hits)
 

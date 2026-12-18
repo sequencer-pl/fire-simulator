@@ -135,17 +135,6 @@
 
 .wz-panel-title { margin-bottom: var(--sp-3); }
 
-/* Link do strony pomocy pod pytaniem panelu: dyskretny, ale widoczny przed odpowiedzią. */
-.wz-data-help {
-    margin-top: calc(var(--sp-2) * -1);
-    margin-bottom: var(--sp-3);
-}
-
-.wz-data-help a {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
 /* Pod pytaniem panelu etykiety pól są podrzędne: mniejsze i przygaszone. */
 .wz-panel-title ~ * .field-label-lg,
 .wz-panel-title ~ .field-label-lg,
