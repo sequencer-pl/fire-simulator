@@ -74,10 +74,10 @@ async function wzRunPlan({ validated = false } = {}) {
         if (errorBox) {
             if (err?.status === 429) {
                 const seconds = wzRetryAfterSeconds(err.retryAfter);
-                const waitText = seconds ? ` Spróbuj ponownie za ${seconds} s.` : "";
+                const waitText = seconds ? ` Spróbuj ponownie za ${seconds} s.` : " Spróbuj ponownie za chwilę.";
                 errorBox.innerHTML = `${iconSvg("danger")}<div class="banner-body">
-                    <p>Zbyt wiele zapytań do planera.${waitText}</p>
-                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-plan>Ponów</button>
+                    <p>Asystent ma limit zapytań.${waitText}</p>
+                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-plan>Spróbuj ponownie</button>
                 </div>`;
             } else {
                 errorBox.innerHTML = `${iconSvg("danger")}<div class="banner-body">${escapeHtml(err.message)}</div>`;
@@ -340,7 +340,9 @@ function wzHeroStats(input, { fire = null, end = null } = {}) {
     const zus = window.ResultsSummary.zusStartAge(input);
     const horizon = end ?? wzInputHorizonAge(input);
     return [
-        fire != null ? { icon: "rocket", label: "FIRE", value: `od ${fire} lat` } : null,
+        fire != null
+            ? { icon: "rocket", label: input?.semi_fire_enabled ? "Pełne FIRE" : "FIRE", value: `od ${fire} lat` }
+            : null,
         zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
         horizon != null ? { icon: "calendar", label: "Horyzont", value: `do ${horizon} lat` } : null,
     ];
@@ -377,8 +379,8 @@ function wzBaseHeroData(data) {
             }
             return {
                 kicker: escapeHtml(kicker),
-                headline: `Budżet na życie: ${fmt(payout)} zł/mies.`,
-                label: "Budżet na życie",
+                headline: `Budżet na życie: co najmniej ${fmt(payout)} zł/mies.`,
+                label: "Budżet na życie, co najmniej",
                 value: fmt(payout),
                 unit: "zł/mies.",
                 icon: "target",
@@ -570,7 +572,7 @@ function wzCrashTestMessage(test) {
     }
     if (test.depletion_age != null) {
         const after = test.budget_after_depletion_monthly != null
-            ? `, potem budżet ok. ${fmtMoney(test.budget_after_depletion_monthly)}/mies.`
+            ? `, a potem budżet wyniesie około ${fmtMoney(test.budget_after_depletion_monthly)}/mies.`
             : ".";
         return {
             variant: "warn",
@@ -637,7 +639,7 @@ async function wzLoadCrashPlan(base) {
     } catch (err) {
         if (seq !== wzCrashSeq) return;
         wzCrashError = err?.status === 429
-            ? "Zbyt wiele zapytań do planera. Spróbuj za chwilę."
+            ? "Asystent ma limit zapytań. Spróbuj ponownie za chwilę."
             : (err?.message || "Nie udało się przeliczyć planu z krachem.");
     } finally {
         if (seq === wzCrashSeq) {

@@ -460,7 +460,7 @@ function wzValidateStep(stepId) {
             });
             if (invalid) {
                 return wzValidationError(
-                    "Uzupełnij zobowiązania: wiek końca musi być późniejszy niż wiek start i obecny wiek.",
+                    "Uzupełnij zobowiązania: wiek zakończenia musi być późniejszy niż wiek rozpoczęcia i obecny wiek.",
                     null
                 );
             }
@@ -565,7 +565,7 @@ function wzValidateStep(stepId) {
         }
         if (total <= 0 && wzManualAllocationPoolMonthly() > 0) {
             return wzValidationError(
-                "Rozdziel wpłaty: wybierz propozycję albo ustaw udziały. Inaczej cała pula trafi do gotówki."
+                "Rozdziel wpłaty: nie przydzieliłeś ich do żadnego konta. Kliknij kartę propozycji profilu nad panelem podziału albo wpisz kwoty w wierszach podziału poniżej — bez przydziału plan nie zostanie wyliczony."
             );
         }
     }

@@ -320,6 +320,14 @@
     font-size: var(--fs-xs);
     line-height: 1.2;
     text-align: center;
+    cursor: pointer;
+}
+
+.cmp-lane-readout {
+    margin-top: var(--sp-3);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
 }
 
 .cmp-lane-seg.is-acc {

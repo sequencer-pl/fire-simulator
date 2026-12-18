@@ -76,13 +76,12 @@ def _early_withdrawal_text(
     if rules.early_tax_model == "scale":
         early_return = name == "ikze" and name in state.early_returned
         intro = "wcześniejszy zwrot całego salda" if early_return else "pierwsza wypłata"
-        moment = "przy wcześniejszym zwrocie" if early_return else "przy pierwszej wypłacie"
         return (
             f"{label}: {intro} w wieku {first_age} lat — przed "
-            f"{min_age} r.ż. jednorazowe opodatkowanie całości "
-            f"{moment} (podatek wg skali {_scale_label(config)}); netto jest "
-            f"reinwestowane w konto docelowe. {after} ryczałt {fmt_pct(rules.tax_rate)} "
-            f"od każdej wypłaty."
+            f"{min_age} r.ż. cała kwota jest opodatkowana jednorazowo "
+            f"(według skali podatkowej {_scale_label(config)}). Reszta po podatku "
+            f"trafia na konto wybrane w polu „Cel zwrotu podatku”. "
+            f"{after} ryczałt {fmt_pct(rules.tax_rate)} od każdej wypłaty."
         )
     if rules.early_tax_model in ("flat", "none") and rules.early_tax_rate != rules.tax_rate:
         return (

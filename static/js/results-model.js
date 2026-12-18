@@ -208,13 +208,13 @@
             suffix: "/mies.",
         },
         portfolioMinMonthly: {
-            label: "Minimalna wypłata z portfela",
+            label: "Minimalna wypłata z portfela i ZUS",
             tip: "Najniższa miesięczna wypłata na rękę z portfela i ZUS — bez pracy na część etatu, przed odjęciem zobowiązań.\n\n0 oznacza rok bez wypłat z portfela (ZUS albo praca pokrywają życie) albo pusty portfel.",
             kind: "money",
             suffix: "/mies.",
         },
         portfolioAvgMonthly: {
-            label: "Średnia wypłata z portfela",
+            label: "Średnia wypłata z portfela i ZUS",
             tip: "Średnia miesięczna wypłata na rękę z portfela i ZUS — bez pracy na część etatu, przed odjęciem zobowiązań.",
             kind: "money",
             suffix: "/mies.",

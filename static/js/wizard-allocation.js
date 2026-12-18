@@ -198,7 +198,7 @@ function wzRenderSuggestionError(message) {
                 ${iconSvg("warning")}
                 <div class="banner-body">
                     ${escapeHtml(message || "Nie udało się wyliczyć podziału.")}
-                    <button type="button" class="btn btn-secondary btn-sm wz-retry-suggest" data-wz-retry-suggest>Ponów</button>
+                    <button type="button" class="btn btn-secondary btn-sm wz-retry-suggest" data-wz-retry-suggest>Spróbuj ponownie</button>
                 </div>
             </div>`;
     }
@@ -222,7 +222,7 @@ function wzRenderSeedError(message) {
                 ${iconSvg("warning")}
                 <div class="banner-body">
                     ${escapeHtml(message || "Nie udało się wypełnić podziału propozycją.")}
-                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-seed>Ponów</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-wz-retry-seed>Spróbuj ponownie</button>
                 </div>
             </div>`;
     }
@@ -839,7 +839,7 @@ function wzRenderIkzeRefundNote(entries) {
         "Broker",
         "Gotówka",
     ].join(" → ");
-    note.innerHTML = `${iconSvg("info")}<span>Ulga IKZE wraca co roku i jest reinwestowana.${tipHtml(
+    note.innerHTML = `${iconSvg("info")}<span>Zwrot podatku z IKZE wraca co roku i jest inwestowany.${tipHtml(
         "Zwrot podatku z wpłat na IKZE to dodatkowy kapitał, ponad miesięczną pulę.\n\n"
         + `Kolejność kont, na które trafia: ${order}. IKE i OIPE przyjmą go tylko do rocznego limitu.\n\n`
         + "Bez takiego konta w planie zwrot tylko obniża podatek."

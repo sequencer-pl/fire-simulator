@@ -165,7 +165,7 @@
                 </div>
                 <div class="wz-charts-wrap" id="wzChartsWrap" data-results-charts>
                     ${chartCard("withdrawals", "Wypłaty netto w czasie")}
-                    ${chartCard("capital", "Kapitał prywatny FIRE")}
+                    ${chartCard("capital", "Majątek w czasie")}
                 </div>
                 <div id="wzObligationsCosts" class="wz-costs-card hidden" data-results-costs></div>
                 <div class="wz-gantt-tip hidden" id="wzChartTip" role="tooltip">

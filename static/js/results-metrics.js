@@ -105,7 +105,7 @@
         return tileHtml({
             kind: "budget",
             icon: "target",
-            label: "Budżet na życie",
+            label: "Średni budżet na życie",
             tip: window.ResultsModel.METRIC_DEFS.avgMonthly.tip
                 + "\n\nSłupki to wypłaty na rękę rok po roku: z portfela i z ZUS, przed odjęciem zobowiązań.",
             body: `${bigHtml(amount(avg), " zł/mies.")}
@@ -288,7 +288,7 @@
         const paid = (num(summary.total_tax) || 0) + (num(summary.total_health) || 0);
         const refund = num(summary.total_tax_refund) || num(projection?.ikze_refund_total) || 0;
         const refundRow = refund > 0.5
-            ? `<li><i class="ig-key is-out"></i><span>Ulga IKZE</span><strong>+${esc(compact(refund))}</strong></li>`
+            ? `<li><i class="ig-key is-out"></i><span>Zwrot podatku z IKZE</span><strong>+${esc(compact(refund))}</strong></li>`
             : "";
         return tileHtml({
             kind: "tax",

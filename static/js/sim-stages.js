@@ -295,23 +295,23 @@ function createStageBlock(defaults) {
                 <input type="text" class="input stage-name" value="${escapeHtml(defaults?.name || cfg.label || "")}" />
             </div>
             <div class="field">
-                <label>Wiek start</label>
+                <label>Wiek rozpoczęcia</label>
                 ${numControlsHtml({
                     value: defaults?.start_age ?? 40,
                     min: "0",
                     max: "120",
                     fieldClass: "start-age",
-                    aria: "wiek start",
+                    aria: "wiek rozpoczęcia",
                 })}
             </div>
             <div class="field">
-                <label>${tipLabelHtml("Wiek koniec", "Pierwszy wiek poza etapem. Etap 40–60 obejmuje lata od 40 do 59, a kolejny może zacząć się od 60.")}</label>
+                <label>${tipLabelHtml("Wiek zakończenia", "Pierwszy wiek poza etapem. Etap 40–60 obejmuje lata od 40 do 59, a kolejny może zacząć się od 60.")}</label>
                 ${numControlsHtml({
                     value: defaults?.end_age ?? 60,
                     min: "0",
                     max: "120",
                     fieldClass: "end-age",
-                    aria: "wiek koniec",
+                    aria: "wiek zakończenia",
                 })}
             </div>
         </div>
@@ -443,7 +443,8 @@ function updateStageHints(container) {
                         level: "warning",
                         text:
                             `${accountDisplayLabel(acc, customNameOfAccount(container, acc))} nie ma etapu akumulacji — ` +
-                            `nie ma skąd wypłacać kapitału.`
+                            `nie ma skąd wypłacać kapitału. Włącz to konto w polu „Konta w tym etapie” ` +
+                            `w etapie akumulacji albo dodaj etap akumulacji.`
                     });
                 }
                 if (baseAcc === "zus") {
@@ -494,8 +495,9 @@ function updateStageHints(container) {
                             level: "warning",
                             text:
                                 `${label} wypłacane od ${startAge} r.ż. — przed ${rules.min_withdrawal_age} r.ż. ` +
-                                `jednorazowe opodatkowanie całości w pierwszym roku (podatek wg skali ${skala}); ` +
-                                `netto jest reinwestowane w konto docelowe. Po ${rules.min_withdrawal_age} r.ż. ${normalTaxDescription(acc)}.`
+                                `cała kwota jest opodatkowana jednorazowo (według skali podatkowej ${skala}). ` +
+                                `Reszta po podatku trafia na konto wybrane w polu „Cel zwrotu podatku”. ` +
+                                `Po ${rules.min_withdrawal_age} r.ż. ${normalTaxDescription(acc)}.`
                         });
                     } else {
                         hints.push({
@@ -632,7 +634,7 @@ function updateStageHints(container) {
                         if (contrib > exemption) {
                             hints.push({
                                 level: "warning",
-                                text: `Dopłata roczna (${contrib.toLocaleString("pl-PL")} zł) przekracza próg zwolnienia ${exemption.toLocaleString("pl-PL")} zł.`
+                                text: `Wpłata roczna (${contrib.toLocaleString("pl-PL")} zł) przekracza próg zwolnienia ${exemption.toLocaleString("pl-PL")} zł.`
                             });
                         }
                     }
@@ -731,7 +733,7 @@ function validateStageOrder(container) {
             endInput?.classList.add("input-error");
             startControl?.classList.add("input-error");
             endControl?.classList.add("input-error");
-            appendStageError(block, "Wiek końca musi być większy niż wiek start.");
+            appendStageError(block, "Wiek zakończenia musi być większy niż wiek rozpoczęcia.");
             return;
         }
 
@@ -880,7 +882,7 @@ function logicalStageCount(container) {
 
 function stageLimitReached(container) {
     if (logicalStageCount(container) < 20) return false;
-    alert("Plan może mieć maksymalnie 20 etapów logicznych.");
+    alert("Plan może mieć maksymalnie 20 etapów.");
     return true;
 }
 
@@ -1045,7 +1047,7 @@ function initStageEventHandlers(container) {
     simForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!validateStageOrder(container)) {
-            alert("Uzupełnij brakujące ustawienia etapów (wiek, kolejność lub cel zwrotu IKZE).");
+            alert("Uzupełnij brakujące ustawienia etapów (wiek, kolejność lub cel zwrotu podatku z IKZE).");
             return;
         }
         await simRun(gatherFormData());

@@ -176,9 +176,7 @@ async function simFetchVariant(input, scenario, crash) {
     });
     const result = await res.json();
     if (!res.ok) {
-        const detail = Array.isArray(result.detail)
-            ? result.detail.map((item) => item.msg).join("; ")
-            : result.detail;
+        const detail = apiErrorDetail(result.detail, "");
         throw new Error(detail || `HTTP ${res.status}`);
     }
     simVariantCache.set(key, result);
@@ -318,7 +316,7 @@ function simulatorHero(data, summary, variant = {}) {
     const phaseEnd = payoutPhases.length
         ? Math.max(...payoutPhases.map((phase) => phase.end_age))
         : null;
-    const end = summary?.end_age ?? phaseEnd;
+    const end = window.ResultsModel.horizonAge(lastInput, summary) ?? phaseEnd;
     // Hero pokazuje budżet na życie po zobowiązaniach, nie sumę wypłat.
     const monthly = projection.mean_monthly
         || projection.min_monthly
@@ -705,7 +703,7 @@ function renderConfigView() {
         configNumberField("deductible_costs", "Koszty uzyskania przychodu", USER_CONFIG.deductible_costs, "Roczne koszty uzyskania przychodu pracownika."),
         configNumberField("author_costs_limit", "Limit 50% KUP", USER_CONFIG.author_costs_limit, "Roczny limit przychodów, do którego przysługują 50% koszty autorskie."),
         configPercentField("solidarity_levy_rate", "Danina solidarnościowa", USER_CONFIG.solidarity_levy_rate, "Stawka daniny solidarnościowej od nadwyżki dochodu ponad próg daniny."),
-        configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Jedno założenie o inflacji dla całego planu. Kwoty w wynikach są zawsze w dzisiejszych złotych.\n\nOd inflacji zależą podatek Belki i OKI (liczony od zysku nominalnego) oraz to, ile realnie traci gotówka."),
+        configPercentField("inflation", "Inflacja roczna", USER_CONFIG.inflation, "Jedno założenie o inflacji dla całego planu. Kwoty w wynikach są zawsze w dzisiejszych złotych.\n\nOd inflacji zależą podatek Belki (liczony od zysku nominalnego) i podatek od aktywów OKI oraz to, ile realnie traci gotówka."),
         configPercentField("oki_rate_2027", "OKI — stawka 2027", USER_CONFIG.oki_rate_2027, "Ustawowa stawka podatku od wartości aktywów OKI w pierwszym roku (2027). Pobierana od średniego stanu ponad wspólny limit zwolnienia, niezależnie od zysku."),
         configPercentField("oki_nbp_reference_rate", "OKI — stopa referencyjna NBP", USER_CONFIG.oki_nbp_reference_rate, "Od 2028 stawka OKI to {cfg:oki_nbp_tax_rate|pct} stopy referencyjnej NBP z 31 października roku poprzedniego, nie mniej niż {cfg:oki_rate_floor|pct}. Plan przyjmuje tę stopę na cały horyzont."),
         configNullablePercentField("threshold_indexation", "Indeksacja progów PIT", USER_CONFIG.threshold_indexation, "O ile co roku rosną nominalnie kwota wolna, progi, KUP i próg daniny.\n- puste = tyle co inflacja, progi realnie stałe,\n- 0% = progi zamrożone, realnie maleją co roku o inflację.", { zeroIsNull: false }),
@@ -1377,7 +1375,10 @@ function parseSimulationInput(parsed) {
         throw new Error("To plik konfiguracji (.config.json) — wczytaj go w Konfiguracji.");
     }
     if (parsed?.schema !== SIM_SCHEMA || !Array.isArray(parsed?.input?.stages)) {
-        throw new Error(`Oczekiwano pliku .sim.json (schema ${SIM_SCHEMA}).`);
+        throw new Error(
+            `Ten plik nie jest planem zapisanym w bieżącej wersji (${SIM_SCHEMA}). ` +
+            "Wyeksportuj plan z Symulatora lub Asystenta i wczytaj nowy plik."
+        );
     }
     return parsed.input;
 }
@@ -1501,7 +1502,7 @@ function createObligationRow(data = {}) {
         <div class="obligation-redirect">
             <span class="obligation-redirect-title tip-label-row">
                 <span class="tip-label-text">Po zakończeniu zobowiązania</span>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</span></span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Po przekierowaniu uwolniona kwota zwiększa wpłaty w etapie akumulacji po końcu zobowiązania. Bez przekierowania zostaje w budżecie na życie.</span></span>
             </span>
             <div class="segmented is-sm segmented-stack obligation-redirect-switch"
                  role="radiogroup" aria-label="Po zakończeniu zobowiązania">
@@ -1515,7 +1516,7 @@ function createObligationRow(data = {}) {
                 </label>
             </div>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — uwzględnij je w wypłatach etapów realizacji.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa także po FIRE — w latach realizacji plan wypłaci z portfela budżet na życie plus tę kwotę.</p>`;
     return row;
 }
 

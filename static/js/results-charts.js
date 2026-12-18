@@ -800,7 +800,7 @@ function wzChartTooltipHtml(model, index) {
         </div>`;
     } else {
         totalCard = `<div class="metric wz-chart-tip-total">
-            <span class="metric-label">Kapitał prywatny</span>
+            <span class="metric-label">Majątek</span>
             <span class="metric-value">${wzFmtZloty(total)} zł</span>
             <span class="wz-chart-tip-total-sub">${total > 0.5 ? "na koniec roku · brutto" : "brak kapitału w tym roku"}</span>
         </div>`;

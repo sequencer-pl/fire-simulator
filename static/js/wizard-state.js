@@ -77,7 +77,7 @@ const WZ_SALARY_NAMES = new Set([
 const WZ_PLAN_LOADER_TIPS = [
     // Cierpliwość, czas i oczekiwanie
 
-    "Procent składany wynagradza cierpliwość. Loader na razie tylko ją testuje.",
+    "Procent składany wynagradza cierpliwość. Ten pasek postępu sprawdza ją tylko przez chwilę.",
     "Plan FIRE to maraton, nie sprint. Szkoda tylko, że maraton nie ma opcji pominięcia pierwszych 30 kilometrów.",
     "Czas w rynku bije timing rynku. Przynajmniej w teorii, którą wyjątkowo łatwo zrozumieć na wykresie historycznym.",
     "Spokojnie. Twoja wolność finansowa nie przyjdzie szybciej tylko dlatego, że patrzysz na pasek postępu.",
@@ -111,14 +111,14 @@ const WZ_PLAN_LOADER_TIPS = [
     "Historyczna stopa zwrotu mówi, co się wydarzyło. Reklamy funduszy mówią, że to się powtórzy.",
     "Reguła 4% powstała na danych z USA. Polska giełda nic o tym nie wie.",
     "Średni zwrot 7% nie oznacza, że jakikolwiek rok przyniósł 7%.",
-    "Spadek o 30% na wykresie to kreska. Na koncie to kilka lat oszczędności.",
+    "Spadek cen o 30% na wykresie to kreska. Na koncie to kilka lat oszczędności.",
     "Rynek może pozostać nieracjonalny dłużej, niż starczy Ci pieniędzy.",
 
     // Ryzyko i niepewność
 
     "Każdy plan opiera się na założeniach. Przyszłość ma jednak irytujący zwyczaj, żeby ich nie przestrzegać.",
     "ROI z symulacji nie jest obietnicą. Jest hipotezą, dopóki rynek nie powie: sprawdzam.",
-    "Spadek o 50% wymaga wzrostu o 100%, żeby wrócić do punktu wyjścia.",
+    "Spadek cen o 50% wymaga wzrostu o 100%, żeby wrócić do punktu wyjścia.",
     "Jeśli Twój plan zakłada ROI 15% rocznie, to może zamiast symulować FIRE, zasymuluj jednorożca.",
     "Jeśli plan działa wyłącznie przy optymistycznych założeniach, to nie jest plan. To życzenie z Excela.",
     "Excel przyjmie każdą stopę zwrotu. Rynek — niekoniecznie.",
@@ -401,10 +401,7 @@ function wzPostJson(url, body, errorLabel) {
             data = {};
         }
         if (!res.ok) {
-            let msg = data.detail;
-            if (Array.isArray(msg)) {
-                msg = msg.map((d) => d.msg || JSON.stringify(d)).join("; ");
-            }
+            const msg = apiErrorDetail(data.detail, "");
             const error = new Error(msg || errorLabel);
             error.status = res.status;
             error.retryAfter = res.headers?.get?.("Retry-After") || null;

@@ -117,7 +117,7 @@
                     <input type="radio" name="wzEmployment" value="not_working">
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Nie pracuję zarobkowo</span>
-                    <span class="wz-path-desc">Mam inne źródło utrzymania: rentę, najem, partnera. Wpłaty pochodzą spoza portfela.</span>
+                    <span class="wz-path-desc">Mam inne źródło utrzymania: rentę, najem albo wsparcie partnera. Odkładam z niego, a nie z pensji.</span>
                 </label>
             </div>
         </div>
@@ -132,7 +132,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Wynagrodzenie</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę <strong>brutto rocznie</strong>, razem z premiami, 13. pensją i nadgodzinami. Plan przeliczy ją na średnią miesięczną.</span><span class="tt-p">Wolisz netto? Brutto wyliczymy ze skali PIT, składek i PPK.</span><span class="tt-p">Duża, nieregularna premia może zawyżyć podstawę PPK i ZUS. Kwota domyślna to tylko przykład.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę w wybranym trybie powyżej — brutto albo netto, rocznie albo miesięcznie — razem z premiami, 13. pensją i nadgodzinami. Plan przeliczy ją na średnią miesięczną pensję brutto.</span><span class="tt-p">Duża, nieregularna premia może zawyżyć podstawę PPK i ZUS. Kwota domyślna to tylko przykład.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice">
@@ -219,7 +219,7 @@
     <section class="card accent-card wz-step hidden" data-step-id="b2b" data-icon="ppe">
         <h2>Twoja działalność B2B</h2>
         <p class="subtitle">Forma opodatkowania i składka ZUS decydują o kwocie na rękę i przyszłej emeryturze.</p>
-        <p class="subtitle" id="wzB2bProjectionNote" hidden>Kwoty składki zdrowotnej w tym presecie są projekcją — GUS ogłasza oficjalną podstawę w styczniu.</p>
+        <p class="subtitle" id="wzB2bProjectionNote" hidden>Kwoty składki zdrowotnej są szacunkiem. GUS ogłosi oficjalną podstawę składki zdrowotnej w styczniu.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
@@ -255,7 +255,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Jaką składkę ZUS obecnie płacisz?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Na B2B składki ZUS liczy się od zadeklarowanej podstawy, nie od przychodu. Przy dużym ZUS podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>.</span><span class="tt-p">Na Twoją przyszłą emeryturę trafia z tego ok. <strong><span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie</strong>, a wszystkie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego). Dlatego na B2B własny portfel jest szczególnie ważny.</span><span class="tt-p">Ulga na start to pierwsze 6 miesięcy działalności bez składek społecznych. Potem przez 24 miesiące możesz płacić preferencyjny ZUS. Mały ZUS Plus wpisz jako „Własną podstawę”.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Składki liczy się od zadeklarowanej podstawy, nie od przychodu. <strong>Mały ZUS Plus wpisz jako „Własną podstawę”.</strong></span><span class="tt-p">Ulga na start: <strong>6 miesięcy</strong> bez składek społecznych, potem <strong>24 miesiące</strong> preferencyjnego ZUS.</span><span class="tt-p">Przy dużym ZUS podstawa to <span id="wzB2bZusBase">wartość z Konfiguracji</span>. Na emeryturę trafia z tego ok. <strong><span id="wzB2bZusContribution">wartość z Konfiguracji</span> miesięcznie</strong>, a wszystkie składki społeczne to ok. <span id="wzB2bZusSocialTotal">wartość z Konfiguracji</span> (bez chorobowego).</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
@@ -283,7 +283,7 @@
                 <div class="field wz-field-block">
                     <label class="field-label-lg" for="wzB2bZusMonths">
                         <span class="tip-label-row">
-                            <span class="tip-label-text">Ile miesięcy zostało do końca ulgi/preferencyjnego?</span>
+                            <span class="tip-label-text">Ile miesięcy zostało do końca ulgi lub preferencyjnego ZUS?</span>
                             <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Ile miesięcy ulgi albo preferencyjnego ZUS Ci zostało. 0 oznacza duży ZUS od razu.</span><span class="tt-p">Pozostałe miesiące ulgi plan uśrednia z dużym ZUS na cały okres pracy.</span></span></span>
                         </span>
                     </label>
@@ -924,7 +924,7 @@
                 <h3 class="eyebrow wz-panel-title">
                     <span class="tip-label-row">
                         <span class="tip-label-text" id="wzSuggestTitle">Twój podział wpłat</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Kwota, której nie przypiszesz, trafia do gotówki.</span><span class="tt-p">W IKE, IKZE i OIPE wybierasz rodzaj inwestycji:</span><span class="tt-list"><span class="tt-li"><strong>maklerskie</strong> — akcje i ETF, samodzielne decyzje,</span><span class="tt-li"><strong>funduszowe</strong> — fundusze albo portfel zarządzany, wyższe opłaty,</span><span class="tt-li"><strong>oszczędnościowe</strong> — lokaty, obligacje, fundusze obligacji.</span></span><span class="tt-p">Rodzaj ustala domyślny ROI konta. Łączysz kilka rodzajów? Wpisz własny ROI w kroku „Kapitał”. OIPE jest dziś tylko funduszowe.</span><span class="tt-p">Wpłaty na IKZE obniżają podatek, a na B2B limit IKZE jest wyższy. Udziały kont zmienisz w trybie Ręcznym.</span></span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Kwota, której nie przypiszesz, trafia do gotówki.</span><span class="tt-p"><strong>Rodzaj inwestycji</strong> ustala domyślny ROI konta: maklerskie (akcje, ETF), funduszowe (fundusze, portfel zarządzany), oszczędnościowe (lokaty, obligacje). Mieszasz kilka? Wpisz własny ROI w kroku „Kapitał”. OIPE jest dziś tylko funduszowe.</span></span></span>
                     </span>
                 </h3>
                 <p class="wz-suggest-note" id="wzTaxTipNote"></p>

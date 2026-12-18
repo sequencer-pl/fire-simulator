@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 
-test("wiek końca musi być większy niż wiek start", async ({ page }) => {
+test("wiek zakończenia musi być większy niż wiek rozpoczęcia", async ({ page }) => {
     await page.goto("/sim", { waitUntil: "networkidle" });
     await page.locator("#emptyAddAccumulationBtn").click();
     const block = page.locator(".stage-block").first();
@@ -10,7 +10,7 @@ test("wiek końca musi być większy niż wiek start", async ({ page }) => {
 
     await expect(page.locator("#simulateBtn")).toBeDisabled();
     await expect(block.locator(".stage-hint")).toContainText(
-        "Wiek końca musi być większy niż wiek start."
+        "Wiek zakończenia musi być większy niż wiek rozpoczęcia."
     );
 });
 

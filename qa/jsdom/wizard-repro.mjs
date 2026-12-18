@@ -163,7 +163,12 @@ const harness = `
         const card = radio?.closest(".wz-path");
         const text = (card?.textContent || "").replace(/\\s+/g, " ");
         return text.includes("inne źródło utrzymania")
-            && text.includes("Wpłaty pochodzą spoza portfela");
+            && text.includes("Odkładam z niego, a nie z pensji");
+    });
+    check("błąd API: komunikaty walidacji są po polsku", () => {
+        const tooLong = apiErrorDetail([{ type: "string_too_long", ctx: { max_length: 200 }, msg: "String should have at most 200 characters" }]);
+        const custom = apiErrorDetail([{ type: "value_error", msg: "Value error, Plan może mieć maksymalnie 20 etapów." }]);
+        return tooLong.includes("maks. 200") && custom === "Plan może mieć maksymalnie 20 etapów.";
     });
     check("PPK/PPE: etat pozwala zaznaczyć oba i wpisać salda", () => {
         const etat = document.querySelector('input[name="wzEmployment"][value="employee"]');

@@ -306,8 +306,8 @@ function wzSyncObligationRedirects() {
         const hint = row.querySelector(".obligation-redirect-hint");
         if (hint) {
             hint.textContent = path === 3
-                ? "Zadziała tylko wtedy, gdy zobowiązanie skończy się, zanim przestaniesz odkładać."
-                : "Bez przekierowania uwolniona kwota zostaje w budżecie na życie.";
+                ? "Przekierowanie zadziała tylko wtedy, gdy zobowiązanie skończy się, zanim przestaniesz odkładać. Bez przekierowania uwolniona kwota zostaje w budżecie na życie."
+                : "Po przekierowaniu uwolniona kwota zwiększa wpłaty w etapie akumulacji po końcu zobowiązania. Bez przekierowania zostaje w budżecie na życie.";
         }
     });
 }
@@ -367,7 +367,7 @@ function wzCreateObligationRow(data = {}) {
         <div class="obligation-redirect">
             <span class="obligation-redirect-title tip-label-row">
                 <span class="tip-label-text">Po zakończeniu zobowiązania</span>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Bez przekierowania uwolniona kwota zostaje w budżecie na życie.</span></span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Po przekierowaniu uwolniona kwota zwiększa wpłaty w etapie akumulacji po końcu zobowiązania. Bez przekierowania zostaje w budżecie na życie.</span></span>
             </span>
             <div class="segmented is-sm segmented-stack obligation-redirect-switch"
                  role="radiogroup" aria-label="Po zakończeniu zobowiązania">
@@ -381,7 +381,7 @@ function wzCreateObligationRow(data = {}) {
                 </label>
             </div>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">Trwa także po FIRE — wypłacisz z portfela budżet na życie plus tę kwotę.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa także po FIRE — w latach realizacji wypłacisz z portfela budżet na życie plus tę kwotę.</p>`;
     row.querySelector(".obligation-remove").addEventListener("click", () => {
         row.remove();
         wzTouch();

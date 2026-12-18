@@ -18,7 +18,8 @@ const SIM_EVENT_KINDS = {
         label: "Zmiana rynku",
         tip: "Na początku roku akcje i fundusze zmieniają wartość o podany procent, krypto mocniej. "
             + "Lokaty, obligacje, oszczędnościowe IKE/IKZE i ZUS bez zmian.\n\n"
-            + "Przez podaną liczbę lat rynek odrabia zmianę, aż saldo wróci na dawną ścieżkę. "
+            + "Przez podaną liczbę lat rynek odrabia zmianę. Saldo wróci na dawną ścieżkę tylko wtedy, "
+            + "gdy w latach odrabiania nie wypłacasz z portfela — wypłaty w tym czasie zmniejszają saldo. "
             + "0 lat = zmiana trwała.\n\n"
             + "Ujemna zmiana to **krach**, dodatnia — **hossa**.",
     },
@@ -28,7 +29,9 @@ const SIM_EVENT_KINDS = {
             + "**Wydatek** podajesz na rękę — podatek od wypłaty dochodzi osobno. Pokrywają go najpierw konta "
             + "z najniższym podatkiem: gotówka, lokata, potem konta z podatkiem od zysku. "
             + "ZUS, nieruchomość, IKZE, PPK i PPE go nie pokrywają.\n\n"
-            + "**Wpływ** trafia na konto, z którego można wypłacać. Podatek zapłacisz tylko od późniejszego zysku.",
+            + "**Wpływ** trafia na pierwsze konto w aktywnym etapie, z którego można wypłacać: broker, obligacje, "
+            + "lokata, OKI inwestycyjne albo gotówka. Jeśli żadnego z nich nie ma, plan doda gotówkę. "
+            + "Nie wybierasz konta docelowego. Podatek zapłacisz tylko od późniejszego zysku.",
     },
     obligation: {
         label: "Koszt miesięczny przez okres",

@@ -170,7 +170,7 @@
             const parts = entries.map(([account, amount]) => `${label(account)}: ${money(amount)}`);
             const targets = entries.map(([account]) => label(account));
             const tax = Number(projection.early_return_tax_total) || 0;
-            const targetLabel = targets.length ? targets.join(" + ") : "konto docelowe";
+            const targetLabel = targets.length ? targets.join(" + ") : "wybrane konto";
             const tipText = `Podatek jednorazowy: ${money(tax)}. Na rękę ${money(earlyTotal)}${
                 parts.length ? `, przeniesione na: ${parts.join(", ")}` : ""
             }.`;
@@ -196,7 +196,7 @@
             }
             const targetSuffix = targets.length === 1 ? ` → ${esc(targets[0])}` : "";
             facts.push(
-                `<span class="chip wz-fact">Ulga IKZE: ${money(refundTotal)}${targetSuffix}${tip(tipText)}</span>`
+                `<span class="chip wz-fact">Zwrot podatku z IKZE: ${money(refundTotal)}${targetSuffix}${tip(tipText)}</span>`
             );
         }
         return facts;

@@ -152,9 +152,7 @@ async function cmpEvaluate(items) {
     });
     const data = await res.json();
     if (!res.ok) {
-        const detail = Array.isArray(data.detail)
-            ? data.detail.map((item) => item.msg).join("; ")
-            : data.detail;
+        const detail = apiErrorDetail(data.detail, "");
         throw new Error(detail || "Nie udało się przeliczyć planów.");
     }
     return data.map((item, index) => ({ ...item, source: items[index].source || "file" }));
@@ -190,7 +188,10 @@ function cmpParseFile(parsed, fallbackName) {
         throw new Error("To plik konfiguracji (.config.json) — wczytaj go w Konfiguracji.");
     }
     if (parsed?.schema !== SIM_SCHEMA || !Array.isArray(parsed?.input?.stages)) {
-        throw new Error(`Oczekiwano pliku .sim.json (schema ${SIM_SCHEMA}).`);
+        throw new Error(
+            `Ten plik nie jest planem zapisanym w bieżącej wersji (${SIM_SCHEMA}). ` +
+            "Wyeksportuj plan z Symulatora lub Asystenta i wczytaj nowy plik."
+        );
     }
     const name = (parsed.name || fallbackName || "Plan z pliku").slice(0, 200);
     return { name, source: "file", input: parsed.input };
@@ -267,7 +268,7 @@ function cmpPlanCardHtml(plan, index) {
             ${refControl}
         </div>
         <div class="cmp-plan-answer">
-            <span class="ig-head">${tipLabelHtml("Budżet na życie", "Średnio tyle co miesiąc zostaje na życie w latach wypłat: portfel, ZUS i praca na część etatu minus zobowiązania.")}</span>
+            <span class="ig-head">${tipLabelHtml("Średni budżet na życie", "Średnio tyle co miesiąc zostaje na życie w latach wypłat: portfel, ZUS i praca na część etatu minus zobowiązania.")}</span>
             <span class="ig-big">${budget != null ? Math.round(budget).toLocaleString("pl-PL") : "—"}<span class="ig-unit">zł/mies.</span></span>
             <span class="cmp-plan-delta">${escapeHtml(delta)}</span>
         </div>
@@ -563,7 +564,7 @@ function cmpChartHtml() {
     return cmpSectionHtml({
         accent: "is-real",
         icon: "chart",
-        title: tipLabelHtml("W czasie", "**Budżet na życie** — ile co miesiąc zostaje na życie w latach wypłat (portfel, ZUS i praca minus zobowiązania).\n\n**Majątek** — suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS.\n\nNajedź na wykres albo użyj strzałek, by odczytać wartości w danym wieku."),
+        title: tipLabelHtml("W czasie", "**Budżet na życie** — ile co miesiąc zostaje na życie w latach wypłat (portfel, ZUS i praca minus zobowiązania).\n\n**Majątek** — suma sald prywatnych kont na koniec roku, przed podatkiem, bez ZUS.\n\nDotknij wykresu, najedź na niego albo użyj strzałek, by odczytać wartości w danym wieku."),
         actions: cmpSegmentedHtml("cmp-chart-kind", [["budget", "Budżet na życie"], ["wealth", "Majątek"]], cmpChartKind, "Co pokazać na wykresie"),
         body: `<div class="wz-chart-card cmp-chart-card" data-cmp-chart>
             <div class="cmp-legend">
@@ -596,7 +597,7 @@ function cmpLanesHtml() {
             const span = pct(phase.end_age) - pct(phase.start_age);
             const amount = phase.monthly > 0 ? `~${fmtMoney(phase.monthly)}/mies.` : "";
             const title = `${name}, ${phase.start_age}–${phase.end_age} r.ż.${amount ? `, ${isAccum ? "wpłaty" : "wypłata netto"} ${amount}` : ""}`;
-            return `<div class="cmp-lane-seg ${isAccum ? "is-acc" : "is-real"}" style="left: ${pct(phase.start_age).toFixed(2)}%; width: ${Math.max(1, span).toFixed(2)}%" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="img">
+            return `<div class="cmp-lane-seg ${isAccum ? "is-acc" : "is-real"}" style="left: ${pct(phase.start_age).toFixed(2)}%; width: ${Math.max(1, span).toFixed(2)}%" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" role="button" tabindex="0">
                 ${span >= 14 ? `<span class="wz-tl-name">${escapeHtml(name)}</span>` : ""}
                 ${span >= 8 ? `<span class="wz-tl-age">${phase.start_age}–${phase.end_age}</span>` : ""}
             </div>`;
@@ -618,10 +619,11 @@ function cmpLanesHtml() {
     return cmpSectionHtml({
         accent: "is-accum",
         icon: "calendar",
-        title: tipLabelHtml("Etapy w czasie", "Etapy każdego planu na wspólnej osi wieku: akumulacja (wpłaty) i wypłaty. Kreska to horyzont planu.\n\nNajedź na etap, aby zobaczyć wiek i kwotę."),
+        title: tipLabelHtml("Etapy w czasie", "Etapy każdego planu na wspólnej osi wieku: akumulacja (wpłaty) i wypłaty. Kreska to horyzont planu.\n\nDotknij etapu albo najedź na niego, aby zobaczyć wiek i kwotę."),
         body: `<div class="cmp-lanes">${lanes}
             <div class="cmp-lane cmp-lane-axis" aria-hidden="true"><span></span><div class="cmp-axis">${ticks.join("")}</div></div>
-        </div>`,
+        </div>
+        <p class="cmp-lane-readout" data-cmp-lane-readout aria-live="polite">Dotknij etapu albo najedź na niego, aby zobaczyć wiek i kwotę.</p>`,
     });
 }
 
@@ -717,6 +719,13 @@ function cmpOpenInSimulator(plan) {
     window.location.href = "/sim?wizard=1";
 }
 
+function cmpShowLaneDetail(target) {
+    const seg = target?.closest?.(".cmp-lane-seg");
+    const out = document.querySelector("[data-cmp-lane-readout]");
+    if (!seg || !out) return;
+    out.textContent = seg.getAttribute("aria-label") || "";
+}
+
 function cmpOnClick(event) {
     const target = event.target;
     const remove = target.closest("[data-cmp-remove]");
@@ -793,6 +802,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     const results = $("cmpResults");
     results?.addEventListener("click", cmpOnClick);
+    results?.addEventListener("click", (event) => cmpShowLaneDetail(event.target));
+    results?.addEventListener("focusin", (event) => cmpShowLaneDetail(event.target));
+    results?.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const seg = event.target.closest?.(".cmp-lane-seg");
+        if (!seg) return;
+        event.preventDefault();
+        cmpShowLaneDetail(seg);
+    });
     results?.addEventListener("change", (event) => {
         if (event.target.id === "cmpDensity") {
             cmpTableDensity = Number(event.target.value) || 5;

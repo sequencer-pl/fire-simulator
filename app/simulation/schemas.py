@@ -74,7 +74,7 @@ class AccountConfig(BaseModel):
         base = base_account_key(v)
         if base in _ALLOWED_IKZE_TARGETS and base not in ("", "auto", "none"):
             return v
-        raise ValueError(f"Nieprawidłowy cel zwrotu IKZE: {v}")
+        raise ValueError(f"Nieprawidłowy cel zwrotu podatku z IKZE: {v}")
 
 
 class StageInput(BaseModel):
@@ -230,7 +230,7 @@ class SimulationInput(BaseModel):
             for index, stage in enumerate(self.stages)
         }
         if len(keys) > MAX_LOGICAL_STAGES:
-            raise ValueError(f"Plan może mieć maksymalnie {MAX_LOGICAL_STAGES} etapów logicznych.")
+            raise ValueError(f"Plan może mieć maksymalnie {MAX_LOGICAL_STAGES} etapów.")
         return self
 
 

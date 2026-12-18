@@ -111,9 +111,9 @@ ACCOUNT_INFO = {
     },
     "zus": {
         "description": (
-            "Obowiązkowy system emerytalny. Na Twoje konto trafia "
-            "{cfg:zus.contribution_rate|pct} podstawy, a kapitał co roku rośnie "
-            "o waloryzację.\n\n"
+            "Obowiązkowy system emerytalny. Na Twoje konto emerytalne trafia "
+            "{cfg:zus.contribution_rate|pct} podstawy wymiaru składek, czyli zwykle "
+            "Twojej pensji brutto. Kapitał co roku rośnie o waloryzację.\n\n"
             "Emerytura to zebrany kapitał podzielony przez średnią długość dalszego "
             "życia z tablic GUS."
         ),
@@ -147,8 +147,8 @@ FIELD_HINTS = {
     ),
     "starting_balance_ofe": "Kapitał zebrany w OFE.",
     "ofe_member": (
-        "W OFE część składki ({cfg:zus.ofe_rate|pct} podstawy) trafia do funduszu "
-        "i rośnie o jego zwrot (ROI)."
+        "W OFE część składki ({cfg:zus.ofe_rate|pct} podstawy wymiaru składek, "
+        "czyli zwykle pensji brutto) trafia do funduszu i rośnie o jego zwrot (ROI)."
     ),
     "contribution_indexation": "O ile co roku rośnie kapitał zebrany w ZUS.",
     "pension_indexation": "O ile co roku rośnie wypłacana emerytura.",
@@ -227,7 +227,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": FIELD_HINTS["annual_contribution"],
@@ -263,7 +263,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": ("Wpłata roczna, do ustawowego limitu (wartość w Konfiguracji)."),
@@ -301,7 +301,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": (
@@ -343,7 +343,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": "Stawka ryczałtu od przychodów ewidencjonowanych.",
                     },
                     "ikze_refund_target": {
-                        "label": "Zwrot podatku",
+                        "label": "Cel zwrotu podatku",
                         "type": "select",
                         "options": [
                             {"value": "", "label": "— wybierz konto —"},
@@ -399,7 +399,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": ("Wpłata roczna, do ustawowego limitu (wartość w Konfiguracji)."),
@@ -423,7 +423,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": (
@@ -451,7 +451,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": (
@@ -479,7 +479,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": "Wpłata roczna (zakup kryptowalut za złotówki).",
@@ -598,7 +598,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": FIELD_HINTS["annual_contribution"],
@@ -615,7 +615,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": FIELD_HINTS["annual_contribution"],
@@ -658,7 +658,7 @@ STAGE_META: dict[str, dict[str, Any]] = {
                         "hint": FIELD_HINTS["starting_balance"],
                     },
                     "annual_contribution": {
-                        "label": "Dopłata roczna",
+                        "label": "Wpłata roczna",
                         "type": "number",
                         "step": 1000,
                         "hint": FIELD_HINTS["annual_contribution"],
