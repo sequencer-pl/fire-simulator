@@ -23,6 +23,16 @@ def test_help_page_lists_each_data_source(client):
     assert "https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/PPE" in text
 
 
+def test_help_copy_is_standalone(client):
+    text = client.get("/help").text
+    assert "W Asystencie:" not in text
+    assert "Co wpisać" not in text
+    assert "Pomiń to pole" not in text
+    assert "Zostaw w Asystencie" not in text
+    assert "Wybierz w Asystencie" not in text
+    assert "Czego szukać" in text
+
+
 def test_templates_link_to_existing_help_sections(client):
     ids = _help_anchor_ids(client)
     for path in sorted((ROOT / "app" / "templates").glob("*.html")):

@@ -151,7 +151,7 @@
 
 .help-card-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--sp-3);
 }
 
@@ -159,13 +159,6 @@
     margin: 0;
     font-size: var(--fs-lg);
     line-height: 1.25;
-}
-
-.help-card-where {
-    margin-top: 2px;
-    color: var(--text-3);
-    font-size: var(--fs-xs);
-    line-height: 1.45;
 }
 
 .help-answer {
