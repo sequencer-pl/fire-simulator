@@ -49,6 +49,20 @@ def test_wizard_renders_single_assistant(client):
     assert "wizard-v2" not in text
 
 
+def test_wizard_has_onboarding_resume_and_result_actions(client):
+    text = client.get("/wizard").text
+    assert 'id="wzOnboarding"' in text
+    assert "Jak korzystać z Asystenta" in text
+    assert "Nie wiesz, co wpisać?" in text
+    assert "Wpisz przybliżoną kwotę; to wystarczy." in text
+    assert 'id="wzOnboardingDismiss"' in text
+    assert ">Rozumiem</button>" in text
+    assert 'id="wzResumePanel"' in text
+    assert 'id="wzResumeBtn"' not in text
+    assert 'id="wzCompareBtn"' in text
+    assert 'href="/compare"' in text
+
+
 def test_compare_evaluate_runs_without_session(client):
     payload = {
         "items": [

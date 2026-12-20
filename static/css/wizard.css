@@ -2154,13 +2154,6 @@
 
 .wz-footer-tools:not(:has(button:not(.hidden))) { display: none; }
 
-/* Na kroku 1 miejsce „Wstecz” zajmuje powrót do zapisu; bez obu nie ma
-   czego separować. */
-.wz-footer-left:has(#wzBackBtn.hidden):has(#wzResumeBtn.hidden) .wz-footer-tools {
-    border-left: 0;
-    padding-left: 0;
-}
-
 .wz-footer-right { justify-content: flex-end; }
 
 @container (max-width: 560px) {
@@ -2239,6 +2232,43 @@
 
 .wz-zus-warning {
     margin-top: var(--sp-3);
+}
+
+.wz-onboarding,
+.wz-resume-panel {
+    align-items: flex-start;
+    margin-top: var(--sp-4);
+}
+
+.wz-onboarding-list {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+    padding-left: var(--sp-5);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    list-style: disc;
+}
+
+.wz-onboarding-list strong {
+    color: var(--text);
+    font-weight: 650;
+}
+
+.wz-onboarding-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--sp-3);
+}
+
+.wz-resume-panel .btn-row { margin-top: var(--sp-3); }
+
+.wz-result-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
 }
 
 /* --- Krok 9: wykresy wypłat i kapitału ------------------------------------ */

@@ -48,6 +48,7 @@ function wzBindEvents() {
     wzEl("wzBackBtn")?.addEventListener("click", wzBack);
     wzEl("wzNextBtn")?.addEventListener("click", wzNext);
     wzEl("wzExportBtn")?.addEventListener("click", wzExportPlan);
+    wzEl("wzOnboardingDismiss")?.addEventListener("click", wzDismissOnboarding);
     const saveBeforeHelp = (event) => {
         if (event.target.closest?.('a[href^="/help"]')) wzSaveState();
     };
@@ -266,6 +267,11 @@ function wzBindEvents() {
             wzEl("wzResetConfirm")?.classList.remove("hidden");
             return;
         }
+        const startNew = event.target.closest("#wzStartNewBtn");
+        if (startNew) {
+            wzEl("wzResetConfirm")?.classList.remove("hidden");
+            return;
+        }
         const resetConfirm = event.target.closest("#wzResetConfirmBtn");
         if (resetConfirm) {
             wzClearSavedState();
@@ -275,11 +281,6 @@ function wzBindEvents() {
         const resetCancel = event.target.closest("#wzResetCancelBtn");
         if (resetCancel) {
             wzEl("wzResetConfirm")?.classList.add("hidden");
-            return;
-        }
-        const resume = event.target.closest("#wzResumeBtn");
-        if (resume) {
-            window.location.assign(`${window.location.pathname}?restore=1`);
             return;
         }
         const editName = event.target.closest(".wz-cap-name-edit-btn");
@@ -409,20 +410,19 @@ function wzCollectCapitalState() {
 function wzRefreshSaveControls(saved, { resumable = false } = {}) {
     wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
     wzResumable = resumable;
-    wzSyncResumeBtn();
+    wzSyncResumePanel();
 }
 
-// Ikona powrotu stoi obok kosza tylko na pierwszym kroku i tylko dopóki
-// stary zapis nie został nadpisany nową odpowiedzią.
-function wzSyncResumeBtn() {
-    const button = wzEl("wzResumeBtn");
-    if (!button) return;
+// Czytelny panel powrotu stoi na pierwszym kroku tylko dopóki stary zapis
+// nie został nadpisany nową odpowiedzią.
+function wzSyncResumePanel() {
+    const panel = wzEl("wzResumePanel");
+    if (!panel) return;
     const visible = wzResumable && wzCurrentStep === "cel";
-    button.classList.toggle("hidden", !visible);
+    panel.classList.toggle("hidden", !visible);
     if (visible) {
-        const label = wzResumeLabel();
-        button.title = label;
-        button.setAttribute("aria-label", label);
+        const text = wzEl("wzResumeText");
+        if (text) text.textContent = wzResumeLabel();
     }
 }
 
@@ -437,12 +437,41 @@ function wzResumeLabel() {
     } catch {
         state = null;
     }
-    if (hasPlan && state?.step === "wynik") return "Wróć do zapisanego planu";
+    if (hasPlan && state?.step === "wynik") return "Masz zapisany plan. Wróć do zapisanego wyniku.";
     const step = state?.step === "wynik" ? "strategia" : state?.step;
     const label = WZ_STEP_LABELS[step];
     return label && step !== "cel"
-        ? `Wróć do zapisanych odpowiedzi (krok: ${label})`
-        : "Wróć do zapisanych odpowiedzi";
+        ? `Masz zapisany plan. Wróć do kroku: ${label}.`
+        : "Masz zapisany plan. Wróć do zapisanych odpowiedzi.";
+}
+
+function wzOnboardingDismissed() {
+    try {
+        return localStorage.getItem(WZ_ONBOARDING_KEY) === WZ_ONBOARDING_VERSION;
+    } catch {
+        return false;
+    }
+}
+
+function wzShowOnboardingIfNeeded(savedState, restored) {
+    const panel = wzEl("wzOnboarding");
+    if (!panel) return;
+    const show = !savedState && !restored && !wzOnboardingDismissed();
+    panel.classList.toggle("hidden", !show);
+}
+
+function wzDismissOnboarding() {
+    wzEl("wzOnboarding")?.classList.add("hidden");
+    try {
+        localStorage.setItem(WZ_ONBOARDING_KEY, WZ_ONBOARDING_VERSION);
+    } catch {
+        // Brak dostępu do localStorage nie może blokować kreatora.
+    }
+    const heading = document.querySelector('.wz-step[data-step-id="cel"] h2');
+    if (heading) {
+        heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+    }
 }
 
 function wzClearSavedState() {
@@ -458,7 +487,7 @@ function wzSaveState() {
     if (!wzStateReady || wzRestoring) return;
     if (wzResumable) {
         wzResumable = false;
-        wzSyncResumeBtn();
+        wzSyncResumePanel();
     }
     clearTimeout(wzStateTimer);
     const state = {
@@ -755,7 +784,6 @@ function wzInit() {
     wzEtatPeriodPrev = wzEtatPeriod();
     wzUpdateSavingsHint();
     wzShowStep("cel");
-    if (typeof showTipHintOnce === "function") showTipHintOnce();
 
     // Pierwszy podgląd pensji jest opóźniony, żeby nie konkurować z renderingiem.
     setTimeout(wzScheduleSalaryPreview, 150);
@@ -769,6 +797,7 @@ function wzInit() {
     const restored = wzRestoreIfRequested();
     if (!restored) wzApplyGoalFromUrl();
     wzStateReady = true;
+    wzShowOnboardingIfNeeded(savedState, restored);
     wzRefreshSaveControls(savedState, { resumable: savedState && !restored });
     // Zwykłe wejście na /wizard nie może nadpisać zapisanego stanu; zapisujemy
     // dopiero po interakcji (wzTouch / zmiana kroku). Przy ?restore utrwalamy

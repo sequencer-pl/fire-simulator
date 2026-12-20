@@ -11,6 +11,8 @@ const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
 const WZ_STATE_VERSION = 4;
+const WZ_ONBOARDING_KEY = "fire.asystentOnboarding";
+const WZ_ONBOARDING_VERSION = "1";
 
 
 const WZ_SHELTERS = [

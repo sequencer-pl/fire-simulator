@@ -133,8 +133,15 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - Szerokie tabele i Gantt przewijają się w poziomie we własnym wrapperze
   (`.table-wrap`, `.wz-flows-gantt-scroll`), nigdy cała strona. Część tabel
   na mobile może zamienić się w karty wierszy.
-- Nawigacja: topbar z czterema sekcjami; 641–1024 px tylko ikony (nazwa
-  w `title` i `aria-label`); poniżej 640 px dolny `.tabbar`.
+- Nawigacja: topbar z pięcioma sekcjami (Porównywarka, Asystent, Symulator,
+  Konfiguracja, Pomoc); 641–1024 px tylko ikony (nazwa w `title` i
+  `aria-label`). Poniżej 640 px dolny `.tabbar` ma trzy główne skróty
+  (Porównaj, Asystent, Symulator), a pełną listę sekcji otwiera przycisk
+  **Menu** w topbarze. W krokach Asystenta 1–8 tabbar znika (focus mode),
+  a pasek akcji zajmuje dolny brzeg; na ekranie wyniku tabbar wraca. Menu
+  jest natywnym `<dialog>` z `aria-expanded`, pułapką fokusu, Escape,
+  zamykaniem tłem i powrotem fokusu na przycisk. Na hubach pasek akcji
+  i tabbar są rozdzielone szczeliną.
 - Pasek akcji jest jeden; widok bez niego nie dodaje własnego pływającego paska.
 
 ## 5. Wzorce interakcji
@@ -175,6 +182,12 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   zgodny ze znaczeniem koloru, a wykres w nim to `role="img"` z opisem.
   Rysujemy tylko gotowe wartości z API; kafel bez danych znika.
   Asystent pokazuje nad kaflami chip wybranego wariantu.
+- **Pierwszy krok Asystenta.** Jednorazowy inline `.banner-info` „Jak
+  korzystać z Asystenta” (trzy krótkie punkty i przycisk „Rozumiem”) stoi
+  między podtytułem a wyborem celu, dopóki użytkownik go nie zamknie. Nie ma
+  auto-hide ani modala; ten sam blok jest pierwszą sekcją pomocy
+  (`/help#jak-korzystac-z-asystenta`). Jeśli istnieje zapisany plan, panel
+  się nie pokazuje, a krok 1 pokazuje zamiast tego czytelny panel powrotu.
 - **Domyślne wartości.** Najbardziej prawdopodobna opcja jest zaznaczona; opcje
   szeregujemy od najczęstszej, chyba że naturalna kolejność jest inna.
 - **Suwaki.** Suwak = typowy zakres; pole liczbowe = wyższy limit manualny.

@@ -100,6 +100,22 @@ const harness = `
         wzShowStep("cel", false);
         return ok;
     });
+    check("onboarding: widoczny na starcie, Rozumiem ukrywa i zapamiętuje", () => {
+        const panel = document.getElementById("wzOnboarding");
+        const wasVisible = Boolean(panel) && !panel.classList.contains("hidden");
+        document.getElementById("wzOnboardingDismiss")?.click();
+        const hiddenAfter = Boolean(panel) && panel.classList.contains("hidden");
+        const stored = localStorage.getItem(WZ_ONBOARDING_KEY) === WZ_ONBOARDING_VERSION;
+        return wasVisible && hiddenAfter && stored;
+    });
+    check("nawigacja: focus mode w krokach, tabbar wraca na wyniku", () => {
+        wzShowStep("cel");
+        const focusOn = document.body.classList.contains("wz-focus");
+        wzShowStep("wynik");
+        const focusOff = !document.body.classList.contains("wz-focus");
+        wzShowStep("cel");
+        return focusOn && focusOff && document.body.classList.contains("wz-focus");
+    });
     check("tryb auto vs manual przełącza panele planowania", () => {
         const autoRadio = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
         const manualRadio = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
@@ -383,21 +399,23 @@ const harness = `
             return /Rozdziel wpłaty/.test(error.message);
         }
     });
-    check("zapis: reset i banner powrotu pojawiają się po zapisie", () => {
+    check("zapis: reset i panel powrotu pojawiają się po zapisie", () => {
         wzRefreshSaveControls(true);
         const reset = document.getElementById("wzResetBtn");
         const okReset = !reset.classList.contains("hidden");
         const step = wzCurrentStep;
         wzCurrentStep = "cel";
         wzRefreshSaveControls(true, { resumable: true });
-        const resume = document.getElementById("wzResumeBtn");
+        const resume = document.getElementById("wzResumePanel");
         const okResume = !resume.classList.contains("hidden");
+        const text = document.getElementById("wzResumeText")?.textContent || "";
         wzCurrentStep = "profil";
-        wzSyncResumeBtn();
+        wzSyncResumePanel();
         const hiddenLater = resume.classList.contains("hidden");
         wzCurrentStep = step;
         wzRefreshSaveControls(false);
         return okReset && okResume && hiddenLater
+            && text.includes("Masz zapisany plan")
             && reset.classList.contains("hidden")
             && resume.classList.contains("hidden");
     });
@@ -1262,33 +1280,16 @@ const harness = `
             && link.getAttribute("href") === "/help?from=wizard"
             && (saved?.fields || []).some((field) => field.id === "wzAge" && field.value === "46");
     });
-    check("podpowiedź ?: raz na sesję w Asystencie, treść zależna od urządzenia", () => {
-        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
-        sessionStorage.removeItem("fire.wizardTipHintSeen");
-        const previousMatchMedia = window.matchMedia;
-        const previousRaf = window.requestAnimationFrame;
-        window.requestAnimationFrame = (callback) => {
-            callback();
-            return 0;
-        };
-        window.matchMedia = () => ({ matches: false });
-        showTipHintOnce();
-        const desktop = document.querySelector(".tip-hint")?.textContent || "";
-        const firstCount = document.querySelectorAll(".tip-hint").length;
-        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
-        sessionStorage.removeItem("fire.wizardTipHintSeen");
-        window.matchMedia = () => ({ matches: true });
-        showTipHintOnce();
-        const touch = document.querySelector(".tip-hint")?.textContent || "";
-        const seen = sessionStorage.getItem("fire.wizardTipHintSeen") === "1";
-        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
-        showTipHintOnce();
-        const secondCount = document.querySelectorAll(".tip-hint").length;
-        window.matchMedia = previousMatchMedia;
-        window.requestAnimationFrame = previousRaf;
-        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
-        return desktop.includes("Najedź na") && touch.includes("Dotknij")
-            && firstCount === 1 && seen && secondCount === 0;
+    check("onboarding: nie pokazuje się przy zapisanym planie", () => {
+        const panel = document.getElementById("wzOnboarding");
+        localStorage.removeItem(WZ_ONBOARDING_KEY);
+        panel?.classList.remove("hidden");
+        wzShowOnboardingIfNeeded(true, false);
+        const hiddenForSaved = panel?.classList.contains("hidden") === true;
+        panel?.classList.remove("hidden");
+        wzShowOnboardingIfNeeded(false, false);
+        const shownForNew = panel?.classList.contains("hidden") === false;
+        return hiddenForSaved && shownForNew;
     });
     check("dymek: tekst jest escapowany", () => {
         const html = tipRich("<script>x</script> & <b>");

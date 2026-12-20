@@ -33,6 +33,32 @@
             </span>
         </h2>
         <p class="subtitle">Kilka minut i kilka kroków. Możesz wrócić w każdej chwili.</p>
+
+        <div id="wzResumePanel" class="banner banner-info wz-resume-panel hidden">
+            <div class="banner-body">
+                <p id="wzResumeText"></p>
+                <div class="btn-row">
+                    <a href="/wizard?restore=1" class="btn btn-secondary btn-sm" id="wzResumeLink">Wróć do zapisanego planu</a>
+                    <button type="button" class="btn btn-ghost btn-sm" id="wzStartNewBtn">Zacznij nowy plan</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="wzOnboarding" class="banner banner-info wz-onboarding hidden" role="region" aria-labelledby="wzOnboardingTitle">
+            <svg class="icon icon-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <div class="banner-body">
+                <h3 class="banner-title" id="wzOnboardingTitle">Jak korzystać z Asystenta</h3>
+                <ul class="wz-onboarding-list">
+                    <li><strong>Nie wiesz, co wpisać?</strong> Wybierz znak <strong>?</strong> przy pytaniu — zobaczysz wyjaśnienie i przykład. Wpisz przybliżoną kwotę; to wystarczy.</li>
+                    <li><strong>Nie znasz pojęcia albo skąd wziąć liczbę?</strong> Otwórz link w podpowiedzi — wrócisz do tego samego kroku z odpowiedziami i wynikiem.</li>
+                    <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu.</li>
+                </ul>
+                <div class="wz-onboarding-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="wzOnboardingDismiss">Rozumiem</button>
+                </div>
+            </div>
+        </div>
+
         <div class="wz-paths" id="wzPaths">
             <label class="wz-path" data-icon="target">
                 <input type="radio" name="wzPath" value="1" checked>
@@ -952,6 +978,9 @@
 
         <div id="wzResult" class="wz-result hidden">
             <div id="wzResultError" class="banner banner-danger hidden"></div>
+            <div id="wzResultActions" class="wz-result-actions hidden">
+                <a href="/compare" class="btn btn-secondary btn-sm" id="wzCompareBtn">Porównaj plany</a>
+            </div>
             <div id="wzResultBody"></div>
         </div>
     </section>
@@ -961,7 +990,6 @@
     <nav class="action-bar wz-footer" id="wzFooter" aria-label="Nawigacja asystenta">
         <div class="action-bar-left wz-footer-left">
             <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
-            <button type="button" class="btn btn-ghost btn-icon wz-resume-btn hidden" id="wzResumeBtn" data-icon="restore" aria-label="Wróć do zapisanego planu" title="Wróć do zapisanego planu"></button>
             <a href="/help?from=wizard" class="btn btn-ghost btn-icon wz-help-btn" id="wzHelpBtn" data-icon="help" aria-label="Pomoc" title="Pomoc — dane i pojęcia do planu"></a>
             <span class="wz-footer-tools" id="wzFooterTools">
                 <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>

@@ -36,6 +36,59 @@ test("/wizard opens by default with the agreed age", async ({ page }) => {
     await expect(page.locator(".wizard")).toBeVisible();
     await expect(page.locator("#wzAge")).toHaveValue("40");
     await expect(page.locator("#wzStepCount")).toHaveText("Krok 1 / 9");
+    if ((page.viewportSize()?.width ?? 0) <= 640) {
+        await expect(page.locator("#siteMenuBtn")).toBeVisible();
+    } else {
+        await expect(page.locator("#siteMenuBtn")).toBeHidden();
+    }
+});
+
+test("first-step onboarding is dismissible once per browser and also lives in help", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    const onboarding = page.locator("#wzOnboarding");
+    await expect(onboarding).toBeVisible();
+    await expect(onboarding).toContainText("Jak korzystać z Asystenta");
+    await expect(onboarding.locator("li")).toHaveCount(3);
+    await expect(onboarding).toContainText("Wpisz przybliżoną kwotę; to wystarczy.");
+    await onboarding.getByRole("button", { name: "Rozumiem" }).click();
+    await expect(onboarding).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("fire.asystentOnboarding"))).toBe("1");
+
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator("#wzOnboarding")).toBeHidden();
+    await page.goto("/help#jak-korzystac-z-asystenta", { waitUntil: "networkidle" });
+    await expect(page.locator("#jak-korzystac-z-asystenta")).toBeVisible();
+    await expect(page.locator("#jak-korzystac-z-asystenta")).toContainText("Nie wiesz, co wpisać?");
+});
+
+test("mobile navigation hides the tab bar during assistant steps and restores the saved step", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) > 640, "mobile-only navigation check");
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await expect(page.locator(".tabbar")).toBeHidden();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
+
+    await page.locator("#siteMenuBtn").click();
+    const menu = page.locator("#siteMenu");
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainText("Porównywarka");
+    await expect(menu).toContainText("Konfiguracja");
+    await expect(menu).toContainText("Pomoc");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(page.locator("#siteMenuBtn")).toHaveAttribute("aria-expanded", "false");
+
+    await page.locator("#siteMenuBtn").click();
+    await menu.locator('[data-site-link="sim"]').click();
+    await expect(page).toHaveURL(/\/sim$/);
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toHaveCount(0);
+    await expect(page.locator(".tabbar")).toBeVisible();
+    await expect(page.locator(".tabbar a")).toHaveCount(3);
+    await expect(page.locator(".tabbar")).not.toContainText("Konfiguracja");
+
+    await page.locator('.tabbar a[data-nav="asystent"]').click();
+    await expect(page).toHaveURL(/\/wizard\?restore=1$/);
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
 });
 
 test("salary defaults to monthly gross from limits and converts modes", async ({ page }) => {
@@ -103,9 +156,23 @@ test("help is reachable from landing, keeps the glossary there, and returns with
     await page.locator(".ln-help-link a").click();
     await expect(page).toHaveURL(/\/help$/);
     await expect(page.locator("#slownik")).toBeVisible();
+    await expect(page.locator("#jak-korzystac-z-asystenta")).toBeVisible();
     await expect(page.locator('.help-head-actions a[href="/wizard"]')).toBeVisible();
     await expect(page.locator('.help-head-actions a[href="/wizard?restore=1"]')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
+});
+
+test("help return link follows the section that opened it", async ({ page }) => {
+    await page.goto("/sim", { waitUntil: "networkidle" });
+    if ((page.viewportSize()?.width ?? 0) <= 640) {
+        await page.locator("#siteMenuBtn").click();
+        await page.locator('#siteMenu [data-site-link="help"]').click();
+    } else {
+        await page.locator('.topnav a[data-nav="pomoc"]').click();
+    }
+    await expect(page).toHaveURL(/\/help\?from=sim$/);
+    await expect(page.locator(".help-head-actions")).toContainText("Wróć do Symulatora");
+    await expect(page.locator(".help-head-actions a")).toHaveAttribute("href", "/sim");
 });
 
 test("ZUS warning is visible in the step and in the plan result", async ({ page }) => {
@@ -122,6 +189,12 @@ test("ZUS warning is visible in the step and in the plan result", async ({ page 
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego przed dziś");
     await expect(page.locator("#wzFooter #wzHelpBtn")).toHaveAttribute("href", "/help?from=wizard");
+    await expect(page.locator("#wzCompareBtn")).toBeVisible();
+    await expect(page.locator("#wzCompareBtn")).toHaveAttribute("href", "/compare");
+    if ((page.viewportSize()?.width ?? 0) <= 640) {
+        await expect(page.locator(".tabbar")).toBeVisible();
+        await expect(page.locator(".tabbar a")).toHaveCount(3);
+    }
 });
 
 test("mobile layout stays within the screen throughout the employment path", async ({ page }) => {

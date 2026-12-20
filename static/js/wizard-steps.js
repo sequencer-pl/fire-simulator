@@ -116,7 +116,8 @@ function wzShowStep(stepId, focus = false) {
 
     const back = wzEl("wzBackBtn");
     if (back) back.classList.toggle("hidden", index === 0);
-    if (typeof wzSyncResumeBtn === "function") wzSyncResumeBtn();
+    document.body.classList.toggle("wz-focus", id !== "wynik");
+    if (typeof wzSyncResumePanel === "function") wzSyncResumePanel();
 
     if (id === "kapital" && wzAllocationMode === "manual") {
         wzSeedManualVehicles();

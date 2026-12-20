@@ -566,6 +566,7 @@ function switchMode(mode) {
         url.searchParams.delete("view");
     }
     history.replaceState(null, "", url.pathname + url.search);
+    if (typeof window.syncSiteNav === "function") window.syncSiteNav();
 }
 
 // Primary nav (Symulacje / Konfiguracja) na /sim — przełącza widok bez reloadu.

@@ -30,13 +30,14 @@
         <div id="errorMsg" class="banner banner-danger hidden"></div>
 
         <div id="cmpEmptyState" class="empty-state cmp-dropzone hidden">
-            <h3>Dodaj plany do porównania</h3>
-            <p>Wybierz plan z Symulatora lub Asystenta albo wczytaj plik <strong>.sim.json</strong>. Na komputerze możesz też przeciągnąć pliki tutaj.</p>
+            <h3>Nie masz jeszcze planów do porównania</h3>
+            <p>Ułóż plan w Asystencie albo w Symulatorze. Potem wróć tutaj i porównaj go z innymi planami. Możesz też wczytać plik <strong>.sim.json</strong>.</p>
             <div class="btn-row">
                 <button type="button" class="btn btn-primary hidden" data-cmp-add="simulator">Plan z Symulatora</button>
                 <button type="button" class="btn btn-primary hidden" data-cmp-add="wizard">Wynik Asystenta</button>
                 <label class="btn btn-secondary" id="cmpEmptyJsonBtn" for="cmpJsonInput">Wczytaj JSON</label>
             </div>
+            <p class="field-hint">Nie masz jeszcze planu? <a href="/wizard">Ułóż plan w Asystencie</a> albo <a href="/sim">otwórz Symulator</a>.</p>
         </div>
 
         <div id="cmpResults" class="cmp-results hidden" aria-live="polite"></div>

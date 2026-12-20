@@ -71,6 +71,7 @@ async function wzRunPlan({ validated = false } = {}) {
         wzPlanBodyCache = null;
         const result = wzEl("wzResult");
         if (result) result.classList.remove("hidden");
+        wzEl("wzResultActions")?.classList.add("hidden");
         if (errorBox) {
             if (err?.status === 429) {
                 const seconds = wzRetryAfterSeconds(err.retryAfter);
@@ -198,6 +199,7 @@ function wzRenderResult(base) {
     if (!result || !base) return;
     result.classList.remove("hidden");
     wzEl("wzResultError")?.classList.add("hidden");
+    wzEl("wzResultActions")?.classList.remove("hidden");
     const root = wzMountResults();
     if (!root) return;
     const data = wzResultView(base);

@@ -8,7 +8,7 @@
     <div class="page-head help-head">
         <h2 class="page-title">Dane i pojęcia do planu</h2>
         <div class="btn-row help-head-actions">
-            <a href="{{ '/wizard?restore=1' if from_wizard else '/wizard' }}" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>Wróć do Asystenta</a>
+            <a href="{{ help_back_href }}" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>{{ help_back_label }}</a>
         </div>
     </div>
 
@@ -16,6 +16,10 @@
         <nav class="help-toc" aria-labelledby="helpTocTitle">
             <p class="help-toc-title" id="helpTocTitle">Co chcesz sprawdzić?</p>
             <div class="help-toc-groups">
+                <div class="help-toc-group">
+                    <p class="eyebrow help-toc-label">Asystent</p>
+                    <a class="help-toc-link" href="#jak-korzystac-z-asystenta"><span class="icon-badge" data-icon="help" aria-hidden="true"></span><span class="help-toc-text"><strong>Jak korzystać</strong><span class="help-toc-desc">skrót na start</span></span></a>
+                </div>
                 <div class="help-toc-group">
                     <p class="eyebrow help-toc-label">Praca i budżet</p>
                     <a class="help-toc-link" href="#etat"><span class="icon-badge" data-icon="user" aria-hidden="true"></span><span class="help-toc-text"><strong>Etat</strong><span class="help-toc-desc">wynagrodzenie</span></span></a>
@@ -47,6 +51,21 @@
         </nav>
 
         <div class="help-main">
+            <section class="help-group" aria-labelledby="helpGroupAssistant">
+                <p class="eyebrow help-group-label" id="helpGroupAssistant">Asystent</p>
+                <article id="jak-korzystac-z-asystenta" class="card help-card" aria-labelledby="jakKorzystacTitle">
+                    <div class="help-card-head">
+                        <span class="icon-badge is-lg" data-icon="help" aria-hidden="true"></span>
+                        <h3 class="help-card-title" id="jakKorzystacTitle">Jak korzystać z Asystenta</h3>
+                    </div>
+                    <ul class="help-guidance-list">
+                        <li><strong>Nie wiesz, co wpisać?</strong> Wybierz znak <strong>?</strong> przy pytaniu — zobaczysz wyjaśnienie i przykład. Wpisz przybliżoną kwotę; to wystarczy.</li>
+                        <li><strong>Nie znasz pojęcia albo skąd wziąć liczbę?</strong> Otwórz link w podpowiedzi — wrócisz do tego samego kroku z odpowiedziami i wynikiem.</li>
+                        <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu.</li>
+                    </ul>
+                </article>
+            </section>
+
             <section class="help-group" aria-labelledby="helpGroupWorkBudget">
                 <p class="eyebrow help-group-label" id="helpGroupWorkBudget">Praca i budżet</p>
                 <div class="help-grid is-two">
@@ -384,7 +403,7 @@
 
     <footer class="help-footer">
         <p>Sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
-        <a href="{{ '/wizard?restore=1' if from_wizard else '/wizard' }}" class="btn btn-primary btn-sm">Wróć do Asystenta<span data-icon="arrow" aria-hidden="true"></span></a>
+        <a href="{{ help_back_href }}" class="btn btn-primary btn-sm">{{ help_back_label }}<span data-icon="arrow" aria-hidden="true"></span></a>
     </footer>
 </div>
 {% endblock %}

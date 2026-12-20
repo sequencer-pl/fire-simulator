@@ -18,7 +18,7 @@ WIZARD_HELP_ANCHORS = (
     "ikze",
     "oipe",
 )
-HELP_ANCHORS = (*WIZARD_HELP_ANCHORS, "slownik")
+HELP_ANCHORS = (*WIZARD_HELP_ANCHORS, "jak-korzystac-z-asystenta", "slownik")
 
 
 def _help_anchor_ids(client) -> set[str]:
@@ -50,6 +50,7 @@ def test_help_copy_is_standalone(client):
 
 def test_help_has_work_budget_and_glossary_sections(client):
     text = client.get("/help").text
+    assert "Jak korzystać z Asystenta" in text
     assert "Praca i budżet" in text
     assert "Etat — wynagrodzenie" in text
     assert "B2B — przychód i koszty" in text
@@ -59,13 +60,22 @@ def test_help_has_work_budget_and_glossary_sections(client):
     assert "ŚDTŻ" in text
 
 
-def test_help_return_link_keeps_assistant_context(client):
+def test_help_return_link_keeps_context(client):
     plain = client.get("/help").text
-    assert 'href="/wizard"' in plain
-    assert 'href="/wizard?restore=1"' not in plain
+    assert 'href="/wizard" class="btn btn-secondary btn-sm"' in plain
+    assert 'href="/wizard?restore=1" class="btn btn-secondary btn-sm"' not in plain
 
     from_wizard = client.get("/help?from=wizard").text
-    assert from_wizard.count('href="/wizard?restore=1"') == 2
+    assert 'href="/wizard?restore=1" class="btn btn-secondary btn-sm"' in from_wizard
+    assert from_wizard.count('href="/wizard?restore=1"') >= 2
+
+    from_sim = client.get("/help?from=sim").text
+    assert "Wróć do Symulatora" in from_sim
+    assert 'href="/sim" class="btn btn-secondary btn-sm"' in from_sim
+
+    from_compare = client.get("/help?from=compare").text
+    assert "Wróć do Porównywarki" in from_compare
+    assert 'href="/compare" class="btn btn-secondary btn-sm"' in from_compare
 
 
 def test_templates_link_to_existing_help_sections(client):

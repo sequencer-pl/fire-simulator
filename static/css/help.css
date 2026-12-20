@@ -315,6 +315,22 @@
 
 .help-fallback li { color: var(--text-2); }
 
+.help-guidance-list {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+    padding-left: var(--sp-5);
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    list-style: disc;
+}
+
+.help-guidance-list strong {
+    color: var(--text);
+    font-weight: 650;
+}
+
 .help-glossary-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

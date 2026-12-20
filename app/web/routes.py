@@ -111,15 +111,26 @@ async def wizard(request: Request) -> Response:
     )
 
 
+HELP_BACK_LINKS: dict[str, tuple[str, str]] = {
+    "wizard": ("Wróć do Asystenta", "/wizard?restore=1"),
+    "sim": ("Wróć do Symulatora", "/sim"),
+    "compare": ("Wróć do Porównywarki", "/compare"),
+}
+
+
 @router.get("/help", response_class=HTMLResponse)
 async def help_page(request: Request) -> Response:
     """Where to find the numbers the wizard asks for."""
+    label, href = HELP_BACK_LINKS.get(
+        request.query_params.get("from") or "", ("Wróć do Asystenta", "/wizard")
+    )
     return templates.TemplateResponse(
         request,
         "help.html",
         {
             "version": _asset_version(),
-            "from_wizard": request.query_params.get("from") == "wizard",
+            "help_back_label": label,
+            "help_back_href": href,
         },
     )
 

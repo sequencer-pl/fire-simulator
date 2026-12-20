@@ -42,7 +42,7 @@
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 21h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0zM5 7h14"/></svg>
                     <span>Porównywarka</span>
                 </a>
-                <a href="/wizard" class="nav-item" data-nav="asystent" title="Asystent" aria-label="Asystent">
+                <a href="/wizard?restore=1" class="nav-item" data-nav="asystent" title="Asystent" aria-label="Asystent">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                     <span>Asystent</span>
                 </a>
@@ -54,18 +54,43 @@
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     <span>Konfiguracja</span>
                 </a>
+                <a href="/help" class="nav-item" data-nav="pomoc" title="Pomoc" aria-label="Pomoc">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.9 2c-.9.6-1.5 1-1.5 2M12 17h.01"/></svg>
+                    <span>Pomoc</span>
+                </a>
             </nav>
+            <button type="button" class="btn btn-ghost btn-sm menu-trigger" id="siteMenuBtn" aria-label="Otwórz menu główne" aria-haspopup="dialog" aria-expanded="false" aria-controls="siteMenu">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <span>Menu</span>
+            </button>
         </header>
         {% block content %}{% endblock %}
     </div>
     <nav class="tabbar" aria-label="Sekcje główne (mobile)">
         <a href="/compare" data-nav="porownywarka"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4 21h16M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0zM5 7h14"/></svg><span>Porównaj</span></a>
-        <a href="/wizard" data-nav="asystent"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Asystent</span></a>
+        <a href="/wizard?restore=1" data-nav="asystent"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Asystent</span></a>
         <a href="/sim" data-nav="edytor"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg><span>Symulator</span></a>
-        <a href="/sim?view=config" data-nav="konfiguracja"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Konfiguracja</span></a>
     </nav>
+    <dialog id="siteMenu" class="site-menu" aria-labelledby="siteMenuTitle">
+        <div class="site-menu-head">
+            <h2 class="site-menu-title" id="siteMenuTitle" tabindex="-1">Menu</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="siteMenuClose">
+                <span class="site-icon" data-site-icon="x" aria-hidden="true"></span>
+                <span>Zamknij</span>
+            </button>
+        </div>
+        <nav class="site-menu-nav" aria-label="Nawigacja główna">
+            <a href="/compare" class="site-menu-link" data-site-link="compare"><span class="site-icon" data-site-icon="scale" aria-hidden="true"></span><span>Porównywarka</span></a>
+            <a href="/wizard?restore=1" class="site-menu-link" data-site-link="wizard"><span class="site-icon" data-site-icon="bolt" aria-hidden="true"></span><span>Asystent</span></a>
+            <a href="/sim" class="site-menu-link" data-site-link="sim"><span class="site-icon" data-site-icon="pencil" aria-hidden="true"></span><span>Symulator</span></a>
+            <a href="/sim?view=config" class="site-menu-link" data-site-link="config"><span class="site-icon" data-site-icon="settings" aria-hidden="true"></span><span>Konfiguracja</span></a>
+            <a href="/help" class="site-menu-link" data-site-link="help"><span class="site-icon" data-site-icon="help" aria-hidden="true"></span><span>Pomoc</span></a>
+            <a href="/" class="site-menu-link" data-site-link="home"><span class="site-icon" data-site-icon="home" aria-hidden="true"></span><span>Strona główna</span></a>
+        </nav>
+    </dialog>
     <script src="/static/js/helpers.js?v={{ version }}"></script>
     <script src="/static/js/icons.js?v={{ version }}"></script>
+    <script src="/static/js/nav.js?v={{ version }}"></script>
     <script src="/static/js/sim-utils.js?v={{ version }}"></script>
     <script src="/static/js/results-model.js?v={{ version }}"></script>
     <script src="/static/js/results-metrics.js?v={{ version }}"></script>
