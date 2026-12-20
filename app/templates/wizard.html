@@ -16,10 +16,29 @@
     </div>
     <div class="banner banner-warn hidden wz-reset-confirm" id="wzResetConfirm" role="alert">
         <div class="banner-body">
-            <p>Usunąć zapisany postęp i zacząć od nowa?</p>
+            <p>Usunąć zapisane odpowiedzi i wynik Asystenta z tej przeglądarki? Ustawienia ogólne, presety i dane Symulatora zostaną bez zmian.</p>
             <div class="btn-row">
-                <button type="button" class="btn btn-danger btn-sm" id="wzResetConfirmBtn">Tak, zacznij od nowa</button>
+                <button type="button" class="btn btn-danger btn-sm" id="wzResetConfirmBtn">Usuń i zacznij od zera</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="wzResetCancelBtn">Anuluj</button>
+            </div>
+        </div>
+    </div>
+    <div class="banner banner-warn hidden wz-reset-confirm" id="wzSeedConfirm" role="alert">
+        <div class="banner-body">
+            <p id="wzSeedConfirmText"></p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="wzSeedConfirmBtn">Przenieś dane i zacznij</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="wzSeedCancelBtn">Anuluj</button>
+                <button type="button" class="btn btn-ghost btn-sm hidden" id="wzSeedDownloadBtn">Pobierz poprzedni plan (.sim.json)</button>
+            </div>
+        </div>
+    </div>
+    <div class="banner banner-warn hidden wz-reset-confirm" id="wzClearAllConfirm" role="alert">
+        <div class="banner-body">
+            <p>Wyczyścimy wszystkie dane FIRE Simulator zapisane w tej przeglądarce: odpowiedzi i plany Asystenta, konfigurację, presety, dane Symulatora i Porównywarki. Tej operacji nie można cofnąć.</p>
+            <div class="btn-row">
+                <button type="button" class="btn btn-danger btn-sm" id="wzClearAllConfirmBtn">Wyczyść wszystkie dane</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="wzClearAllCancelBtn">Anuluj</button>
             </div>
         </div>
     </div>
@@ -37,9 +56,13 @@
         <div id="wzResumePanel" class="banner banner-info wz-resume-panel hidden">
             <div class="banner-body">
                 <p id="wzResumeText"></p>
-                <div class="btn-row">
-                    <a href="/wizard?restore=1" class="btn btn-secondary btn-sm" id="wzResumeLink">Wróć do zapisanego planu</a>
-                    <button type="button" class="btn btn-ghost btn-sm" id="wzStartNewBtn">Zacznij nowy plan</button>
+                <div class="btn-row wz-resume-actions">
+                    <a href="/wizard?restore=1" class="btn btn-primary btn-sm" id="wzResumeLink">Wróć do zapisanego planu</a>
+                    <button type="button" class="btn btn-secondary btn-sm" id="wzSeedNewBtn">Nowy plan z poprzednimi danymi początkowymi</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="wzStartNewBtn">Zacznij od zera</button>
+                </div>
+                <div class="wz-resume-privacy">
+                    <button type="button" class="btn btn-ghost btn-sm" id="wzClearDataBtn" title="Usuwa wszystkie dane FIRE Simulator zapisane w tej przeglądarce">Wyczyść dane z tej przeglądarki</button>
                 </div>
             </div>
         </div>
@@ -58,6 +81,8 @@
                 </div>
             </div>
         </div>
+
+        <p id="wzSeedNote" class="field-hint wz-seed-note hidden"></p>
 
         <div class="wz-paths" id="wzPaths">
             <label class="wz-path" data-icon="target">
@@ -115,6 +140,7 @@
                         </div>
                         <input type="range" id="wzAgeRange" min="16" max="90" step="1" value="40" aria-label="Wiek">
                     </div>
+                    <p class="field-hint wz-age-source hidden" id="wzCopiedAgeNote"></p>
                 </div>
             </div>
         </div>

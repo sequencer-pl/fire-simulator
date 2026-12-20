@@ -315,6 +315,18 @@
 
 .help-fallback li { color: var(--text-2); }
 
+.help-clear-actions {
+    margin-top: var(--sp-3);
+}
+
+.help-card .banner {
+    margin-top: var(--sp-3);
+}
+
+.help-card .banner .btn-row {
+    margin-top: var(--sp-3);
+}
+
 .help-guidance-list {
     display: grid;
     gap: var(--sp-2);

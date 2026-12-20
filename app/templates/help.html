@@ -47,6 +47,10 @@
                     <p class="eyebrow help-toc-label">Słownik</p>
                     <a class="help-toc-link" href="#slownik"><span class="icon-badge" data-icon="list" aria-hidden="true"></span><span class="help-toc-text"><strong>Pojęcia</strong><span class="help-toc-desc">słownik planu</span></span></a>
                 </div>
+                <div class="help-toc-group">
+                    <p class="eyebrow help-toc-label">Dane</p>
+                    <a class="help-toc-link" href="#dane-w-przegladarce"><span class="icon-badge" data-icon="shield" aria-hidden="true"></span><span class="help-toc-text"><strong>Prywatność</strong><span class="help-toc-desc">dane w przeglądarce</span></span></a>
+                </div>
             </div>
         </nav>
 
@@ -396,6 +400,30 @@
                             <dd>Scenariusze rynkowe: ten sam plan przy innej inflacji, zwrotach i waloryzacji ZUS. Nie są prognozą.</dd>
                         </div>
                     </dl>
+                </article>
+            </section>
+
+            <section class="help-group" aria-labelledby="helpGroupData">
+                <p class="eyebrow help-group-label" id="helpGroupData">Dane w przeglądarce</p>
+                <article id="dane-w-przegladarce" class="card help-card" aria-labelledby="daneTitle">
+                    <div class="help-card-head">
+                        <span class="icon-badge is-lg" data-icon="shield" aria-hidden="true"></span>
+                        <h3 class="help-card-title" id="daneTitle">Dane w przeglądarce</h3>
+                    </div>
+                    <p class="help-text">Odpowiedzi Asystenta, plany, konfigurację i porównania zapisujemy tylko w tej przeglądarce. Na wspólnym urządzeniu inne osoby mogą je zobaczyć. Zapis w przeglądarce nie jest kopią zapasową — wyczyszczenie danych witryny usunie go.</p>
+                    <div class="btn-row help-clear-actions">
+                        <button type="button" class="btn btn-ghost btn-sm" id="helpClearDataBtn" aria-expanded="false" aria-controls="helpClearConfirm">Wyczyść dane zapisane w tej przeglądarce</button>
+                    </div>
+                    <div id="helpClearConfirm" class="banner banner-warn hidden" role="alert">
+                        <div class="banner-body">
+                            <p>Usuniemy wszystkie dane FIRE Simulator zapisane w tej przeglądarce: odpowiedzi i plany Asystenta, konfigurację, presety, dane Symulatora i Porównywarki. Tej operacji nie można cofnąć.</p>
+                            <div class="btn-row">
+                                <button type="button" class="btn btn-danger btn-sm" id="helpClearConfirmBtn">Wyczyść wszystkie dane</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="helpClearCancelBtn">Anuluj</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="helpClearStatus" class="field-hint" role="status"></p>
                 </article>
             </section>
         </div>

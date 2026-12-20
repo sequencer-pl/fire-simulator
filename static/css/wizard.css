@@ -2265,6 +2265,30 @@
 
 .wz-resume-panel .btn-row { margin-top: var(--sp-3); }
 
+.wz-resume-privacy {
+    margin-top: var(--sp-2);
+}
+
+.wz-seed-note {
+    margin-top: var(--sp-3);
+    margin-bottom: var(--sp-4);
+}
+
+.wz-age-source {
+    margin-top: var(--sp-2);
+}
+
+.wz-reset-confirm .btn-row {
+    margin-top: var(--sp-3);
+}
+
+@media (max-width: 640px) {
+    .wz-resume-actions .btn,
+    .wz-resume-privacy .btn {
+        width: 100%;
+    }
+}
+
 .wz-result-actions {
     display: flex;
     justify-content: flex-end;
@@ -3141,6 +3165,10 @@
     .wz-reset-confirm {
         bottom: calc(var(--tabbar-h) + var(--action-bar-h) + 2 * var(--sp-2) + env(safe-area-inset-bottom));
         width: calc(100% - 2 * var(--sp-3));
+    }
+
+    body.wz-focus .wz-reset-confirm {
+        bottom: calc(var(--action-bar-h) + 2 * var(--sp-2) + env(safe-area-inset-bottom));
     }
 }
 

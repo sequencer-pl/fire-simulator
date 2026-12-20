@@ -18,7 +18,7 @@ WIZARD_HELP_ANCHORS = (
     "ikze",
     "oipe",
 )
-HELP_ANCHORS = (*WIZARD_HELP_ANCHORS, "jak-korzystac-z-asystenta", "slownik")
+HELP_ANCHORS = (*WIZARD_HELP_ANCHORS, "jak-korzystac-z-asystenta", "slownik", "dane-w-przegladarce")
 
 
 def _help_anchor_ids(client) -> set[str]:
@@ -58,6 +58,26 @@ def test_help_has_work_budget_and_glossary_sections(client):
     assert "Miesięczne oszczędności" in text
     assert "Słownik pojęć" in text
     assert "ŚDTŻ" in text
+    assert "Dane w przeglądarce" in text
+    assert "Wyczyść dane zapisane w tej przeglądarce" in text
+    assert 'id="helpClearDataBtn"' in text
+    assert 'id="helpClearConfirm"' in text
+
+
+def test_wizard_has_saved_plan_actions_and_seed_notes(client):
+    text = client.get("/wizard").text
+    assert 'id="wzSeedNewBtn"' in text
+    assert "Nowy plan z poprzednimi danymi początkowymi" in text
+    assert 'id="wzStartNewBtn"' in text
+    assert "Zacznij od zera" in text
+    assert 'id="wzClearDataBtn"' in text
+    assert "Wyczyść dane z tej przeglądarki" in text
+    assert 'id="wzSeedNote"' in text
+    assert 'id="wzCopiedAgeNote"' in text
+    assert 'id="wzSeedConfirm"' in text
+    assert 'id="wzSeedDownloadBtn"' in text
+    assert 'id="wzClearAllConfirm"' in text
+    assert 'id="wzClearAllConfirmBtn"' in text
 
 
 def test_help_return_link_keeps_context(client):

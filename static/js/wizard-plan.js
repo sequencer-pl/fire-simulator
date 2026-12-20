@@ -64,6 +64,7 @@ async function wzRunPlan({ validated = false } = {}) {
         wzEl("wzResultError")?.classList.add("hidden");
         wzRenderResult(data);
         wzSavePlanCache();
+        wzClearCopiedFrom();
     } catch (err) {
         if (seq !== wzPlanSeq) return;
         wzPlan = null;
@@ -700,6 +701,15 @@ function wzSimulationFileName(name) {
     return `${slug}.sim.json`;
 }
 
+function wzTriggerPlanDownload(payload, name) {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = wzSimulationFileName(name);
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
 function wzExportPlan() {
     if (!wzPlan) return;
     const activeInput = wzActiveInput();
@@ -730,12 +740,54 @@ function wzExportPlan() {
         },
         input: activeInput,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = wzSimulationFileName(name);
-    a.click();
-    URL.revokeObjectURL(a.href);
+    wzTriggerPlanDownload(payload, name);
+}
+
+function wzStoredPlanPayload(stored) {
+    const plan = stored?.plan;
+    if (!plan) return null;
+    const scenario = stored.selectedScenario || "base";
+    const input = plan.scenario_inputs?.[scenario] || plan.input;
+    if (!input) return null;
+    const path = stored.body?.path || stored.path || plan.path || 1;
+    const target = path !== 1 ? Number(stored.body?.target_monthly) || 0 : 0;
+    const answers = stored.body?.answers || {};
+    const allocations = answers.allocations || {};
+    const name = target > 0
+        ? `Plan FIRE — ${Math.round(target)} zł/mies.`
+        : `Plan FIRE ${new Date().toISOString().slice(0, 10)}`;
+    return {
+        name,
+        payload: {
+            schema: SIM_SCHEMA,
+            name,
+            exported_at: new Date().toISOString(),
+            source: "wizard",
+            scenario,
+            meta: {
+                path,
+                target_monthly: path !== 1 ? target || null : null,
+                strategy: answers.strategy || "balanced",
+                risk_profile: answers.risk_profile || "balanced",
+                allocation_mode: Object.keys(allocations).length ? "manual" : "auto",
+                allocations,
+                wrapper_vehicles: answers.wrapper_vehicles || {},
+                pool_monthly: 0,
+                optimized: Boolean(plan.optimization),
+                recommended_allocations: plan.optimization?.recommended?.allocations || null,
+                recommended_wrapper_vehicles: plan.optimization?.recommended?.vehicles || null,
+                recommended_zus_start_age: plan.optimization?.recommended?.zus_start_age ?? null,
+            },
+            input,
+        },
+    };
+}
+
+function wzDownloadStoredPlan() {
+    const stored = typeof wzReadStoredPlan === "function" ? wzReadStoredPlan() : null;
+    const built = wzStoredPlanPayload(stored);
+    if (!built) return;
+    wzTriggerPlanDownload(built.payload, built.name);
 }
 
 function wzBuildDraft(activeInput) {

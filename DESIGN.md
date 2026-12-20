@@ -188,6 +188,15 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   auto-hide ani modala; ten sam blok jest pierwszą sekcją pomocy
   (`/help#jak-korzystac-z-asystenta`). Jeśli istnieje zapisany plan, panel
   się nie pokazuje, a krok 1 pokazuje zamiast tego czytelny panel powrotu.
+- **Powrót i nowy plan z danymi.** Panel powrotu ma akcje: wróć do zapisu,
+  nowy plan z poprzednimi danymi początkowymi i zacznij od zera (z
+  potwierdzeniem). Nowy plan przenosi wyłącznie fakty (płeć, wiek, pracę,
+  pensję, oszczędności, konta, ZUS/OFE, PPK/PPE, nieruchomość), a cel, wiek
+  emerytalny, horyzont, spadek, styl FIRE, ryzyko, alokację, ROI i zobowiązania
+  zostawia domyślne. Po skopiowaniu krok 1 pokazuje datę źródła, a wiek ma
+  dopisek o pochodzeniu do pierwszej edycji; dane nie są nigdy wypełniane
+  automatycznie przy wejściu. Globalne czyszczenie danych jest w sekcji
+  pomocy `#dane-w-przegladarce` i w panelu powrotu, z potwierdzeniem zakresu.
 - **Domyślne wartości.** Najbardziej prawdopodobna opcja jest zaznaczona; opcje
   szeregujemy od najczęstszej, chyba że naturalna kolejność jest inna.
 - **Suwaki.** Suwak = typowy zakres; pole liczbowe = wyższy limit manualny.

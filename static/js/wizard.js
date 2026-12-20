@@ -83,6 +83,9 @@ function wzBindEvents() {
             wzPayrollRatesTouched = true;
             wzUpdatePayrollRateSummaries();
         }
+        if (target.id === "wzAge" || target.id === "wzAgeRange") {
+            wzMarkCopiedAgeEdited();
+        }
         if (target.id === "wzEtatSalary" || target.id === "wzEtatSalaryRange") {
             wzRememberMonthlySalary();
         }
@@ -184,6 +187,9 @@ function wzBindEvents() {
         wzTouch();
 
         if (wzIsEtatSalaryInput(target)) wzSalaryTouched = true;
+        if (target.id === "wzAge" || target.id === "wzAgeRange") {
+            wzMarkCopiedAgeEdited();
+        }
         if (target.name === "wzEtatSalaryMode" || target.name === "wzB2bSalaryMode") {
             wzApplySalaryModeConversion();
         }
@@ -264,12 +270,52 @@ function wzBindEvents() {
     wizard.addEventListener("click", (event) => {
         const resetBtn = event.target.closest("#wzResetBtn");
         if (resetBtn) {
+            wzHideConfirmPanels();
             wzEl("wzResetConfirm")?.classList.remove("hidden");
             return;
         }
         const startNew = event.target.closest("#wzStartNewBtn");
         if (startNew) {
+            wzHideConfirmPanels();
             wzEl("wzResetConfirm")?.classList.remove("hidden");
+            return;
+        }
+        const seedNew = event.target.closest("#wzSeedNewBtn");
+        if (seedNew) {
+            wzOpenSeedConfirm();
+            return;
+        }
+        const seedConfirm = event.target.closest("#wzSeedConfirmBtn");
+        if (seedConfirm) {
+            wzHideConfirmPanels();
+            wzSeedFromSavedData();
+            return;
+        }
+        const seedCancel = event.target.closest("#wzSeedCancelBtn");
+        if (seedCancel) {
+            wzHideConfirmPanels();
+            return;
+        }
+        const seedDownload = event.target.closest("#wzSeedDownloadBtn");
+        if (seedDownload) {
+            wzDownloadStoredPlan();
+            return;
+        }
+        const clearData = event.target.closest("#wzClearDataBtn");
+        if (clearData) {
+            wzHideConfirmPanels();
+            wzEl("wzClearAllConfirm")?.classList.remove("hidden");
+            return;
+        }
+        const clearAllConfirm = event.target.closest("#wzClearAllConfirmBtn");
+        if (clearAllConfirm) {
+            if (typeof clearFireBrowserData === "function") clearFireBrowserData();
+            window.location.assign(window.location.pathname);
+            return;
+        }
+        const clearAllCancel = event.target.closest("#wzClearAllCancelBtn");
+        if (clearAllCancel) {
+            wzHideConfirmPanels();
             return;
         }
         const resetConfirm = event.target.closest("#wzResetConfirmBtn");
@@ -280,7 +326,7 @@ function wzBindEvents() {
         }
         const resetCancel = event.target.closest("#wzResetCancelBtn");
         if (resetCancel) {
-            wzEl("wzResetConfirm")?.classList.add("hidden");
+            wzHideConfirmPanels();
             return;
         }
         const editName = event.target.closest(".wz-cap-name-edit-btn");
@@ -407,6 +453,233 @@ function wzCollectCapitalState() {
     });
 }
 
+function wzFormatSavedDate(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    return `${day}.${month}.${date.getFullYear()}`;
+}
+
+function wzHideConfirmPanels() {
+    ["wzResetConfirm", "wzSeedConfirm", "wzClearAllConfirm"].forEach((id) => {
+        wzEl(id)?.classList.add("hidden");
+    });
+}
+
+function wzReadSavedState() {
+    try {
+        const raw = localStorage.getItem(WZ_STATE_KEY);
+        if (!raw) return null;
+        const state = JSON.parse(raw);
+        if (!state || Number(state.version) !== WZ_STATE_VERSION) return null;
+        return state;
+    } catch {
+        return null;
+    }
+}
+
+function wzReadStoredPlan() {
+    try {
+        const raw = localStorage.getItem(WIZARD_PLAN_KEY);
+        if (!raw) return null;
+        const stored = JSON.parse(raw);
+        if (!stored?.plan || Number(stored.version) !== WIZARD_PLAN_VERSION) return null;
+        return stored;
+    } catch {
+        return null;
+    }
+}
+
+function wzSyncCopiedNote() {
+    const note = wzEl("wzSeedNote");
+    if (note) {
+        const visible = Boolean(wzCopiedFrom) && wzCurrentStep === "cel";
+        note.classList.toggle("hidden", !visible);
+        if (visible) {
+            const date = wzFormatSavedDate(wzCopiedFrom.at);
+            note.textContent = date
+                ? `Ten plan zaczyna się od poprzednich danych początkowych (zapisano ${date}). Każdą wartość możesz zmienić.`
+                : "Ten plan zaczyna się od poprzednich danych początkowych. Każdą wartość możesz zmienić.";
+        }
+    }
+    const ageNote = wzEl("wzCopiedAgeNote");
+    if (ageNote) {
+        const visible = Boolean(wzCopiedFrom) && !wzCopiedFrom.ageEdited;
+        ageNote.classList.toggle("hidden", !visible);
+        if (visible) {
+            const date = wzFormatSavedDate(wzCopiedFrom.at);
+            ageNote.textContent = date
+                ? `Wiek z zapisanych odpowiedzi (zapisano ${date}). Sprawdź, czy jest aktualny.`
+                : "Wiek z zapisanych odpowiedzi. Sprawdź, czy jest aktualny.";
+        }
+    }
+}
+
+function wzMarkCopiedAgeEdited() {
+    if (!wzCopiedFrom || wzCopiedFrom.ageEdited) return;
+    wzCopiedFrom.ageEdited = true;
+    wzSyncCopiedNote();
+    wzScheduleStateSave();
+}
+
+function wzClearCopiedFrom() {
+    if (!wzCopiedFrom) return;
+    wzCopiedFrom = null;
+    wzSyncCopiedNote();
+    wzSaveState();
+}
+
+function wzMarkRestorableUrl() {
+    try {
+        const params = new URLSearchParams(window.location.search || "");
+        params.delete("cel");
+        params.set("restore", "1");
+        const query = params.toString();
+        window.history.replaceState(
+            null,
+            "",
+            `${window.location.pathname}?${query}${window.location.hash || ""}`
+        );
+    } catch {
+        // Bez History API odświeżenie wróci do panelu powrotu.
+    }
+}
+
+function wzSetCheckedRadio(name, value) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((el) => {
+        if (el.value === value) el.checked = true;
+    });
+}
+
+function wzSetPairValue(id, rangeId, value) {
+    wzSetValue(id, value);
+    wzSetValue(rangeId, value);
+}
+
+function wzResetScenarioDecisions() {
+    wzSetCheckedRadio("wzPath", "1");
+    wzSetCheckedRadio("wzFireStyle", "full");
+    wzSetCheckedRadio("wzOptimizeMode", "auto");
+    wzSetCheckedRadio("wzRiskProfile", "balanced");
+    wzSetCheckedRadio("wzPriority", "payout");
+    wzSetCheckedRadio("wzHasObligations", "no");
+
+    wzSetPairValue("wzTarget", "wzTargetRange", 6000);
+    wzSetPairValue("wzSemiAge", "wzSemiAgeRange", 48);
+    wzSetPairValue("wzSemiNet", "wzSemiNetRange", 4500);
+    wzSetPairValue("wzSemiSavings", "wzSemiSavingsRange", 0);
+    wzSetPairValue("wzRe", "wzReRange", 55);
+    wzSetPairValue("wzReLiqAge", "wzReLiqAgeRange", 0);
+    wzSetPairValue("wzBequest", "wzBequestRange", 0);
+    wzSetPairValue("wzPlanEnd", "wzPlanEndRange", 85);
+
+    const gender = wzRadio("wzGender", "m");
+    const retirement = statutoryRetirementAge(wzAccountConfig, gender);
+    const retirementAge = Number.isFinite(retirement) && retirement > 0 ? retirement : 65;
+    wzSetPairValue("wzRetirement", "wzRetirementRange", retirementAge);
+    wzRetirementTouched = false;
+    wzPlanEndTouched = false;
+
+    wzAllocationMode = "auto";
+    wzManualAllocations = null;
+    wzManualVehicles = {};
+    wzManualTouched = false;
+    wzSuggested = null;
+    wzSuggestSignature = "";
+    wzSuggestLoading = false;
+    wzLastSeedProfile = "balanced";
+    wzSelectedScenario = "base";
+    wzCrashMode = false;
+    wzCrashPlan = null;
+    wzCrashPlanSignature = "";
+    wzCrashError = "";
+
+    wzSyncPathUI();
+    wzSyncFireStyle();
+    wzSyncObligationsBox();
+    wzSyncModeUI();
+    wzApplyPlanEndDefault();
+    wzSyncAgeBounds();
+}
+
+function wzOpenSeedConfirm() {
+    const state = wzReadSavedState();
+    if (!state) return;
+    wzHideConfirmPanels();
+    const storedPlan = wzReadStoredPlan();
+    const date = wzFormatSavedDate(state.savedAt || storedPlan?.savedAt || "");
+    const text = wzEl("wzSeedConfirmText");
+    if (text) {
+        text.textContent = `Skopiujemy fakty z poprzednich odpowiedzi${date ? ` (zapisano ${date})` : ""}. Cel, wiek emerytalny, horyzont i pozostałe decyzje wrócą do domyślnych. Zastąpi to dotychczasowy zapis Asystenta${storedPlan ? " i usunie zapisany wynik" : ""}.`;
+    }
+    wzEl("wzSeedDownloadBtn")?.classList.toggle("hidden", !storedPlan);
+    wzEl("wzSeedConfirm")?.classList.remove("hidden");
+}
+
+function wzSeedFromSavedData() {
+    const state = wzReadSavedState();
+    if (!state) return false;
+    const storedPlan = wzReadStoredPlan();
+    const sourceAt = state.savedAt || storedPlan?.savedAt || null;
+
+    wzRestoring = true;
+    try {
+        wzRestoreFormState(state.fields || []);
+        wzRenderObligations([]);
+        wzRestoreCapitalState(state.rows || []);
+        document.querySelectorAll(".wz-cap-roi").forEach((input) => {
+            input.value = "";
+            input.dataset.defaultRoi = "";
+            input.dataset.roiEdited = "false";
+            wzSyncRoiReset(input);
+        });
+        wzResetScenarioDecisions();
+        wzApplyDefaultAccountRois();
+    } catch {
+        wzRestoring = false;
+        return false;
+    }
+    wzRestoring = false;
+
+    wzPlan = null;
+    wzPlanSignature = "";
+    wzPlanBodyCache = null;
+    wzCrashPlanSignature = "";
+    wzSalaryPreview = null;
+    wzSalaryPreviewCache = Object.create(null);
+    wzSalaryTouched = Boolean(state.salaryTouched);
+    wzPayrollRatesTouched = Boolean(state.payrollRatesTouched);
+    wzCopiedFrom = { at: sourceAt || null, ageEdited: false };
+    wzResumable = false;
+    try {
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        localStorage.removeItem(WIZARD_DRAFT_KEY);
+    } catch {
+        // Brak dostępu do localStorage nie może zablokować nowego planu.
+    }
+    const resultBody = wzEl("wzResultBody");
+    if (resultBody) resultBody.innerHTML = "";
+    wzEl("wzResult")?.classList.add("hidden");
+    wzEl("wzResultActions")?.classList.add("hidden");
+    wzEl("wzOnboarding")?.classList.add("hidden");
+    wzSyncAllPanels();
+    const salaryInput = wzEl("wzEtatSalary");
+    if (salaryInput) delete salaryInput.dataset.monthlyValue;
+    wzApplyEtatPeriod(false);
+    wzEtatPeriodPrev = wzEtatPeriod();
+    wzUpdateSalaryLabels();
+    wzUpdateSavingsHint();
+    wzUpdateAllocationModeControl();
+    wzSyncResumePanel();
+    wzSyncCopiedNote();
+    wzShowStep("cel", true);
+    wzMarkRestorableUrl();
+    wzScheduleSalaryPreview();
+    return true;
+}
+
 function wzRefreshSaveControls(saved, { resumable = false } = {}) {
     wzEl("wzResetBtn")?.classList.toggle("hidden", !saved);
     wzResumable = resumable;
@@ -427,22 +700,16 @@ function wzSyncResumePanel() {
 }
 
 function wzResumeLabel() {
-    let state = null;
-    let hasPlan = false;
-    try {
-        state = JSON.parse(
-            localStorage.getItem(WZ_STATE_KEY) || "null"
-        );
-        hasPlan = Boolean(localStorage.getItem(WIZARD_PLAN_KEY));
-    } catch {
-        state = null;
-    }
-    if (hasPlan && state?.step === "wynik") return "Masz zapisany plan. Wróć do zapisanego wyniku.";
+    const state = wzReadSavedState();
+    const hasPlan = Boolean(wzReadStoredPlan());
+    const date = wzFormatSavedDate(state?.savedAt || wzReadStoredPlan()?.savedAt || "");
+    const withDate = date ? ` z ${date}` : "";
+    if (hasPlan && state?.step === "wynik") return `Masz zapisany plan${withDate}. Wróć do zapisanego wyniku.`;
     const step = state?.step === "wynik" ? "strategia" : state?.step;
     const label = WZ_STEP_LABELS[step];
     return label && step !== "cel"
-        ? `Masz zapisany plan. Wróć do kroku: ${label}.`
-        : "Masz zapisany plan. Wróć do zapisanych odpowiedzi.";
+        ? `Masz zapisany plan${withDate}. Wróć do kroku: ${label}.`
+        : `Masz zapisany plan${withDate}. Wróć do zapisanych odpowiedzi.`;
 }
 
 function wzOnboardingDismissed() {
@@ -492,6 +759,10 @@ function wzSaveState() {
     clearTimeout(wzStateTimer);
     const state = {
         version: WZ_STATE_VERSION,
+        savedAt: new Date().toISOString(),
+        copiedFrom: wzCopiedFrom
+            ? { at: wzCopiedFrom.at || null, ageEdited: Boolean(wzCopiedFrom.ageEdited) }
+            : null,
         step: wzCurrentStep,
         fields: wzCollectFormState(),
         rows: wzCollectCapitalState(),
@@ -531,6 +802,7 @@ function wzSavePlanCache() {
     try {
         localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify({
             version: WIZARD_PLAN_VERSION,
+            savedAt: new Date().toISOString(),
             plan: wzPlan,
             body,
             path: wzCurrentPath(),
@@ -675,6 +947,9 @@ function wzRestoreIfRequested() {
             wzPlanEndTouched = Boolean(state.planEndTouched);
             wzSalaryTouched = Boolean(state.salaryTouched);
             wzPayrollRatesTouched = Boolean(state.payrollRatesTouched);
+            wzCopiedFrom = state.copiedFrom && typeof state.copiedFrom === "object"
+                ? { at: state.copiedFrom.at || null, ageEdited: Boolean(state.copiedFrom.ageEdited) }
+                : null;
             if (Number.isFinite(Number(state.longevityGrowth))) {
                 wzLongevityGrowth = Number(state.longevityGrowth);
             }
@@ -694,6 +969,7 @@ function wzRestoreIfRequested() {
 
     const cached = wzReadCachedPlan();
     if (cached) {
+        wzCopiedFrom = null;
         wzPlan = cached.stored.plan;
         wzPlanBodyCache = cached.body;
         wzPlanSignature = cached.signature;

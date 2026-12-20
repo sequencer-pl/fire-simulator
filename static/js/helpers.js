@@ -17,6 +17,28 @@ const SIM_LAST_VERSION = 1;
 // Plans in the comparison (inputs only; results are recomputed on load).
 const COMPARE_KEY = "fire.compare";
 const COMPARE_VERSION = 1;
+// Keys owned by the app in localStorage, removed by the global privacy action.
+const FIRE_STORAGE_KEYS = [
+    "fire.wizardState",
+    "fire.wizardPlan",
+    "fire.wizardDraft",
+    "fire.config",
+    "fire.presets",
+    "fire.simLast",
+    "fire.compare",
+    "fire.asystentOnboarding",
+    "fire.tipHintSeen",
+    "fire.wizardTipHintSeen",
+];
+
+function clearFireBrowserData() {
+    try {
+        FIRE_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 // Statutory ZUS retirement age for the gender ("f" / "m"), read from the config.
 function statutoryRetirementAge(config, gender) {

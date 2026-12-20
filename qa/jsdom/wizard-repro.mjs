@@ -1291,6 +1291,326 @@ const harness = `
         const shownForNew = panel?.classList.contains("hidden") === false;
         return hiddenForSaved && shownForNew;
     });
+    check("nowy plan z danymi: fakty zostają, decyzje wracają do domyślnych", () => {
+        const setRadio = (name, value) => {
+            document.querySelectorAll('input[name="' + name + '"]').forEach((el) => {
+                if (el.value === value) el.checked = true;
+            });
+        };
+        const setVal = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.value = String(value);
+        };
+        setRadio("wzGender", "f");
+        setVal("wzAge", 33);
+        setVal("wzAgeRange", 33);
+        setVal("wzEtatSalary", 12345);
+        setVal("wzEtatSalaryRange", 12345);
+        setRadio("wzEtatPeriod", "month");
+        setRadio("wzEtatSalaryMode", "gross");
+        setRadio("wzHasZusCap", "yes");
+        setVal("wzZusBalance", 100000);
+        setRadio("wzHasOfe", "yes");
+        setVal("wzOfeBalance", 20000);
+        setVal("wzSavings", 1234);
+        setVal("wzSavingsRange", 1234);
+        setRadio("wzHasRealEstate", "yes");
+        setVal("wzReValue", 400000);
+        setVal("wzReRent", 2000);
+        setVal("wzReLiqAge", 70);
+        setRadio("wzFamilyHealth", "yes");
+        setRadio("wzPath", "2");
+        setVal("wzTarget", 9000);
+        setRadio("wzFireStyle", "barista");
+        setVal("wzSemiAge", 45);
+        setVal("wzSemiNet", 3000);
+        setVal("wzSemiSavings", 500);
+        setVal("wzRe", 50);
+        setVal("wzRetirement", 70);
+        setVal("wzPlanEnd", 95);
+        setVal("wzBequest", 50000);
+        setRadio("wzRiskProfile", "dynamic");
+        setRadio("wzPriority", "total");
+        setRadio("wzOptimizeMode", "manual");
+        setRadio("wzHasObligations", "yes");
+        wzAllocationMode = "manual";
+        wzManualAllocations = { broker: 100 };
+        const savedState = {
+            version: WZ_STATE_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            step: "wynik",
+            fields: wzCollectFormState(),
+            rows: [{
+                account: "deposit", amount: "50000", roi: "9.9", roiEdited: true,
+                name: "Moja lokata", displayName: "Moja lokata",
+            }],
+            obligations: [{ name: "Kredyt", monthly: 1000, start_age: 33, end_age: 40 }],
+            salaryTouched: true,
+            payrollRatesTouched: true,
+        };
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify(savedState));
+        localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify({
+            version: WIZARD_PLAN_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            plan: { input: {} },
+            body: {},
+            selectedScenario: "base",
+        }));
+        wzCopiedFrom = null;
+        const ok = wzSeedFromSavedData();
+        const ageNote = document.getElementById("wzCopiedAgeNote");
+        const seedNote = document.getElementById("wzSeedNote");
+        const stored = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
+        const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="deposit"]');
+        const roi = row?.querySelector(".wz-cap-roi");
+        const facts = wzRadio("wzGender") === "f"
+            && wzInt("wzAge") === 33
+            && wzNum("wzEtatSalary") === 12345
+            && wzNum("wzSavings") === 1234
+            && wzRadio("wzHasZusCap") === "yes"
+            && wzNum("wzZusBalance") === 100000
+            && wzRadio("wzHasOfe") === "yes"
+            && wzNum("wzOfeBalance") === 20000
+            && wzRadio("wzFamilyHealth") === "yes"
+            && wzRadio("wzHasRealEstate") === "yes"
+            && wzNum("wzReValue") === 400000
+            && wzNum("wzReRent") === 2000;
+        const decisions = wzCurrentPath() === 1
+            && wzNum("wzTarget") === 6000
+            && wzRadio("wzFireStyle") === "full"
+            && wzNum("wzBequest") === 0
+            && wzRadio("wzRiskProfile") === "balanced"
+            && wzRadio("wzPriority") === "payout"
+            && wzIsAutoPlan()
+            && wzRadio("wzHasObligations") === "no"
+            && document.querySelectorAll("#wzObligationsList .obligation-row").length === 0
+            && wzInt("wzReLiqAge") === 0
+            && wzInt("wzRe") === 55
+            && wzInt("wzSemiAge") === 48
+            && wzNum("wzSemiNet") === 4500
+            && wzNum("wzSemiSavings") === 0
+            && !wzRetirementTouched
+            && !wzPlanEndTouched
+            && wzInt("wzPlanEnd") !== 95
+            && wzAllocationMode === "auto"
+            && wzManualAllocations === null
+            && wzInt("wzRetirement") === 65;
+        const copy = Boolean(row)
+            && Number(row.querySelector(".wz-cap-amount").value) === 50000
+            && row.querySelector(".wz-cap-name-display").textContent === "Moja lokata"
+            && roi?.dataset.roiEdited === "false"
+            && roi?.value !== "9.9";
+        const meta = ok
+            && seedNote && !seedNote.classList.contains("hidden")
+            && seedNote.textContent.includes("15.01.2026")
+            && ageNote && !ageNote.classList.contains("hidden")
+            && ageNote.textContent.includes("15.01.2026")
+            && stored?.copiedFrom?.at === "2026-01-15T10:00:00.000Z"
+            && Boolean(stored?.savedAt)
+            && localStorage.getItem(WIZARD_PLAN_KEY) === null
+            && wzCurrentStep === "cel";
+        const ageInput = document.getElementById("wzAge");
+        ageInput.value = "34";
+        ageInput.dispatchEvent(new Event("input", { bubbles: true }));
+        const ageHidden = ageNote.classList.contains("hidden")
+            && wzCopiedFrom?.ageEdited === true;
+        return facts && decisions && copy && meta && ageHidden;
+    });
+    check("nowy plan z danymi: B2B oraz PPK/PPE zostają faktami", () => {
+        const setRadio = (name, value) => {
+            document.querySelectorAll('input[name="' + name + '"]').forEach((el) => {
+                if (el.value === value) el.checked = true;
+            });
+        };
+        const setVal = (id, value) => {
+            const el = document.getElementById(id);
+            if (el) el.value = String(value);
+        };
+        setRadio("wzEmployment", "b2b");
+        setRadio("wzB2bTaxForm", "flat");
+        setRadio("wzB2bZusMode", "preferential");
+        setRadio("wzB2bSickness", "yes");
+        setRadio("wzB2bSalaryMode", "net");
+        setVal("wzB2bSalary", 22000);
+        setVal("wzB2bSalaryRange", 22000);
+        setVal("wzB2bCosts", 1500);
+        setVal("wzB2bCostsRange", 1500);
+        setVal("wzB2bZusMonths", 12);
+        setRadio("wzPpkState", "active");
+        setVal("wzPpkBalance", 15000);
+        setRadio("wzPpeState", "paused");
+        setVal("wzPpeBalance", 8000);
+        setVal("wzPpkEmployeePct", 3.5);
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify({
+            version: WZ_STATE_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            step: "b2b",
+            fields: wzCollectFormState(),
+            rows: [],
+            obligations: [],
+            salaryTouched: true,
+            payrollRatesTouched: true,
+        }));
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        wzCopiedFrom = null;
+        const ok = wzSeedFromSavedData();
+        const stored = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
+        return ok
+            && wzEmployment() === "b2b"
+            && wzRadio("wzB2bTaxForm") === "flat"
+            && wzRadio("wzB2bZusMode") === "preferential"
+            && wzRadio("wzB2bSickness") === "yes"
+            && wzRadio("wzB2bSalaryMode") === "net"
+            && wzNum("wzB2bSalary") === 22000
+            && wzNum("wzB2bCosts") === 1500
+            && wzInt("wzB2bZusMonths") === 12
+            && wzRadio("wzPpkState") === "active"
+            && wzNum("wzPpkBalance") === 15000
+            && wzRadio("wzPpeState") === "paused"
+            && wzNum("wzPpeBalance") === 8000
+            && wzNum("wzPpkEmployeePct") === 3.5
+            && stored?.salaryTouched === true
+            && stored?.payrollRatesTouched === true;
+    });
+    check("nowy plan z danymi: potwierdzenie pozwala pobrać poprzedni plan", () => {
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify({
+            version: WZ_STATE_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            step: "wynik",
+            fields: wzCollectFormState(),
+            rows: [],
+            obligations: [],
+        }));
+        const input = { stages: [{ stage_type: "withdrawal", name: "Wypłaty", start_age: 60, end_age: 85, accounts: {} }], max_age: 85 };
+        const stored = {
+            version: WIZARD_PLAN_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            plan: {
+                input: { stages: [] },
+                scenario_inputs: { conservative: input },
+                optimization: { recommended: { allocations: { broker: 100 } } },
+            },
+            path: 2,
+            body: {
+                path: 2,
+                target_monthly: 8500,
+                answers: { strategy: "conservative", risk_profile: "cautious", allocations: { broker: 100 } },
+            },
+            selectedScenario: "conservative",
+        };
+        localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify(stored));
+        wzHideConfirmPanels();
+        wzOpenSeedConfirm();
+        const confirm = document.getElementById("wzSeedConfirm");
+        const download = document.getElementById("wzSeedDownloadBtn");
+        const text = document.getElementById("wzSeedConfirmText").textContent;
+        const visible = !confirm.classList.contains("hidden")
+            && !download.classList.contains("hidden")
+            && text.includes("15.01.2026")
+            && text.includes("usunie zapisany wynik");
+        const built = wzStoredPlanPayload(stored);
+        const payloadOk = Boolean(built)
+            && built.payload.schema === SIM_SCHEMA
+            && built.payload.source === "wizard"
+            && built.payload.scenario === "conservative"
+            && built.payload.meta.path === 2
+            && built.payload.meta.target_monthly === 8500
+            && built.payload.meta.strategy === "conservative"
+            && built.payload.meta.allocation_mode === "manual"
+            && built.payload.input.stages.length === 1
+            && wzStoredPlanPayload({ plan: { input: null } }) === null;
+        wzHideConfirmPanels();
+        return visible && payloadOk;
+    });
+    check("nowy plan z danymi: po odświeżeniu notatki wracają, a edycja wieku je wyłącza", () => {
+        const fields = wzCollectFormState();
+        wzCopiedFrom = null;
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify({
+            version: WZ_STATE_VERSION,
+            savedAt: "2026-01-15T10:00:00.000Z",
+            copiedFrom: { at: "2026-01-15T10:00:00.000Z", ageEdited: false },
+            step: "cel",
+            fields,
+            rows: [],
+            obligations: [],
+        }));
+        window.history.replaceState({}, "", "/wizard?restore=1");
+        const restored = wzRestoreIfRequested();
+        const seedNote = document.getElementById("wzSeedNote");
+        const ageNote = document.getElementById("wzCopiedAgeNote");
+        const notesOnRestore = restored
+            && wzCurrentStep === "cel"
+            && !seedNote.classList.contains("hidden")
+            && seedNote.textContent.includes("15.01.2026")
+            && !ageNote.classList.contains("hidden")
+            && ageNote.textContent.includes("15.01.2026");
+        wzShowStep("profil", false);
+        const onProfile = !ageNote.classList.contains("hidden")
+            && seedNote.classList.contains("hidden");
+        const age = document.getElementById("wzAge");
+        age.value = "34";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        clearTimeout(wzStateTimer);
+        wzSaveState();
+        const stored = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
+        const ageEdited = ageNote.classList.contains("hidden")
+            && stored?.copiedFrom?.ageEdited === true;
+        wzMarkCopiedAgeEdited();
+        wzClearCopiedFrom();
+        clearTimeout(wzStateTimer);
+        const cleared = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
+        const clearedOk = seedNote.classList.contains("hidden")
+            && cleared?.copiedFrom === null;
+        window.history.replaceState({}, "", "/wizard");
+        return notesOnRestore && onProfile && ageEdited && clearedOk;
+    });
+    check("nowy plan z danymi: stary zapis bez daty działa bez daty w notatce", () => {
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify({
+            version: WZ_STATE_VERSION,
+            step: "cel",
+            fields: wzCollectFormState(),
+            rows: [],
+            obligations: [],
+        }));
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        wzCopiedFrom = null;
+        wzCurrentStep = "cel";
+        const label = wzResumeLabel();
+        const ok = wzSeedFromSavedData();
+        const seedNote = document.getElementById("wzSeedNote");
+        const ageNote = document.getElementById("wzCopiedAgeNote");
+        const stored = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
+        return ok
+            && label.includes("Masz zapisany plan")
+            && !/\d{2}\.\d{2}\.\d{4}/.test(label)
+            && !seedNote.classList.contains("hidden")
+            && seedNote.textContent.includes("Każdą wartość możesz zmienić.")
+            && !/\d{2}\.\d{2}\.\d{4}/.test(seedNote.textContent)
+            && !ageNote.classList.contains("hidden")
+            && !/\d{2}\.\d{2}\.\d{4}/.test(ageNote.textContent)
+            && stored?.copiedFrom?.at === null;
+    });
+    check("dane: globalne czyszczenie usuwa tylko klucze aplikacji", () => {
+        localStorage.setItem("fire.config", "{}");
+        localStorage.setItem("fire.presets", "{}");
+        localStorage.setItem("fire.compare", "{}");
+        localStorage.setItem("fire.wizardDraft", "{}");
+        localStorage.setItem("fire.simLast", "{}");
+        localStorage.setItem("fire.asystentOnboarding", "1");
+        localStorage.setItem("fire.tipHintSeen", "1");
+        localStorage.setItem("other.app", "keep");
+        const ok = clearFireBrowserData();
+        return ok
+            && localStorage.getItem("fire.config") === null
+            && localStorage.getItem("fire.presets") === null
+            && localStorage.getItem("fire.compare") === null
+            && localStorage.getItem("fire.wizardDraft") === null
+            && localStorage.getItem("fire.simLast") === null
+            && localStorage.getItem("fire.asystentOnboarding") === null
+            && localStorage.getItem("fire.tipHintSeen") === null
+            && localStorage.getItem("other.app") === "keep";
+    });
     check("dymek: tekst jest escapowany", () => {
         const html = tipRich("<script>x</script> & <b>");
         return !html.includes("<script>") && html.includes("&lt;script&gt;") && !html.includes("<b>");

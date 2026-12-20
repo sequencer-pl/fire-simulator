@@ -91,7 +91,9 @@ function wzShowStep(stepId, focus = false) {
     const id = order.includes(stepId) ? stepId : order[0];
     wzCurrentStep = id;
     wzClearValidationError();
-    wzEl("wzResetConfirm")?.classList.add("hidden");
+    ["wzResetConfirm", "wzSeedConfirm", "wzClearAllConfirm"].forEach((confirmId) => {
+        wzEl(confirmId)?.classList.add("hidden");
+    });
 
     document.querySelectorAll(".wz-step").forEach((el) => {
         el.classList.toggle("hidden", el.dataset.stepId !== id);
@@ -118,6 +120,7 @@ function wzShowStep(stepId, focus = false) {
     if (back) back.classList.toggle("hidden", index === 0);
     document.body.classList.toggle("wz-focus", id !== "wynik");
     if (typeof wzSyncResumePanel === "function") wzSyncResumePanel();
+    if (typeof wzSyncCopiedNote === "function") wzSyncCopiedNote();
 
     if (id === "kapital" && wzAllocationMode === "manual") {
         wzSeedManualVehicles();

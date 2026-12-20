@@ -91,6 +91,105 @@ test("mobile navigation hides the tab bar during assistant steps and restores th
     await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
 });
 
+test("new plan from previous data copies facts, resets decisions and marks age", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.locator("#wzNextBtn").click();
+    await page.locator('label:has(input[name="wzGender"][value="f"])').click();
+    await page.locator("#wzAge").fill("33");
+    await page.locator("#wzNextBtn").click();
+    await page.locator("#wzEtatSalary").fill("12345");
+    await page.locator("#wzNextBtn").click();
+    await page.locator('label:has(input[name="wzHasZusCap"][value="yes"])').click();
+    await page.locator("#wzZusBalance").fill("100000");
+    await page.evaluate(() => {
+        wzSaveState();
+        const input = {
+            stages: [{
+                stage_type: "withdrawal",
+                name: "Wypłaty",
+                start_age: 60,
+                end_age: 85,
+                accounts: {},
+            }],
+            max_age: 85,
+        };
+        localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify({
+            version: WIZARD_PLAN_VERSION,
+            plan: { input, scenario_inputs: { base: input } },
+            body: { path: 1, answers: { strategy: "balanced", risk_profile: "balanced" } },
+            selectedScenario: "base",
+        }));
+    });
+
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await expect(page.locator("#wzResumePanel")).toBeVisible();
+    await expect(page.locator("#wzSeedNote")).toBeHidden();
+    await expect(page.locator("#wzAge")).toHaveValue("40");
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("10000");
+    await expect(page.locator("#wzSeedNewBtn")).toBeVisible();
+    await expect(page.locator("#wzStartNewBtn")).toBeVisible();
+    await expect(page.locator("#wzClearDataBtn")).toBeVisible();
+    await page.locator("#wzSeedNewBtn").click();
+    await expect(page.locator("#wzSeedConfirm")).toBeVisible();
+    await expect(page.locator("#wzSeedDownloadBtn")).toBeVisible();
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator("#wzSeedDownloadBtn").click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
+    const downloaded = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+    expect(downloaded.schema).toBe("fire-simulation/v2");
+    expect(downloaded.source).toBe("wizard");
+    expect(downloaded.input.stages).toHaveLength(1);
+    await page.locator("#wzSeedConfirmBtn").click();
+
+    await expect(page.locator("#wzStepCount")).toHaveText("Krok 1 / 9");
+    await expect(page.locator("#wzSeedNote")).toBeVisible();
+    await expect(page.locator("#wzSeedNote")).toContainText(/\d{2}\.\d{2}\.\d{4}/);
+    await expect(page.locator('input[name="wzPath"][value="1"]')).toBeChecked();
+
+    expect(new URL(page.url()).searchParams.get("restore")).toBe("1");
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator("#wzStepCount")).toHaveText("Krok 1 / 9");
+    await expect(page.locator("#wzSeedNote")).toBeVisible();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
+    await expect(page.locator('input[name="wzGender"][value="f"]')).toBeChecked();
+    await expect(page.locator("#wzAge")).toHaveValue("33");
+    await expect(page.locator("#wzCopiedAgeNote")).toBeVisible();
+    await expect(page.locator("#wzCopiedAgeNote")).toContainText(/\d{2}\.\d{2}\.\d{4}/);
+    await page.locator("#wzAge").fill("34");
+    await expect(page.locator("#wzCopiedAgeNote")).toBeHidden();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("12345");
+
+    for (let step = 3; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
+    const afterPlan = await page.evaluate(() => JSON.parse(localStorage.getItem("fire.wizardState") || "null")?.copiedFrom);
+    expect(afterPlan).toBeNull();
+    await page.evaluate(() => wzShowStep("cel"));
+    await expect(page.locator("#wzSeedNote")).toBeHidden();
+});
+
+test("global clear from help removes app data and keeps unrelated browser keys", async ({ page }) => {
+    await page.goto("/help", { waitUntil: "networkidle" });
+    await page.evaluate(() => {
+        localStorage.setItem("fire.config", JSON.stringify({ schema: "fire-config/v2", config: {} }));
+        localStorage.setItem("fire.wizardState", "{}");
+        localStorage.setItem("other.app", "keep");
+    });
+    await page.locator("#helpClearDataBtn").click();
+    await expect(page.locator("#helpClearConfirm")).toBeVisible();
+    await page.locator("#helpClearConfirmBtn").click();
+    await expect(page.locator("#helpClearStatus")).toContainText("Usunięto dane");
+    const remaining = await page.evaluate(() => ({
+        config: localStorage.getItem("fire.config"),
+        state: localStorage.getItem("fire.wizardState"),
+        other: localStorage.getItem("other.app"),
+    }));
+    expect(remaining).toEqual({ config: null, state: null, other: "keep" });
+});
+
 test("salary defaults to monthly gross from limits and converts modes", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     const salary = page.locator("#wzEtatSalary");

@@ -213,6 +213,8 @@ let wzStateReady = false;
 // Zapis z poprzedniej wizyty, do którego można wrócić z kroku 1.
 let wzResumable = false;
 let wzRestoring = false;
+// Pochodzenie danych skopiowanych z poprzedniego planu (data źródła + czy wiek już zmieniono).
+let wzCopiedFrom = null;
 let wzStateTimer = null;
 const wzFullResults = new Map();
 let wzFullResultsSignature = "";
