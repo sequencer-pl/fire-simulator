@@ -521,7 +521,7 @@ function wzSyncSemiBounds() {
 // --- Etykiety i podglądy pensji --------------------------------------------
 
 function wzEtatPeriod() {
-    return wzRadio("wzEtatPeriod", "year");
+    return wzRadio("wzEtatPeriod", "month");
 }
 
 function wzRememberMonthlySalary() {
@@ -582,7 +582,7 @@ function wzUpdateSalaryLabels() {
     if (b2bLabel) {
         b2bLabel.textContent = wzRadio("wzB2bSalaryMode", "gross") === "net"
             ? "Kwota na rękę po ZUS i podatku (zł/mies.)"
-            : "Przychód z faktur brutto (zł/mies.)";
+            : "Przychód z faktur (bez VAT, zł/mies.)";
     }
     if (employment !== "employee") wzHideSalaryPreview(wzEl("wzEtatSalaryPreview"));
     if (employment !== "b2b") wzHideSalaryPreview(wzEl("wzB2bSalaryPreview"));

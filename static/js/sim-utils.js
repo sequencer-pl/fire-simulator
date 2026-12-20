@@ -148,16 +148,20 @@ function _positionAllTips() {
     document.querySelectorAll(".tip").forEach(_positionTooltip);
 }
 
-function _maybeShowTipHint() {
+// Jednorazowa podpowiedź o tooltipach w Asystencie (desktop i dotyk).
+function showTipHintOnce() {
     if (navigator.webdriver) return;
-    if (typeof window.matchMedia !== "function") return;
-    if (!window.matchMedia("(max-width: 640px)").matches) return;
     try {
-        if (sessionStorage.getItem("fire.tipHintSeen")) return;
-        sessionStorage.setItem("fire.tipHintSeen", "1");
+        if (sessionStorage.getItem("fire.wizardTipHintSeen")) return;
+        sessionStorage.setItem("fire.wizardTipHintSeen", "1");
     } catch {
         return;
     }
+    const touch = typeof window.matchMedia === "function"
+        && window.matchMedia("(hover: none), (pointer: coarse)").matches;
+    const message = touch
+        ? "Dotknij <strong>?</strong>, aby zobaczyć wyjaśnienie."
+        : "Najedź na <strong>?</strong>, aby zobaczyć wyjaśnienie.";
     const hint = document.createElement("div");
     hint.className = "tip-hint";
     hint.setAttribute("role", "status");
@@ -167,7 +171,7 @@ function _maybeShowTipHint() {
     // Live region najpierw jest pusta w DOM — treść wpisaną w kolejnej klatce
     // czytnik ogłosi jako komunikat, a nie jako statyczny tekst przy montażu.
     const show = () => {
-        hint.innerHTML = `<span>Stuknij <strong>?</strong>, aby zobaczyć wyjaśnienie.</span>
+        hint.innerHTML = `<span>${message}</span>
             <button type="button" class="btn btn-ghost btn-sm" aria-label="Zamknij podpowiedź">OK</button>`;
         hint.querySelector("button")?.addEventListener("click", remove);
     };
@@ -230,7 +234,6 @@ function initTipAnchoring() {
         });
     }
     _positionAllTips();
-    _maybeShowTipHint();
 }
 
 function formatMoney(val) {

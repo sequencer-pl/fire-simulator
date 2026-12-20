@@ -71,6 +71,7 @@ function wzBuildCapRow(account, { name = true, roi = true } = {}) {
             <div class="wz-field">
                 <div class="wz-field-label-row">
                     <span class="wz-field-label">Realne ROI (%/rok)</span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">ROI to średnioroczny zwrot w dzisiejszej sile nabywczej, przed podatkiem: 5% = średnio +5% rocznie. Zmiana dotyczy tylko tego planu.</span></span></span>
                     <button type="button" class="btn btn-ghost btn-icon btn-sm wz-cap-roi-reset hidden"
                             title="Przywróć domyślne ROI z Konfiguracji"
                             aria-label="Przywróć domyślne ROI dla ${escapeHtml(defaultName)}">${iconSvg("restore")}</button>
@@ -81,7 +82,7 @@ function wzBuildCapRow(account, { name = true, roi = true } = {}) {
                     max: "30",
                     step: "0.1",
                     fieldClass: "wz-cap-roi",
-                    attrs: `data-default-roi="${roiValue}" title="ROI to średnioroczny zwrot w dzisiejszej sile nabywczej, przed podatkiem: 5% = średnio +5% rocznie. Zmiana dotyczy tylko tego planu."`,
+                    attrs: `data-default-roi="${roiValue}"`,
                     aria: `Realne ROI ${defaultName}`,
                 })}
             </div>`);
@@ -290,6 +291,7 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         capital,
         custom_names: customNames,
         roi_overrides: roiOverrides,
+        zus_capital_omitted: wzRadio("wzHasZusCap", "no") === "no",
         use_zus: true,
         ofe_member: ofeMember,
         voluntary_health: wzRadio("wzFamilyHealth", "no") !== "yes",

@@ -132,7 +132,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Wynagrodzenie</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę w wybranym trybie powyżej — brutto albo netto, rocznie albo miesięcznie — razem z premiami, 13. pensją i nadgodzinami. Plan przeliczy ją na średnią miesięczną pensję brutto.</span><span class="tt-p">Duża, nieregularna premia może zawyżyć podstawę PPK i ZUS. Kwota domyślna to tylko przykład.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę w wybranym trybie: brutto albo netto, miesięcznie albo rocznie.</span><span class="tt-p">Przy stałej pensji wpisz aktualne miesięczne brutto z umowy o pracę albo najnowszej listy płac. Przy zmiennym dochodzie podaj średnią z typowych miesięcy albo sumę typowych 12 miesięcy w trybie rocznym.</span><span class="tt-p">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Jednorazowego, nietypowego dodatku nie utrwalaj na cały plan. Tryb netto przelicza wypłatę na brutto — to szacunek według zasad z Konfiguracji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#etat">Jak podać wynagrodzenie</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice">
@@ -144,22 +144,22 @@
                             <label class="seg-option gender-option"><input type="radio" name="wzEtatSalaryMode" value="net" /> Netto (na rękę)</label>
                         </div>
                         <div class="segmented is-auto">
-                            <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="year" checked /> Rocznie</label>
-                            <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="month" /> Miesięcznie</label>
+                            <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="month" checked /> Miesięcznie</label>
+                            <label class="seg-option gender-option"><input type="radio" name="wzEtatPeriod" value="year" /> Rocznie</label>
                         </div>
                     </div>
                 </div>
                 <div class="field wz-field-block">
                     <div class="wz-field-head">
-                        <label class="field-label-lg" id="wzEtatSalaryLabel" for="wzEtatSalary">Twoja pensja brutto (zł/rok)</label>
+                        <label class="field-label-lg" id="wzEtatSalaryLabel" for="wzEtatSalary">Twoja pensja brutto (zł/mies.)</label>
                     </div>
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz pensję">&minus;</button>
-                            <input type="number" id="wzEtatSalary" class="acc-field" value="120000" min="0" max="2000000" step="1000">
+                            <input type="number" id="wzEtatSalary" class="acc-field" value="10000" min="0" max="166667" step="250">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ pensję">+</button>
                         </div>
-                        <input type="range" id="wzEtatSalaryRange" min="0" max="600000" step="1000" value="120000" aria-label="Pensja na etacie">
+                        <input type="range" id="wzEtatSalaryRange" min="0" max="50000" step="250" value="10000" aria-label="Pensja na etacie">
                     </div>
                     <div class="wz-salary-preview" id="wzEtatSalaryPreview" aria-live="polite" hidden></div>
                 </div>
@@ -170,7 +170,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy obecnie wpłacasz do PPK lub PPE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span><span class="tt-p">Nie wiesz, czy masz PPK lub PPE? <a href="/help#ppk">Sprawdź w pomocy: PPK</a> · <a href="/help#ppe">PPE</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">PPK i PPE to dwa osobne programy w pracy. Konto z byłej pracy zostaje i dalej rośnie, choć nowe wpłaty zwykle się kończą.</span><span class="tt-p">Domyślne stawki (zmienisz je ołówkiem):</span><span class="tt-list"><span class="tt-li"><strong>PPK</strong>: Ty <span data-cfg="ppk.employee_pct" data-fmt="pct">…</span>, pracodawca <span data-cfg="ppk.employer_pct" data-fmt="pct">…</span> pensji, państwo <span data-cfg="ppk.state_welcoming" data-fmt="zl">…</span> na start i <span data-cfg="ppk.state_annual" data-fmt="zl">…</span> co roku,</span><span class="tt-li"><strong>PPE</strong>: pracodawca <span data-cfg="ppe.employer_pct" data-fmt="pct">…</span> pensji.</span></span><span class="tt-p">Salda wpiszesz w kroku „Zgromadzony kapitał”.</span><span class="tt-p">Nie wiesz, czy masz PPK lub PPE? <a href="/help?from=wizard#ppk">Sprawdź w pomocy: PPK</a> · <a href="/help?from=wizard#ppe">PPE</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-payroll-grid">
@@ -312,20 +312,20 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Ile zarabiasz miesięcznie na B2B?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Podaj przychód z faktur i osobno koszty firmowe. Wolisz prościej? Podaj kwotę na rękę, po ZUS i podatku.</span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj średni miesięczny przychód z 3–12 typowych miesięcy i osobno średnie koszty firmowe. Przy stałych fakturach wystarczy jeden typowy miesiąc.</span><span class="tt-p">Przychód wpisz bez VAT, jeśli wystawiasz faktury z VAT. Jeśli nie jesteś płatnikiem VAT, wpisz kwotę z faktury. Składki ZUS i podatek plan liczy osobno, więc ich nie odejmuj.</span><span class="tt-p">Wolisz prościej? Wybierz „Na rękę” — plan przeliczy kwotę po ZUS i podatku na przychód.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#b2b">Jak podać przychód z B2B</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice wz-grid-single">
                 <div class="field wz-inline-field">
                     <label class="field-label-lg">Sposób podania kwoty</label>
                     <div class="segmented is-auto segmented-stack">
-                        <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="gross" checked /> Przychód z faktur (brutto)</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="gross" checked /> Przychód z faktur (bez VAT)</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzB2bSalaryMode" value="net" /> Na rękę (po ZUS i podatku)</label>
                     </div>
                 </div>
                 <div class="field wz-field-block">
                     <div class="wz-field-head">
-                        <label class="field-label-lg" id="wzB2bSalaryLabel" for="wzB2bSalary">Przychód miesięczny z faktur (brutto, zł)</label>
+                        <label class="field-label-lg" id="wzB2bSalaryLabel" for="wzB2bSalary">Przychód miesięczny z faktur (bez VAT, zł)</label>
                     </div>
                     <div class="wz-slider">
                         <div class="num-control">
@@ -360,18 +360,24 @@
     <!-- KROK: ZUS I OFE — DOTYCHCZASOWY KAPITAŁ -->
     <section class="card accent-card wz-step hidden" data-step-id="zus" data-icon="zus">
         <h2>Emerytura z ZUS i OFE</h2>
-        <p class="subtitle">Jeśli nie znasz kwot, pomiń je: składki od dziś do końca pracy policzymy sami.</p>
+        <p class="subtitle">Składki od dziś policzymy sami. Wcześniejszy kapitał ZUS wpisz, jeśli go znasz.</p>
 
         <div class="card-inset wz-panel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">Czy znasz swój kapitał w ZUS?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz w eZUS („Informacja o stanie konta”) albo w aplikacji mZUS.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam” — policzymy składki od dziś do końca pracy.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span><span class="tt-p">Skąd wziąć kwotę z ZUS? <a href="/help#zus">Zobacz w pomocy</a>.</span></span></span>
+                    <span class="tip-label-text">Czy znasz kapitał ZUS sprzed dziś?</span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Stan konta i subkonta sprawdzisz w eZUS („Informacja o stanie konta”) albo w aplikacji mZUS.</span><span class="tt-p">Nie znasz kwoty? Wybierz „Nie znam — pomiń kapitał” — plan policzy składki tylko od dziś.</span><span class="tt-p">W wieku emerytalnym ZUS dzieli zebrany kapitał przez średnią długość dalszego życia z tablic GUS. Tak powstaje emerytura.</span><span class="tt-p">Skąd wziąć kwotę z ZUS? <a href="/help?from=wizard#zus">Zobacz w pomocy</a>.</span></span></span>
                 </span>
             </h3>
-            <div class="segmented is-auto is-yesno">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam</label>
-                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Tak, wpiszę</label>
+            <div class="segmented is-auto is-yesno segmented-stack">
+                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam — pomiń kapitał</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Znam — wpisuję kwotę</label>
+            </div>
+            <div class="banner banner-warn wz-zus-warning" id="wzZusWarning">
+                <svg class="icon icon-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                <div class="banner-body">
+                    <p>Jeśli pominiesz kapitał ZUS zgromadzony przed dziś, plan policzy emeryturę tylko od składek od dziś. Wynik może być mocno zaniżony. <a href="/help?from=wizard#zus">Sprawdź kwotę w pomocy</a>.</p>
+                </div>
             </div>
             <div id="wzZusCapBox" class="wz-subpanel hidden">
                 <div class="wz-grid wz-zus-cap-grid">
@@ -394,7 +400,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Czy należysz do OFE?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span><span class="tt-p">Nie wiesz, czy należysz do OFE? Sprawdź w eZUS w zakładce „Członkostwo w OFE” — <a href="/help#ofe">zobacz w pomocy</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">W OFE część składki emerytalnej, <span data-cfg="zus.ofe_rate" data-fmt="pct">…</span> podstawy, trafia do funduszu. Reszta zostaje w ZUS.</span><span class="tt-p">Saldo znajdziesz w serwisie swojego OFE.</span><span class="tt-p">Nie wiesz, czy należysz do OFE? Sprawdź w eZUS w zakładce „Członkostwo w OFE” — <a href="/help?from=wizard#ofe">zobacz w pomocy</a>.</span></span></span>
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
@@ -457,8 +463,8 @@
         <div class="card-inset wz-panel" id="wzSavingsPanel">
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
-                    <span class="tip-label-text">Ile obecnie odkładasz miesięcznie na inwestycje?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Łączna kwota, którą co miesiąc odkładasz i inwestujesz. Bez składek ZUS i PPK potrącanych z pensji.</span></span>
+                    <span class="tip-label-text">Ile obecnie odkładasz miesięcznie?</span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj średnią kwotę, którą co miesiąc wpłacasz na inwestycje i gotówkę. To realna, możliwa do utrzymania wpłata, a nie ambitny cel.</span><span class="tt-p">Nie wliczaj składek ZUS i PPK potrącanych z pensji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#oszczednosci">Jak podać miesięczne oszczędności</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid">
@@ -517,7 +523,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Konta emerytalne z ulgą podatkową</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help#ike">IKE</a> · <a href="/help#ikze">IKZE</a> · <a href="/help#oipe">OIPE</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Każde z tych kont możesz mieć tylko jedno.</span><span class="tt-list"><span class="tt-li"><strong>IKE i OIPE</strong>: bez podatku Belki po <span data-cfg="accounts.ike.min_withdrawal_age">…</span>. roku życia,</span><span class="tt-li"><strong>IKZE</strong>: wpłaty obniżają podatek już dziś, a po <span data-cfg="accounts.ikze.min_withdrawal_age">…</span>. roku życia płacisz <span data-cfg="accounts.ikze.tax_rate" data-fmt="pct">…</span> ryczałtu od wypłaty.</span></span><span class="tt-p">Średni roczny zwrot (ROI) zależy od rodzaju inwestycji wybranego przy podziale wpłat. Tutaj zmienisz go dla całego salda.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help?from=wizard#ike">IKE</a> · <a href="/help?from=wizard#ikze">IKZE</a> · <a href="/help?from=wizard#oipe">OIPE</a>.</span></span></span>
                 </span>
             </h3>
             <div class="pill-grid" id="wzSheltersPicker"></div>
@@ -629,7 +635,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">PPK / PPE</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help#ppk">PPK</a> · <a href="/help#ppe">PPE</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Wpisz salda z obecnej i byłej pracy. Konto z byłej pracy rośnie dalej, nawet bez nowych wpłat. Bieżące wpłaty ustawiasz w kroku o pracy.</span><span class="tt-p">Skąd wziąć saldo? <a href="/help?from=wizard#ppk">PPK</a> · <a href="/help?from=wizard#ppe">PPE</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid">
@@ -669,7 +675,7 @@
                 <label class="field-label-lg" for="wzTarget">
                     <span class="tip-label-row">
                         <span class="tip-label-text">Docelowy budżet na życie po zobowiązaniach (zł/mies.)</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Tyle chcesz mieć co miesiąc na życie — z portfela, ZUS i ewentualnej pracy — po opłaceniu zobowiązań.</span><span class="tt-p">W latach z zobowiązaniem wypłacisz z portfela więcej: budżet plus zobowiązanie.</span></span></span>
+                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Tyle chcesz mieć co miesiąc na życie — z portfela, ZUS i ewentualnej pracy — po opłaceniu zobowiązań.</span><span class="tt-p">Do budżetu nie wliczaj wpłat na inwestycje i gotówkę ani zobowiązań wpisanych osobno. W latach z zobowiązaniem wypłacisz z portfela więcej: budżet plus zobowiązanie.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#budzet">Jak policzyć budżet na życie</a>.</span></span></span>
                     </span>
                 </label>
                 <div class="wz-slider">
@@ -956,6 +962,7 @@
         <div class="action-bar-left wz-footer-left">
             <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
             <button type="button" class="btn btn-ghost btn-icon wz-resume-btn hidden" id="wzResumeBtn" data-icon="restore" aria-label="Wróć do zapisanego planu" title="Wróć do zapisanego planu"></button>
+            <a href="/help?from=wizard" class="btn btn-ghost btn-icon wz-help-btn" id="wzHelpBtn" data-icon="help" aria-label="Pomoc" title="Pomoc — dane i pojęcia do planu"></a>
             <span class="wz-footer-tools" id="wzFooterTools">
                 <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>
                 <button type="button" class="btn btn-secondary btn-icon hidden" id="wzExportBtn" data-icon="download" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku."></button>

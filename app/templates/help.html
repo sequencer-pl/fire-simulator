@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}FIRE Simulator — Skąd wziąć dane{% endblock %}
-{% block subtitle %}Skąd wziąć dane do planu{% endblock %}
+{% block title %}FIRE Simulator — Pomoc{% endblock %}
+{% block subtitle %}Dane i pojęcia do planu{% endblock %}
 {% block section %}pomoc{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="/static/css/help.css?v={{ version }}">{% endblock %}
 {% block content %}
 <div class="help">
     <div class="page-head help-head">
-        <h2 class="page-title">Skąd wziąć dane do planu</h2>
+        <h2 class="page-title">Dane i pojęcia do planu</h2>
         <div class="btn-row help-head-actions">
-            <a href="/wizard" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>Wróć do Asystenta</a>
+            <a href="{{ '/wizard?restore=1' if from_wizard else '/wizard' }}" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>Wróć do Asystenta</a>
         </div>
     </div>
 
@@ -16,6 +16,13 @@
         <nav class="help-toc" aria-labelledby="helpTocTitle">
             <p class="help-toc-title" id="helpTocTitle">Co chcesz sprawdzić?</p>
             <div class="help-toc-groups">
+                <div class="help-toc-group">
+                    <p class="eyebrow help-toc-label">Praca i budżet</p>
+                    <a class="help-toc-link" href="#etat"><span class="icon-badge" data-icon="user" aria-hidden="true"></span><span class="help-toc-text"><strong>Etat</strong><span class="help-toc-desc">wynagrodzenie</span></span></a>
+                    <a class="help-toc-link" href="#b2b"><span class="icon-badge" data-icon="scale" aria-hidden="true"></span><span class="help-toc-text"><strong>B2B</strong><span class="help-toc-desc">przychód i koszty</span></span></a>
+                    <a class="help-toc-link" href="#budzet"><span class="icon-badge" data-icon="target" aria-hidden="true"></span><span class="help-toc-text"><strong>Budżet</strong><span class="help-toc-desc">wydatki na życie</span></span></a>
+                    <a class="help-toc-link" href="#oszczednosci"><span class="icon-badge" data-icon="cash" aria-hidden="true"></span><span class="help-toc-text"><strong>Oszczędności</strong><span class="help-toc-desc">miesięczna wpłata</span></span></a>
+                </div>
                 <div class="help-toc-group">
                     <p class="eyebrow help-toc-label">Emerytura</p>
                     <a class="help-toc-link" href="#zus" data-acct="zus"><span class="icon-badge" data-icon="zus" aria-hidden="true"></span><span class="help-toc-text"><strong>ZUS</strong><span class="help-toc-desc">kapitał na emeryturę</span></span></a>
@@ -32,10 +39,85 @@
                     <a class="help-toc-link" href="#ikze" data-acct="ikze"><span class="icon-badge" data-icon="ikze" aria-hidden="true"></span><span class="help-toc-text"><strong>IKZE</strong><span class="help-toc-desc">saldo konta</span></span></a>
                     <a class="help-toc-link" href="#oipe" data-acct="oipe"><span class="icon-badge" data-icon="oipe" aria-hidden="true"></span><span class="help-toc-text"><strong>OIPE</strong><span class="help-toc-desc">saldo konta</span></span></a>
                 </div>
+                <div class="help-toc-group">
+                    <p class="eyebrow help-toc-label">Słownik</p>
+                    <a class="help-toc-link" href="#slownik"><span class="icon-badge" data-icon="list" aria-hidden="true"></span><span class="help-toc-text"><strong>Pojęcia</strong><span class="help-toc-desc">słownik planu</span></span></a>
+                </div>
             </div>
         </nav>
 
         <div class="help-main">
+            <section class="help-group" aria-labelledby="helpGroupWorkBudget">
+                <p class="eyebrow help-group-label" id="helpGroupWorkBudget">Praca i budżet</p>
+                <div class="help-grid is-two">
+                    <article id="etat" class="card help-card" aria-labelledby="etatTitle">
+                        <div class="help-card-head">
+                            <span class="icon-badge is-lg" data-icon="user" aria-hidden="true"></span>
+                            <h3 class="help-card-title" id="etatTitle">Etat — wynagrodzenie</h3>
+                        </div>
+                        <div class="help-answer">
+                            <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
+                            <div>
+                                <p class="help-answer-label">Najprościej</p>
+                                <p><strong>Aktualne miesięczne brutto z umowy o pracę albo najnowszej listy płac.</strong> Przy zmiennym wynagrodzeniu policz średnią z typowych miesięcy.</p>
+                            </div>
+                        </div>
+                        <p class="help-text">Przy stałej pensji wpisz kwotę z umowy o pracę albo najnowszej listy płac. Przy zmiennym dochodzie podaj średnią z kilku typowych miesięcy albo sumę typowych 12 miesięcy i wybierz tryb roczny. Od kwoty brutto nie odejmuj składek ZUS ani podatku — plan liczy je sam.</p>
+                        <p class="help-text">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Jednorazowego, nietypowego dodatku nie utrwalaj na cały plan, bo zawyży każdy symulowany rok.</p>
+                        <p class="help-text">Jeśli znasz tylko wypłatę na rękę, wybierz tryb netto. Plan przeliczy ją na brutto według zasad z Konfiguracji, a wynik oznaczy jako szacunek.</p>
+                    </article>
+
+                    <article id="b2b" class="card help-card" aria-labelledby="b2bTitle">
+                        <div class="help-card-head">
+                            <span class="icon-badge is-lg" data-icon="scale" aria-hidden="true"></span>
+                            <h3 class="help-card-title" id="b2bTitle">B2B — przychód i koszty</h3>
+                        </div>
+                        <div class="help-answer">
+                            <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
+                            <div>
+                                <p class="help-answer-label">Najprościej</p>
+                                <p><strong>Średni miesięczny przychód z 3–12 typowych miesięcy (bez VAT)</strong> i osobne średnie koszty firmowe.</p>
+                            </div>
+                        </div>
+                        <p class="help-text">Przy zmiennym przychodzie weź średnią z 3–12 typowych miesięcy, zależnie od tego, jak bardzo kwoty się wahają. Przy stałych fakturach wystarczy jeden typowy miesiąc. Koszty podaj jako osobną średnią miesięczną.</p>
+                        <p class="help-text">Przychód wpisz bez VAT, jeśli wystawiasz faktury z VAT. Jeśli nie jesteś płatnikiem VAT, wpisz kwotę z faktury. Składki ZUS i podatek plan liczy osobno — nie odejmuj ich od przychodu.</p>
+                        <p class="help-text">Jeśli znasz tylko kwotę na rękę po ZUS i podatku, wybierz tryb „Na rękę”. Plan przeliczy ją na przychód.</p>
+                    </article>
+
+                    <article id="budzet" class="card help-card" aria-labelledby="budzetTitle">
+                        <div class="help-card-head">
+                            <span class="icon-badge is-lg" data-icon="target" aria-hidden="true"></span>
+                            <h3 class="help-card-title" id="budzetTitle">Budżet na życie</h3>
+                        </div>
+                        <div class="help-answer">
+                            <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
+                            <div>
+                                <p class="help-answer-label">Najprościej</p>
+                                <p><strong>Typowe miesięczne wydatki z kilku miesięcy i 1/12 większych wydatków rocznych.</strong></p>
+                            </div>
+                        </div>
+                        <p class="help-text">Dodaj zwykłe wydatki z kilku typowych miesięcy i 1/12 przewidywanych większych wydatków w roku, np. ubezpieczeń, wyjazdów albo podatków od nieruchomości.</p>
+                        <p class="help-text">Z budżetu wyłącz wpłaty na inwestycje i gotówkę oraz zobowiązania, które wpiszesz osobno w kroku o oszczędnościach. Plan dolicza zobowiązania do wypłat w latach, w których trwają.</p>
+                    </article>
+
+                    <article id="oszczednosci" class="card help-card" aria-labelledby="oszczednosciTitle">
+                        <div class="help-card-head">
+                            <span class="icon-badge is-lg" data-icon="cash" aria-hidden="true"></span>
+                            <h3 class="help-card-title" id="oszczednosciTitle">Miesięczne oszczędności</h3>
+                        </div>
+                        <div class="help-answer">
+                            <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
+                            <div>
+                                <p class="help-answer-label">Najprościej</p>
+                                <p><strong>Rzeczywista, możliwa do utrzymania średnia wpłata</strong> na inwestycje i gotówkę.</p>
+                            </div>
+                        </div>
+                        <p class="help-text">Podaj średnią kwotę, którą co miesiąc wpłacasz na inwestycje i gotówkę. Wpisz realną kwotę, możliwą do utrzymania przez cały plan, a nie ambitny cel. Nie wliczaj składek ZUS i PPK potrącanych z pensji.</p>
+                        <p class="help-text">Prosta kontrola: od dochodu na rękę odejmij budżet na życie i zobowiązania wpisane osobno. To, co zostaje, to orientacyjna przestrzeń na oszczędności.</p>
+                    </article>
+                </div>
+            </section>
+
             <!-- Źródła sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.
                  Po zmianie portalu lub regulaminu zaktualizuj kroki i datę niżej. -->
             <section class="help-group" aria-labelledby="helpGroupRetirement">
@@ -237,12 +319,72 @@
                     </article>
                 </div>
             </section>
+
+            <section class="help-group" aria-labelledby="helpGroupGlossary">
+                <p class="eyebrow help-group-label" id="helpGroupGlossary">Słownik</p>
+                <article id="slownik" class="card help-card" aria-labelledby="slownikTitle">
+                    <div class="help-card-head">
+                        <span class="icon-badge is-lg" data-icon="list" aria-hidden="true"></span>
+                        <h3 class="help-card-title" id="slownikTitle">Słownik pojęć</h3>
+                    </div>
+                    <dl class="help-glossary-list">
+                        <div>
+                            <dt>FIRE</dt>
+                            <dd>Niezależność finansowa i możliwość wcześniejszego zakończenia pracy.</dd>
+                        </div>
+                        <div>
+                            <dt>Pełne FIRE</dt>
+                            <dd>Całkowite zakończenie pracy w wybranym wieku.</dd>
+                        </div>
+                        <div>
+                            <dt>Coast FIRE</dt>
+                            <dd>Pracujesz na część etatu; z pensji opłacasz bieżące życie, a wcześniej zebrany portfel rośnie bez nowych wpłat.</dd>
+                        </div>
+                        <div>
+                            <dt>Barista FIRE</dt>
+                            <dd>Pracujesz na część etatu, ale pensja nie wystarcza na wszystkie wydatki — różnicę dopłacasz z portfela.</dd>
+                        </div>
+                        <div>
+                            <dt>IKE / IKZE / OIPE</dt>
+                            <dd>Opakowania podatkowe z limitem wpłat. Nie są klasą ryzyka — ryzyko wynika z rodzaju inwestycji w środku.</dd>
+                        </div>
+                        <div>
+                            <dt>OKI</dt>
+                            <dd>Oszczędnościowe lub inwestycyjne: od aktywów ponad wspólny limit płacisz podatek, a wypłaty są bez podatku Belki.</dd>
+                        </div>
+                        <div>
+                            <dt>PPK / PPE</dt>
+                            <dd>Pracownicze programy emerytalne. W PPK wpłacasz Ty, pracodawca i państwo; w PPE zwykle Ty i pracodawca.</dd>
+                        </div>
+                        <div>
+                            <dt>ROI</dt>
+                            <dd>Średnioroczny zwrot przyjęty w symulacji: ponad inflację, po opłatach produktu, przed podatkiem. Założenie scenariuszowe, nie prognoza.</dd>
+                        </div>
+                        <div>
+                            <dt>ŚDTŻ</dt>
+                            <dd>Średnie dalsze trwanie życia z tablicy GUS. ZUS dzieli przez nie kapitał, wyliczając emeryturę. Horyzontu planu nie wyznacza.</dd>
+                        </div>
+                        <div>
+                            <dt>Budżet na życie</dt>
+                            <dd>Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań — z portfela, ZUS i ewentualnej pracy.</dd>
+                        </div>
+                        <div>
+                            <dt>Horyzont planu</dt>
+                            <dd>Wiek, do którego liczymy wypłaty, metryki i kapitał końcowy. Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.</dd>
+                        </div>
+                        <div>
+                            <dt>Bessa / Realne / Hossa</dt>
+                            <dd>Scenariusze rynkowe: ten sam plan przy innej inflacji, zwrotach i waloryzacji ZUS. Nie są prognozą.</dd>
+                        </div>
+                    </dl>
+                </article>
+            </section>
         </div>
     </div>
 
     <footer class="help-footer">
         <p>Sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
-        <a href="/wizard" class="btn btn-primary btn-sm">Wróć do Asystenta<span data-icon="arrow" aria-hidden="true"></span></a>
+        <a href="{{ '/wizard?restore=1' if from_wizard else '/wizard' }}" class="btn btn-primary btn-sm">Wróć do Asystenta<span data-icon="arrow" aria-hidden="true"></span></a>
     </footer>
 </div>
 {% endblock %}

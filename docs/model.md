@@ -164,9 +164,11 @@ bo kurczy się liczba pracujących.
 
 ### B2B (JDG)
 
-Przychód B2B to przychód z faktur plus osobne koszty miesięczne. Na ryczałcie
-koszty nie zmniejszają podstawy PIT ani progu zdrowotnej — obniżają tylko
-gotówkę; na liniowym i skali zmniejszają dochód.
+Przychód B2B to przychód z faktur plus osobne koszty miesięczne. Przychód
+podajemy bez VAT (art. 14 ust. 1 ustawy o PIT); przedsiębiorca zwolniony z VAT
+wpisuje kwotę z faktury. Na ryczałcie koszty nie zmniejszają podstawy PIT ani
+progu zdrowotnej — obniżają tylko gotówkę; na liniowym i skali zmniejszają
+dochód.
 
 Składka zdrowotna ryczałtu jest liczona narastająco miesiąc po miesiącu według
 progów przychodu, a do netto trafia jej średnia miesięczna. 50% zapłaconej

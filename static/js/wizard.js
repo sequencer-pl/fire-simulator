@@ -48,6 +48,11 @@ function wzBindEvents() {
     wzEl("wzBackBtn")?.addEventListener("click", wzBack);
     wzEl("wzNextBtn")?.addEventListener("click", wzNext);
     wzEl("wzExportBtn")?.addEventListener("click", wzExportPlan);
+    const saveBeforeHelp = (event) => {
+        if (event.target.closest?.('a[href^="/help"]')) wzSaveState();
+    };
+    wizard.addEventListener("click", saveBeforeHelp);
+    wizard.addEventListener("auxclick", saveBeforeHelp);
     wzEl("wzObligationTypes")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-obligation-type]");
         if (!button) return;
@@ -750,6 +755,7 @@ function wzInit() {
     wzEtatPeriodPrev = wzEtatPeriod();
     wzUpdateSavingsHint();
     wzShowStep("cel");
+    if (typeof showTipHintOnce === "function") showTipHintOnce();
 
     // Pierwszy podgląd pensji jest opóźniony, żeby nie konkurować z renderingiem.
     setTimeout(wzScheduleSalaryPreview, 150);

@@ -256,7 +256,6 @@ def test_landing_orders_sections_and_links_goals(client):
         "Które z nich zadajesz sobie dziś?",
         "Model, nie wróżba",
         "Wybierz, jak chcesz pracować",
-        "Mini-słowniczek",
         "Projekt open source",
     ]
     positions = [text.index(marker) for marker in order]

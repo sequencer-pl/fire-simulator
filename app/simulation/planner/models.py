@@ -76,6 +76,9 @@ class WizardAnswers(BaseModel):
 
     # Current capital per account ("zus:ofe" allowed alongside accounts).
     capital: dict[str, float] = Field(default_factory=dict)
+    # True when the user explicitly chose "Nie znam" for past ZUS capital.
+    # False also for callers that do not report it, so they get no warning.
+    zus_capital_omitted: bool = False
 
     use_zus: bool = True
     ofe_member: bool = False

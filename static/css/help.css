@@ -1,4 +1,4 @@
-/* help.css — Skąd wziąć dane do planu. Układ strony; klocki z components.css,
+/* help.css — Pomoc: dane i pojęcia do planu. Układ strony; klocki z components.css,
    kolory i odstępy z tokens.css. */
 
 .help {
@@ -314,6 +314,25 @@
 }
 
 .help-fallback li { color: var(--text-2); }
+
+.help-glossary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+    margin-top: var(--sp-4);
+}
+
+.help-glossary-list dt {
+    margin-bottom: 2px;
+    font-size: var(--fs-sm);
+    font-weight: 650;
+}
+
+.help-glossary-list dd {
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
 
 .help-footer {
     display: flex;

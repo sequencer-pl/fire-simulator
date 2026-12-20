@@ -120,9 +120,9 @@ const harness = `
         return document.querySelectorAll("#wzPriorityPanel .wz-path").length === 2
             && document.querySelectorAll("#wzProfileSeeds button.wz-path").length === 3;
     });
-    check("wynagrodzenie: domyślnie brutto rocznie z limitów", () => {
-        return document.getElementById("wzEtatSalary").value === "120000"
-            && wzRadio("wzEtatPeriod", "year") === "year"
+    check("wynagrodzenie: domyślnie brutto miesięcznie z limitów", () => {
+        return document.getElementById("wzEtatSalary").value === "10000"
+            && wzRadio("wzEtatPeriod", "month") === "month"
             && wzRadio("wzEtatSalaryMode", "gross") === "gross";
     });
     check("nawigacja: cel -> profil", () => {
@@ -213,6 +213,21 @@ const harness = `
         return !document.getElementById("wzOfeCapBox").classList.contains("hidden")
             && answers.ofe_member === true
             && answers.capital["zus:ofe"] === 30000;
+    });
+    check("ZUS: 'Nie znam' oznacza pominięty kapitał, świadome 0 nie", () => {
+        wzShowStep("zus");
+        const no = document.querySelector('input[name="wzHasZusCap"][value="no"]');
+        no.checked = true;
+        no.dispatchEvent(new Event("change", { bubbles: true }));
+        const omitted = wzCollectAnswers({ withAllocations: false }).zus_capital_omitted === true;
+        const yes = document.querySelector('input[name="wzHasZusCap"][value="yes"]');
+        yes.checked = true;
+        yes.dispatchEvent(new Event("change", { bubbles: true }));
+        document.getElementById("wzZusBalance").value = "0";
+        const knownZero = wzCollectAnswers({ withAllocations: false }).zus_capital_omitted === false;
+        no.checked = true;
+        no.dispatchEvent(new Event("change", { bubbles: true }));
+        return omitted && knownZero;
     });
     check("test krachu: komunikat zależy od wyniku", () => {
         const base = { depth: 0.3, crash_age: 45, recovery_years: 5, target_monthly: 5000, min_budget_monthly: 2800 };
@@ -528,10 +543,12 @@ const harness = `
             && !row.querySelector(".wz-cap-roi-note")
             && Boolean(row.querySelector(".wz-cap-roi-reset"));
     });
-    check("ROI: podpowiedź definiuje pojęcie", () => {
+    check("ROI: podpowiedź w .tip definiuje pojęcie, bez natywnego title", () => {
         const row = document.querySelector('#wzSafeList .wz-cap-row[data-account="deposit"]');
         const input = row?.querySelector(".wz-cap-roi");
-        return Boolean(input) && /średnioroczny zwrot/.test(input.title);
+        const tip = row?.querySelector(".wz-field-label-row .tip .tooltip");
+        return Boolean(input) && !input.title
+            && /średnioroczny zwrot/.test(tip?.textContent || "");
     });
     check("loader: bez spinnera, z paskiem postępu", () => {
         return !document.querySelector("#wzPlanLoader .spinner")
@@ -1228,6 +1245,51 @@ const harness = `
             && document.getElementById("wzHeroAnswer").textContent.length > 0;
     });
 
+    check("pomoc: kliknięcie linku zapisuje stan od razu", () => {
+        const age = document.getElementById("wzAge");
+        const previous = age.value;
+        age.value = "46";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        localStorage.removeItem("fire.wizardState");
+        const prevent = (event) => event.preventDefault();
+        document.addEventListener("click", prevent, { once: true });
+        const link = document.getElementById("wzHelpBtn");
+        link?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        clearTimeout(wzStateTimer);
+        const saved = JSON.parse(localStorage.getItem("fire.wizardState") || "null");
+        age.value = previous;
+        return Boolean(link)
+            && link.getAttribute("href") === "/help?from=wizard"
+            && (saved?.fields || []).some((field) => field.id === "wzAge" && field.value === "46");
+    });
+    check("podpowiedź ?: raz na sesję w Asystencie, treść zależna od urządzenia", () => {
+        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
+        sessionStorage.removeItem("fire.wizardTipHintSeen");
+        const previousMatchMedia = window.matchMedia;
+        const previousRaf = window.requestAnimationFrame;
+        window.requestAnimationFrame = (callback) => {
+            callback();
+            return 0;
+        };
+        window.matchMedia = () => ({ matches: false });
+        showTipHintOnce();
+        const desktop = document.querySelector(".tip-hint")?.textContent || "";
+        const firstCount = document.querySelectorAll(".tip-hint").length;
+        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
+        sessionStorage.removeItem("fire.wizardTipHintSeen");
+        window.matchMedia = () => ({ matches: true });
+        showTipHintOnce();
+        const touch = document.querySelector(".tip-hint")?.textContent || "";
+        const seen = sessionStorage.getItem("fire.wizardTipHintSeen") === "1";
+        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
+        showTipHintOnce();
+        const secondCount = document.querySelectorAll(".tip-hint").length;
+        window.matchMedia = previousMatchMedia;
+        window.requestAnimationFrame = previousRaf;
+        document.querySelectorAll(".tip-hint").forEach((el) => el.remove());
+        return desktop.includes("Najedź na") && touch.includes("Dotknij")
+            && firstCount === 1 && seen && secondCount === 0;
+    });
     check("dymek: tekst jest escapowany", () => {
         const html = tipRich("<script>x</script> & <b>");
         return !html.includes("<script>") && html.includes("&lt;script&gt;") && !html.includes("<b>");

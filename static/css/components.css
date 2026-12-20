@@ -1277,7 +1277,7 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     transition: width 0.35s ease;
 }
 
-/* Jednorazowa podpowiedź o tooltipach na mobile. */
+/* Jednorazowa podpowiedź o tooltipach w Asystencie. */
 .tip-hint {
     position: fixed;
     left: var(--sp-4);

@@ -24,6 +24,7 @@ from app.simulation.planner.solvers import (
     _append_b2b_warning,
     _append_coast_warning,
     _append_semi_warning,
+    _append_zus_capital_warning,
     _plan_single,
     _solve_affordable_above,
     _solve_savings,
@@ -82,6 +83,7 @@ def plan(
     main_proj = _append_semi_warning(main_proj, a, main_input)
     main_proj = _append_coast_warning(main_proj, a, target)
     main_proj = _append_b2b_warning(main_proj, a)
+    main_proj = _append_zus_capital_warning(main_proj, a, main_input)
     main_summary = build_summary(main_input, main_result)
     main_crash = _plan_crash_test(path, main_input, main_proj, target)
     if (
@@ -120,6 +122,7 @@ def plan(
                 s_proj = _append_semi_warning(s_proj, sa, s_in)
                 s_proj = _append_coast_warning(s_proj, sa, target)
                 s_proj = _append_b2b_warning(s_proj, sa)
+                s_proj = _append_zus_capital_warning(s_proj, sa, s_in)
                 s_crash = _plan_crash_test(path, s_in, s_proj, target)
                 if extend_chart:
                     s_proj = _extend_chart_to_100(s_in, s_proj)

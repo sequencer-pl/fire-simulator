@@ -81,8 +81,8 @@ def _sources() -> list[tuple[str, str]]:
     for path in sorted((ROOT / "static" / "js").glob("*.js")):
         items += [(path.name, s) for s in _js_copy(path)]
     for path in sorted((ROOT / "app" / "templates").glob("*.html")):
-        if path.name == "landing.html":
-            # Mini-słowniczek landingu objaśnia skrót ŚDTŻ.
+        if path.name == "help.html":
+            # Słowniczek pomocy objaśnia skrót ŚDTŻ.
             items += [
                 (path.name, BANNED.sub("", s) if "ŚDTŻ" in s else s) for s in _template_copy(path)
             ]

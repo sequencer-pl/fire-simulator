@@ -197,7 +197,7 @@ let wzLongevityGrowth = 1.5;
 let wzPlanSurvival = 0.25;
 // Domyślny horyzont {m: {wiek: wiek końca}, k: {...}} liczony w backendzie.
 let wzPlanEndTable = null;
-let wzEtatPeriodPrev = "year";
+let wzEtatPeriodPrev = "month";
 let wzB2bZusModePrev = null;
 let wzFormVersion = 0;
 let wzObligationRedirectSeq = 0;

@@ -38,36 +38,90 @@ test("/wizard opens by default with the agreed age", async ({ page }) => {
     await expect(page.locator("#wzStepCount")).toHaveText("Krok 1 / 9");
 });
 
-test("salary defaults to annual gross from limits and converts modes", async ({ page }) => {
+test("salary defaults to monthly gross from limits and converts modes", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     const salary = page.locator("#wzEtatSalary");
-    await expect(salary).toHaveValue("120000");
-    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/rok)");
+    await expect(salary).toHaveValue("10000");
+    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/mies.)");
     await page.locator("#wzNextBtn").click();
     await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzEtatSalaryPreview")).toBeVisible({ timeout: 10_000 });
     const resultValues = page.locator("#wzEtatSalaryPreview .wz-salary-preview-value.is-result");
     await expect(resultValues).toHaveCount(2);
-    await expect(resultValues.first()).toContainText("/mies.");
+    await expect(resultValues.first()).toContainText("/rok");
     await expect(resultValues.first()).toHaveCSS("font-weight", "700");
     await expect(page.locator("#wzEtatSalaryPreview .wz-salary-preview-sub").first())
         .toHaveCSS("font-weight", "500");
 
-    await page.locator('label:has(input[name="wzEtatPeriod"][value="month"])').click();
-    await expect(salary).toHaveValue("10000");
-    await expect(resultValues.first()).toContainText("/rok");
     await page.locator('label:has(input[name="wzEtatPeriod"][value="year"])').click();
     await expect(salary).toHaveValue("120000");
+    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/rok)");
     await expect(resultValues.first()).toContainText("/mies.");
+    await page.locator('label:has(input[name="wzEtatPeriod"][value="month"])').click();
+    await expect(salary).toHaveValue("10000");
+    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/mies.)");
+    await expect(resultValues.first()).toContainText("/rok");
 
     await page.locator('label:has(input[name="wzEtatSalaryMode"][value="net"])').click();
-    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("netto (zł/rok)");
-    const netAnnual = Number(await salary.inputValue());
-    expect(netAnnual).toBeGreaterThan(0);
-    expect(netAnnual).toBeLessThan(120000);
+    await expect(page.locator("#wzEtatSalaryLabel")).toContainText("netto (zł/mies.)");
+    const netMonthly = Number(await salary.inputValue());
+    expect(netMonthly).toBeGreaterThan(0);
+    expect(netMonthly).toBeLessThan(10000);
     await expect(page.locator("#wzEtatSalaryPreview .wz-salary-preview-item")).toHaveCount(2);
     await page.locator('label:has(input[name="wzEtatSalaryMode"][value="gross"])').click();
-    await expect(salary).toHaveValue("120000");
+    await expect(salary).toHaveValue("10000");
+});
+
+test("help link from the salary tooltip restores the employee step and saved salary", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.locator("#wzNextBtn").click();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
+    const salary = page.locator("#wzEtatSalary");
+    await salary.fill("9300");
+
+    const tip = page.locator('.wz-step[data-step-id="employee"] .tip').first();
+    await tip.scrollIntoViewIfNeeded();
+    await tip.focus();
+    const link = tip.locator('a[href="/help?from=wizard#etat"]');
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page).toHaveURL(/\/help\?from=wizard#etat$/);
+    await expect(page.locator("#etat")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    await page.locator('.help-head-actions a[href="/wizard?restore=1"]').click();
+    await expect(page).toHaveURL(/\/wizard\?restore=1$/);
+    await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("9300");
+});
+
+test("help is reachable from landing, keeps the glossary there, and returns without restore", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".landing-glossary")).toHaveCount(0);
+    await expect(page.locator(".ln-help-link")).toContainText("Nie wiesz, skąd wziąć dane do planu?");
+    await page.locator(".ln-help-link a").click();
+    await expect(page).toHaveURL(/\/help$/);
+    await expect(page.locator("#slownik")).toBeVisible();
+    await expect(page.locator('.help-head-actions a[href="/wizard"]')).toBeVisible();
+    await expect(page.locator('.help-head-actions a[href="/wizard?restore=1"]')).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+});
+
+test("ZUS warning is visible in the step and in the plan result", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    for (let step = 1; step <= 3; step += 1) await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="zus"]')).toBeVisible();
+    await expect(page.locator("#wzZusWarning")).toBeVisible();
+    await expect(page.locator("#wzZusWarning")).toContainText("Wynik może być mocno zaniżony.");
+    await expect(page.locator('#wzZusWarning a[href="/help?from=wizard#zus"]')).toBeVisible();
+    const answers = await page.evaluate(() => wzCollectAnswers({ withAllocations: false }));
+    expect(answers.zus_capital_omitted).toBe(true);
+
+    for (let step = 4; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego przed dziś");
+    await expect(page.locator("#wzFooter #wzHelpBtn")).toHaveAttribute("href", "/help?from=wizard");
 });
 
 test("mobile layout stays within the screen throughout the employment path", async ({ page }) => {

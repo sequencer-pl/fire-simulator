@@ -315,6 +315,52 @@ def test_path2_no_income_solves_amount():
     assert r.projection.met
 
 
+ZUS_OMITTED_WARNING = (
+    "Plan nie uwzględnia kapitału ZUS zgromadzonego przed dziś. "
+    "Emerytura jest liczona tylko od składek od dziś, więc wynik może być zaniżony."
+)
+
+
+def test_omitted_zus_capital_warns_when_new_contributions_exist():
+    r = plan(1, answers(zus_capital_omitted=True))
+    assert ZUS_OMITTED_WARNING in r.projection.warnings
+
+
+def test_known_zus_capital_or_deliberate_zero_does_not_warn():
+    r = plan(1, answers(zus_capital_omitted=False, capital={"broker": 100_000}))
+    assert ZUS_OMITTED_WARNING not in r.projection.warnings
+
+
+def test_omitted_zus_capital_without_new_contributions_does_not_warn():
+    a = WizardAnswers(
+        gender="m",
+        age_now=35,
+        employment="not_working",
+        gross_monthly=0,
+        capital={"broker": 200_000},
+        savings=0,
+        zus_capital_omitted=True,
+    )
+    r = plan(1, a)
+    assert ZUS_OMITTED_WARNING not in r.projection.warnings
+
+
+def test_omitted_zus_capital_metadata_does_not_change_numbers():
+    known = plan(1, answers(zus_capital_omitted=False))
+    omitted = plan(1, answers(zus_capital_omitted=True))
+    assert omitted.projection.min_monthly == pytest.approx(known.projection.min_monthly)
+    assert omitted.solved.feasible == known.solved.feasible
+    assert omitted.solved.savings_monthly == known.solved.savings_monthly
+
+
+@pytest.mark.slow
+def test_omitted_zus_capital_warning_covers_all_scenarios():
+    r = plan(1, answers(zus_capital_omitted=True), scenarios=True)
+    assert ZUS_OMITTED_WARNING in r.projection.warnings
+    for projection in r.scenario_projections.values():
+        assert ZUS_OMITTED_WARNING in projection.warnings
+
+
 def test_unemployed_savings_create_accumulation_stage():
     a = WizardAnswers(
         gender="m",

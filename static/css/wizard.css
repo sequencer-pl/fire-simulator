@@ -2229,11 +2229,16 @@
 
     #wzBackBtn,
     #wzResetBtn,
-    #wzExportBtn {
+    #wzExportBtn,
+    #wzHelpBtn {
         width: var(--control-h-sm);
         padding: 0;
         justify-content: center;
     }
+}
+
+.wz-zus-warning {
+    margin-top: var(--sp-3);
 }
 
 /* --- Krok 9: wykresy wypłat i kapitału ------------------------------------ */

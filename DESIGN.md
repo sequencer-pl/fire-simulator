@@ -235,15 +235,17 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **Częściowe FIRE** — wspólna nazwa etapów Coast i Barista, w których praca
   na część etatu współfinansuje życie przed pełnym FIRE. Na osiach i Gancie
   używamy tej etykiety zbiorczej; szczegóły wyjaśnia tooltip etapu.
-- **Coast FIRE** — część etatu; pensja pokrywa życie, oszczędności rosną bez wpłat.
-- **Barista FIRE** — część etatu z pensją mniejszą niż potrzeby; różnicę pokrywa portfel.
+- **Coast FIRE** — pracujesz na część etatu; z pensji opłacasz bieżące życie,
+  a wcześniej zebrany portfel rośnie bez nowych wpłat.
+- **Barista FIRE** — pracujesz na część etatu, ale pensja nie wystarcza na wszystkie
+  wydatki; różnicę dopłacasz z portfela.
 - **Horyzont planu** — wiek, do którego liczymy wypłaty, metryki i kapitał końcowy.
   Domyślnie wiek, którego dożywa co czwarta osoba w danym wieku i płci.
   Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.
 - **ŚDTŻ** — średnie dalsze trwanie życia z tablicy GUS; ZUS dzieli przez nie
   kapitał, wyliczając emeryturę. Nie wyznacza horyzontu planu. Skrót tylko
-  w słowniczku landingu; w aplikacji piszemy „średnia długość dalszego życia
-  z tablic GUS”.
+  w słowniczku pomocy (`/help#slownik`); w aplikacji piszemy „średnia długość
+  dalszego życia z tablic GUS”.
 - **Profil ryzyka** — limity koncentracji **nowych wpłat** (krypto, rynkowe,
   bezpieczne); działa na całą pulę, także w IKE/IKZE/OIPE, nie zmienia istniejącego portfela.
 - **Scenariusz rynkowy** — bessa, realne lub hossa: ten sam plan przy innej

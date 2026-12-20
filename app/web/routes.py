@@ -119,6 +119,7 @@ async def help_page(request: Request) -> Response:
         "help.html",
         {
             "version": _asset_version(),
+            "from_wizard": request.query_params.get("from") == "wizard",
         },
     )
 

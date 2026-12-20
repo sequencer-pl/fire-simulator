@@ -1,5 +1,6 @@
 """Wizard solvers: budget target, max payout, savings, FIRE age."""
 
+from app.core.base import resolve_base
 from app.core.fmt import fmt_money, fmt_number, fmt_pct
 from app.simulation.engine import simulate
 from app.simulation.planner.allocation import (
@@ -377,6 +378,34 @@ def _append_b2b_warning(proj: PlanProjection, a: WizardAnswers) -> PlanProjectio
             f"B2B: mały/preferencyjny ZUS działa przez pierwsze {months} mies. "
             "horyzontu, potem model przechodzi na duży ZUS."
         )
+    return proj
+
+
+def _append_zus_capital_warning(
+    proj: PlanProjection,
+    a: WizardAnswers,
+    data: SimulationInput,
+) -> PlanProjection:
+    """Warn when past ZUS capital was omitted and new contributions exist."""
+    if not a.zus_capital_omitted:
+        return proj
+    has_new_contributions = any(
+        stage.part_time_zus_base > 0
+        or (
+            stage.stage_type == "accumulation"
+            and "zus" in stage.accounts
+            and resolve_base(stage.accounts["zus"].model_dump(), data.monthly_gross) > 0
+        )
+        for stage in data.stages
+    )
+    if not has_new_contributions:
+        return proj
+    warning = (
+        "Plan nie uwzględnia kapitału ZUS zgromadzonego przed dziś. "
+        "Emerytura jest liczona tylko od składek od dziś, więc wynik może być zaniżony."
+    )
+    if warning not in proj.warnings:
+        proj.warnings.append(warning)
     return proj
 
 
