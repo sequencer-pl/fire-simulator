@@ -2238,6 +2238,7 @@
 .wz-resume-panel {
     align-items: flex-start;
     margin-top: var(--sp-4);
+    margin-bottom: var(--sp-4);
 }
 
 .wz-onboarding-list {
