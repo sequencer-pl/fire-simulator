@@ -284,6 +284,19 @@ test("ZUS warning is visible in the step and in the plan result", async ({ page 
     const answers = await page.evaluate(() => wzCollectAnswers({ withAllocations: false }));
     expect(answers.zus_capital_omitted).toBe(true);
 
+    await page.locator('label:has(input[name="wzHasZusCap"][value="yes"])').click();
+    await expect(page.locator("#wzZusCapBox")).toBeVisible();
+    await expect(page.locator("#wzZusWarning")).toBeHidden();
+    await page.locator("#wzZusBalance").fill("400000");
+    await expect(page.locator("#wzZusWarning")).toBeHidden();
+    const knownAnswers = await page.evaluate(() => wzCollectAnswers({ withAllocations: false }));
+    expect(knownAnswers.zus_capital_omitted).toBe(false);
+    expect(knownAnswers.capital.zus).toBe(400000);
+
+    await page.locator('label:has(input[name="wzHasZusCap"][value="no"])').click();
+    await expect(page.locator("#wzZusWarning")).toBeVisible();
+    await expect(page.locator("#wzZusCapBox")).toBeHidden();
+
     for (let step = 4; step < 9; step += 1) await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego przed dziś");

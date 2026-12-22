@@ -284,6 +284,7 @@ function wzSyncB2bRows() {
 function wzSyncZusBox() {
     const has = wzRadio("wzHasZusCap", "no") === "yes";
     wzEl("wzZusCapBox")?.classList.toggle("hidden", !has);
+    wzEl("wzZusWarning")?.classList.toggle("hidden", has);
 }
 
 function wzSyncObligationsBox() {

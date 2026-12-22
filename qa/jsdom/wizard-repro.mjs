@@ -1263,6 +1263,24 @@ const harness = `
             && document.getElementById("wzHeroAnswer").textContent.length > 0;
     });
 
+    check("ZUS: ostrzeżenie o pominięciu kapitału znika przy wyborze 'Znam' i wraca przy 'Nie znam'", () => {
+        const warn = wzEl("wzZusWarning");
+        const box = wzEl("wzZusCapBox");
+        const setCap = (val) => {
+            document.querySelectorAll('input[name="wzHasZusCap"]').forEach((el) => {
+                el.checked = el.value === val;
+            });
+            wzSyncZusBox();
+        };
+        setCap("no");
+        const visibleOnNo = !warn.classList.contains("hidden") && box.classList.contains("hidden");
+        setCap("yes");
+        const hiddenOnYes = warn.classList.contains("hidden") && !box.classList.contains("hidden");
+        setCap("no");
+        const backOnNo = !warn.classList.contains("hidden");
+        setCap("no");
+        return visibleOnNo && hiddenOnYes && backOnNo;
+    });
     check("restore: ?restore=1 z zapisaną odpowiedzią nie wciąga NFZ z plan.input do zobowiązań", () => {
         localStorage.clear();
         document.querySelectorAll('input[name="wzHasObligations"]').forEach((el) => { el.checked = el.value === "yes"; });
