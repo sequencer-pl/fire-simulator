@@ -585,6 +585,38 @@ def suggest_allocation_plan(
     return out, vehicles
 
 
+def _with_auto_allocation(
+    a: WizardAnswers, path: int, target: float | None = None
+) -> WizardAnswers:
+    """Fill empty ``allocations`` (auto mode) with the suggested split.
+
+    Explicit non-empty ``allocations`` are a manual choice and pass through.
+    Weights are computed once per plan against a reference pool (for path 2
+    the same reference pool as in ``estimate_pool_monthly``) and stay fixed
+    during the savings bisection, so ``_resolve_allocation`` just scales them
+    and caps shelters. ``"cash"`` shares from suggestions are left out of
+    weights — unassigned remainder flows to cash via ``_resolve_allocation``.
+    """
+    if a.allocations:
+        return a
+    an = _normalize_salary(a)
+    config = _config_for_answers(an)
+    pool = (
+        max(12_000.0, target * 12.0)
+        if path == 2 and target is not None and target > 0
+        else _savings_monthly(an) * 12.0
+    )
+    weights, vehicles = suggest_allocation_plan(an, config, pool)
+    weights = {k: v for k, v in weights.items() if k != "cash"}
+    if not weights:
+        return an
+    merged_vehicles = {
+        **vehicles,
+        **{k: v for k, v in an.wrapper_vehicles.items() if k in WRAPPER_ACCOUNTS},
+    }
+    return an.model_copy(update={"allocations": weights, "wrapper_vehicles": merged_vehicles})
+
+
 def suggest_allocations(
     a: WizardAnswers, config: TaxConfig, annual_pool: float
 ) -> dict[str, float]:

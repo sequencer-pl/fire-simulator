@@ -6,7 +6,10 @@ from pathlib import Path
 import pytest
 
 from app.core.fmt import NBSP, fmt_money, fmt_number, fmt_pct
-from tests.planner_support import answers, plan
+from app.simulation.config import default_config
+from app.simulation.planner.models import PlanProjection
+from app.simulation.planner.solvers import _append_cash_warning
+from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
 
 APP = Path(__file__).resolve().parent.parent / "app"
 
@@ -47,8 +50,22 @@ def test_no_english_number_formats_in_app_messages() -> None:
 
 
 def test_cash_warning_uses_polish_format() -> None:
-    result = plan(1, answers(savings=12_000, capital={}, use_ppk=False))
-    cash = [w for w in result.projection.warnings if w.startswith("Z oszczędności")]
-    assert cash, result.projection.warnings
+    proj = _append_cash_warning(
+        PlanProjection(),
+        SimulationInput(
+            stages=[
+                StageInput(
+                    stage_type="accumulation",
+                    name="Akumulacja",
+                    start_age=40,
+                    end_age=55,
+                    accounts={"cash": AccountConfig(annual_contribution=12_000 * 12)},
+                )
+            ],
+            config=default_config(),
+        ),
+    )
+    cash = [w for w in proj.warnings if w.startswith("Z oszczędności")]
+    assert cash, proj.warnings
     assert f"12{NBSP}000 zł/mies." in cash[0]
     assert re.search(r"inflacja \(\d+(,\d+)?%/rok\)", cash[0])

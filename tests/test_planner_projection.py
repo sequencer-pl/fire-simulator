@@ -8,8 +8,14 @@ from app.simulation.engine import simulate
 from app.simulation.planner import (
     suggest_allocations,
 )
+from app.simulation.planner.projection import _phase_metrics
 from app.simulation.planner.solvers import _plan_single
-from app.simulation.schemas import TemporaryObligation
+from app.simulation.schemas import (
+    AccountConfig,
+    SimulationInput,
+    StageInput,
+    TemporaryObligation,
+)
 from tests.planner_support import answers, plan
 
 
@@ -161,22 +167,43 @@ def test_phase_metrics_no_zus_only_when_horizon_reaches_pension_end():
 
 
 def test_phase_metrics_merge_empty_portfolio_retirement_into_zus():
-    r = plan(
-        1,
-        answers(
-            capital={"zus": 300_000},
-            use_ppk=False,
-            use_ike=True,
-            use_ikze=True,
-            use_crypto=True,
-            use_deposit=True,
-            use_oipe=True,
-            savings=3000,
-            retire_early_age=50,
-            plan_end_age=77,
-        ),
+    data = SimulationInput(
+        stages=[
+            StageInput(
+                stage_type="accumulation",
+                name="Akumulacja",
+                start_age=40,
+                end_age=50,
+                accounts={"broker": AccountConfig(starting_balance=100_000, roi=0.0)},
+            ),
+            StageInput(
+                stage_type="withdrawal",
+                name="Brydż",
+                start_age=50,
+                end_age=65,
+                accounts={"broker": AccountConfig(roi=0.0, buffer=0.0)},
+                withdrawal_target_gross_monthly=0.0,
+            ),
+            StageInput(
+                stage_type="withdrawal",
+                name="Dopłata",
+                start_age=65,
+                end_age=77,
+                accounts={"broker": AccountConfig(roi=0.0, buffer=0.0)},
+                withdrawal_target_gross_monthly=0.0,
+            ),
+            StageInput(
+                stage_type="withdrawal",
+                name="Emerytura ZUS",
+                start_age=65,
+                end_age=100,
+                accounts={"zus": AccountConfig(starting_balance=400_000)},
+            ),
+        ],
+        max_age=76,
+        config=default_config(),
     )
-    phases = r.projection.phase_metrics
+    phases = _phase_metrics(data, simulate(data))
     assert [p.key for p in phases] == ["accumulation", "bridge", "zus_only"]
     assert phases[-1].name == "Emerytura ZUS"
     assert (phases[-1].start_age, phases[-1].end_age) == (65, 100)

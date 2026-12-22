@@ -371,7 +371,10 @@ domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
 istniejący portfel.
 
 Tryb „Asystent dobierze” działa na każdej ścieżce: podział nowych wpłat
-wynika z profilu ryzyka. IKZE wypełnia się przed IKE i OIPE, gdy ulga
+wynika z profilu ryzyka. Przy pustych `allocations` `plan()` liczy podział sugestią
+`suggest_allocation_plan` raz dla planu (ścieżka 2: dla puli referencyjnej
+`max(12 000, 12·cel)`) i trzyma stałe udziały w solverze; ręczny podział idzie bez zmian
+do `_resolve_allocation`. IKZE wypełnia się przed IKE i OIPE, gdy ulga
 z PIT przebija ryczałt na wyjściu (`IKZE_BREAKEVEN_RATE`), także przy dużej
 puli; inaczej IKZE dostaje tylko resztę. Przy bardzo wczesnym FIRE i niskiej
 stawce PIT wcześniejszy zwrot IKZE wg skali może kosztować ok. 2% budżetu —

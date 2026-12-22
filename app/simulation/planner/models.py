@@ -161,8 +161,9 @@ class WizardAnswers(BaseModel):
     base_config: TaxConfig | None = None
     roi_overrides: dict[str, float] = Field(default_factory=dict)
 
-    # Monthly-savings shares (%) per allocatable account. Money NOT assigned
-    # here (or exceeding a shelter's annual limit) lands in "cash".
+    # Monthly-savings shares (%) per allocatable account. In plan(), an empty dict
+    # means auto-suggestion via _with_auto_allocation; explicit weights below 100%
+    # leave unassigned money (or cap overflow) in "cash".
     allocations: dict[str, float] = Field(default_factory=dict)
     # Investment vehicle inside IKE/IKZE/OIPE (one per wrapper).
     wrapper_vehicles: dict[str, str] = Field(default_factory=dict)

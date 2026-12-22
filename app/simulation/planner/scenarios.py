@@ -6,9 +6,9 @@ from app.simulation.planner.allocation import (
     _config_for_answers,
     _normalize_salary,
     _savings_monthly,
+    _with_auto_allocation,
     _wrapper_vehicle,
     allocation_asset_mix,
-    suggest_allocations,
 )
 from app.simulation.planner.crash import crash_test
 from app.simulation.planner.models import (
@@ -67,6 +67,7 @@ def plan(
     full solver runs.
     """
     a = _normalize_salary(a)
+    a = _with_auto_allocation(a, path, target)
     plan_config = _config_for_answers(a)
     used_wrappers = {
         base_account_key(name)
@@ -170,11 +171,7 @@ def estimate_pool_monthly(
     """Monthly savings pool: direct for paths 1/3, solved from target for path 2."""
     a = _normalize_salary(a)
     if path == 2 and target_monthly is not None and target_monthly > 0:
-        na = a.model_copy(deep=True)
-        if not na.allocations:
-            na.allocations = suggest_allocations(
-                na, _config_for_answers(na), max(12_000.0, target_monthly * 12.0)
-            )
+        na = _with_auto_allocation(a, path, target_monthly)
         amount, _ = _solve_savings(na, target_monthly)
         return round(amount, 2)
     return _savings_monthly(a)

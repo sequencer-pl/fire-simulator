@@ -510,6 +510,26 @@ def test_scenarios_savings_ordering_path2():
     savings = [r.scenarios[k].savings_monthly for k in ("conservative", "base", "optimistic")]
     assert savings[0] > savings[1] > savings[2]
     assert r.scenario_solved["base"].savings_monthly == pytest.approx(r.solved.savings_monthly)
+    for k in ("conservative", "base", "optimistic"):
+        assert r.scenario_solved[k].feasible
+        assert r.scenario_projections[k].met
+
+
+@pytest.mark.slow
+def test_auto_allocation_path3_invests_pool_without_cash_warning():
+    a = answers(
+        allocations={},
+        savings=4_000,
+        capital={"broker": 100_000, "zus": 200_000},
+    )
+    r = plan(3, a, 4_000, scenarios=False, extend_chart=False)
+    acc = next(s for s in r.input.stages if s.stage_type == "accumulation")
+    non_cash = sum(
+        c.annual_contribution for k, c in acc.accounts.items() if k not in ("cash", "ppk")
+    )
+    assert non_cash == pytest.approx(4_000 * 12, abs=1.0)
+    assert "cash" not in acc.accounts or acc.accounts["cash"].annual_contribution < 1.0
+    assert not any(w.startswith("Z oszczędności") for w in r.projection.warnings)
 
 
 @pytest.mark.slow
