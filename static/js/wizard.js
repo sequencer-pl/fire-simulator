@@ -977,7 +977,11 @@ function wzRestoreIfRequested() {
         wzCrashPlan = cached.stored.crashPlan || null;
         wzCrashPlanSignature = wzCrashPlan ? cached.signature : "";
         wzCrashMode = Boolean(cached.stored.crashMode);
-        wzRenderObligations(cached.stored.plan.input?.obligations || []);
+        if (!state) {
+            // Brak zapisanego formularza: bierz odpowiedzi użytkownika z body, nie plan.input
+            // (tam backend dokłada własne zobowiązania, np. składkę zdrowotną NFZ).
+            wzRenderObligations(cached.stored.body?.answers?.obligations || []);
+        }
         wzShowStep("wynik", true);
         return true;
     }

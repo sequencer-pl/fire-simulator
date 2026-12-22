@@ -480,6 +480,9 @@ składka zaczyna się dopiero po niej. Kwota to `voluntary_health_monthly`
 w configu (kwota NFZ na IV kw. 2026). Jest stała realnie, jak limity wpłat
 (§12): realny wzrost płac, który podnosi podstawę, pomijamy. W Symulatorze to
 zwykła karta kosztu miesięcznego z Asystenta; edytor jej sam nie dodaje.
+Zobowiązanie dodane automatycznie trafia do `input.obligations` wyniku, ale nie wraca do listy zobowiązań
+użytkownika w kreatorze przy `?restore=1` — kreator przywraca własne odpowiedzi (`state.obligations` albo
+`body.answers.obligations` z cache'u). Unika się w ten sposób podwójnego naliczenia NFZ przy kolejnym planie.
 
 Pomijamy opłatę dodatkową za przerwę w ubezpieczeniu (art. 68 ust. 7–8):
 nalicza się dopiero od 3 miesięcy przerwy, a zgłoszenie od razu po odejściu

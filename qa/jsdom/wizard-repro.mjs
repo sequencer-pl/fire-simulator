@@ -1263,6 +1263,30 @@ const harness = `
             && document.getElementById("wzHeroAnswer").textContent.length > 0;
     });
 
+    check("restore: ?restore=1 z zapisaną odpowiedzią nie wciąga NFZ z plan.input do zobowiązań", () => {
+        localStorage.clear();
+        document.querySelectorAll('input[name="wzHasObligations"]').forEach((el) => { el.checked = el.value === "yes"; });
+        wzRenderObligations([{ name: "Kredyt", monthly: 1000, start_age: 45, end_age: 55, redirect_to_savings: false }]);
+        const body = wzPlanBody();
+        const nfz = { name: "Składka zdrowotna (dobrowolna)", monthly: 844.77, start_age: 50, end_age: 65, redirect_to_savings: false };
+        const planObj = { path: 1, input: { stages: [], obligations: [nfz] } };
+        wzStateReady = true;
+        wzSaveState();
+        localStorage.setItem("fire.wizardPlan", JSON.stringify({
+            version: WIZARD_PLAN_VERSION, plan: planObj, body, selectedScenario: "base",
+        }));
+        window.history.replaceState({}, "", "/wizard?restore=1");
+        const restored = wzRestoreIfRequested();
+        const ob = wzGatherObligations();
+        return restored && ob.length === 1 && ob[0].name === "Kredyt" && ob[0].monthly === 1000;
+    });
+    check("restore: bez zapisanego stanu bierze zobowiązania z body.answers, nie z plan.input", () => {
+        localStorage.removeItem("fire.wizardState");
+        window.history.replaceState({}, "", "/wizard?restore=1");
+        const restored = wzRestoreIfRequested();
+        const ob = wzGatherObligations();
+        return restored && ob.length === 1 && ob[0].name === "Kredyt" && ob[0].monthly === 1000;
+    });
     check("pomoc: kliknięcie linku zapisuje stan od razu", () => {
         const age = document.getElementById("wzAge");
         const previous = age.value;

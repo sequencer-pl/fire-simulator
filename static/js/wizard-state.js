@@ -10,7 +10,8 @@ const WZ_MIN_TARGET_MONTHLY = 500;
 const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
-const WZ_STATE_VERSION = 4;
+// v5: odrzucamy zapisane zobowiązania zanieczyszczone automatycznym NFZ z plan.input.
+const WZ_STATE_VERSION = 5;
 const WZ_ONBOARDING_KEY = "fire.asystentOnboarding";
 const WZ_ONBOARDING_VERSION = "1";
 
