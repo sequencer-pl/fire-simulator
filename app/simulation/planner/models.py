@@ -396,6 +396,10 @@ class PlanProjection(BaseModel):
     early_return_allocations: dict[str, float] = Field(default_factory=dict)
     peak_wealth: float = 0.0
     exhaust_age: int | None = None
+    # First year with spendable private balances exhausted at year start, and the
+    # minimum living budget from that year to the end of the payout window.
+    depletion_age: int | None = None
+    budget_after_depletion_monthly: float | None = None
     bequest_target: float = 0.0
     bequest_met: bool = True
     warnings: list[str] = Field(default_factory=list)

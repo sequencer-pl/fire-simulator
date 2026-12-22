@@ -5,6 +5,8 @@ from typing import Any
 from app.simulation.cashflow import (
     lifestyle_monthly_net,
     obligations_monthly,
+    portfolio_depletion_age,
+    portfolio_depletion_window,
     total_net_income_monthly,
 )
 from app.simulation.config import base_account_key
@@ -319,11 +321,20 @@ def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[Phas
     has_portfolio_retirement = any(
         stage.start_age < plan_end and stage.end_age > retirement for stage in portfolio_stages
     )
-    if retirement < plan_end and has_portfolio_retirement:
+    window = portfolio_depletion_window(data)
+    depletion = (
+        portfolio_depletion_age(data, result.years, window[0], min(window[1], plan_end))
+        if window is not None
+        else None
+    )
+    depletion_after_retirement = depletion is not None and retirement < depletion < plan_end
+    topup_end = depletion if depletion_after_retirement and depletion is not None else plan_end
+
+    if retirement < topup_end and has_portfolio_retirement:
         income, lifestyle, portfolio, zus, _part, obligations = _lifestyle_averages(
-            data, result, retirement, plan_end
+            data, result, retirement, topup_end
         )
-        if portfolio <= 0 and zus_stage is not None:
+        if portfolio <= 0 and zus_stage is not None and not depletion_after_retirement:
             values = _projected_zus_values(
                 result,
                 retirement,
@@ -361,7 +372,7 @@ def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[Phas
                 ),
                 cashflow="payout",
                 start_age=retirement,
-                end_age=plan_end,
+                end_age=topup_end,
                 monthly=round(income, 2),
                 lifestyle_monthly=round(lifestyle, 2),
                 obligations_monthly=round(obligations, 2),
@@ -369,7 +380,7 @@ def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[Phas
                 zus_monthly=round(zus, 2),
             )
         )
-    elif retirement < plan_end and zus_stage is not None:
+    elif retirement < plan_end and zus_stage is not None and not depletion_after_retirement:
         zus_end = zus_stage.end_age
         values = _projected_zus_values(
             result,
@@ -396,10 +407,11 @@ def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[Phas
         )
         return phases
 
-    if zus_stage is not None and has_portfolio_retirement and plan_end < zus_stage.end_age:
+    zus_tail_start = topup_end if depletion_after_retirement else plan_end
+    if zus_stage is not None and has_portfolio_retirement and zus_tail_start < zus_stage.end_age:
         values = _projected_zus_values(
             result,
-            plan_end,
+            zus_tail_start,
             zus_stage.end_age,
             _zus_indexation(data, zus_stage),
         )
@@ -409,18 +421,18 @@ def _phase_metrics(data: SimulationInput, result: SimulationResult) -> list[Phas
                 key="zus_only",
                 name="Sama emerytura ZUS",
                 cashflow="payout",
-                start_age=plan_end,
+                start_age=zus_tail_start,
                 end_age=zus_stage.end_age,
                 monthly=round(monthly, 2),
                 lifestyle_monthly=round(
                     max(
                         0.0,
-                        monthly - _average_obligations(data, plan_end, zus_stage.end_age),
+                        monthly - _average_obligations(data, zus_tail_start, zus_stage.end_age),
                     ),
                     2,
                 ),
                 obligations_monthly=round(
-                    _average_obligations(data, plan_end, zus_stage.end_age), 2
+                    _average_obligations(data, zus_tail_start, zus_stage.end_age), 2
                 ),
                 zus_monthly=round(monthly, 2),
             )
@@ -848,6 +860,17 @@ def _project(
                     )
                 )
     phases = _phase_metrics(data, result)
+    window = portfolio_depletion_window(data)
+    depletion_age = (
+        portfolio_depletion_age(data, result.years, window[0], min(window[1], end))
+        if window is not None
+        else None
+    )
+    after_values = (
+        [m for age, m in lifestyle_months if age >= depletion_age]
+        if depletion_age is not None
+        else []
+    )
     return PlanProjection(
         met=(target is None or exhaust is None) and bequest_met,
         target_monthly=target,
@@ -875,6 +898,8 @@ def _project(
         early_return_allocations=result.early_return_allocations,
         peak_wealth=round(result.peak_wealth, 2),
         exhaust_age=exhaust,
+        depletion_age=depletion_age,
+        budget_after_depletion_monthly=(round(min(after_values), 2) if after_values else None),
         bequest_target=round(bequest, 2),
         bequest_met=bequest_met,
         warnings=result.warnings,

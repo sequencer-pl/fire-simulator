@@ -257,6 +257,14 @@ function cmpPlanCardHtml(plan, index) {
             ? `<span class="chip chip-primary">${iconSvg("target")}Odniesienie</span>`
             : `<button type="button" class="btn btn-ghost btn-sm" data-cmp-ref="${index}">Ustaw jako odniesienie</button>`;
     const name = escapeHtml(plan.name);
+    const depletionAge = Number(plan.result?.projection?.depletion_age);
+    const hasDepletion = plan.result?.projection?.depletion_age != null
+        && Number.isFinite(depletionAge) && depletionAge > 0;
+    const afterBudget = plan.result?.projection?.budget_after_depletion_monthly;
+    const afterText = afterBudget != null ? `; od ${Math.round(depletionAge)} r.ż. ok. ${fmtMoney(afterBudget)}/mies.` : "";
+    const depletionBanner = hasDepletion
+        ? `<div class="banner banner-warn">${iconSvg("warning")}<span>Prywatne oszczędności starczają do ${Math.round(depletionAge - 1)} r.ż.${afterText}</span></div>`
+        : "";
     return `<article class="ig-tile cmp-plan${isRef && cmpPlans.length > 1 ? " is-ref" : ""}" style="--accent: ${cmpColor(index)}">
         <div class="cmp-plan-head">
             <span class="cmp-swatch" aria-hidden="true"></span>
@@ -273,6 +281,7 @@ function cmpPlanCardHtml(plan, index) {
             <span class="cmp-plan-delta">${escapeHtml(delta)}</span>
         </div>
         ${stats}
+        ${depletionBanner}
         <button type="button" class="btn btn-ghost btn-sm cmp-plan-open" data-cmp-open="${index}">${iconSvg("pencil")}Otwórz w Symulatorze</button>
     </article>`;
 }

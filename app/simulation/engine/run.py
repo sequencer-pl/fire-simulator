@@ -306,7 +306,7 @@ def _finalize_result(
         a: account_display_label(a, state.custom_names.get(a, "")) for a in display_accounts
     }
     has_pension = any("zus" in si.accounts for si in data.stages)
-    warnings = collect_warnings(state, data, target)
+    warnings = collect_warnings(state, data, target, years=years)
     for name, pension in state.zus_pensions.items():
         if pension <= 0:
             warnings.append(

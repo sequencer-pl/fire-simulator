@@ -322,6 +322,13 @@ Wszystkie ekrany biorą metryki z `app/simulation/summary.py` (`ResultSummary`):
   Kapitału ZUS nie da się wypłacić, więc nie jest majątkiem do wydania.
   **Majątek końcowy netto** to wartość po podatku od likwidacji kont.
 
+**Wyczerpanie prywatnego portfela (`depletion_age`, `budget_after_depletion_monthly`)** — nie mylimy go z
+`met` budżetowym. `depletion_age` to pierwszy rok okna realizacji z portfelem prywatnym wydawalnym (bez ZUS,
+OFE i nieruchomości) poniższym niż `DEPLETED_BELOW` na początek roku; portfel wydany do zera dopiero na koniec
+ostatniego roku nie jest flagowany. Planer pokazuje wtedy ostrzeżenie (także w Symulatorze i Porównywarce)
+oraz budżet po wyczerpaniu, a fazę „Emerytura + dopłata” dzieli na granicy wyczerpania zamiast uśredniać
+lata ZUS do horyzontu. Test krachu (`planner/crash.py`) korzysta z tej samej definicji.
+
 ## 16. Zobowiązania czasowe
 
 Lista `TemporaryObligation` (nazwa, kwota, wiek start/koniec, przekierowanie

@@ -1,6 +1,11 @@
 """Plan warnings: premature withdrawals, contribution limits, ZUS minimum."""
 
 from app.core.fmt import fmt_money, fmt_pct
+from app.simulation.cashflow import (
+    lifestyle_monthly_net,
+    portfolio_depletion_age,
+    portfolio_depletion_window,
+)
 from app.simulation.config import (
     ACCOUNT_LABELS,
     AccountRules,
@@ -12,7 +17,7 @@ from app.simulation.config import (
 from app.simulation.constants import PPK_ZUS_FRACTION
 from app.simulation.engine.pension import IKZE_REINVEST_ORDER
 from app.simulation.engine.state import SimulationState
-from app.simulation.schemas import AccountConfig, SimulationInput, StageInput
+from app.simulation.schemas import AccountConfig, SimulationInput, StageInput, YearResult
 from app.simulation.zus import _pension_age
 
 
@@ -227,10 +232,61 @@ def _cash_inflation_warning(data: SimulationInput) -> str | None:
     )
 
 
+def _portfolio_depletion_warning(data: SimulationInput, years: list[YearResult]) -> str | None:
+    """Warn when spendable private balances run out before the payout window ends."""
+    window = portfolio_depletion_window(data)
+    if window is None:
+        return None
+    start, end = window
+    depletion = portfolio_depletion_age(data, years, start, end)
+    if depletion is None:
+        return None
+    after_values = [
+        lifestyle_monthly_net(data, year) for year in years if depletion <= year.age < end
+    ]
+    text = f"Prywatne oszczędności (bez ZUS) kończą się na koniec roku w wieku {depletion - 1} lat."
+    if after_values:
+        text += f" Od {depletion} r.ż. zostaje Ci ok. {fmt_money(min(after_values))}/mies."
+    return text + " Sprawdź wypłaty w tabeli rok po roku — średnia za cały okres ukrywa ten spadek."
+
+
+def _overlapping_obligation_warnings(data: SimulationInput) -> list[str]:
+    """Warn when two same-named obligations overlap and charge double in those years."""
+    obligations = [o for o in data.obligations if o.monthly > 0]
+    warnings: list[str] = []
+    seen: set[tuple[str, int, int]] = set()
+    for index, first in enumerate(obligations):
+        for second in obligations[index + 1 :]:
+            name = first.name.strip()
+            if not name or name.casefold() != second.name.strip().casefold():
+                continue
+            lo = max(first.start_age, second.start_age)
+            hi = min(first.end_age, second.end_age)
+            if lo >= hi:
+                continue
+            key = (name.casefold(), lo, hi)
+            if key in seen:
+                continue
+            seen.add(key)
+            total = sum(
+                o.monthly
+                for o in obligations
+                if o.name.strip().casefold() == name.casefold() and o.start_age <= lo < o.end_age
+            )
+            warnings.append(
+                f"Zobowiązania „{name}” nakładają się na siebie w latach {lo}–{hi - 1} "
+                f"i łącznie odejmują {fmt_money(total)}/mies. Jeśli to ta sama pozycja, "
+                f"usuń jeden z wpisów."
+            )
+    return warnings
+
+
 def collect_warnings(
     state: SimulationState,
     data: SimulationInput,
     target: float | None = None,
+    *,
+    years: list[YearResult] | None = None,
 ) -> list[str]:
     """Warnings about suboptimal configuration (premature withdrawals, contribution limits)."""
     warnings: list[str] = []
@@ -246,4 +302,9 @@ def collect_warnings(
     cash = _cash_inflation_warning(data)
     if cash:
         warnings.append(cash)
+    if years is not None:
+        depletion = _portfolio_depletion_warning(data, years)
+        if depletion:
+            warnings.append(depletion)
+    warnings.extend(_overlapping_obligation_warnings(data))
     return warnings

@@ -334,6 +334,16 @@ function simulatorHero(data, summary, variant = {}) {
         : "";
     const afterObligations = avgObligations > 0.5 ? ", po opłaceniu zobowiązań" : "";
 
+    const depletionAge = Number(projection.depletion_age);
+    const hasDepletion = projection.depletion_age != null
+        && Number.isFinite(depletionAge) && depletionAge > 0;
+    const afterBudget = projection.budget_after_depletion_monthly;
+    const depletionNote = hasDepletion
+        ? ` <strong>Prywatne oszczędności starczają tylko do ${Math.round(depletionAge - 1)} r.ż.</strong>`
+            + (afterBudget != null ? ` Od ${Math.round(depletionAge)} r.ż. zostaje ok. ${fmt(afterBudget)}/mies.` : "")
+            + " Średnia z całego okresu ukrywa ten spadek."
+        : "";
+
     if (monthly > 0 && start != null && end != null) {
         const zus = window.ResultsSummary.zusStartAge(lastInput);
         return {
@@ -348,14 +358,14 @@ function simulatorHero(data, summary, variant = {}) {
                 zus != null ? { icon: "zus", label: "ZUS", value: `od ${zus} lat` } : null,
                 { icon: "calendar", label: "Horyzont", value: `do ${end} lat` },
             ],
-            desc: `Średnio tyle co miesiąc zostaje Ci na życie${afterObligations}. Majątek na koniec: <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}${simCrashNote(data, variant)}`,
+            desc: `Średnio tyle co miesiąc zostaje Ci na życie${afterObligations}. Majątek na koniec: <strong>${fmt(finalNet)}</strong> netto.${obligationsNote}${zusOnlyNote}${depletionNote}${simCrashNote(data, variant)}`,
         };
     }
     return {
         kicker: simHeroKicker(variant),
         warn: true,
         headline: `Plan kończy się w wieku ${end ?? "—"}`,
-        desc: `Majątek końcowy netto: <strong>${fmt(finalNet)}</strong>.${zusOnlyNote}`,
+        desc: `Majątek końcowy netto: <strong>${fmt(finalNet)}</strong>.${zusOnlyNote}${depletionNote}`,
     };
 }
 
