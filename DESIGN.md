@@ -307,4 +307,4 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
   w pytaniach i dymkach Asystenta piszemy „zanim przestaniesz odkładać”,
   „po FIRE”.
 - **Bufor** — w Symulatorze kwota, która zostaje na koniec etapu realizacji
-  (wypłata jest liczona tak, by dokładnie ją zostawić).
+  (wypłata jest liczona tak, by dokładnie ją zostawić). Plany zapisane z Asystenta mogą mieć stały cel wypłaty (pole „Cel wypłaty” w Symulatorze): przy wartości większej od 0 wypłaty idą do stałego celu, a bufor nie jest używany. Cel 0 przywraca wypłatę do bufora.

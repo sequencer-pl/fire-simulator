@@ -125,7 +125,9 @@ wypłaty PPK na raty.
 
 W Symulatorze (tryb PMT) wypłata jest liczona tak, by na koniec etapu zostało
 dokładnie `bufor` złotych. W Asystencie odpowiada temu **spadek** — minimalny
-majątek netto na koniec horyzontu.
+majątek netto na koniec horyzontu. `withdrawal_target_gross_monthly > 0` w etapie realizacji bez ZUS
+wybiera tryb stałego celu (etapy z Asystenta), `0` — annuitetyzację do `buffer`. W Symulatorze cel jest
+widoczny w polu „Cel wypłaty (zł/mies.)” w etapie bez ZUS, więc tryb wypłaty nie jest ukryty dla użytkownika.
 
 ## 7. OKI (od 2027 r.)
 

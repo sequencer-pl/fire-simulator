@@ -74,7 +74,7 @@ function gatherFormData() {
             start_age: parseInt(block.querySelector(".start-age").value) || 0,
             end_age: parseInt(block.querySelector(".end-age").value) || 0,
             accounts: accounts,
-            withdrawal_target_gross_monthly: parseFloat(block.dataset.withdrawalTargetGrossMonthly) || 0,
+            withdrawal_target_gross_monthly: parseFloat(block.querySelector('.withdrawal-target')?.value) || 0,
             part_time_net_monthly: parseFloat(block.dataset.partTimeNetMonthly) || 0,
             part_time_gross_monthly: parseFloat(block.dataset.partTimeGrossMonthly) || 0,
             part_time_zus_base: parseFloat(block.dataset.partTimeZusBase) || 0,

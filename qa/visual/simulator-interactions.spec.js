@@ -127,3 +127,48 @@ test("Symulator przełącza scenariusz rynkowy i test krachu w wynikach", async 
     await expect(hero).toContainText("Bez krachu:");
     await expect(page.locator("[data-results-metrics] .wz-metrics-variant")).toContainText("Bessa · krach");
 });
+
+
+test("Symulator: stały cel wypłaty z planu jest widoczny i edytowalny w UI", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
+    await page.goto("/sim", { waitUntil: "networkidle" });
+    await page.evaluate(() => {
+        populateStages({
+            max_age: 89,
+            monthly_gross: 12000,
+            obligations: [],
+            stages: [
+                {
+                    stage_type: "accumulation",
+                    name: "Akumulacja",
+                    start_age: 40,
+                    end_age: 55,
+                    accounts: { broker: { starting_balance: 100000, annual_contribution: 12000, roi: 0.03 } },
+                    withdrawal_target_gross_monthly: 0,
+                },
+                {
+                    stage_type: "withdrawal",
+                    name: "Realizacja",
+                    start_age: 55,
+                    end_age: 90,
+                    accounts: { broker: { starting_balance: 100000, roi: 0.03, buffer: 20000 } },
+                    withdrawal_target_gross_monthly: 4321.5,
+                },
+            ],
+        });
+        updateStageHints(document.getElementById("stages-container"));
+    });
+
+    const target = page.locator(".stage-block").nth(1).locator(".withdrawal-target");
+    await expect(target).toHaveValue("4321.5");
+    await expect(page.locator(".stage-block").nth(1).locator(".stage-hint")).toContainText("Bufor");
+
+    await target.fill("3500");
+    await target.dispatchEvent("input");
+
+    const requestPromise = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/simulate");
+    await page.locator("#simulateBtn").click();
+    const request = await requestPromise;
+    const sent = JSON.parse(request.postData());
+    expect(sent.stages[1].withdrawal_target_gross_monthly).toBe(3500);
+});

@@ -265,9 +265,6 @@ function createStageBlock(defaults) {
     block.dataset.originStageId = defaults?.origin_stage_id
         ? String(defaults.origin_stage_id)
         : `manual-${idx}`;
-    if (defaults?.withdrawal_target_gross_monthly > 0) {
-        block.dataset.withdrawalTargetGrossMonthly = String(defaults.withdrawal_target_gross_monthly);
-    }
     if (defaults?.part_time_net_monthly > 0) {
         block.dataset.partTimeNetMonthly = String(defaults.part_time_net_monthly);
     }
@@ -315,6 +312,17 @@ function createStageBlock(defaults) {
                 })}
             </div>
         </div>
+        ${stageType === "withdrawal" ? `
+        <div class="field withdrawal-target-field">
+            <label>${tipLabelHtml("Cel wypłaty (zł/mies.)", "Kwota brutto przed podatkiem; emerytura z ZUS ją pomniejsza. Wpisz 0, żeby wypłata zależała od pola Bufor na koniec etapu. Przy wartości większej od 0 pole Bufor nie zmienia wypłat.")}</label>
+            ${numControlsHtml({
+                value: Number(defaults?.withdrawal_target_gross_monthly) || 0,
+                min: "0",
+                step: "100",
+                fieldClass: "withdrawal-target",
+                aria: "stały cel wypłaty w złotych miesięcznie",
+            })}
+        </div>` : ""}
         <div class="field accounts-field">
             <label>Konta w tym etapie</label>
             <div class="accounts-toggles pill-grid"></div>
@@ -435,6 +443,16 @@ function updateStageHints(container) {
 
         if (stageType === "withdrawal") {
             const cards = block.querySelectorAll(".account-card");
+            const targetGross = parseFloat(block.querySelector(".withdrawal-target")?.value) || 0;
+            const hasZus = Array.from(cards)
+                .some((card) => baseAccountKey(card.dataset.account) === "zus");
+            block.querySelector(".withdrawal-target-field")?.classList.toggle("hidden", hasZus);
+            if (targetGross > 0 && !hasZus) {
+                hints.push({
+                    level: "info",
+                    text: "Ten etap ma ustawiony stały cel wypłaty (większy od 0), więc pola Bufor w kartach kont nie zmieniają wypłat. Wpisz 0 w polu „Cel wypłaty”, żeby wypłata liczyła się do bufora."
+                });
+            }
             cards.forEach((card) => {
                 const acc = card.dataset.account;
                 const baseAcc = baseAccountKey(acc);

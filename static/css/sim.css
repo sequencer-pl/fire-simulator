@@ -88,6 +88,8 @@
 
 .stage-header .num-control .acc-field { text-align: center; }
 
+.withdrawal-target-field { max-width: 280px; margin-bottom: var(--sp-4); }
+
 .accounts-field { margin-bottom: var(--sp-4); }
 
 .accounts-grid {
