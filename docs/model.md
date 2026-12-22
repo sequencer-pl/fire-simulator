@@ -336,7 +336,10 @@ etapu (`min_withdrawal_age`, np. IKE/OIPE/PPK/PPE i IKZE) i ustawia osobny cel
 brutto dla każdego segmentu. Dzięki temu budżet netto nie skacze, gdy znika
 podatek od wypłat. W segmencie budżet może się jeszcze lekko wahać przy
 przejściu z jednego konta na inne (inny udział zysku pod Belką); wiąże
-najsłabszy rok. Pomiar (grudzień 2026, 7 profili, ścieżka 1): minimalny budżet
+najsłabszy rok. Gdy cel zmusza portfel do wyczerpania przed końcem segmentu, minimum wypada w latach
+na samym ZUS/pracy i nie jest miarą doboru stawki: solver schodzi wtedy z celem w dół i przy zatrzymaniu
+zostawia najlepszy dotychczasowy niebankrutujący punkt. `_solve_stage_targets` zapisuje wyliczone cele
+w `data.stages`. Pomiar (grudzień 2026, 7 profili, ścieżka 1): minimalny budżet
 +0…+2,5%. Segmenty techniczne dziedziczą `origin_stage_id`; fazy,
 Gantt i podsumowania grupują je z powrotem po etapie logicznym. Limit etapów
 dotyczy etapów logicznych. Jeśli zobowiązanie z przekierowaniem kończy się
@@ -372,7 +375,9 @@ zostaje na koniec planu. Dla głównego wariantu (bez krachu) Asystent liczy
 też najwyższy stały budżet w tym samym wieku (`affordable_monthly`,
 dokładność 10 zł, ok. 0,3–0,5 s na plan). Pomiar na profilu z FIRE w 50 r.ż.
 i ZUS od 70: cel 7000 zł, możliwe ok. 7570 zł; ok. 640 tys. zł zostawało
-na koniec.
+na koniec. Budżet możliwy liczymy na kopii gotowego planu — nie zmienia zapisanych celów wypłaty planu bazowego, więc
+`input` odtwarza dokładnie `projection` i `summary`. Wymagane są testy porównujące `simulate(r.input)`
+z metrykami zwróconymi przez `plan` (także per scenariusz).
 
 ## 19. Zdarzenia i test krachu
 

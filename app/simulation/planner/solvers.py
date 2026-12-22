@@ -2,6 +2,7 @@
 
 from app.core.base import resolve_base
 from app.core.fmt import fmt_money, fmt_number, fmt_pct
+from app.simulation.cashflow import DEPLETED_BELOW, spendable_wealth
 from app.simulation.engine import simulate
 from app.simulation.planner.allocation import (
     _answers_net_monthly,
@@ -20,8 +21,31 @@ from app.simulation.planner.projection import (
     _stage_obligations_average,
 )
 from app.simulation.planner.stages import _tl, build_stages
-from app.simulation.schemas import SimulationInput, SimulationResult
+from app.simulation.schemas import SimulationInput, SimulationResult, StageInput
 from app.simulation.summary import realization_window
+
+
+def _segment_depleted(result: SimulationResult, start_age: int, end_age: int) -> bool:
+    """True when spendable balances drop below the floor before ``end_age``.
+
+    A minimum lifestyle below target can come either from too small payouts in a
+    surviving plan or from portfolio bankruptcy in earlier years. Only the latter
+    calls for lowering the withdrawal target.
+    """
+    for year in result.years:
+        if start_age <= year.age < end_age and spendable_wealth(year.balances) < DEPLETED_BELOW:
+            return True
+    return False
+
+
+def _stall_stage_target(state: dict[str, float | int | bool | None], stage: StageInput) -> bool:
+    """Stall one segment and restore its best non-depleted gross; True if changed."""
+    state["stalled"] = True
+    bg = state["best_gross"]
+    if isinstance(bg, float) and abs(stage.withdrawal_target_gross_monthly - bg) > 0.01:
+        stage.withdrawal_target_gross_monthly = bg
+        return True
+    return False
 
 
 def _solve_stage_targets(
@@ -33,10 +57,15 @@ def _solve_stage_targets(
     is at least ``target``.
 
     Withdrawal stages are split at obligation boundaries beforehand, so active
-    obligations are constant within a segment. The solver keeps a separate
-    bracket per segment: it does not assume the budget responds linearly to
-    gross, and it does not stop at a zero budget. The latter matters for
-    Barista, where the portfolio starts paying only above the part-time pay.
+    obligations are constant within a segment. Updates ``data.stages`` in place
+    (callers that need to preserve ``data`` pass a copy) and always returns a
+    result computed on the exact stages stored in ``data``.
+
+    Minimum lifestyle is non-monotonic in gross: past the point where spendable
+    balances run out before the segment ends, ``min`` collapses to the ZUS/work
+    floor. Depleted segments therefore bisect back between the last non-depleted
+    gross and the depleted one, and any stalled segment restores its best
+    non-depleted target seen instead of keeping a bankrupt one.
     """
     working = data.model_copy(deep=True)
     stages = [
@@ -56,8 +85,6 @@ def _solve_stage_targets(
     for stage in stages:
         active = _stage_obligations_average(working, stage)
         part_time = stage.part_time_gross_monthly
-        # Start above the part-time pay. Otherwise the portfolio may pay zero
-        # and look infeasible despite large capital.
         stage.withdrawal_target_gross_monthly = max(
             1.0,
             target + active,
@@ -74,12 +101,17 @@ def _solve_stage_targets(
                 "zero_attempts": 0,
                 "no_response": 0,
                 "stalled": False,
+                "ok_gross": None,
+                "bad_gross": None,
+                "empty_strikes": 0,
+                "best_gross": None,
+                "best_score": None,
             }
         )
 
     result = simulate(working, None)
-    # True when stage targets changed after ``result`` was computed.
-    stale = False
+    restored_after_result = False
+
     for _ in range(max(1, max_iter)):
         changed = False
         for index, stage in enumerate(stages):
@@ -91,6 +123,37 @@ def _solve_stage_targets(
                 continue
             actual = min(values)
             gross = stage.withdrawal_target_gross_monthly
+            depleted = _segment_depleted(result, stage.start_age, stage.end_age)
+
+            # Scalar score: non-depleted always beats depleted, then closest to target.
+            best_score = (0.0 if depleted else 1e12) - abs(actual - target)
+            if state["best_score"] is None or best_score > float(state["best_score"]):
+                state["best_score"] = best_score
+                state["best_gross"] = gross
+
+            if depleted:
+                strikes = int(state["empty_strikes"] or 0) + 1
+                state["empty_strikes"] = strikes
+                if state["bad_gross"] is None or gross < float(state["bad_gross"]):
+                    state["bad_gross"] = gross
+                ok = state["ok_gross"]
+                if strikes >= 3 or not isinstance(ok, float) or ok >= gross - 0.02:
+                    if _stall_stage_target(state, stage):
+                        restored_after_result = True
+                    continue
+                proposed = (ok + gross) / 2.0
+                if abs(proposed - gross) <= 0.05:
+                    if _stall_stage_target(state, stage):
+                        restored_after_result = True
+                    continue
+                stage.withdrawal_target_gross_monthly = max(1.0, proposed)
+                changed = True
+                continue
+
+            state["empty_strikes"] = 0
+            if state["ok_gross"] is None or gross > float(state["ok_gross"]):
+                state["ok_gross"] = gross
+
             if target - tolerance <= actual <= target + upper_margin:
                 state["high"] = gross
                 state["high_actual"] = actual
@@ -98,6 +161,7 @@ def _solve_stage_targets(
                 state["last_actual"] = actual
                 continue
 
+            bad = state["bad_gross"]
             if actual < target - tolerance:
                 state["low"] = gross
                 state["low_actual"] = actual
@@ -109,11 +173,11 @@ def _solve_stage_targets(
                     and gross > last_gross + 0.01
                     and actual <= last_actual + 0.01
                 ):
-                    no_response = state["no_response"]
-                    no_response = no_response + 1 if isinstance(no_response, int) else 1
+                    no_response = int(state["no_response"] or 0) + 1
                     state["no_response"] = no_response
                     if no_response >= 3:
-                        state["stalled"] = True
+                        if _stall_stage_target(state, stage):
+                            restored_after_result = True
                         continue
                 else:
                     state["no_response"] = 0
@@ -127,21 +191,16 @@ def _solve_stage_targets(
                 ):
                     proposed = gross + (target - actual) * ((high - gross) / (high_actual - actual))
                     span = high - gross
-                    proposed = max(
-                        gross + span * 0.05,
-                        min(high - span * 0.05, proposed),
-                    )
+                    proposed = max(gross + span * 0.05, min(high - span * 0.05, proposed))
                 elif actual <= 0.01:
-                    zero_attempts = state["zero_attempts"]
-                    zero_attempts = zero_attempts + 1 if isinstance(zero_attempts, int) else 1
+                    zero_attempts = int(state["zero_attempts"] or 0) + 1
                     state["zero_attempts"] = zero_attempts
                     if zero_attempts > 10:
-                        state["stalled"] = True
+                        if _stall_stage_target(state, stage):
+                            restored_after_result = True
                         continue
                     proposed = gross * 2.0
                 else:
-                    last_gross = state["last_gross"]
-                    last_actual = state["last_actual"]
                     if (
                         isinstance(last_gross, float)
                         and isinstance(last_actual, float)
@@ -156,6 +215,8 @@ def _solve_stage_targets(
                     else:
                         proposed = gross * target / actual
                     proposed = max(gross * 1.02, min(gross * 3.0, proposed))
+                if isinstance(bad, float) and proposed >= bad and gross < bad:
+                    proposed = (gross + bad) / 2.0
             else:
                 last_gross = state["last_gross"]
                 last_actual = state["last_actual"]
@@ -165,10 +226,8 @@ def _solve_stage_targets(
                     and gross < last_gross - 0.01
                     and actual <= last_actual + 0.01
                 ):
-                    # Lower gross no longer lowers the budget (e.g. ZUS/work
-                    # cover it regardless of the portfolio). Going further
-                    # down changes nothing.
-                    state["stalled"] = True
+                    if _stall_stage_target(state, stage):
+                        restored_after_result = True
                     continue
                 state["high"] = gross
                 state["high_actual"] = actual
@@ -182,12 +241,10 @@ def _solve_stage_targets(
                 ):
                     proposed = low + (target - low_actual) * ((gross - low) / (actual - low_actual))
                     span = gross - low
-                    proposed = max(
-                        low + span * 0.05,
-                        min(gross - span * 0.05, proposed),
-                    )
+                    proposed = max(low + span * 0.05, min(gross - span * 0.05, proposed))
                 elif gross <= 1.01:
-                    state["stalled"] = True
+                    if _stall_stage_target(state, stage):
+                        restored_after_result = True
                     continue
                 else:
                     proposed = gross * target / actual
@@ -195,7 +252,8 @@ def _solve_stage_targets(
 
             proposed = max(1.0, min(cap, proposed))
             if abs(proposed - gross) <= 0.01:
-                state["stalled"] = True
+                if _stall_stage_target(state, stage):
+                    restored_after_result = True
                 continue
             state["last_gross"] = gross
             state["last_actual"] = actual
@@ -203,13 +261,12 @@ def _solve_stage_targets(
             changed = True
 
         if not changed or all(bool(state["stalled"]) for state in states):
-            stale = changed
             break
         result = simulate(working, None)
+        restored_after_result = False
 
     data.stages = working.stages
-    # The returned result must match the targets stored in ``data`` exactly.
-    return simulate(data, None) if stale else result
+    return simulate(data, None) if restored_after_result else result
 
 
 def _evaluate_with_result(
@@ -307,18 +364,20 @@ def _solve_affordable_above(
 
     FIRE age is whole years, so at the bare target some capital is left at
     the end of the plan. Search upward from the target the plan already
-    meets. ``None`` when the surplus is below the tolerance.
+    meets. ``None`` when the surplus is below the tolerance. Works on a copy
+    of ``data`` — never mutates the solved plan's stages or their targets.
     """
+    work = data.model_copy(deep=True)
     lo = target
     hi = target * 1.25
-    while _evaluate(data, hi, bequest).met:
+    while _evaluate(work, hi, bequest).met:
         lo = hi
         hi *= 1.25
         if hi > target * 10:
             break
     while hi - lo > SURPLUS_TOLERANCE:
         mid = (lo + hi) / 2.0
-        if _evaluate(data, mid, bequest).met:
+        if _evaluate(work, mid, bequest).met:
             lo = mid
         else:
             hi = mid
