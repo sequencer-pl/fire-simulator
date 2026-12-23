@@ -88,13 +88,19 @@ def _normalize_salary(a: WizardAnswers) -> WizardAnswers:
     return a.model_copy(update={"salary_mode": "gross"})
 
 
-def _config_for_answers(a: WizardAnswers) -> TaxConfig:
+def _base_config_for_answers(a: WizardAnswers) -> TaxConfig:
+    """Config for one assistant run without the market-scenario deltas."""
     config = a.base_config.model_copy(deep=True) if a.base_config is not None else default_config()
+    if a.life_expectancy_growth_months_per_year is not None:
+        config.longevity.growth_months_per_year = a.life_expectancy_growth_months_per_year
+    return config
+
+
+def _config_for_answers(a: WizardAnswers) -> TaxConfig:
+    config = _base_config_for_answers(a)
     modifier = scenario_modifier(config, a.assumptions)
     if modifier is not None:
         config = apply_scenario_modifier(config, modifier)
-    if a.life_expectancy_growth_months_per_year is not None:
-        config.longevity.growth_months_per_year = a.life_expectancy_growth_months_per_year
     return config
 
 

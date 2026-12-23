@@ -108,6 +108,43 @@ def test_api_rejects_target_below_ui_minimum(client):
         plan(2, answers(), 499)
 
 
+@pytest.mark.slow
+def test_compare_evaluate_applies_scenario(client):
+    input_data = {
+        "stages": [
+            {
+                "stage_type": "accumulation",
+                "name": "Akumulacja",
+                "start_age": 40,
+                "end_age": 50,
+                "accounts": {
+                    "broker": {
+                        "starting_balance": 100_000,
+                        "roi": 0.05,
+                        "annual_contribution": 12_000,
+                    }
+                },
+            }
+        ],
+        "max_age": 50,
+    }
+    resp = client.post(
+        "/api/compare/evaluate",
+        json={
+            "items": [
+                {"name": "Bessa", "input": input_data, "scenario": "conservative"},
+                {"name": "Realne", "input": input_data},
+                {"name": "Hossa", "input": input_data, "scenario": "optimistic"},
+            ]
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    wealth = {item["name"]: item["result"]["summary"]["final_wealth"] for item in body}
+    assert wealth["Hossa"] > wealth["Realne"] > wealth["Bessa"]
+    assert all(item["input"] == body[0]["input"] for item in body)
+
+
 def test_api_invalid_path_422(client):
     resp = client.post("/api/wizard/plan", json={"path": 9, "answers": dict(BASE)})
     assert resp.status_code == 422

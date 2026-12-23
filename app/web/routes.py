@@ -284,6 +284,7 @@ async def api_presets() -> dict[str, Any]:
 class CompareEvaluateItem(BaseModel):
     name: str = Field(default="Symulacja z pliku", min_length=1, max_length=200)
     input: SimulationInput
+    scenario: MarketScenario = "base"
 
 
 class CompareEvaluatePayload(BaseModel):
@@ -296,7 +297,7 @@ def api_compare_evaluate(payload: CompareEvaluatePayload, request: Request) -> l
     items: list[dict[str, Any]] = []
     for idx, item in enumerate(payload.items, start=1):
         try:
-            result = _simulation_payload(item.input)
+            result = _simulation_payload(scenario_input(item.input, item.scenario))
         except ValueError as e:
             raise HTTPException(status_code=400, detail=f"{item.name}: {e}") from e
         items.append(

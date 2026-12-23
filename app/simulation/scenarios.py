@@ -102,9 +102,41 @@ def scenario_input(
     return out
 
 
+def base_form_input(
+    data: SimulationInput, scenario: MarketScenario, base_config: TaxConfig
+) -> SimulationInput:
+    """A scenario-solved input in base form (exports, drafts, simulator hand-off).
+
+    ``scenario_input`` expects a plan whose account ROI and config are the base
+    ones and adds the scenario deltas on replay. Wizard scenario variants are
+    solved under the modified config, so before leaving ``plan()`` we invert the
+    deltas: stage ROI goes back to base and the config becomes the base one.
+    Gross targets, buffers, events and ages stay exactly as solved; replaying
+    the base form under ``scenario`` reproduces the solved numbers.
+    """
+    modifier = scenario_modifier(data.config, scenario)
+    if modifier is None:
+        return data
+    out = data.model_copy(deep=True)
+    out.config = base_config.model_copy(deep=True)
+    if out.inflation is not None:
+        out.inflation = max(-0.99, min(2.0, out.inflation - modifier.inflation_delta))
+    vehicles: dict[str, str | None] = {}
+    for stage in sorted(out.stages, key=lambda s: s.start_age):
+        for name, cfg in stage.accounts.items():
+            vehicle = vehicles.setdefault(name, cfg.vehicle)
+            # The pension-only stage pins the ZUS account ROI at 0; the planner
+            # never shifts it with scenarios, so leave it untouched.
+            if stage.stage_type == "withdrawal" and name == "zus" and cfg.roi == 0.0:
+                continue
+            cfg.roi = max(-0.99, cfg.roi - _roi_delta(modifier, name, vehicle))
+    return out
+
+
 __all__ = [
     "MarketScenario",
     "apply_scenario_modifier",
+    "base_form_input",
     "crash_at_fire_event",
     "scenario_input",
     "scenario_modifier",

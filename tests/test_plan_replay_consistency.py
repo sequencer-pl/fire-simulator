@@ -3,11 +3,14 @@
 import pytest
 
 from app.simulation.cashflow import lifestyle_monthly_net
+from app.simulation.config import base_account_key
 from app.simulation.engine import simulate
+from app.simulation.planner.allocation import _base_config_for_answers, _roi
 from app.simulation.planner.models import WizardAnswers
 from app.simulation.planner.scenarios import plan
 from app.simulation.planner.solvers import _solve_affordable_above, _solve_stage_targets
 from app.simulation.planner.stages import build_stages
+from app.simulation.scenarios import scenario_input
 from app.simulation.schemas import SimulationInput, TemporaryObligation
 from app.simulation.summary import build_summary, realization_window
 
@@ -95,13 +98,45 @@ def test_path3_all_scenario_inputs_replay_to_their_summaries():
         data = r.scenario_inputs[key]
         proj = r.scenario_projections[key]
         summ = r.scenario_summaries[key]
-        replay = simulate(data)
-        replay_sum = build_summary(data, replay)
+        shifted = scenario_input(data, key)
+        replay = simulate(shifted)
+        replay_sum = build_summary(shifted, replay)
         assert replay_sum.min_monthly == pytest.approx(summ.min_monthly, abs=0.05), key
         assert replay_sum.avg_monthly == pytest.approx(summ.avg_monthly, abs=0.05), key
         assert replay_sum.final_wealth == pytest.approx(proj.final_wealth, abs=0.05), key
         if proj.met:
             assert replay_sum.min_monthly >= 7_500 - 0.5, key
+
+
+@pytest.mark.slow
+def test_scenario_inputs_leave_plan_in_base_form():
+    a = _user_answers()
+    r = plan(3, a, 7_500, scenarios=True, extend_chart=False)
+    base_cfg = _base_config_for_answers(a)
+    for key in ("conservative", "base", "optimistic"):
+        data = r.scenario_inputs[key]
+        assert data.config.inflation == pytest.approx(base_cfg.inflation), key
+        assert data.config.zus.contribution_indexation == pytest.approx(
+            base_cfg.zus.contribution_indexation
+        ), key
+        assert data.config.zus.pension_indexation == pytest.approx(
+            base_cfg.zus.pension_indexation
+        ), key
+        for stage in data.stages:
+            for name, cfg in stage.accounts.items():
+                # Explicit ROI overrides are not shifted by scenarios in the
+                # planner, so only config-derived accounts return to base ROI.
+                if name in a.roi_overrides or base_account_key(name) in a.roi_overrides:
+                    continue
+                if name == "zus" and stage.stage_type == "withdrawal":
+                    assert cfg.roi == 0.0, (key, name)
+                    continue
+                assert cfg.roi == pytest.approx(_roi(a, name, base_cfg)), (key, name)
+        replay = simulate(scenario_input(data, key), None)
+        solved_sum = r.scenario_summaries[key]
+        assert build_summary(data, replay).final_wealth == pytest.approx(
+            solved_sum.final_wealth, abs=0.5
+        ), key
 
 
 @pytest.mark.slow

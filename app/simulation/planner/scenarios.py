@@ -1,8 +1,11 @@
 """The ``plan`` entry point: a wizard path in three market scenarios."""
 
+from typing import cast
+
 from app.simulation.config import WRAPPER_ACCOUNTS, base_account_key
 from app.simulation.planner.allocation import (
     _answers_net_monthly,
+    _base_config_for_answers,
     _config_for_answers,
     _normalize_salary,
     _savings_monthly,
@@ -29,6 +32,7 @@ from app.simulation.planner.solvers import (
     _solve_affordable_above,
     _solve_savings,
 )
+from app.simulation.scenarios import MarketScenario, base_form_input
 from app.simulation.schemas import ResultSummary, SimulationInput
 from app.simulation.summary import build_summary
 
@@ -146,6 +150,17 @@ def plan(
                 total_withdrawn=s_proj.total_withdrawn,
                 withdrawal_policy=s_proj.withdrawal_policy,
             )
+
+    # Scenario variants leave the planner in base form: stage ROI and config
+    # without the scenario deltas, targets and ages exactly as solved. Replay
+    # under ``scenario_input(..., key)`` reproduces the solved numbers.
+    base_config = _base_config_for_answers(a)
+    for key, s_in in list(scenario_inputs.items()):
+        scenario_inputs[key] = base_form_input(s_in, cast(MarketScenario, key), base_config)
+    if a.assumptions != "base":
+        main_input = scenario_inputs.get(a.assumptions) or base_form_input(
+            main_input, a.assumptions, base_config
+        )
 
     return WizardPlanResult(
         path=path,

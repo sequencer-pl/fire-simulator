@@ -129,6 +129,11 @@ majątek netto na koniec horyzontu. `withdrawal_target_gross_monthly > 0` w etap
 wybiera tryb stałego celu (etapy z Asystenta), `0` — annuitetyzację do `buffer`. W Symulatorze cel jest
 widoczny w polu „Cel wypłaty (zł/mies.)” w etapie bez ZUS, więc tryb wypłaty nie jest ukryty dla użytkownika.
 
+Na ścieżkach 2 i 3 spadek to próg osiągalności odpowiedzi (oszczędności/wiek FIRE), a
+nie instrukcja wydania majątku: wypłaty są dobrane do budżetu, niewydana nadwyżka
+zostaje na kontach i rośnie wraz z rynkiem. Najwyższy stały budżet w rozwiązanym
+wieku zwraca `affordable_monthly` (ścieżka 3).
+
 ## 7. OKI (od 2027 r.)
 
 Ustawa o osobistych kontach inwestycyjnych (Dz.U. 2026 poz. 1098):
@@ -257,6 +262,11 @@ razem z nią. Gotówka zostaje przy ROI = −inflacja scenariusza. Etapy i wpła
 się nie zmieniają; wypłaty etapów realizacji liczą się od nowa, jak zawsze
 w Symulatorze (PMT do bufora). Każdy wariant to jedna symulacja, liczona
 dopiero przy wyborze — bez dodatkowego kosztu dla domyślnego widoku.
+
+Warianty scenariuszy opuszczają planer w formie bazowej: ROI etapów i config nie zawierają delt
+scenariusza, a cele wypłat i wiek FIRE zostają rozwiązane. Pole `scenario` w odpowiedzi (i w pliku
+`.sim.json`) to domyślny chip przy wczytywaniu — replay zawsze przechodzi przez
+`scenario_input(input, scenario)`, więc Asystent, Porównywarka i Symulator pokazują te same liczby.
 
 ## 12. Limity wpłat
 

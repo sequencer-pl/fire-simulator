@@ -10,6 +10,7 @@ from app.simulation.planner.allocation import _with_auto_allocation
 from app.simulation.planner.models import WizardAnswers
 from app.simulation.planner.scenarios import plan
 from app.simulation.planner.solvers import SURPLUS_TOLERANCE, _evaluate, _vary_re
+from app.simulation.scenarios import MarketScenario, scenario_input
 from app.simulation.schemas import SimulationInput, TemporaryObligation
 from app.simulation.summary import build_summary, realization_window
 from tests.planner_support import answers
@@ -233,9 +234,17 @@ def _has_overlap(obligations: list[TemporaryObligation]) -> bool:
     )
 
 
-def _check_replay(label: str, data: SimulationInput, projection, summary, target) -> None:
-    replay = simulate(data)
-    replay_summary = build_summary(data, replay)
+def _check_replay(
+    label: str,
+    data: SimulationInput,
+    projection,
+    summary,
+    target,
+    scenario_key: MarketScenario = "base",
+) -> None:
+    shifted = scenario_input(data, scenario_key)
+    replay = simulate(shifted)
+    replay_summary = build_summary(shifted, replay)
     assert replay_summary.min_monthly == pytest.approx(summary.min_monthly, abs=0.05), label
     assert replay_summary.avg_monthly == pytest.approx(summary.avg_monthly, abs=0.05), label
     assert replay_summary.final_wealth == pytest.approx(summary.final_wealth, abs=0.05), label
@@ -255,9 +264,9 @@ def _check_replay(label: str, data: SimulationInput, projection, summary, target
     assert (any("Prywatne oszczędności" in w for w in replay.warnings)) is (depletion is not None)
     if depletion is not None:
         assert projection.budget_after_depletion_monthly is not None
-        end = realization_window(data)[1]
+        end = realization_window(shifted)[1]
         values = [
-            lifestyle_monthly_net(data, year)
+            lifestyle_monthly_net(shifted, year)
             for year in replay.years
             if depletion <= year.age < end
         ]
@@ -362,13 +371,15 @@ def test_scenario_market_replays(scenario: Scenario):
         extend_chart=False,
     )
     assert list(result.scenario_inputs) == ["conservative", "base", "optimistic"]
-    for key in ("conservative", "base", "optimistic"):
+    keys: tuple[MarketScenario, ...] = ("conservative", "base", "optimistic")
+    for key in keys:
         _check_replay(
             f"{scenario.name}/{key}",
             result.scenario_inputs[key],
             result.scenario_projections[key],
             result.scenario_summaries[key],
             scenario.target,
+            key,
         )
 
 
