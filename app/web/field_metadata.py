@@ -187,7 +187,7 @@ ROI_HINTS = {
     "crypto": _ROI_BELKA,
     "bonds": _ROI_BELKA,
     "deposit": (
-        f"{_ROI_REAL}, brutto — przed Belką. Belkę plan pobiera na koniec każdego okresu lokaty."
+        f"{_ROI_REAL}, brutto — przed Belką. Belkę bank pobiera na koniec każdego okresu lokaty."
     ),
     "ike": _roi_wrapper_hint("ike"),
     "ikze": (

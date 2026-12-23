@@ -71,9 +71,9 @@
                 crashMode,
                 options.crashWarn ? warnBadge("Plan nieosiągalny z krachem") : ""
             );
-        const crashTip = `Ten sam plan, ale w pierwszym roku FIRE akcje i fundusze tracą **${depth}%** `
-            + `(krypto więcej), a przez ${crash.recovery_years ?? "—"} lat odrabiają stratę.\n\n`
-            + "Średni zwrot się nie zmienia, tylko kolejność: wypłaty w dołku sprzedają tanio. "
+        const crashTip = `Symulacja pechowego startu: giełda i fundusze spadają na dzień dobry o **${depth}%** `
+            + `(krypto mocniej), a przez ${crash.recovery_years ?? "—"} lat odrabiają stratę.\n\n`
+            + "Średni zwrot się nie zmienia, tylko kolejność: wypłacając na życie w dołku, sprzedajesz tanio. "
             + "Lokaty, obligacje, oszczędnościowe IKE/IKZE/OIPE i ZUS nie tracą.\n\n"
             + "Głębokość i czas odrabiania zmienisz w Konfiguracji.";
         return `<div class="wz-picks">

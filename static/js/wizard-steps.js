@@ -312,7 +312,7 @@ function wzSyncObligationRedirects() {
         if (hint) {
             hint.textContent = path === 3
                 ? "Przekierowanie zadziała tylko wtedy, gdy zobowiązanie skończy się, zanim przestaniesz odkładać. Bez przekierowania uwolniona kwota zostaje w budżecie na życie."
-                : "Po przekierowaniu uwolniona kwota zwiększa wpłaty w etapie akumulacji po końcu zobowiązania. Bez przekierowania zostaje w budżecie na życie.";
+                : "Po przekierowaniu uwolniona kwota zwiększa wpłaty, zanim przestaniesz odkładać. Bez przekierowania zostaje w budżecie na życie.";
         }
     });
 }
@@ -372,7 +372,7 @@ function wzCreateObligationRow(data = {}) {
         <div class="obligation-redirect">
             <span class="obligation-redirect-title tip-label-row">
                 <span class="tip-label-text">Po zakończeniu zobowiązania</span>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Po przekierowaniu uwolniona kwota zwiększa wpłaty w etapie akumulacji po końcu zobowiązania. Bez przekierowania zostaje w budżecie na życie.</span></span>
+                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip obligation-redirect-hint">Po przekierowaniu uwolniona kwota zwiększa wpłaty, zanim przestaniesz odkładać. Bez przekierowania zostaje w budżecie na życie.</span></span>
             </span>
             <div class="segmented is-sm segmented-stack obligation-redirect-switch"
                  role="radiogroup" aria-label="Po zakończeniu zobowiązania">
@@ -942,7 +942,7 @@ function wzUpdateSavingsHint() {
     if (employment === "not_working" && savings > 0) {
         msg = "Nie pracujesz — upewnij się, że masz inne źródło finansowania tych wpłat.";
     } else if (employment === "b2b" && gross > 0 && savings > gross) {
-        msg = `Odkładasz więcej, niż wynosi miesięczny przychód (${fmtMoney(gross)} zł/mc).`;
+        msg = `Odkładasz więcej, niż wynosi miesięczny przychód (${fmtMoney(gross)} zł/mies.).`;
     } else if (net && net > 0 && savings > net) {
         msg = "Oszczędności przewyższają pensję netto — sprawdź kwoty lub źródło oszczędności.";
     }

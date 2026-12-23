@@ -567,7 +567,7 @@ function wzValidateStep(stepId) {
         }
         if (total <= 0 && wzManualAllocationPoolMonthly() > 0) {
             return wzValidationError(
-                "Rozdziel wpłaty: nie przydzieliłeś ich do żadnego konta. Kliknij kartę propozycji profilu nad panelem podziału albo wpisz kwoty w wierszach podziału poniżej — bez przydziału plan nie zostanie wyliczony."
+                "Rozdziel wpłaty: nie przydzieliłeś ich do żadnego konta. Kliknij kartę propozycji profilu nad panelem podziału albo wpisz kwoty w wierszach poniżej — bez przydziału nie wyliczymy planu."
             );
         }
     }

@@ -54,7 +54,7 @@ def test_wizard_has_onboarding_and_resume(client):
     assert 'id="wzOnboarding"' in text
     assert "Jak korzystać z Asystenta" in text
     assert "Nie wiesz, co wpisać?" in text
-    assert "Wpisz przybliżoną kwotę; to wystarczy." in text
+    assert "Przybliżona kwota w zupełności wystarczy." in text
     assert 'id="wzOnboardingDismiss"' in text
     assert ">Rozumiem</button>" in text
     assert 'id="wzResumePanel"' in text

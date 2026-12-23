@@ -566,7 +566,7 @@ function wzCrashTestMessage(test) {
             : ".";
         return {
             variant: "warn",
-            text: `Gdyby nic nie zmieniać w planie, portfel skończy się w wieku ${test.depletion_age} lat${after}`,
+            text: `Gdyby nic nie zmieniać w planie, pieniądze skończą się w wieku ${test.depletion_age} lat${after}`,
         };
     }
     return {

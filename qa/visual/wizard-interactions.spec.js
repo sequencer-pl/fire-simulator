@@ -49,7 +49,7 @@ test("first-step onboarding is dismissible once per browser and also lives in he
     await expect(onboarding).toBeVisible();
     await expect(onboarding).toContainText("Jak korzystać z Asystenta");
     await expect(onboarding.locator("li")).toHaveCount(3);
-    await expect(onboarding).toContainText("Wpisz przybliżoną kwotę; to wystarczy.");
+    await expect(onboarding).toContainText("Przybliżona kwota w zupełności wystarczy.");
     await onboarding.getByRole("button", { name: "Rozumiem" }).click();
     await expect(onboarding).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("fire.asystentOnboarding"))).toBe("1");

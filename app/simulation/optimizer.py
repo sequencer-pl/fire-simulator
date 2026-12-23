@@ -359,7 +359,7 @@ def optimize_plan(
 
     pool_annual = max(0.0, a.savings * 12.0)
     if pool_annual <= 0:
-        warnings.append("Brak miesięcznej puli wpłat — optymalizator nie ma czego dzielić.")
+        warnings.append("Brak miesięcznej puli wpłat — nie ma czego dzielić.")
 
     weights, vehicles = suggest_allocation_plan(a, config, pool_annual)
     if not weights:

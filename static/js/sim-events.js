@@ -26,9 +26,9 @@ const SIM_EVENT_KINDS = {
     cash: {
         label: "Wydatek lub wpływ",
         tip: "Jednorazowa kwota na początku roku, w dzisiejszych złotych.\n\n"
-            + "**Wydatek** podajesz na rękę — podatek od wypłaty dochodzi osobno. Pokrywają go najpierw konta "
-            + "z najniższym podatkiem: gotówka, lokata, potem konta z podatkiem od zysku. "
-            + "ZUS, nieruchomość, IKZE, PPK i PPE go nie pokrywają.\n\n"
+            + "**Wydatek** podajesz na rękę — podatek od wypłaty dochodzi osobno. Najpierw pokrywasz go z gotówki "
+            + "i lokaty, potem z kont z podatkiem od zysku. "
+            + "Nie ruszasz ZUS, nieruchomości, IKZE, PPK ani PPE.\n\n"
             + "**Wpływ** trafia na pierwsze konto w aktywnym etapie, z którego można wypłacać: broker, obligacje, "
             + "lokata, OKI inwestycyjne albo gotówka. Jeśli żadnego z nich nie ma, plan doda gotówkę. "
             + "Nie wybierasz konta docelowego. Podatek zapłacisz tylko od późniejszego zysku.",

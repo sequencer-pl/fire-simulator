@@ -93,7 +93,7 @@ class StageInput(BaseModel):
         le=1e9,
         description=(
             "Stały cel wypłaty brutto (zł/mies.) dla fazy realizacji bez ZUS. "
-            ">0 = tryb stałego celu (wypłata z portfela, pomniejszona o rentę ZUS); "
+            ">0 = tryb stałego celu (wypłata z portfela, pomniejszona o emeryturę ZUS); "
             "0 = klasyczna annuitetyzacja PMT."
         ),
     )
@@ -103,7 +103,7 @@ class StageInput(BaseModel):
         le=1e8,
         description=(
             "Miesięczny dochód netto z pracy na część etatu w okresie częściowego FIRE "
-            "(Barista FIRE / Sabbatical), zmniejszający zapotrzebowanie na wypłatę z portfela."
+            "(Barista FIRE / Sabbatical), zmniejszający potrzebną wypłatę z portfela."
         ),
     )
     part_time_gross_monthly: float = Field(

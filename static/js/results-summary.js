@@ -150,7 +150,7 @@
         text += early
             ? "W tym planie IKZE wypłacasz wcześniej, a IKE i PPK później."
             : "W tym planie IKZE nie jest wypłacane przed czasem — najpierw idą konta dostępne, potem IKE, OIPE i PPK. "
-                + "Jeśli portfel nie wystarczy, plan sięgnie po IKZE wcześniej.";
+                + "Jeśli pieniędzy zabraknie, plan sięgnie po IKZE wcześniej.";
         text += "\n\nWśród kont z tej samej grupy wypłaty idą proporcjonalnie do sald.";
         return text;
     }

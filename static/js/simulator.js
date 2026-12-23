@@ -791,8 +791,8 @@ function renderConfigView() {
     ]));
 
     root.appendChild(configSection("Test krachu", [
-        configPercentField("crash.depth", "Głębokość krachu", USER_CONFIG.crash.depth, "O ile tracą akcje i fundusze w pierwszym roku FIRE, gdy w wynikach Asystenta włączysz test krachu.\n\nKrypto traci {cfg:crash.high_risk_multiplier}× tyle. Lokaty, obligacje i ZUS się nie zmieniają."),
-        configNumberField("crash.recovery_years", "Lata odrabiania straty", USER_CONFIG.crash.recovery_years, "Przez tyle lat po krachu rynek odrabia stratę, aż saldo bez wypłat wróci na ścieżkę bez krachu. Dłużej = trudniej dla planu, bo wypłaty dłużej sprzedają tanio."),
+        configPercentField("crash.depth", "Głębokość krachu", USER_CONFIG.crash.depth, "O ile spada giełda i fundusze w pierwszym roku FIRE, gdy w wynikach włączysz test krachu.\n\nKrypto traci {cfg:crash.high_risk_multiplier}× tyle. Lokaty, obligacje i ZUS zachowują wartość."),
+        configNumberField("crash.recovery_years", "Lata odrabiania straty", USER_CONFIG.crash.recovery_years, "Przez tyle lat po krachu rynek odrabia stratę. Dłużej = trudniej dla planu, bo wypłacając na życie w dołku, dłużej sprzedajesz tanio."),
     ]));
 
     const accountsSection = document.createElement("details");
@@ -1185,7 +1185,7 @@ function initPresetBar() {
             ? presetName === CONFIG_BASELINE_NAME
             : String(presetId) === String(_currentPresetId));
         if (samePreset) return;
-        if (CONFIG_OVERRIDE_PATHS.size && !confirm("Zmiana presetu zastąpi bieżące wartości i usunie ich nadpisania. Kontynuować?")) {
+        if (CONFIG_OVERRIDE_PATHS.size && !confirm("Zmiana presetu zastąpi bieżące wartości i usunie Twoje poprawki. Kontynuować?")) {
             refreshPresetBar();
             return;
         }
@@ -1222,7 +1222,7 @@ function initPresetBar() {
     });
 
     deleteBtn.addEventListener("click", async () => {
-        if (_currentPresetId === null || !confirm(`Na pewno usunąć ten preset? Po usunięciu zostanie wczytana konfiguracja ${DEFAULT_PRESET_NAME}.`)) return;
+        if (_currentPresetId === null || !confirm(`Na pewno usunąć ten preset? Po usunięciu wczytamy konfigurację ${DEFAULT_PRESET_NAME}.`)) return;
         writeLocalPresets(readLocalPresets().filter(
             (p) => String(p.id) !== String(_currentPresetId)
         ));
@@ -1267,7 +1267,7 @@ function initPresetBar() {
             const fallback = file.name.replace(/\.config\.json$|\.json$/i, "") || "Konfiguracja z pliku";
             const name = prompt("Nazwa dla zaimportowanego presetu:", parsed?.name || fallback);
             if (!name || !name.trim()) return;
-            if (CONFIG_OVERRIDE_PATHS.size && !confirm("Importowany preset zastąpi bieżące wartości i usunie ich nadpisania. Kontynuować?")) return;
+            if (CONFIG_OVERRIDE_PATHS.size && !confirm("Importowany preset zastąpi bieżące wartości i usunie Twoje poprawki. Kontynuować?")) return;
             const local = readLocalPresets();
             const saved = {
                 schema: CONFIG_SCHEMA,
@@ -1534,7 +1534,7 @@ function createObligationRow(data = {}) {
                 </label>
             </div>
         </div>
-        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa także po FIRE — w latach realizacji plan wypłaci z portfela budżet na życie plus tę kwotę.</p>`;
+        <p class="field-hint obligation-redirect-note hidden">To zobowiązanie trwa także po FIRE — w latach realizacji wypłacisz z portfela budżet na życie plus tę kwotę.</p>`;
     return row;
 }
 

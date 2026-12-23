@@ -55,7 +55,7 @@ def test_wizard_onboarding_is_also_in_help(client):
     help_page = client.get("/help").text
     markers = (
         "Nie wiesz, co wpisać?",
-        "Nie znasz pojęcia albo skąd wziąć liczbę?",
+        "Nie znasz pojęcia albo nie wiesz, skąd wziąć liczbę?",
         "Chcesz zrobić przerwę?",
     )
     for marker in markers:
