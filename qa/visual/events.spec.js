@@ -11,7 +11,7 @@ test("Symulator: zdarzenia dodane w UI trafiają do symulacji i tabeli", async (
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input: { ...input, events: [] }, source: "test" })
+            JSON.stringify({ version: 5, input: { ...input, events: [] }, source: "test" })
         );
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -85,7 +85,7 @@ test("Symulator: przeciągnięcie zdarzenia przed etap ustawia jego wiek", async
         localStorage.setItem(
             "fire.wizardDraft",
             JSON.stringify({
-                version: 4,
+                version: 5,
                 source: "test",
                 input: { ...input, events: [{ kind: "cash", name: "Remont", age: 99, amount: -50000 }] },
             })

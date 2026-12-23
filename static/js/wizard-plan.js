@@ -173,7 +173,9 @@ function wzLoadFullResult(input, scenarioKey) {
         tableBox.innerHTML = '<p class="field-hint">Liczę tabelę rok po roku…</p>';
     }
     const seq = ++wzFullResultSeq;
-    fetch("/api/simulate", {
+    const scenario = key.split(":")[0];
+    const params = new URLSearchParams({ scenario });
+    fetch(`/api/simulate?${params}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -795,6 +797,7 @@ function wzBuildDraft(activeInput) {
     return {
         version: WIZARD_DRAFT_VERSION,
         input,
+        scenario: wzSelectedScenario,
         source: "wizard",
     };
 }

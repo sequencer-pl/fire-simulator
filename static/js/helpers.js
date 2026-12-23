@@ -3,20 +3,20 @@
 
 // Saved-data formats. Bump on any incompatible change: older saves are rejected,
 // there are no migrations.
-const SIM_SCHEMA = "fire-simulation/v2";
+const SIM_SCHEMA = "fire-simulation/v3";
 const CONFIG_SCHEMA = "fire-config/v2";
 // Wizard → Simulator hand-off in localStorage.
 const WIZARD_DRAFT_KEY = "fire.wizardDraft";
-const WIZARD_DRAFT_VERSION = 4;
+const WIZARD_DRAFT_VERSION = 5;
 // Last Assistant result (read by the Assistant restore and the comparison).
 const WIZARD_PLAN_KEY = "fire.wizardPlan";
-const WIZARD_PLAN_VERSION = 4;
+const WIZARD_PLAN_VERSION = 5;
 // Last plan computed in the Simulator — the comparison can add it without a file.
 const SIM_LAST_KEY = "fire.simLast";
 const SIM_LAST_VERSION = 1;
 // Plans in the comparison (inputs only; results are recomputed on load).
 const COMPARE_KEY = "fire.compare";
-const COMPARE_VERSION = 1;
+const COMPARE_VERSION = 2;
 // Keys owned by the app in localStorage, removed by the global privacy action.
 const FIRE_STORAGE_KEYS = [
     "fire.wizardState",

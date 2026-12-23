@@ -53,7 +53,7 @@ test("nazwa etapu z importu jest escapowana", async ({ page }) => {
     await page.goto("/sim", { waitUntil: "networkidle" });
     const evil = '"><img src=x onerror=alert(1)>';
     const payload = {
-        schema: "fire-simulation/v2",
+        schema: "fire-simulation/v3",
         name: "xss",
         input: {
             stages: [
@@ -96,7 +96,7 @@ test("nazwa etapu z importu jest escapowana", async ({ page }) => {
     ]);
     expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
     const exported = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    expect(exported.schema).toBe("fire-simulation/v2");
+    expect(exported.schema).toBe("fire-simulation/v3");
     expect(exported.input.stages.length).toBeGreaterThan(0);
 });
 
@@ -107,7 +107,7 @@ test("Symulator przełącza scenariusz rynkowy i test krachu w wynikach", async 
     );
     await page.goto("/sim", { waitUntil: "networkidle" });
     await page.evaluate((input) => {
-        localStorage.setItem("fire.wizardDraft", JSON.stringify({ version: 4, input, source: "test" }));
+        localStorage.setItem("fire.wizardDraft", JSON.stringify({ version: 5, input, source: "test" }));
     }, plan.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
     await page.locator("#simulateBtn").click();

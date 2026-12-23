@@ -29,7 +29,7 @@ function simFile(name, input) {
         name: `${name}.sim.json`,
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify({
-            schema: "fire-simulation/v2",
+            schema: "fire-simulation/v3",
             name,
             exported_at: new Date().toISOString(),
             source: "simulator",

@@ -156,6 +156,12 @@ function pensionAge(config) {
 let simResultsRoot = null;
 // Wybrany wariant wyników: scenariusz rynkowy i test krachu. Każdy wariant
 // to jedno przeliczenie tego samego planu na serwerze, liczone przy wyborze.
+const SIM_SCENARIO_KEYS = ["conservative", "base", "optimistic"];
+
+function simScenarioKey(value) {
+    return SIM_SCENARIO_KEYS.includes(value) ? value : "base";
+}
+
 let simScenario = "base";
 let simCrashMode = false;
 let simVariantCache = new Map();
@@ -514,6 +520,7 @@ function applyWizardDraftIfPresent() {
         if (!Array.isArray(input?.stages) || !input.stages.length) return false;
         loadedWithdrawalPolicy = input.withdrawal_policy || "defer_tier";
         populateStages(input);
+        simScenario = simScenarioKey(draft.scenario);
         showWizardDraftBanner();
         return true;
     } catch (err) {
@@ -1431,6 +1438,7 @@ function initSimulationIO() {
                 const text = await file.text();
                 const parsed = JSON.parse(text);
                 populateStages(parseSimulationInput(parsed));
+                simScenario = simScenarioKey(parsed.scenario);
                 switchToConfig();
             } catch (err) {
                 alert("Nieprawidłowy plik symulacji: " + err.message);

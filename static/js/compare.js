@@ -6,6 +6,11 @@
 
 const CMP_MAX_PLANS = 4;
 const CMP_SOURCE_LABELS = { simulator: "Symulator", wizard: "Asystent", file: "Plik" };
+const CMP_SCENARIO_KEYS = ["conservative", "base", "optimistic"];
+
+function cmpScenarioKey(value) {
+    return CMP_SCENARIO_KEYS.includes(value) ? value : "base";
+}
 
 let cmpPlans = [];
 let cmpRef = 0;
@@ -117,11 +122,11 @@ function cmpSimulatorSource() {
 function cmpWizardSource() {
     const stored = cmpReadJson(WIZARD_PLAN_KEY);
     if (Number(stored?.version) !== WIZARD_PLAN_VERSION || !stored?.plan) return null;
-    const scenario = stored.selectedScenario || "base";
+    const scenario = cmpScenarioKey(stored.selectedScenario);
     const input = stored.plan.scenario_inputs?.[scenario] || stored.plan.input;
     if (!Array.isArray(input?.stages)) return null;
     const label = window.ResultsView.scenarioLabel(scenario);
-    return { name: `Asystent · ${label}`, source: "wizard", input };
+    return { name: `Asystent · ${label}`, source: "wizard", input, scenario };
 }
 
 function cmpUniqueName(name) {
@@ -137,7 +142,7 @@ function cmpSave() {
         localStorage.setItem(COMPARE_KEY, JSON.stringify({
             version: COMPARE_VERSION,
             ref: cmpRef,
-            items: cmpPlans.map(({ name, source, input }) => ({ name, source, input })),
+            items: cmpPlans.map(({ name, source, input, scenario }) => ({ name, source, input, scenario })),
         }));
     } catch {
         // Bez miejsca w localStorage porównanie działa do odświeżenia strony.
@@ -148,14 +153,24 @@ async function cmpEvaluate(items) {
     const res = await fetch("/api/compare/evaluate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: items.map(({ name, input }) => ({ name, input })) }),
+        body: JSON.stringify({
+            items: items.map(({ name, input, scenario }) => ({
+                name,
+                input,
+                scenario: cmpScenarioKey(scenario),
+            })),
+        }),
     });
     const data = await res.json();
     if (!res.ok) {
         const detail = apiErrorDetail(data.detail, "");
         throw new Error(detail || "Nie udało się przeliczyć planów.");
     }
-    return data.map((item, index) => ({ ...item, source: items[index].source || "file" }));
+    return data.map((item, index) => ({
+        ...item,
+        source: items[index].source || "file",
+        scenario: cmpScenarioKey(items[index].scenario),
+    }));
 }
 
 async function cmpAdd(items) {
@@ -194,7 +209,7 @@ function cmpParseFile(parsed, fallbackName) {
         );
     }
     const name = (parsed.name || fallbackName || "Plan z pliku").slice(0, 200);
-    return { name, source: "file", input: parsed.input };
+    return { name, source: "file", input: parsed.input, scenario: cmpScenarioKey(parsed.scenario) };
 }
 
 async function cmpHandleFiles(fileList) {
@@ -273,6 +288,9 @@ function cmpPlanCardHtml(plan, index) {
         </div>
         <div class="chip-row cmp-plan-meta">
             <span class="chip">${escapeHtml(CMP_SOURCE_LABELS[plan.source] || CMP_SOURCE_LABELS.file)}</span>
+            ${plan.scenario && plan.scenario !== "base"
+                ? `<span class="chip">${escapeHtml(window.ResultsView.scenarioLabel(plan.scenario))}</span>`
+                : ""}
             ${refControl}
         </div>
         <div class="cmp-plan-answer">
@@ -723,7 +741,12 @@ function cmpRender() {
 function cmpOpenInSimulator(plan) {
     localStorage.setItem(
         WIZARD_DRAFT_KEY,
-        JSON.stringify({ version: WIZARD_DRAFT_VERSION, input: plan.input, source: "compare" })
+        JSON.stringify({
+            version: WIZARD_DRAFT_VERSION,
+            input: plan.input,
+            scenario: cmpScenarioKey(plan.scenario),
+            source: "compare",
+        })
     );
     window.location.href = "/sim?wizard=1";
 }

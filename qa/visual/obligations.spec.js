@@ -16,7 +16,7 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input, source: "test" })
+            JSON.stringify({ version: 5, input, source: "test" })
         );
     }, PLAN.input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -63,7 +63,7 @@ test("Symulator: nie dolicza drugi raz przekierowania z Asystenta", async ({ pag
     await page.evaluate((payload) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input: payload, source: "test" })
+            JSON.stringify({ version: 5, input: payload, source: "test" })
         );
     }, input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -96,7 +96,7 @@ test("Symulator: resize nie przywraca gwarancji solvera", async ({ page }) => {
     await page.evaluate((payload) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input: payload, source: "test" })
+            JSON.stringify({ version: 5, input: payload, source: "test" })
         );
     }, input);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -165,7 +165,7 @@ test("Symulator: zachowuje logiczne etapy Baristy z Asystenta", async ({ page })
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input, source: "test" })
+            JSON.stringify({ version: 5, input, source: "test" })
         );
     }, BARISTA_INPUT);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
@@ -187,7 +187,7 @@ test("Symulator: zachowuje granicę emerytury w planie bez ZUS", async ({ page }
     await page.evaluate((input) => {
         localStorage.setItem(
             "fire.wizardDraft",
-            JSON.stringify({ version: 4, input, source: "test" })
+            JSON.stringify({ version: 5, input, source: "test" })
         );
     }, NO_ZUS_INPUT);
     await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });

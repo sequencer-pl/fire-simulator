@@ -25,6 +25,13 @@ window.alert = (message) => {
     throw new Error(`alert: ${message}`);
 };
 window.fetch = (url) => {
+    if (String(url).includes("/api/simulate")) {
+        window.__lastSimulateUrl = String(url);
+        return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ years: [], summary: {}, projection: {} }),
+        });
+    }
     if (String(url).includes("/api/wizard/salary")) {
         return Promise.resolve({
             ok: true,
@@ -77,8 +84,18 @@ const harness = `
     });
     check("draft: niesie pełny input planu", () => {
         const input = { stages: [], withdrawal_policy: "auto" };
+        wzSelectedScenario = "optimistic";
         const draft = wzBuildDraft(input);
-        return draft.input === input && draft.version === WIZARD_DRAFT_VERSION && draft.source === "wizard";
+        wzSelectedScenario = "base";
+        return draft.input === input
+            && draft.version === WIZARD_DRAFT_VERSION
+            && draft.scenario === "optimistic"
+            && draft.source === "wizard";
+    });
+    check("rok po roku: wynik liczy się dla wybranego scenariusza", () => {
+        window.__lastSimulateUrl = null;
+        wzLoadFullResult({ stages: [] }, "optimistic");
+        return String(window.__lastSimulateUrl).includes("/api/simulate?scenario=optimistic");
     });
     check("start: krok cel, 9 kroków", () => {
         const cel = document.querySelector('.wz-step[data-step-id="cel"]');

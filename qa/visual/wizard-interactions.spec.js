@@ -138,7 +138,7 @@ test("new plan from previous data copies facts, resets decisions and marks age",
     ]);
     expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
     const downloaded = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    expect(downloaded.schema).toBe("fire-simulation/v2");
+    expect(downloaded.schema).toBe("fire-simulation/v3");
     expect(downloaded.source).toBe("wizard");
     expect(downloaded.input.stages).toHaveLength(1);
     await page.locator("#wzSeedConfirmBtn").click();
@@ -524,7 +524,7 @@ test("step 8 allows a manual product split and submits the edited shares", async
     ]);
     expect(download.suggestedFilename()).toMatch(/\.sim\.json$/);
     const exported = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
-    expect(exported.schema).toBe("fire-simulation/v2");
+    expect(exported.schema).toBe("fire-simulation/v3");
     expect(exported.source).toBe("wizard");
     expect(exported.meta.allocation_mode).toBe("manual");
     expect(exported.meta.allocations.broker).toBeCloseTo(70, 9);

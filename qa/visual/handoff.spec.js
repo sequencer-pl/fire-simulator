@@ -30,7 +30,7 @@ for (const [name, input] of Object.entries(INPUTS)) {
         await page.evaluate((data) => {
             localStorage.setItem(
                 "fire.wizardDraft",
-                JSON.stringify({ version: 4, input: data, source: "test" })
+                JSON.stringify({ version: 5, input: data, source: "test" })
             );
         }, input);
         await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
