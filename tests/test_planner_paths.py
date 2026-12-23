@@ -316,8 +316,8 @@ def test_path2_no_income_solves_amount():
 
 
 ZUS_OMITTED_WARNING = (
-    "Plan nie uwzględnia kapitału ZUS zgromadzonego przed dziś. "
-    "Emerytura jest liczona tylko od składek od dziś, więc wynik może być zaniżony."
+    "Plan nie uwzględnia kapitału ZUS zgromadzonego do tej pory. "
+    "Emerytura jest liczona tylko ze składek od dziś, więc wynik może być zaniżony."
 )
 
 

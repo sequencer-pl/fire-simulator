@@ -121,7 +121,8 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
     // Wybór po dojściu wyniku nie czeka i nie pokazuje loadera.
     await crashButton.click();
     await expect(page.locator("[data-results-waiting]")).toHaveCount(0);
-    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toContainText("krach");
+    await expect(page.locator("[data-results-hero]")).toContainText("z krachem");
+    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toHaveCount(0);
 
     // Powrót (np. z Symulatora) odtwarza krach z pamięci, bez nowego zapytania.
     let crashCalls = 0;
@@ -130,7 +131,7 @@ test("Plan z krachem dociągnięty w tle nie przesuwa wyniku", async ({ page }) 
     });
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
     await expect(page.locator('#wzScenariosBox [data-crash-mode="on"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toContainText("krach");
+    await expect(page.locator("[data-results-hero]")).toContainText("z krachem");
     expect(crashCalls).toBe(0);
 });
 
@@ -162,6 +163,20 @@ test("Symulator pokazuje wspólne planowanie i wykresy SVG", async ({ page }) =>
     await expect(page.locator("#wzYearTable tr.post-horizon")).toHaveCount(1);
     await expect(page.locator("#wzFacts .chip")).not.toHaveCount(0);
     await expect(page.locator("#wzWithdrawalsChart .wz-chart-axis-text").last()).toHaveText("100");
+    await expect(page.locator("#wzCapitalChart .wz-chart-axis-text").last()).toHaveText("100");
+    const chartAges = await page.evaluate(() => ({
+        withdrawals: [
+            ...document.querySelectorAll(
+                "#wzWithdrawalsChart .wz-chart-axis-text:not(.wz-chart-axis-y)"
+            ),
+        ].map((node) => node.textContent),
+        capital: [
+            ...document.querySelectorAll(
+                "#wzCapitalChart .wz-chart-axis-text:not(.wz-chart-axis-y)"
+            ),
+        ].map((node) => node.textContent),
+    }));
+    expect(chartAges.capital).toEqual(chartAges.withdrawals);
     const chartGeometry = await page.locator("#wzWithdrawalsChart").evaluate((container) => {
         const svg = container.querySelector("svg");
         return {

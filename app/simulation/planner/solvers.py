@@ -460,8 +460,8 @@ def _append_zus_capital_warning(
     if not has_new_contributions:
         return proj
     warning = (
-        "Plan nie uwzględnia kapitału ZUS zgromadzonego przed dziś. "
-        "Emerytura jest liczona tylko od składek od dziś, więc wynik może być zaniżony."
+        "Plan nie uwzględnia kapitału ZUS zgromadzonego do tej pory. "
+        "Emerytura jest liczona tylko ze składek od dziś, więc wynik może być zaniżony."
     )
     if warning not in proj.warnings:
         proj.warnings.append(warning)

@@ -330,7 +330,7 @@ function wzChartSummary(model) {
         return `Wykres miesięcznych wypłat netto według kont, wiek ${first}–${last}. Łącznie w horyzoncie ${wzFmtZloty(total)} zł netto.${horizonText} ${extra.join(" ")} Użyj strzałek, aby czytać szczegóły.`;
     }
     const peakIndex = model.totals.indexOf(peak);
-    return `Wykres kapitału prywatnego według kont, wiek ${first}–${last}. Kapitał szczytowy ${wzFmtZloty(peak)} zł w wieku ${model.ages[peakIndex]}.${model.truncated ? " Wykres ucięty na horyzoncie planu." : ""} Użyj strzałek, aby czytać szczegóły.`;
+    return `Wykres kapitału prywatnego według kont, wiek ${first}–${last}. Kapitał szczytowy ${wzFmtZloty(peak)} zł w wieku ${model.ages[peakIndex]}. Użyj strzałek, aby czytać szczegóły.`;
 }
 
 let wzChartMilestones = [];
@@ -498,7 +498,7 @@ function wzChartAnnotationsFor(input, projection, mode = "wizard") {
             "horizon",
             "Horyzont",
             lastYear,
-            `Horyzont planu: ${horizonAge} r.ż., ostatni pełny rok planu to ${lastYear}. Do tego wieku liczymy wyniki i majątek końcowy; dalej wykres pokazuje już tylko ZUS.`
+            `Horyzont planu: ${horizonAge} r.ż., ostatni pełny rok planu to ${lastYear}. Do tego wieku liczymy wyniki i majątek końcowy; dalej wykres pokazuje ZUS i wzrost tego, co zostało na kontach.`
         );
     }
 
@@ -1256,20 +1256,11 @@ function wzRenderCharts(input, projection, summary = {}, mode = "wizard") {
         : (summaryEnd != null && Number.isFinite(Number(summaryEnd))
             ? Number(summaryEnd) + 1
             : null);
-    // Wykresy wypłat pokazują ZUS do 100 r.ż.; kapitał prywatny urywamy na
-    // horyzoncie planu (plan_end jest wiekiem ekskluzywnym — ostatni rok to
-    // plan_end - 1), żeby nie sugerować, że poza modelem nadal rośnie.
-    const capitalAges = horizonAge == null
-        ? ages
-        : ages.filter((age) => age < horizonAge);
-    const capitalLimit = capitalAges.length;
-    let capitalGroups = wzLimitChartGroups(
+    // Oba wykresy mają ten sam zakres wieku (do 100 r.ż., jak dane z API);
+    // horyzont planu zaznacza osobny znacznik na osi.
+    const capitalGroups = wzLimitChartGroups(
         wzChartGroups(chart.balances, input, "capital", ages.length)
-    ).map((group) => ({
-        ...group,
-        values: group.values.slice(0, capitalLimit),
-    }));
-    if (!capitalLimit) capitalGroups = [];
+    );
     if (!withdrawalGroups.length && !capitalGroups.length) {
         wrap.classList.add("hidden");
         wzChartMilestones = [];
@@ -1303,13 +1294,12 @@ function wzRenderCharts(input, projection, summary = {}, mode = "wizard") {
         },
         capital: {
             kind: "capital",
-            ages: capitalAges,
+            ages,
             annotations,
             references,
             horizonAge,
-            truncated: capitalAges.length < ages.length,
             groups: capitalGroups,
-            totals: wzChartTotals(capitalGroups, capitalAges.length),
+            totals: wzChartTotals(capitalGroups, ages.length),
         },
     };
     wzChartTipHide(true);

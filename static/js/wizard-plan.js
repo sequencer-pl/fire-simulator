@@ -544,27 +544,14 @@ function wzRenderWaiting(root, waiting) {
     window.HintLoader.start(box, WZ_CRASH_LOADER_TIPS);
 }
 
-// Kafel odpowiedzi na pytanie ścieżki: budżet, oszczędności albo wiek FIRE.
 // Kluczowe liczby wybranego wariantu — tego samego, co wykresy i tabele
 // poniżej. Odpowiedź na pytanie ścieżki jest w nagłówku wyniku, więc tutaj
 // jej nie powtarzamy. Porównanie wariantów jest w porównywarce.
 function wzRenderNumbers(data) {
     const box = document.querySelector("[data-results-compare]");
     if (!box) return;
-    const path = data.path || wzCurrentPath();
     const view = window.ResultsModel.fromWizard(data, wzSelectedScenario);
-    // Ścieżka 3: wyższy budżet możliwy w tym samym wieku FIRE. Backend liczy
-    // go tylko dla głównego wariantu (assumptions z wzCollectAnswers) bez krachu.
-    const affordable = Number(data.solved?.affordable_monthly) || 0;
-    const callout = path === 3 && affordable > 0 && wzSelectedScenario === "base" && !data.crash_mode
-        ? {
-            label: "W tym wieku stać Cię na",
-            tip: "Wiek FIRE liczymy w pełnych latach, więc wypłaty są dobrane do Twojego budżetu, a nie do zużycia całego portfela — niewydane pieniądze zostają na kontach i rosną.\n\nTyle możesz wydawać co miesiąc w tym samym wieku FIRE.",
-            formatted: `${window.ResultsModel.fmtMoney(affordable)}/mies.`,
-        }
-        : null;
-    box.innerHTML = window.ResultsView.variantChipHtml(wzSelectedScenario, data.crash_mode)
-        + window.ResultsMetrics.infographicHtml(view, { callout });
+    box.innerHTML = window.ResultsMetrics.infographicHtml(view);
 }
 
 // Co się stanie z planem bez krachu, gdy krach jednak przyjdzie.

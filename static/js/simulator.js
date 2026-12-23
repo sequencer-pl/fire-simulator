@@ -273,7 +273,6 @@ function renderResults(data, variant = {}) {
 
     window.ResultsSummary.render(root, {
         hero: simulatorHero(data, summary, variant),
-        variant: { scenario: simScenario, crashMode: simCrashMode },
         warnings: data.warnings || [],
         planView,
         facts: window.ResultsSummary.factsForSimulator(

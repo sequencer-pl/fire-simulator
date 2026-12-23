@@ -89,13 +89,9 @@
     }
 
     // Kluczowe liczby wyglądają tak samo w Asystencie i Symulatorze.
-    // variant: { scenario, crashMode } — chip wybranego wariantu nad kaflami.
-    function renderMetrics(container, planView, variant = null) {
+    function renderMetrics(container, planView) {
         if (!container) return;
-        const chip = variant
-            ? window.ResultsView.variantChipHtml(variant.scenario, variant.crashMode)
-            : "";
-        container.innerHTML = chip + window.ResultsMetrics.infographicHtml(planView);
+        container.innerHTML = window.ResultsMetrics.infographicHtml(planView);
     }
 
     function renderFacts(container, facts) {
@@ -304,7 +300,7 @@
         renderWarnings(hero("warnings"), critical);
         renderNotes(hero("notes"), notes);
         if (hero("metrics")) {
-            renderMetrics(hero("metrics"), view.planView, view.variant);
+            renderMetrics(hero("metrics"), view.planView);
         }
         renderFacts(hero("facts"), view.facts);
         renderWhy(hero("why"), view.why);

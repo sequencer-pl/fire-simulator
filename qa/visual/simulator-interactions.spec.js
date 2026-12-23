@@ -123,9 +123,9 @@ test("Symulator przełącza scenariusz rynkowy i test krachu w wynikach", async 
     await expect(hero.locator(".wz-hero-value")).not.toHaveText(base);
 
     await page.locator('[data-results-scenarios] [data-crash-mode="on"]').click();
-    await expect(hero).toContainText("Z KRACHEM");
+    await expect(hero).toContainText("BESSA · Z KRACHEM");
     await expect(hero).toContainText("Bez krachu:");
-    await expect(page.locator("[data-results-metrics] .wz-metrics-variant")).toContainText("Bessa · krach");
+    await expect(page.locator("[data-results-metrics] .wz-metrics-variant")).toHaveCount(0);
 });
 
 

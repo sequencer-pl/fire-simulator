@@ -345,14 +345,6 @@
     }
 }
 
-/* Wariant, którego dotyczą kluczowe liczby (scenariusz, krach). */
-.wz-metrics-variant {
-    display: flex;
-    margin-bottom: var(--sp-2);
-}
-
-.wz-metrics-variant .chip .icon { width: 12px; height: 12px; }
-
 /* --- Kluczowe liczby: infografika ---------------------------------------
    Siatka kafli (bento): 4 kolumny, kafle szerokie zajmują 2. Kolor niesie
    znaczenie: turkus = wypłaty i to, co na rękę, pomarańcz = wpłaty,
@@ -745,31 +737,6 @@
     gap: var(--sp-2);
     color: var(--text-3);
     font-size: var(--fs-xs);
-}
-
-/* Odpowiedź dodatkowa nad kaflami (ścieżka 3: budżet możliwy w tym wieku). */
-.ig-callout {
-    --accent: var(--stage-real);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--sp-2) var(--sp-3);
-    margin-bottom: var(--sp-3);
-    padding: var(--sp-3) var(--sp-4);
-    border: 1px solid var(--stage-real-line);
-    border-radius: var(--r-lg);
-    background: linear-gradient(90deg, var(--stage-real-soft), transparent 70%);
-    color: var(--text-2);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-}
-
-.ig-callout-value {
-    margin-left: auto;
-    color: var(--text);
-    font-size: var(--fs-xl);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
 }
 
 @keyframes ig-grow {

@@ -43,3 +43,14 @@ dalej łamiemy zgodność czy dodajemy jedną migrację v2 → v3.
 ## 4. Kolejność Broker przed OKI inwestycyjnym
 
 Otwarte pytanie z ADR 0001: wymaga przeglądu założeń ROI i opodatkowania.
+
+## 5. Metryka `affordable_monthly` (do przemyślenia)
+
+Kafel „W tym wieku stać Cię na…” usunięty z wyników (grudzień 2026), bo nie
+wyjaśniał, skąd wynika różnica względem budżetu planu. Backend nadal liczy
+`affordable_monthly` (ścieżka 3, tylko wariant główny bez krachu): to najwyższy
+stały budżet, jaki ten sam plan udźwignąłby przy rozwiązanym wieku FIRE.
+
+Pomysł na przyszłość: zamiast osobnego kafla pokazać to jako jedno zdanie przy
+odpowiedzi FIRE („Przy tym samym wieku FIRE plan udźwignąłby cel do X zł/mies.”),
+liczone spójnie dla scenariuszy (i z krachem) albo pominięte.

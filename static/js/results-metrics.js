@@ -305,18 +305,8 @@
         });
     }
 
-    function calloutHtml(callout) {
-        if (!callout) return "";
-        return `<div class="ig-callout">
-            <span class="icon-badge" aria-hidden="true">${window.iconSvg("bolt")}</span>
-            <span class="ig-label">${labelHtml(callout.label, callout.tip)}</span>
-            <strong class="ig-callout-value">${esc(callout.formatted)}</strong>
-        </div>`;
-    }
-
-    // `plan`: { summary, projection } wybranego wariantu. `options.callout`
-    // to dodatkowa odpowiedź nad kaflami (np. budżet możliwy na ścieżce 3).
-    function infographicHtml(plan, options = {}) {
+    // `plan`: { summary, projection } wybranego wariantu.
+    function infographicHtml(plan) {
         const summary = plan?.summary || {};
         const projection = plan?.projection || null;
         const tiles = [
@@ -326,7 +316,7 @@
             wealthTile(summary, projection),
             taxTile(summary, projection),
         ].filter(Boolean);
-        return `${calloutHtml(options.callout)}<div class="ig-grid">${tiles.join("")}</div>`;
+        return `<div class="ig-grid">${tiles.join("")}</div>`;
     }
 
     window.ResultsMetrics = { infographicHtml };

@@ -88,15 +88,6 @@
     </div>`;
     }
 
-    // Chip wariantu nad kaflami kluczowych liczb.
-    function variantChipHtml(scenario, crashMode) {
-        const icon = typeof window.iconSvg === "function"
-            ? window.iconSvg(crashMode ? "crash" : scenarioIcon(scenario))
-            : "";
-        const label = `${scenarioLabel(scenario)}${crashMode ? " · krach" : ""}`;
-        return `<div class="wz-metrics-variant"><span class="chip">${icon}${esc(label)}</span></div>`;
-    }
-
     function chartCard(kind, title) {
         const containerId = kind === "withdrawals" ? "wzWithdrawalsChart" : "wzCapitalChart";
         const legendId = kind === "withdrawals" ? "wzWithdrawalsLegend" : "wzCapitalLegend";
@@ -206,7 +197,6 @@
         section,
         role,
         picksHtml,
-        variantChipHtml,
         scenarioLabel,
         scenarioIcon,
         SCENARIOS,

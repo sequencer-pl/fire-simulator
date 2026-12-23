@@ -800,7 +800,7 @@ function wzRenderPolicy(projection) {
                     <div class="wz-flows-gantt" id="wzFlowsGantt"></div>
                 </div>
                 <p class="field-hint wz-flows-scroll-hint">Przewiń w poziomie, aby zobaczyć cały horyzont.</p>
-                <details class="wz-flows-table-details" id="wzFlowsTableDetails" open>
+                <details class="wz-flows-table-details" id="wzFlowsTableDetails">
                     <summary>Tabela przepływów</summary>
                     <div id="wzAccumulationFlows"></div>
                     <div id="wzTransferFlows"></div>

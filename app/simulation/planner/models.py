@@ -418,7 +418,10 @@ class PlanSolved(BaseModel):
     savings_pct: float | None = None
     retire_early_age: int | None = None
     # Path 3: the highest constant budget at the solved FIRE age when it clearly
-    # exceeds the target (FIRE age is whole years, so there is slack).
+    # exceeds the target (FIRE age is whole years, so there is slack). Kept in the
+    # API for a future one-line explanation at the FIRE answer, consistent across
+    # scenarios; the tile above key numbers was removed as confusing
+    # (see docs/tasks/2027-po-przerwie.md).
     affordable_monthly: float | None = None
     feasible: bool = True
     note: str = ""

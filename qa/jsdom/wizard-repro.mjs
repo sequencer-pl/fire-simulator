@@ -989,11 +989,11 @@ const harness = `
         if (wzPlan) wzRenderScenarios(wzPlan);
         return ok;
     });
-    check("wynik: tabela przepływów pod ganttem i rozwinięta", () => {
+    check("wynik: tabela przepływów pod ganttem i domyślnie zwinięta", () => {
         const details = document.getElementById("wzFlowsTableDetails");
         return Boolean(details)
             && details.tagName === "DETAILS"
-            && details.open
+            && !details.open
             && Boolean(details.closest("#wzFlowsWrap"))
             && Boolean(details.querySelector("#wzAccountFlows"))
             && details.querySelectorAll(".wz-phase-badge").length > 0

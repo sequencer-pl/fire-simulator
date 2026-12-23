@@ -299,7 +299,7 @@ test("ZUS warning is visible in the step and in the plan result", async ({ page 
 
     for (let step = 4; step < 9; step += 1) await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
-    await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego przed dziś");
+    await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego do tej pory");
     await expect(page.locator("#wzFooter #wzHelpBtn")).toHaveAttribute("href", "/help?from=wizard");
     await expect(page.locator("#wzCompareBtn")).toBeVisible();
     await expect(page.locator("#wzCompareBtn")).toHaveAttribute("href", "/compare");
@@ -337,15 +337,18 @@ test("mobile layout stays within the screen throughout the employment path", asy
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzHeroAnswer")).not.toBeEmpty();
     await expect(page.locator("#wzScenariosBox [data-scenario]")).toHaveCount(3);
-    await expect(page.locator("#wzMetrics .wz-metrics-variant .chip")).toHaveCount(1);
+    await expect(page.locator("#wzMetrics .wz-metrics-variant")).toHaveCount(0);
     await expect(page.locator("#wzFlowsGantt .wz-gantt-row").first()).toBeVisible();
     await expect(page.locator("#wzChartsWrap")).toBeVisible();
     await expect(page.locator("#wzWithdrawalsChart svg")).toBeVisible();
     await expect(page.locator("#wzCapitalChart svg")).toBeVisible();
     await expect(page.locator("#wzWithdrawalsLegend .wz-chart-legend-item").first()).toBeVisible();
-    await expect(page.locator("#wzFlowsTableDetails")).toHaveAttribute("open", "");
+    await expect(page.locator("#wzFlowsTableDetails")).not.toHaveAttribute("open", "");
     await expect(page.locator("#wzAccountFlows .wz-phase-badge").first()).toBeAttached();
     await expect(page.locator("#wzFlowsGantt .wz-gantt-tick").last()).toHaveText("100");
+    await expect(page.locator("#wzAccountFlows .wz-phase-badge").first()).toBeHidden();
+    await expect(page.locator("#wzAccumulationFlows tbody tr").first()).toBeHidden();
+    await page.locator("#wzFlowsTableDetails summary").click();
     await expect(page.locator("#wzAccountFlows .wz-phase-badge").first()).toBeVisible();
     await expect(page.locator("#wzAccumulationFlows tbody tr").first()).toBeVisible();
     const milestonesToggle = page.locator("#wzChartMilestonesToggle");
