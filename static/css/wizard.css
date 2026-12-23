@@ -2289,13 +2289,6 @@
     }
 }
 
-.wz-result-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-3);
-}
-
 /* --- Krok 9: wykresy wypłat i kapitału ------------------------------------ */
 
 .wz-charts-wrap {

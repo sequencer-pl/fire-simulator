@@ -301,8 +301,7 @@ test("ZUS warning is visible in the step and in the plan result", async ({ page 
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego do tej pory");
     await expect(page.locator("#wzFooter #wzHelpBtn")).toHaveAttribute("href", "/help?from=wizard");
-    await expect(page.locator("#wzCompareBtn")).toBeVisible();
-    await expect(page.locator("#wzCompareBtn")).toHaveAttribute("href", "/compare");
+    await expect(page.locator("#wzCompareBtn")).toHaveCount(0);
     if ((page.viewportSize()?.width ?? 0) <= 640) {
         await expect(page.locator(".tabbar")).toBeVisible();
         await expect(page.locator(".tabbar a")).toHaveCount(3);

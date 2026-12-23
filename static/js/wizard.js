@@ -662,7 +662,6 @@ function wzSeedFromSavedData() {
     const resultBody = wzEl("wzResultBody");
     if (resultBody) resultBody.innerHTML = "";
     wzEl("wzResult")?.classList.add("hidden");
-    wzEl("wzResultActions")?.classList.add("hidden");
     wzEl("wzOnboarding")?.classList.add("hidden");
     wzSyncAllPanels();
     const salaryInput = wzEl("wzEtatSalary");

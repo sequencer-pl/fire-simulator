@@ -117,9 +117,8 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - Wspólne klocki wyników: `ResultsMetrics` (infografika `infographicHtml`, `.ig-*`), `ResultsBanners`
   (`.banner`), `ResultsSection` (`.res-section-head`), `ResultsPlanTime`
   (timeline + Etapy + Gantt), `ResultsTable` (rok po roku). Ekrany komponują
-  je w swoich układach. Pasek scenariusza i testu krachu (`.wz-picks`) oraz
-  chip wariantu nad kluczowymi liczbami dają `ResultsView.picksHtml`
-  i `variantChipHtml` — jeden kod dla Asystenta i Symulatora.
+  je w swoich układach. Pasek scenariusza i testu krachu (`.wz-picks`) daje
+  `ResultsView.picksHtml` — jeden kod dla Asystenta i Symulatora.
 
 ## 4. Layout i responsywność
 
@@ -138,7 +137,8 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   `aria-label`). Poniżej 640 px dolny `.tabbar` ma trzy główne skróty
   (Porównaj, Asystent, Symulator), a pełną listę sekcji otwiera przycisk
   **Menu** w topbarze. W krokach Asystenta 1–8 tabbar znika (focus mode),
-  a pasek akcji zajmuje dolny brzeg; na ekranie wyniku tabbar wraca. Menu
+  a pasek akcji zajmuje dolny brzeg; na ekranie wyniku tabbar wraca. Nad
+  wynikiem nie powtarzamy linku do Porównywarki — jest już w navbarze. Menu
   jest natywnym `<dialog>` z `aria-expanded`, pułapką fokusu, Escape,
   zamykaniem tłem i powrotem fokusu na przycisk. Na hubach pasek akcji
   i tabbar są rozdzielone szczeliną.
