@@ -493,11 +493,11 @@ function wzRenderScenarios(data) {
         crash: base.input?.config?.crash || {},
         warn: keys.filter((key) => wzScenarioInfeasible(scenarios[key], path)),
         crashWarn: wzScenarioInfeasible(crashPlan?.scenarios?.[wzSelectedScenario], path),
-        scenarioTip: "Ten sam plan w trzech wersjach rynku:\n"
+        scenarioTip: "Twoje odpowiedzi w trzech wersjach rynku:\n"
             + "- **Bessa** — wyższa inflacja, niższy zwrot (na krypto nawet ujemny), słabsza waloryzacja ZUS,\n"
             + "- **Realne** — założenia z Twojej Konfiguracji,\n"
             + "- **Hossa** — niższa inflacja, wyższy zwrot, mocniejsza waloryzacja ZUS.\n\n"
-            + "Twoje odpowiedzi, podział wpłat i wiek ZUS się nie zmieniają. "
+            + "Asystent przelicza każdą wersję od nowa, więc wiek FIRE albo wymagane oszczędności mogą się różnić. "
             + "Wybrany scenariusz pokazujemy w całych wynikach poniżej.",
     });
     wzRenderCrashStatus(box, data);
@@ -559,7 +559,7 @@ function wzRenderNumbers(data) {
     const callout = path === 3 && affordable > 0 && wzSelectedScenario === "base" && !data.crash_mode
         ? {
             label: "W tym wieku stać Cię na",
-            tip: "Wiek FIRE liczymy w pełnych latach, więc przy Twoim celu część pieniędzy zostaje na koniec planu.\n\nTyle możesz wydawać co miesiąc, przechodząc na FIRE w tym samym wieku.",
+            tip: "Wiek FIRE liczymy w pełnych latach, więc wypłaty są dobrane do Twojego budżetu, a nie do zużycia całego portfela — niewydane pieniądze zostają na kontach i rosną.\n\nTyle możesz wydawać co miesiąc w tym samym wieku FIRE.",
             formatted: `${window.ResultsModel.fmtMoney(affordable)}/mies.`,
         }
         : null;
