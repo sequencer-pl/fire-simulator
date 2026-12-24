@@ -709,6 +709,96 @@ const harness = `
             && Boolean(document.querySelector("#wzFlowsGantt .wz-gantt-transfer"))
             && document.getElementById("wzPolicyTipText").textContent.includes("najpierw konta dostępne");
     });
+    check("założenia: mini hero i chipy za odpowiedzią", () => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path3.checked = true;
+        document.getElementById("wzSavings").value = "2000";
+        document.getElementById("wzTarget").value = "6000";
+        wzPlan = { ...wzPlan, path: 3 };
+        wzRenderResult(wzPlan);
+        const root = document.querySelector("[data-results-root]");
+        const section = root.querySelector(".wz-assumptions");
+        const hero = root.querySelector('[data-results-section="hero"]');
+        const metrics = root.querySelector('[data-results-section="metrics"]');
+        const chips = [...section.querySelectorAll(".wz-assumption-chips li")]
+            .map((el) => el.textContent);
+        const ok = hero.nextElementSibling === section
+            && section.nextElementSibling === metrics
+            && section.getAttribute("aria-labelledby") === "wzAssumptionsTitle"
+            && chips.length === 2
+            && chips.some((text) => text.includes("Teraz odkładasz") && text.includes("2000"))
+            && chips.some((text) => text.includes("Na FIRE potrzebujesz") && text.includes("6000"))
+            && section.querySelector("#wzQuickPanel").hidden
+            && section.querySelector("#wzQuickToggle").getAttribute("aria-expanded") === "false";
+        path1.checked = true;
+        return ok;
+    });
+    check("założenia: panel, suwak, walidacja i brak pól w stanie", () => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        path3.checked = true;
+        document.getElementById("wzSavings").value = "2000";
+        document.getElementById("wzTarget").value = "6000";
+        wzPlan = { ...wzPlan, path: 3 };
+        wzRenderResult(wzPlan);
+        const section = document.querySelector(".wz-assumptions");
+        const toggle = section.querySelector("#wzQuickToggle");
+        toggle.click();
+        const panel = section.querySelector("#wzQuickPanel");
+        const targetNumber = section.querySelector('[data-wzq-number="target"]');
+        const targetRange = section.querySelector('[data-wzq-range="target"]');
+        const submit = section.querySelector("#wzQuickSubmit");
+        const opened = !panel.hidden
+            && toggle.getAttribute("aria-expanded") === "true"
+            && document.activeElement === section.querySelector('[data-wzq-number="savings"]')
+            && submit.disabled;
+        targetRange.value = "5000";
+        targetRange.dispatchEvent(new window.Event("input", { bubbles: true }));
+        const synced = targetNumber.value === "5000" && !submit.disabled;
+        targetNumber.value = "300";
+        targetNumber.dispatchEvent(new window.Event("input", { bubbles: true }));
+        panel.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+        const errorText = section.querySelector('[data-wzq-error="target"]').textContent;
+        const canonicalTarget = document.getElementById("wzTarget").value;
+        const collected = wzCollectFormState();
+        const noQuickFields = !collected.some((f) => String(f.id || "").startsWith("wzQuick"));
+        section.querySelector("#wzQuickCancel").click();
+        const closed = panel.hidden
+            && toggle.getAttribute("aria-expanded") === "false"
+            && document.activeElement === toggle;
+        document.querySelector('input[name="wzPath"][value="1"]').checked = true;
+        return opened && synced && errorText.includes("co najmniej 500")
+            && canonicalTarget === "6000" && noQuickFields && closed;
+    });
+    check("założenia: ręczny podział przeżywa szybkie przeliczenie", () => {
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path1.checked = true;
+        const manualMode = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
+        const autoMode = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
+        manualMode.checked = true;
+        wzAllocationMode = "manual";
+        wzSuggested = { pool_monthly: 2000, allocations: { broker: 100 } };
+        wzManualAllocations = { broker: 100 };
+        document.getElementById("wzSavings").value = "2000";
+        document.getElementById("wzRe").value = "55";
+        const body = wzQuickBody({ savings: 3000, age: 55 });
+        const bodyOk = body.path === 1
+            && body.answers.savings === 3000
+            && body.answers.allocations?.broker === 100;
+        wzQuickCommitted = { savings: 2000, age: 55 };
+        wzQuickApplyCanonical({ savings: 3000, age: 55 });
+        const preserved = Boolean(wzSuggested)
+            && wzSuggested.pool_monthly === 3000
+            && document.getElementById("wzSavings").value === "3000";
+        document.getElementById("wzSavings").value = "2000";
+        document.getElementById("wzRe").value = "55";
+        wzSuggested = null;
+        wzManualAllocations = null;
+        wzAllocationMode = "auto";
+        autoMode.checked = true;
+        wzSyncModeUI();
+        return bodyOk && preserved;
+    });
     check("test krachu: plan z krachem dociągany w tle, wybór w trakcie pokazuje loader", () => {
         const basePlan = wzPlan;
         const scenario = { label: "Realne", feasible: true, payout_monthly: 5000, peak_wealth: 1, crash_test: null };

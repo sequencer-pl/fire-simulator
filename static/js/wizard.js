@@ -421,6 +421,7 @@ function wzCollectFormState() {
     const fields = [];
     document.querySelectorAll(".wizard input, .wizard select, .wizard textarea").forEach((el) => {
         if (el.closest(".wz-cap-row")) return;
+        if (el.closest("[data-wzq-root]")) return;
         if (el.type === "radio") {
             if (el.checked && el.name) {
                 fields.push({ kind: "radio", name: el.name, value: el.value });

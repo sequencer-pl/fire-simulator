@@ -713,3 +713,63 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     );
     expect(tooltipTransform).toBe("none");
 });
+
+test("quick edit recalculates the plan from assumptions and keeps the chosen scenario", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.locator('label:has(input[name="wzPath"][value="3"])').click();
+    for (let step = 1; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
+
+    const section = page.locator("#wzAssumptions");
+    await expect(section).toBeVisible();
+    await expect(section.locator(".wz-assumptions-title")).toHaveText("Założenia");
+    const chips = section.locator(".wz-assumption-chips li");
+    await expect(chips).toHaveCount(2);
+    await expect(section.locator(".wz-assumption-chips")).toContainText("Teraz odkładasz");
+    await expect(section.locator(".wz-assumption-chips")).toContainText("Na FIRE potrzebujesz");
+    await expect(page.locator("#wzQuickPanel")).toBeHidden();
+
+    await page.locator('#wzScenariosBox [data-scenario="conservative"]').click();
+    await expect(page.locator('#wzScenariosBox [data-scenario="conservative"]'))
+        .toHaveAttribute("aria-pressed", "true");
+    const heroBefore = await page.locator("#wzHeroAnswer").innerText();
+
+    await page.locator("#wzQuickToggle").click();
+    await expect(page.locator("#wzQuickPanel")).toBeVisible();
+    const submit = page.locator("#wzQuickSubmit");
+    await expect(submit).toBeDisabled();
+    await page.locator("#wzQuickField-target").fill("300");
+    await submit.click();
+    await expect(page.locator("#wzQuickErr-target")).toContainText("co najmniej 500");
+    await expect(submit).toBeEnabled();
+
+    await page.locator("#wzQuickField-target").fill("5000");
+    await expect(page.locator("#wzQuickRange-target")).toHaveValue("5000");
+    const responsePromise = page.waitForResponse((response) => {
+        if (!response.url().endsWith("/api/wizard/plan")) return false;
+        const body = JSON.parse(response.request().postData() || "{}");
+        return !body.answers?.crash_at_fire;
+    });
+    await submit.click();
+    const response = await responsePromise;
+    expect(response.status()).toBe(200);
+    const payload = JSON.parse(response.request().postData() || "{}");
+    expect(payload.path).toBe(3);
+    expect(payload.target_monthly).toBe(5000);
+    expect(payload.answers.savings).toBe(2000);
+    expect(payload.answers.retire_early_age).toBeNull();
+
+    await expect(page.locator("#wzQuickPanel")).toBeHidden({ timeout: 60_000 });
+    await expect(page.locator("#wzAssumptionChips")).toContainText("5000");
+    await expect(page.locator('#wzScenariosBox [data-scenario="conservative"]'))
+        .toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#wzHeroAnswer")).not.toHaveText(heroBefore);
+    await expect(page.locator("#wzQuickToggle")).toBeFocused();
+    await expect(page.locator("#wzTarget")).toHaveValue("5000");
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fire.wizardState") || "{}"));
+    expect((saved.fields || []).some((field) => field.id === "wzTarget" && field.value === "5000")).toBe(true);
+    expect((saved.fields || []).some((field) => String(field.id || "").startsWith("wzQuick"))).toBe(false);
+    await expectNoHorizontalOverflow(page);
+});

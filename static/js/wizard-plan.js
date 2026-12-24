@@ -203,6 +203,7 @@ function wzRenderResult(base) {
     wzEl("wzResultError")?.classList.add("hidden");
     const root = wzMountResults();
     if (!root) return;
+    if (typeof wzAssumptionsEnsure === "function") wzAssumptionsEnsure(root);
     const data = wzResultView(base);
     // Krach wybrany, a wariant jeszcze się liczy: zamiast wyniku bez krachu
     // pokazujemy loader, żeby liczby nie udawały wariantu z krachem.

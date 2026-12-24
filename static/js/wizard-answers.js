@@ -415,6 +415,78 @@ function wzValidationError(message, fieldId = null) {
     return false;
 }
 
+// Reguły pojedynczych założeń współdzielone przez walidację kroków i panel
+// „Zmień założenia” na wyniku. Zwracają null albo { message, fieldId }.
+function wzSavingsError(value) {
+    if (wzCurrentPath() === 2) return null;
+    if (!Number.isFinite(Number(value))) {
+        return { message: "Podaj kwotę miesięcznych oszczędności.", fieldId: "wzSavings" };
+    }
+    if (value < 0) {
+        return { message: "Kwota oszczędności nie może być ujemna.", fieldId: "wzSavings" };
+    }
+    return null;
+}
+
+function wzTargetError(value) {
+    if (wzCurrentPath() === 1) return null;
+    if (!Number.isFinite(Number(value))) {
+        return { message: "Podaj docelowy budżet na życie.", fieldId: "wzTarget" };
+    }
+    if (value < WZ_MIN_TARGET_MONTHLY) {
+        return {
+            message: `Cel budżetu musi wynosić co najmniej ${WZ_MIN_TARGET_MONTHLY} zł/mies.`,
+            fieldId: "wzTarget",
+        };
+    }
+    return null;
+}
+
+function wzFireAgeError(value) {
+    if (wzCurrentPath() === 3) return null;
+    if (!Number.isFinite(Number(value))) {
+        return { message: "Podaj wiek FIRE.", fieldId: "wzRe" };
+    }
+    const re = Math.round(Number(value));
+    const age = wzInt("wzAge", 40);
+    if (re <= age) {
+        return {
+            message: `Wiek FIRE musi być większy niż obecny wiek (${age}).`,
+            fieldId: "wzRe",
+        };
+    }
+    const retirement = wzInt("wzRetirement", 65);
+    if (retirement < re) {
+        return {
+            message: "Wiek emerytury ZUS nie może być wcześniejszy niż wiek pełnego FIRE. Zwiększ wiek emerytury albo obniż wiek FIRE.",
+            fieldId: "wzRetirement",
+        };
+    }
+    const planEnd = wzInt("wzPlanEnd", 85);
+    if (planEnd <= re) {
+        return {
+            message: "Horyzont planu musi być późniejszy niż wiek FIRE.",
+            fieldId: "wzPlanEnd",
+        };
+    }
+    return null;
+}
+
+function wzSemiAgeError(upper, path = wzCurrentPath()) {
+    const style = wzRadio("wzFireStyle", "full");
+    if (style !== "coast" && style !== "barista") return null;
+    const semiAge = wzInt("wzSemiAge", 48);
+    if (semiAge >= upper) {
+        return {
+            message: path === 3
+                ? "Wiek przejścia na część etatu musi być wcześniejszy niż wiek emerytury ZUS."
+                : "Wiek przejścia na część etatu musi być wcześniejszy niż wiek pełnego FIRE.",
+            fieldId: "wzSemiAge",
+        };
+    }
+    return null;
+}
+
 function wzValidateStep(stepId) {
     const age = wzInt("wzAge", 40);
     const path = wzCurrentPath();
@@ -437,8 +509,9 @@ function wzValidateStep(stepId) {
     }
 
     if (stepId === "oszczednosci") {
-        if (path !== 2 && wzNum("wzSavings", 0) < 0) {
-            return wzValidationError("Kwota oszczędności nie może być ujemna.", "wzSavings");
+        const savingsError = wzSavingsError(wzNum("wzSavings", 0));
+        if (savingsError) {
+            return wzValidationError(savingsError.message, savingsError.fieldId);
         }
         if (wzRadio("wzHasObligations", "no") === "yes") {
             const rows = [...document.querySelectorAll(
@@ -486,11 +559,9 @@ function wzValidateStep(stepId) {
     }
 
     if (stepId === "sabbatical") {
-        if (path !== 1 && wzNum("wzTarget", 0) < WZ_MIN_TARGET_MONTHLY) {
-            return wzValidationError(
-                `Cel budżetu musi wynosić co najmniej ${WZ_MIN_TARGET_MONTHLY} zł/mies.`,
-                "wzTarget"
-            );
+        const targetError = wzTargetError(wzNum("wzTarget", 0));
+        if (targetError) {
+            return wzValidationError(targetError.message, targetError.fieldId);
         }
 
         const retirement = wzInt("wzRetirement", 65);
@@ -503,25 +574,8 @@ function wzValidateStep(stepId) {
         }
 
         if (path !== 3) {
-            const re = wzInt("wzRe", 55);
-            if (re <= age) {
-                return wzValidationError(
-                    `Wiek FIRE musi być większy niż obecny wiek (${age}).`,
-                    "wzRe"
-                );
-            }
-            if (retirement < re) {
-                return wzValidationError(
-                    "Wiek emerytury ZUS nie może być wcześniejszy niż wiek pełnego FIRE. Zwiększ wiek emerytury albo obniż wiek FIRE.",
-                    "wzRetirement"
-                );
-            }
-            if (planEnd <= re) {
-                return wzValidationError(
-                    "Horyzont planu musi być późniejszy niż wiek FIRE.",
-                    "wzPlanEnd"
-                );
-            }
+            const ageError = wzFireAgeError(wzInt("wzRe", 55));
+            if (ageError) return wzValidationError(ageError.message, ageError.fieldId);
         }
 
         const style = wzRadio("wzFireStyle", "full");
@@ -534,14 +588,8 @@ function wzValidateStep(stepId) {
                 );
             }
             const semiUpper = path === 3 ? retirement : wzInt("wzRe", 55);
-            if (semiAge >= semiUpper) {
-                return wzValidationError(
-                    path === 3
-                        ? "Wiek przejścia na część etatu musi być wcześniejszy niż wiek emerytury ZUS."
-                        : "Wiek przejścia na część etatu musi być wcześniejszy niż wiek pełnego FIRE.",
-                    "wzSemiAge"
-                );
-            }
+            const semiError = wzSemiAgeError(semiUpper, path);
+            if (semiError) return wzValidationError(semiError.message, semiError.fieldId);
             if (wzNum("wzSemiNet", 0) <= 0) {
                 return wzValidationError(
                     "Podaj miesięczne zarobki netto na części etatu.",

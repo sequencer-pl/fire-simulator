@@ -101,6 +101,7 @@ function wzShowStep(stepId, focus = false) {
     if (id !== "wynik") {
         window.ResultsCharts?.hideTips?.();
         window.ResultsPlanTime?.hideTips?.();
+        if (typeof wzAssumptionsLeaveResult === "function") wzAssumptionsLeaveResult();
     }
 
     const index = order.indexOf(id);

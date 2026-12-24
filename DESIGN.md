@@ -182,6 +182,11 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   zgodny ze znaczeniem koloru, a wykres w nim to `role="img"` z opisem.
   Rysujemy tylko gotowe wartości z API; kafel bez danych znika.
   Asystent pokazuje nad kaflami chip wybranego wariantu.
+- **Założenia na wyniku Asystenta.** Mini hero pod odpowiedzią: tytuł, krótki
+  opis, chipy założeń i `Zmień założenia`. Panel z suwakami i `Przelicz plan`
+  rozwija się w miejscu; zmiana przelicza cały plan, a wybrany scenariusz i
+  krach zostają. Pól panelu nie zapisujemy w stanie kreatora — wynikają z
+  odpowiedzi.
 - **Pierwszy krok Asystenta.** Jednorazowy inline `.banner-info` „Jak
   korzystać z Asystenta” (trzy krótkie punkty i przycisk „Rozumiem”) stoi
   między podtytułem a wyborem celu, dopóki użytkownik go nie zamknie. Nie ma
