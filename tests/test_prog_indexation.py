@@ -103,6 +103,12 @@ def test_bear_scenario_reproduces_expected_market_assumptions():
     assert bear.accounts["bonds"].default_roi == pytest.approx(0.005)
     assert bear.accounts["deposit"].default_roi == pytest.approx(-0.005)
     assert bear.accounts["ppk"].default_roi == pytest.approx(0.0)
+    assert bear.accounts["oipe"].default_roi == pytest.approx(
+        bear.wrapper_vehicles["fund"].default_roi
+    )
+    assert bull.accounts["oipe"].default_roi == pytest.approx(
+        bull.wrapper_vehicles["fund"].default_roi
+    )
     assert bear.wrapper_vehicles["broker"].default_roi == pytest.approx(-0.005)
     assert bear.wrapper_vehicles["fund"].default_roi == pytest.approx(-0.005)
 

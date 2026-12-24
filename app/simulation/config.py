@@ -164,7 +164,8 @@ def default_account_rules() -> dict[str, AccountRules]:
             early_tax_rate=0.19,
             early_tax_basis="gains",
             risk_class="wrapper",
-            default_roi=0.03,
+            # Fund-only PEPP in the wrapper layer; default ROI follows fund.
+            default_roi=0.02,
         ),
         "oki_inw": AccountRules(
             tax_model="assets",
@@ -406,7 +407,7 @@ def default_scenarios() -> ScenarioConfig:
                 "broker": -0.035,
                 "ike": -0.035,
                 "ikze": -0.035,
-                "oipe": -0.035,
+                "oipe": -0.025,
                 "ppk": -0.025,
                 "ppe": -0.025,
                 "oki_inw": -0.025,
@@ -428,7 +429,7 @@ def default_scenarios() -> ScenarioConfig:
                 "broker": 0.030,
                 "ike": 0.030,
                 "ikze": 0.030,
-                "oipe": 0.030,
+                "oipe": 0.025,
                 "ppk": 0.025,
                 "ppe": 0.025,
                 "oki_inw": 0.030,

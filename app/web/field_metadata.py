@@ -60,7 +60,8 @@ ACCOUNT_INFO = {
     "oipe": {
         "description": (
             "Ogólnoeuropejski produkt emerytalny o zasadach jak IKE, z osobnym "
-            "limitem wpłat.\n\n"
+            "limitem wpłat. To produkt zarządzany, więc domyślny zwrot liczymy "
+            "jak dla inwestycji funduszowych.\n\n"
             "Po {cfg:accounts.oipe.min_withdrawal_age}. roku życia wypłacasz bez "
             "podatku od zysku."
         ),

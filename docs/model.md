@@ -377,8 +377,9 @@ symulacje przez scenariusze. Ulga IKZE obniża podatek w roku wpłaty.
 
 IKE/IKZE/OIPE to opakowanie podatkowe; **rodzaj inwestycji** w środku
 (maklerskie, funduszowe, oszczędnościowe) ustala ROI i klasę ryzyka. OIPE jest
-domyślnie tylko funduszowe. Profile ryzyka ograniczają **nowe wpłaty**, nie
-istniejący portfel.
+domyślnie tylko funduszowe: to zarządzany produkt PEPP, a nie rachunek
+maklerski, więc domyślne ROI i zmiany scenariuszowe idą dla niego jak dla
+funduszy. Profile ryzyka ograniczają **nowe wpłaty**, nie istniejący portfel.
 
 Tryb „Asystent dobierze” działa na każdej ścieżce: podział nowych wpłat
 wynika z profilu ryzyka. Przy pustych `allocations` `plan()` liczy podział sugestią

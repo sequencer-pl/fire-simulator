@@ -353,7 +353,11 @@ def test_roi_precedence_explicit_over_vehicle_over_default():
 def test_oipe_only_fund_by_default_but_configurable():
     cfg = default_config()
     assert cfg.wrapper_vehicle_options["oipe"] == ["fund"]
+    assert cfg.accounts["oipe"].default_roi == pytest.approx(
+        cfg.wrapper_vehicles["fund"].default_roi
+    )
     a = answers(risk_profile="balanced", allocations={}, capital={})
+    assert _roi(a, "oipe", cfg) == pytest.approx(cfg.accounts["oipe"].default_roi)
     alloc, vehicles = suggest_allocation_plan(a, cfg, 60_000)
     assert vehicles["oipe"] == "fund"
 

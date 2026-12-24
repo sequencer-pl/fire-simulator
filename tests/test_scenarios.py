@@ -47,6 +47,24 @@ def test_bear_shifts_account_roi_by_vehicle_and_config():
     assert data.stages[0].accounts["broker"].roi == 0.04
 
 
+def test_bear_shifts_oipe_without_vehicle_like_fund():
+    data = SimulationInput(
+        stages=[
+            accumulation_stage(
+                {"oipe": acc(starting_balance=100_000, roi=0.02, annual_contribution=10_000)},
+                start=40,
+                end=55,
+            )
+        ],
+        max_age=54,
+    )
+    bear = scenario_input(data, "conservative")
+    mod = data.config.scenarios.bear
+    oipe = bear.stages[0].accounts["oipe"]
+    assert oipe.roi == pytest.approx(0.02 + mod.wrapper_roi_deltas["fund"])
+    assert oipe.roi == pytest.approx(bear.config.accounts["oipe"].default_roi)
+
+
 def test_per_plan_inflation_override_shifts_too():
     data = _plan(inflation=0.03)
     bull = scenario_input(data, "optimistic")
