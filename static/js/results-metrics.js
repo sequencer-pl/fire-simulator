@@ -392,8 +392,9 @@
         return starts.length ? Math.min(...starts) : null;
     }
 
-    // Zobowiązania czasowe: kwota szczytowa i zwięzła lista pozycji.
-    function obligationsTile(input) {
+    // Zobowiązania czasowe na osi całego planu: szczyt miesięcznie i paski
+    // każdego zobowiązania w kontekście wieku od startu do końca horyzontu.
+    function obligationsTile(input, summary = null) {
         const obligations = (input?.obligations || [])
             .map((item) => ({
                 name: item.name || "Zobowiązanie",
@@ -404,24 +405,47 @@
             }))
             .filter((item) => item.monthly > 0.01 && item.end > item.start);
         if (!obligations.length) return "";
-        const startAge = Math.min(...obligations.map((item) => item.start));
-        const endAge = Math.max(...obligations.map((item) => item.end));
+        const obligationStart = Math.min(...obligations.map((item) => item.start));
+        const obligationEnd = Math.max(...obligations.map((item) => item.end));
+        const summaryStart = num(summary?.start_age);
+        const summaryEnd = num(summary?.end_age);
+        const startAge = Math.min(
+            Number.isFinite(summaryStart) ? summaryStart : obligationStart,
+            obligationStart
+        );
+        const endAge = Math.max(
+            Number.isFinite(summaryEnd) ? summaryEnd : obligationEnd,
+            obligationEnd
+        );
+        const span = Math.max(1, endAge - startAge);
         let peak = 0;
-        for (let age = startAge; age < endAge; age += 1) {
+        for (let age = obligationStart; age < obligationEnd; age += 1) {
             const active = obligations.reduce(
                 (sum, item) => sum + (item.start <= age && age < item.end ? item.monthly : 0),
                 0
             );
             peak = Math.max(peak, active);
         }
-        const rows = obligations.map((item) => `<li class="ig-oblig-item">
-                <i class="ig-oblig-dot" aria-hidden="true"></i>
-                <span class="ig-oblig-text">
+        const rows = obligations.map((item) => {
+            const left = ((item.start - startAge) / span) * 100;
+            const width = Math.max(1.5, ((item.end - item.start) / span) * 100);
+            return `<div class="ig-oblig-row">
+                <div class="ig-oblig-meta">
                     <span class="ig-oblig-name">${esc(item.name)}</span>
-                    <span class="ig-oblig-range">od ${esc(String(item.start))} do ${esc(String(item.end))} r.ż.</span>
-                </span>
-                <strong class="ig-oblig-amount">${esc(money(item.monthly))}/mies.</strong>
-            </li>`).join("");
+                    <span class="ig-oblig-amount">${esc(money(item.monthly))}/mies. · od ${esc(String(item.start))} do ${esc(String(item.end))} r.ż.</span>
+                </div>
+                <div class="ig-oblig-track" aria-hidden="true">
+                    <span class="ig-oblig-bar" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>
+                </div>
+            </div>`;
+        }).join("");
+        const midAge = Math.round(startAge + span / 2);
+        const axis = [startAge, midAge, endAge]
+            .map((age) => `<span>${esc(String(age))} lat</span>`)
+            .join("");
+        const aria = `Zobowiązania w planie od ${startAge} do ${endAge} r.ż.: ${
+            obligations.map((item) => `${item.name} od ${item.start} do ${item.end} r.ż.`).join("; ")
+        }`;
         const fireAge = fireAgeFor(input);
         const details = obligations.map((item) => {
             const afterFire = Number.isFinite(fireAge) && item.end >= fireAge;
@@ -439,12 +463,17 @@
             icon: "calendar",
             label: "Zobowiązania",
             tip: tipText,
-            body: `<div class="ig-oblig-summary">
-                    <div class="ig-sub">szczyt miesięcznie</div>
-                    ${bigHtml(amount(peak), " zł/mies.")}
-                    <div class="ig-sub">do ${esc(String(endAge))} r.ż.</div>
-                </div>
-                <ul class="ig-oblig-list">${rows}</ul>`,
+            body: `<div class="ig-oblig-wrap">
+                    <div class="ig-oblig-summary">
+                        <div class="ig-sub">szczyt miesięcznie</div>
+                        ${bigHtml(amount(peak), " zł/mies.")}
+                        <div class="ig-sub">do ${esc(String(obligationEnd))} r.ż.</div>
+                    </div>
+                    <div class="ig-oblig-timeline" role="img" aria-label="${esc(aria)}">
+                        ${rows}
+                        <div class="ig-spark-axis" aria-hidden="true">${axis}</div>
+                    </div>
+                </div>`,
         });
     }
 
@@ -459,7 +488,7 @@
             wealthTile(summary, projection),
             taxTile(summary, projection),
             earlyIkzeTile(projection),
-            obligationsTile(plan?.input),
+            obligationsTile(plan?.input, summary),
         ].filter(Boolean);
         return `<div class="ig-grid">${tiles.join("")}</div>`;
     }

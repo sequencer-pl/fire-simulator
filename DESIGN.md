@@ -178,16 +178,18 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   (`ResultsMetrics.infographicHtml`, `.ig-grid`): kafle budżetu (słupki
   wypłat rok po roku), wpłat i wypłat (mnożnik portfela), źródeł wypłat,
   majątku (krzywa ze szczytem), podatków, wcześniejszego zwrotu IKZE
-  (przepływ z IKZE na konta docelowe z kwotą netto i podatkiem) i zobowiązań
-  (kwota szczytowa i zwięzła lista pozycji z zakresami wieku). Odpowiedzi na
-  pytanie ścieżki nie powtarzamy — jest w nagłówku wyniku. Każdy kafel ma
-  akcent `--ig-accent` zgodny ze znaczeniem koloru, a wykres w nim to
-  `role="img"` z opisem.
+  (przepływ z IKZE na konta docelowe z kwotą netto i podatkiem, pełna
+  szerokość) i zobowiązań (kwota szczytowa i paski na osi całego planu, pełna
+  szerokość). Odpowiedzi na pytanie ścieżki nie powtarzamy — jest w nagłówku
+  wyniku. Każdy kafel ma akcent `--ig-accent` zgodny ze znaczeniem koloru,
+  a wykres w nim to `role="img"` z opisem.
   Rysujemy tylko gotowe wartości z API; kafel bez danych znika.
-  Asystent pokazuje nad kaflami chip wybranego wariantu.
+  Asystent pokazuje nad kaflami chip wybranego wariantu. Gdy brak źródła
+  wypłat lub podatków, pozostałe stałe kafle dopełniają wiersz.
 - **Założenia na wyniku Asystenta.** Mini hero pod odpowiedzią w tej samej
   karcie co hero: ta sama rama, wcięcie i typografia; tytuł, krótki opis,
-  chipy założeń i wyraźny przycisk `Zmień założenia` obok chipów. Panel
+  chipy założeń i wyraźny przycisk `Zmień założenia` obok chipów. Na mobile
+  chipy układają się obok siebie, gdy się mieszczą, inaczej pod spodem. Panel
   z suwakami i `Przelicz plan` rozwija się w miejscu; zmiana przelicza cały
   plan, a wybrany scenariusz i krach zostają. Pól panelu nie zapisujemy
   w stanie kreatora — wynikają z odpowiedzi.

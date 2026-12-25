@@ -737,7 +737,8 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
             return {
                 left: Math.round(rect.left),
                 width: Math.round(rect.width),
-                padding: style.padding,
+                paddingLeft: style.paddingLeft,
+                paddingRight: style.paddingRight,
                 borderColor: style.borderColor,
                 borderRadius: style.borderRadius,
             };
@@ -750,7 +751,8 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
         };
     });
     expect(frames.assumptionsCard).toEqual(frames.heroCard);
-    expect(frames.assumptions.padding).toBe(frames.hero.padding);
+    expect(frames.assumptions.paddingLeft).toBe(frames.hero.paddingLeft);
+    expect(frames.assumptions.paddingRight).toBe(frames.hero.paddingRight);
     expect(frames.assumptions.borderColor).toBe(frames.hero.borderColor);
     expect(frames.assumptions.borderRadius).toBe(frames.hero.borderRadius);
     const chips = section.locator(".wz-assumption-chips li");
@@ -809,5 +811,19 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("fire.wizardState") || "{}"));
     expect((saved.fields || []).some((field) => field.id === "wzTarget" && field.value === "5000")).toBe(true);
     expect((saved.fields || []).some((field) => String(field.id || "").startsWith("wzQuick"))).toBe(false);
+    await expectNoHorizontalOverflow(page);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(150);
+    const mobileChips = await page.evaluate(() => {
+        const items = [...document.querySelectorAll("#wzAssumptionChips li")];
+        if (items.length !== 2) return null;
+        const [a, b] = items.map((el) => el.getBoundingClientRect());
+        return {
+            sameRow: Math.abs(a.top - b.top) < 2,
+            sideBySide: b.left >= a.right - 1,
+        };
+    });
+    expect(mobileChips).toEqual({ sameRow: true, sideBySide: true });
     await expectNoHorizontalOverflow(page);
 });

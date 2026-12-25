@@ -3195,8 +3195,8 @@
     position: relative;
     overflow: hidden;
     display: grid;
-    gap: var(--sp-3);
-    padding: var(--sp-6) var(--sp-6) var(--sp-6) calc(var(--sp-6) + 3px);
+    gap: var(--sp-2);
+    padding: var(--sp-4) var(--sp-6) var(--sp-4) calc(var(--sp-6) + 3px);
     border: 1px solid var(--primary-line);
     border-radius: var(--r-md);
     background:
@@ -3222,7 +3222,7 @@
 
 .wz-assumptions-copy {
     display: grid;
-    gap: var(--sp-2);
+    gap: var(--sp-1);
     min-width: 0;
 }
 
@@ -3237,7 +3237,7 @@
     margin: 0;
     color: var(--text-2);
     font-size: var(--fs-md);
-    max-width: 62ch;
+    max-width: 80ch;
 }
 
 .wz-assumptions-meta {
@@ -3256,20 +3256,20 @@
 .wz-assumptions-badge {
     display: grid;
     place-items: center;
-    width: 112px;
-    height: 112px;
+    width: 64px;
+    height: 64px;
     border-radius: var(--r-pill);
     background:
         radial-gradient(circle, var(--surface-2) 58%, transparent 59%),
         conic-gradient(from 210deg, var(--primary), var(--stage-real), var(--primary));
     color: var(--text);
-    box-shadow: 0 0 40px var(--glow-real);
+    box-shadow: 0 0 24px var(--glow-real);
     flex-shrink: 0;
 }
 
 .wz-assumptions-badge .icon {
-    width: 44px;
-    height: 44px;
+    width: 26px;
+    height: 26px;
 }
 
 .wz-assumption-chips {
@@ -3438,12 +3438,28 @@
 
 @media (max-width: 640px) {
     .wz-assumptions {
-        padding: var(--sp-5) var(--sp-4) var(--sp-5) calc(var(--sp-4) + 3px);
+        padding: var(--sp-4) var(--sp-4) var(--sp-4) calc(var(--sp-4) + 3px);
     }
     .wz-assumptions-head { grid-template-columns: minmax(0, 1fr); }
     .wz-assumptions-badge { display: none; }
-    .wz-assumption-chips li { flex: 1 1 100%; }
-    .wz-assumptions-actions { flex: 1 1 100%; }
+    .wz-assumptions-meta {
+        display: grid;
+        gap: var(--sp-2);
+    }
+    .wz-assumption-chips {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: var(--sp-2);
+    }
+    .wz-assumption-chips li {
+        flex: initial;
+        min-width: 0;
+        gap: var(--sp-1);
+        padding: var(--sp-2);
+    }
+    .wz-assumption-chips li > span:last-child { min-width: 0; }
+    .wz-assumption-chips strong { white-space: nowrap; }
+    .wz-assumptions-actions { width: 100%; }
     .wz-assumptions-actions .wz-quick-toggle { flex: 1 1 auto; }
     .wz-quick-panel.card-inset { padding: var(--sp-3); }
     .wz-quick-field {

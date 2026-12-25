@@ -414,10 +414,21 @@
 
 .ig-tile.is-budget,
 .ig-tile.is-balance,
-.ig-tile.is-wealth,
-.ig-tile.is-obligations { grid-column: span 2; }
+.ig-tile.is-wealth { grid-column: span 2; }
 
-.ig-tile.is-early-ikze { grid-column: 1 / -1; }
+.ig-tile.is-early-ikze,
+.ig-tile.is-obligations { grid-column: 1 / -1; }
+
+/* Stałe kafle wypełniają wiersz także wtedy, gdy brak źródła wypłat lub podatków. */
+@media (min-width: 641px) {
+    .ig-grid:not(:has(.ig-tile.is-sources)) .ig-tile.is-tax { grid-column: span 2; }
+    .ig-grid:not(:has(.ig-tile.is-tax)):has(.ig-tile.is-sources) .ig-tile.is-sources {
+        grid-column: span 2;
+    }
+    .ig-grid:not(:has(.ig-tile.is-sources)):not(:has(.ig-tile.is-tax)) .ig-tile.is-wealth {
+        grid-column: 1 / -1;
+    }
+}
 
 .ig-tile.is-budget { --accent: var(--stage-real); }
 .ig-tile.is-balance { --accent: var(--stage-accum); }
@@ -841,59 +852,70 @@
     min-width: 0;
 }
 
-/* Zobowiązania: szczyt miesięcznie i zwięzła lista pozycji. */
+/* Zobowiązania: podsumowanie i paski na osi całego planu. */
+.ig-oblig-wrap {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.8fr) minmax(0, 2.4fr);
+    align-items: center;
+    gap: var(--sp-4);
+}
+
 .ig-oblig-summary {
     display: grid;
     gap: var(--sp-1);
 }
 
-.ig-oblig-list {
+.ig-oblig-timeline {
     display: grid;
     gap: var(--sp-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.ig-oblig-item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--sp-2);
-}
-
-.ig-oblig-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: var(--r-pill);
-    background: var(--accent);
-}
-
-.ig-oblig-text {
-    display: grid;
-    gap: 1px;
     min-width: 0;
+}
+
+.ig-oblig-row {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+}
+
+.ig-oblig-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-1) var(--sp-3);
+    font-size: var(--fs-xs);
 }
 
 .ig-oblig-name {
     color: var(--text);
-    font-size: var(--fs-sm);
     font-weight: 650;
-    line-height: 1.25;
-}
-
-.ig-oblig-range {
-    color: var(--text-3);
-    font-size: var(--fs-xs);
-    line-height: 1.25;
 }
 
 .ig-oblig-amount {
-    color: var(--text);
-    font-size: var(--fs-sm);
-    font-weight: 700;
+    color: var(--text-3);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+}
+
+.ig-oblig-track {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--surface-2) 65%, var(--bg));
+}
+
+.ig-oblig-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border: 1px solid color-mix(in srgb, var(--text-3) 55%, var(--border));
+    border-radius: var(--r-pill);
+    background: repeating-linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--text-3) 42%, transparent) 0 5px,
+        color-mix(in srgb, var(--text-3) 18%, transparent) 5px 10px
+    );
 }
 
 @keyframes ig-grow {
@@ -938,4 +960,5 @@
     .ig-transfer-line { width: auto; }
     .ig-transfer-line::before { display: none; }
     .ig-transfer-line .icon { transform: rotate(90deg); }
+    .ig-oblig-wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
 }
