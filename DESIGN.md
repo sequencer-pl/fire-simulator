@@ -44,15 +44,15 @@ promieni.
 
 | Grupa | Token | Wartość | Użycie |
 | --- | --- | --- | --- |
-| Tło | `--bg` | `#0f1117` | strona |
-| | `--surface` | `#171a24` | karta, pasek akcji, topbar |
-| | `--surface-2` | `#1f2331` | kontrolki, insety, wiersze |
-| | `--surface-hover` | `#262b3b` | hover kontrolek i wierszy |
-| Krawędź | `--border` | `#2a2f40` | obramowania |
-| | `--border-strong` | `#3a4156` | hover, fokus bez koloru |
-| Tekst | `--text` | `#e7e9f0` | treść |
-| | `--text-2` | `#a3a8bb` | tekst pomocniczy |
-| | `--text-3` | `#8b93ab` | etykiety, podpisy, ikony nieaktywne |
+| Tło | `--bg` | `#08090b` | strona |
+| | `--surface` | `#151823` | karta, pasek akcji, topbar |
+| | `--surface-2` | `#1f2433` | kontrolki, insety, wiersze |
+| | `--surface-hover` | `#2c3142` | hover kontrolek i wierszy |
+| Krawędź | `--border` | `#3f4557` | obramowania |
+| | `--border-strong` | `#5b6275` | hover, fokus bez koloru |
+| Tekst | `--text` | `#f1f2f7` | treść |
+| | `--text-2` | `#bbbeca` | tekst pomocniczy |
+| | `--text-3` | `#a0a4b2` | etykiety, podpisy, ikony nieaktywne |
 | Interakcja | `--primary` | `#7b6cf0` | zaznaczenie, fokus, akcenty |
 | | `--primary-btn` | `#6f60e5` | tło akcji głównej (≥ 4,5:1 z `--on-primary`) |
 | | `--primary-btn-hover` | `#6253d8` | hover akcji głównej |

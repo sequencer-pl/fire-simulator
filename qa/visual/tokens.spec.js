@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 
 // Jedno źródło prawdy dla tokenów tła (DESIGN.md §1.3): strona = --bg,
 // karta = --surface, wkład na karcie / kontrolka = --surface-2.
-const SURFACE = "rgb(23, 26, 36)"; // #171a24
-const SURFACE_2 = "rgb(31, 35, 49)"; // #1f2331
+const SURFACE = "rgb(21, 24, 35)"; // #151823
+const SURFACE_2 = "rgb(31, 36, 51)"; // #1f2433
 
 // Niektóre selektory renderują się dopiero ze stanem symulacji — czytamy computed
 // style z probe-elementu zastrzykniętego do DOM (styl dotyczy klasy globalnej).
@@ -96,5 +96,41 @@ test("kontrast tekstu na akcji głównej ≥ 4,5:1", async ({ request }) => {
     for (const name of ["primary-btn", "primary-btn-hover"]) {
         const ratio = contrast(token("on-primary"), token(name));
         expect(ratio, `--on-primary na --${name} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+});
+
+// Hierarchia tła i krawędzi: kolejne poziomy muszą być rozróżnialne, a ramki
+// kontrolek widoczne na wypełnieniu (nie tylko przez różnicę odcienia).
+test("poziomy tła mają czytelne skoki jasności", async ({ request }) => {
+    const css = await (await request.get("/static/css/tokens.css")).text();
+    const token = (name) => {
+        const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+        expect(match, `brak tokenu --${name}`).not.toBeNull();
+        return match[1];
+    };
+    const lightness = (hex) => {
+        const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+        const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return y > 0.008856 ? 116 * y ** (1 / 3) - 16 : 903.3 * y;
+    };
+    const levels = ["bg", "surface", "surface-2", "surface-hover"];
+    for (let i = 1; i < levels.length; i += 1) {
+        const step = lightness(token(levels[i])) - lightness(token(levels[i - 1]));
+        expect(step, `--${levels[i]} względem --${levels[i - 1]} = ${step.toFixed(1)} L*`).toBeGreaterThanOrEqual(5);
+    }
+});
+
+test("krawędzie kontrolek są widoczne na tle", async ({ request }) => {
+    const css = await (await request.get("/static/css/tokens.css")).text();
+    const token = (name) => {
+        const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+        expect(match, `brak tokenu --${name}`).not.toBeNull();
+        return match[1];
+    };
+    const bg = token("surface-2");
+    for (const [name, min] of [["border", 1.5], ["border-strong", 2.3]]) {
+        const ratio = contrast(token(name), bg);
+        expect(ratio, `--${name} na --surface-2 = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(min);
     }
 });

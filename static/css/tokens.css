@@ -15,19 +15,19 @@
     color-scheme: dark;
 
     /* --- Tła (trzy poziomy) --- */
-    --bg: #0f1117;
-    --surface: #171a24;
-    --surface-2: #1f2331;
-    --surface-hover: #262b3b;
+    --bg: #08090b;
+    --surface: #151823;
+    --surface-2: #1f2433;
+    --surface-hover: #2c3142;
 
     /* --- Krawędzie --- */
-    --border: #2a2f40;
-    --border-strong: #3a4156;
+    --border: #3f4557;
+    --border-strong: #5b6275;
 
     /* --- Tekst --- */
-    --text: #e7e9f0;
-    --text-2: #a3a8bb;
-    --text-3: #8b93ab;
+    --text: #f1f2f7;
+    --text-2: #bbbeca;
+    --text-3: #a0a4b2;
 
     /* --- Interakcja (jeden kolor) --- */
     --primary: #7b6cf0;
