@@ -232,7 +232,7 @@
         },
         avgMonthly: {
             label: "Średni budżet na życie",
-            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań.\n\nTo **średni** budżet w planie: portfel, ZUS i praca na część etatu minus zobowiązania.",
+            tip: "Kwota, którą możesz wydać co miesiąc po opłaceniu zobowiązań — z portfela, ZUS i pracy, nie tylko z portfela.\n\nTo **średni** budżet w planie: portfel, ZUS i praca na część etatu minus zobowiązania. Jak zmienia się wypłata po końcu zobowiązania, zobaczysz w tabeli „Rok po roku”.",
             kind: "money",
             suffix: "/mies.",
         },

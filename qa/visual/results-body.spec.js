@@ -34,6 +34,7 @@ test("Asystent pokazuje wspólne Etapy i tabelę rok po roku", async ({ page }) 
     await expect(postHorizon).toHaveCount(1);
     await expect(postHorizon.locator(".col-age")).toHaveText("96+");
     await expect(postHorizon.locator(".col-stage")).toContainText("Tylko ZUS");
+    await expect(postHorizon.locator("td").first()).toHaveCSS("position", "static");
     const headers = page.locator("#wzYearTable thead th");
     await expect(headers.nth(2)).toHaveText("Wypłata mies.");
     await expect(headers.nth(3)).toHaveText("Majątek");

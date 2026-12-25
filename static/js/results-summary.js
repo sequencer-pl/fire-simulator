@@ -14,10 +14,6 @@
         return window.ResultsModel.fmtPct(value);
     }
 
-    function label(account) {
-        return window.accountDisplayLabel?.(account) || account;
-    }
-
     function tip(text) {
         return typeof window.tipHtml === "function" ? window.tipHtml(text) : "";
     }
@@ -155,126 +151,9 @@
         return text;
     }
 
-    function ikzeFacts(projection, options = {}) {
-        const facts = [];
-        if (!projection) return facts;
-
-        const earlyTotal = Number(projection.early_return_total) || 0;
-        if (earlyTotal > 0.5) {
-            const entries = Object.entries(projection.early_return_allocations || {})
-                .filter(([, amount]) => amount > 0.5);
-            const parts = entries.map(([account, amount]) => `${label(account)}: ${money(amount)}`);
-            const targets = entries.map(([account]) => label(account));
-            const tax = Number(projection.early_return_tax_total) || 0;
-            const targetLabel = targets.length ? targets.join(" + ") : "wybrane konto";
-            const tipText = `Podatek jednorazowy: ${money(tax)}. Na rękę ${money(earlyTotal)}${
-                parts.length ? `, przeniesione na: ${parts.join(", ")}` : ""
-            }.`;
-            facts.push(
-                `<span class="chip wz-fact">Wcześniejszy zwrot IKZE: ${money(earlyTotal)} → ${esc(targetLabel)}${tip(tipText)}</span>`
-            );
-        }
-
-        const refundTotal = Number(projection.ikze_refund_total) || 0;
-        if (refundTotal > 0 && options.refund !== false) {
-            const entries = Object.entries(projection.ikze_refund_allocations || {})
-                .filter(([, amount]) => amount > 0.5);
-            const parts = entries.map(([account, amount]) => `${label(account)}: ${money(amount)}`);
-            const targets = entries.map(([account]) => label(account));
-            const allocated = entries.reduce((sum, [, amount]) => sum + amount, 0);
-            let tipText = parts.length
-                ? `Zainwestowano: ${parts.join(", ")}.`
-                : "Zwrot nie trafia na żadne konto — tylko obniża podatek.";
-            if (parts.length) tipText += " Zwrot wraca co roku i powiększa kapitał.";
-            const unallocated = refundTotal - allocated;
-            if (parts.length && unallocated > 0.5) {
-                tipText += ` Pozostałe ${money(unallocated)} tylko obniża podatek.`;
-            }
-            const targetSuffix = targets.length === 1 ? ` → ${esc(targets[0])}` : "";
-            facts.push(
-                `<span class="chip wz-fact">Zwrot podatku z IKZE: ${money(refundTotal)}${targetSuffix}${tip(tipText)}</span>`
-            );
-        }
-        return facts;
-    }
-
-    function obligationsFor(input) {
-        return input?.obligations || [];
-    }
-
-    function fireAgeFor(input) {
-        const starts = (input?.stages || [])
-            .filter((stage) => stage.stage_type === "withdrawal"
-                && Object.keys(stage.accounts || {}).some((key) => {
-                    const base = window.baseAccountKey ? window.baseAccountKey(key) : key;
-                    return base !== "zus" && base !== "zus:ofe";
-                }))
-            .map((stage) => Number(stage.start_age))
-            .filter(Number.isFinite);
-        return starts.length ? Math.min(...starts) : null;
-    }
-
-    function obligationFacts(input) {
-        const obligations = obligationsFor(input);
-        if (!obligations.length) return [];
-        const total = obligations.reduce((sum, item) => sum + (Number(item.monthly) || 0), 0);
-        const startAges = obligations.map((item) => Number(item.start_age)).filter(Number.isFinite);
-        const endAges = obligations.map((item) => Number(item.end_age)).filter(Number.isFinite);
-        const firstAge = startAges.length ? Math.min(...startAges) : 0;
-        const lastAge = endAges.length ? Math.max(...endAges) : firstAge;
-        let peak = 0;
-        for (let age = firstAge; age <= lastAge; age += 1) {
-            const active = obligations.reduce(
-                (sum, item) => sum
-                    + ((Number(item.start_age) <= age && age < Number(item.end_age))
-                        ? (Number(item.monthly) || 0)
-                        : 0),
-                0
-            );
-            peak = Math.max(peak, active);
-        }
-        peak = peak || total;
-        const fireAge = fireAgeFor(input);
-        const details = obligations.map((item) => {
-            const from = Number(item.start_age) || 0;
-            const to = Number(item.end_age) || 0;
-            const afterFire = Number.isFinite(fireAge) && to >= fireAge;
-            const redirect = afterFire
-                ? "po zakończeniu wypłata wraca do budżetu"
-                : item.redirect_to_savings === false
-                    ? "po zakończeniu zostaje w budżecie"
-                    : "po zakończeniu na oszczędności";
-            return `- ${item.name || "Zobowiązanie"}: ${money(item.monthly)}/mies. od ${from} do ${to} r.ż., ${redirect}.`;
-        }).join("\n");
-        const endLabel = endAges.length ? ` do ${Math.max(...endAges)} r.ż.` : "";
-        return [
-            `<span class="chip wz-fact">Zobowiązania: do ${money(peak)}/mies.${endLabel}${tip(`Zobowiązania to koszt ponad budżet na życie. Asystent dolicza je do wypłaty w latach ich trwania; w Symulatorze budżet to kwota, która zostaje po ich opłaceniu.\n\n${details}`)}</span>`
-        ];
-    }
-
-    function budgetFact(input, summary) {
-        const obligations = obligationsFor(input);
-        if (!obligations.length) return "";
-        const avgRaw = summary?.avg_monthly;
-        const minRaw = summary?.min_monthly;
-        const avg = avgRaw == null ? null : Number(avgRaw);
-        const min = minRaw == null ? null : Number(minRaw);
-        if (!Number.isFinite(avg)) return "";
-        const label = Number.isFinite(min)
-            ? `min. ${money(min)}/mies.`
-            : `średnio ${money(avg)}/mies.`;
-        const detail = Number.isFinite(min)
-            ? ` Minimalny budżet: ${money(min)}/mies., średni: ${money(avg)}/mies.`
-            : ` Średni budżet: ${money(avg)}/mies.`;
-        return `<span class="chip wz-fact">Budżet na życie: ${label}${tip(`Budżet na życie to kwota do wydania po opłaceniu zobowiązań — z portfela, ZUS i pracy, nie tylko z portfela.\n\n${detail.trim()}\n\nJak zmienia się wypłata po końcu zobowiązania, zobaczysz w tabeli „Rok po roku”.`)}</span>`;
-    }
-
     function factsForSimulator(input, projection, summary) {
-        const obligationChips = obligationFacts(input);
-        // Szczyt majątku, efektywność podatkowa i ulga IKZE są w kluczowych liczbach.
-        const facts = ikzeFacts(projection, { refund: false }).concat(obligationChips);
-        const budget = budgetFact(input, summary);
-        if (budget) facts.push(budget);
+        // Budżet, wcześniejszy zwrot IKZE i zobowiązania są w kluczowych liczbach.
+        const facts = [];
         const finalGross = Number(summary?.final_wealth);
         const finalNet = Number(summary?.final_wealth_net);
         if (Number.isFinite(finalGross) && finalGross > 0.5
@@ -308,9 +187,6 @@
 
     window.ResultsSummary = {
         factsForSimulator,
-        obligationFacts,
-        budgetFact,
-        ikzeFacts,
         policyText,
         render,
         renderHero,

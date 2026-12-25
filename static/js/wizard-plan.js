@@ -230,7 +230,7 @@ function wzRenderResult(base) {
     window.ResultsSummary.render(root, {
         hero: wzHeroData(data),
         warnings,
-        facts: wzFactsFor(active.projection, data, active.input, summary),
+        facts: [],
         why: wzPlanWhyHtml(data),
     });
     wzRenderNumbers(data);
@@ -670,15 +670,6 @@ function wzSetCrashMode(on) {
     if (on && !wzCrashPlan) wzCrashError = "";
     wzRenderResult(wzPlan);
     wzSavePlanCache();
-}
-
-function wzFactsFor(projection, plan = null, input = null, summary = null) {
-    const facts = [];
-    const budget = window.ResultsSummary.budgetFact(input, summary);
-    if (budget) facts.push(budget);
-    return facts
-        .concat(window.ResultsSummary.ikzeFacts(projection, { refund: false }))
-        .concat(window.ResultsSummary.obligationFacts(input));
 }
 
 function wzSimulationFileName(name) {

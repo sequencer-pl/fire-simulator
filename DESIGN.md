@@ -177,16 +177,19 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - **Kluczowe liczby.** Asystent i Symulator pokazują tę samą infografikę
   (`ResultsMetrics.infographicHtml`, `.ig-grid`): kafle budżetu (słupki
   wypłat rok po roku), wpłat i wypłat (mnożnik portfela), źródeł wypłat,
-  majątku (krzywa ze szczytem) i podatków. Odpowiedzi na pytanie ścieżki nie
-  powtarzamy — jest w nagłówku wyniku. Każdy kafel ma akcent `--ig-accent`
-  zgodny ze znaczeniem koloru, a wykres w nim to `role="img"` z opisem.
+  majątku (krzywa ze szczytem), podatków, wcześniejszego zwrotu IKZE
+  (kwota netto, cel i podatek) i zobowiązań (kwota szczytowa i paski na
+  wspólnej osi wieku). Odpowiedzi na pytanie ścieżki nie powtarzamy — jest
+  w nagłówku wyniku. Każdy kafel ma akcent `--ig-accent` zgodny ze znaczeniem
+  koloru, a wykres w nim to `role="img"` z opisem.
   Rysujemy tylko gotowe wartości z API; kafel bez danych znika.
   Asystent pokazuje nad kaflami chip wybranego wariantu.
-- **Założenia na wyniku Asystenta.** Mini hero pod odpowiedzią: tytuł, krótki
-  opis, chipy założeń i `Zmień założenia`. Panel z suwakami i `Przelicz plan`
-  rozwija się w miejscu; zmiana przelicza cały plan, a wybrany scenariusz i
-  krach zostają. Pól panelu nie zapisujemy w stanie kreatora — wynikają z
-  odpowiedzi.
+- **Założenia na wyniku Asystenta.** Mini hero pod odpowiedzią w tej samej
+  karcie co hero: ta sama rama, wcięcie i typografia; tytuł, krótki opis,
+  chipy założeń i wyraźny przycisk `Zmień założenia`. Panel z suwakami
+  i `Przelicz plan` rozwija się w miejscu; zmiana przelicza cały plan,
+  a wybrany scenariusz i krach zostają. Pól panelu nie zapisujemy w stanie
+  kreatora — wynikają z odpowiedzi.
 - **Pierwszy krok Asystenta.** Jednorazowy inline `.banner-info` „Jak
   korzystać z Asystenta” (trzy krótkie punkty i przycisk „Rozumiem”) stoi
   między podtytułem a wyborem celu, dopóki użytkownik go nie zamknie. Nie ma
@@ -238,7 +241,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   wspólnej osi wieku → rok po roku. Różne horyzonty zawsze sygnalizuje baner:
   sumy z całego planu nie są wtedy porównywalne.
 - **Tabele i Gantt.** Sticky etykiety, własny scroll poziomy, czytelne nagłówki;
-  na mobile tabela może zamienić się w karty wierszy.
+  na mobile tabela może zamienić się w karty wierszy. Wiersz „Tylko ZUS (po
+  horyzoncie)” w „Rok po roku” jest zwykłym ostatnim wierszem — bez
+  przypięcia na dole tabeli.
 
 ## 6. Dostępność
 

@@ -42,8 +42,8 @@ test("Symulator: zobowiązanie czasowe zmniejsza budżet i tworzy etap akumulacj
     await page.locator("#simulateBtn").click();
     await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
 
-    await expect(page.locator("#wzFacts")).toContainText("Zobowiązania");
-    await expect(page.locator("#wzFacts")).toContainText("Alimenty");
+    await expect(page.locator("#wzMetrics .ig-tile.is-obligations")).toContainText("Zobowiązania");
+    await expect(page.locator("#wzMetrics .ig-tile.is-obligations")).toContainText("Alimenty");
     await expect(page.locator("#wzStageSummary .stage-line")).toHaveCount(5);
     await expect(page.locator("#wzMetrics .ig-tile.is-budget .ig-col")).not.toHaveCount(0);
 });
@@ -240,9 +240,10 @@ test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", as
     }
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzHeroAnswer")).toContainText("po zobowiązaniach");
-    await expect(page.locator("#wzFacts")).toContainText("Zobowiązania");
-    await expect(page.locator("#wzFacts")).toContainText("Alimenty");
-    await expect(page.locator("#wzFacts")).toContainText("Budżet na życie");
+    await expect(page.locator("#wzMetrics .ig-tile.is-obligations")).toContainText("Zobowiązania");
+    await expect(page.locator("#wzMetrics .ig-tile.is-obligations")).toContainText("Alimenty");
+    await expect(page.locator("#wzMetrics .ig-tile.is-budget")).toContainText("Średni budżet na życie");
+    await expect(page.locator("#wzFacts")).toBeHidden();
     await expect(page.locator("#wzYearTable thead")).toContainText("Budżet na życie");
     await expect(page.locator("#wzObligationsCosts")).toBeVisible();
     await expect(page.locator("#wzObligationsCosts")).toContainText("Zobowiązania");

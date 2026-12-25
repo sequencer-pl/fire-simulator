@@ -718,13 +718,15 @@ const harness = `
         wzPlan = { ...wzPlan, path: 3 };
         wzRenderResult(wzPlan);
         const root = document.querySelector("[data-results-root]");
-        const section = root.querySelector(".wz-assumptions");
+        const card = root.querySelector('[data-results-section="assumptions"]');
+        const section = card?.querySelector(".wz-assumptions");
         const hero = root.querySelector('[data-results-section="hero"]');
         const metrics = root.querySelector('[data-results-section="metrics"]');
-        const chips = [...section.querySelectorAll(".wz-assumption-chips li")]
-            .map((el) => el.textContent);
-        const ok = hero.nextElementSibling === section
-            && section.nextElementSibling === metrics
+        const chips = section ? [...section.querySelectorAll(".wz-assumption-chips li")]
+            .map((el) => el.textContent) : [];
+        const ok = card?.classList.contains("wz-result-card")
+            && hero.nextElementSibling === card
+            && card.nextElementSibling === metrics
             && section.getAttribute("aria-labelledby") === "wzAssumptionsTitle"
             && chips.length === 2
             && chips.some((text) => text.includes("Teraz odkładasz") && text.includes("2000"))
@@ -879,12 +881,37 @@ const harness = `
             && withZus === "z portfela i ZUS"
             && barista === "z portfela, ZUS i pracy na część etatu";
     });
-    check("fakty: brak metryki budżetu nie pokazuje 0 zł", () => {
-        const html = ResultsSummary.budgetFact(
-            { obligations: [{ monthly: 100, start_age: 40, end_age: 50 }] },
-            { avg_monthly: null, min_monthly: null }
-        );
-        return html === "";
+    check("kluczowe liczby: zobowiązania na osi wieku i wcześniejszy zwrot IKZE", () => {
+        const host = document.createElement("div");
+        host.innerHTML = ResultsMetrics.infographicHtml({
+            input: {
+                obligations: [
+                    { name: "Alimenty", monthly: 1200, start_age: 40, end_age: 50, redirect_to_savings: true },
+                    { name: "Kredyt", monthly: 300, start_age: 40, end_age: 55, redirect_to_savings: false },
+                ],
+                stages: [
+                    { stage_type: "withdrawal", start_age: 48, end_age: 100, accounts: { broker: {} } },
+                ],
+            },
+            projection: {
+                early_return_total: 11304,
+                early_return_tax_total: 1000,
+                early_return_age: 45,
+                early_return_allocations: { ike: 11304 },
+            },
+            summary: {},
+        });
+        const obligations = host.querySelector(".ig-tile.is-obligations");
+        const early = host.querySelector(".ig-tile.is-early-ikze");
+        const earlyText = (early?.textContent || "").replace(/\\s/g, "");
+        return Boolean(obligations && early)
+            && obligations.textContent.includes("1500")
+            && obligations.textContent.includes("Alimenty")
+            && obligations.textContent.includes("Kredyt")
+            && obligations.querySelectorAll(".ig-oblig-row").length === 2
+            && parseFloat(obligations.querySelector(".ig-oblig-bar")?.style.left || "") === 0
+            && earlyText.includes("11304")
+            && earlyText.includes("IKE");
     });
     check("rok po roku: wiersz po horyzoncie pokazuje sam ZUS", () => {
         const row = ResultsTable.postHorizonFor(

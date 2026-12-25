@@ -12,6 +12,7 @@
     const num = (value) => window.ResultsModel.asNumber(value);
     const money = (value) => window.ResultsModel.fmtMoney(value);
     const compact = (value) => `${window.ResultsModel.fmtMoneyCompact(value)} zł`;
+    const accountLabel = (account) => window.accountDisplayLabel?.(account) || account;
     // Duża liczba: miliony z dwoma miejscami, żeby „1 mln” nie zjadał różnic.
     function bigMoney(value) {
         const number = num(value);
@@ -305,7 +306,136 @@
         });
     }
 
-    // `plan`: { summary, projection } wybranego wariantu.
+    // Wcześniejszy zwrot całego salda IKZE (przed wiekiem uprawniającym)
+    // na wybrane konta — jednorazowy podatek i cel przeniesienia.
+    function earlyIkzeTile(projection) {
+        const total = num(projection?.early_return_total) || 0;
+        if (!(total > 0.5)) return "";
+        const entries = Object.entries(projection.early_return_allocations || {})
+            .filter(([, value]) => (num(value) || 0) > 0.5);
+        const targets = entries.map(([account]) => accountLabel(account));
+        const targetLabel = targets.length ? targets.join(" + ") : "wybrane konto";
+        const tax = num(projection.early_return_tax_total) || 0;
+        const age = num(projection.early_return_age);
+        const taxRow = tax > 0.5
+            ? `<li><i class="ig-key is-tax"></i><span>Podatek jednorazowy</span><strong>${esc(money(tax))}</strong></li>`
+            : "";
+        const allocationRows = entries.map(([account, value]) => `<li>
+                <i class="ig-key is-out"></i>
+                <span>${esc(accountLabel(account))}</span>
+                <strong>${esc(money(value))}</strong>
+            </li>`).join("");
+        const ageNote = age != null ? ` · w wieku ${esc(String(age))} lat` : "";
+        const tipText = "Wcześniejszy zwrot IKZE to wypłata całego salda IKZE przed "
+            + "{cfg:accounts.ikze.min_withdrawal_age}. rokiem życia. Płacisz wtedy jednorazowy PIT według skali — razem z emeryturą ZUS za ten rok."
+            + `\n\nNa rękę: ${money(total)}.`
+            + (tax > 0.5 ? ` Podatek jednorazowy: ${money(tax)}.` : "")
+            + (entries.length
+                ? ` Przeniesione na: ${entries.map(([account, value]) => `${accountLabel(account)}: ${money(value)}`).join(", ")}.`
+                : "");
+        return tileHtml({
+            kind: "early-ikze",
+            icon: "ikze",
+            label: "Wcześniejszy zwrot IKZE",
+            tip: tipText,
+            body: `<div class="ig-split">
+                    <div class="ig-early">
+                        <div class="ig-sub">na rękę</div>
+                        ${bigHtml(amount(total), " zł")}
+                        <div class="ig-sub">→ ${esc(targetLabel)}${ageNote}</div>
+                    </div>
+                    <ul class="ig-list">${taxRow}${allocationRows}</ul>
+                </div>`,
+        });
+    }
+
+    function fireAgeFor(input) {
+        const starts = (input?.stages || [])
+            .filter((stage) => stage.stage_type === "withdrawal"
+                && Object.keys(stage.accounts || {}).some((key) => {
+                    const base = window.baseAccountKey ? window.baseAccountKey(key) : key;
+                    return base !== "zus" && base !== "zus:ofe";
+                }))
+            .map((stage) => Number(stage.start_age))
+            .filter(Number.isFinite);
+        return starts.length ? Math.min(...starts) : null;
+    }
+
+    // Zobowiązania czasowe na wspólnej osi wieku: kwota szczytowa, zakres
+    // i paski każdego zobowiązania.
+    function obligationsTile(input) {
+        const obligations = (input?.obligations || [])
+            .map((item) => ({
+                name: item.name || "Zobowiązanie",
+                monthly: num(item.monthly) || 0,
+                start: num(item.start_age) ?? 0,
+                end: num(item.end_age) ?? 0,
+                redirectToSavings: item.redirect_to_savings !== false,
+            }))
+            .filter((item) => item.monthly > 0.01 && item.end > item.start);
+        if (!obligations.length) return "";
+        const startAge = Math.min(...obligations.map((item) => item.start));
+        const endAge = Math.max(...obligations.map((item) => item.end));
+        const span = endAge - startAge;
+        let peak = 0;
+        for (let age = startAge; age < endAge; age += 1) {
+            const active = obligations.reduce(
+                (sum, item) => sum + (item.start <= age && age < item.end ? item.monthly : 0),
+                0
+            );
+            peak = Math.max(peak, active);
+        }
+        const rows = obligations.map((item) => {
+            const left = ((item.start - startAge) / span) * 100;
+            const width = Math.max(2, ((item.end - item.start) / span) * 100);
+            return `<div class="ig-oblig-row">
+                <div class="ig-oblig-meta">
+                    <span class="ig-oblig-name">${esc(item.name)}</span>
+                    <span class="ig-oblig-amount">${esc(money(item.monthly))}/mies. · ${esc(String(item.start))}–${esc(String(item.end))} r.ż.</span>
+                </div>
+                <div class="ig-oblig-track">
+                    <span class="ig-oblig-bar" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>
+                </div>
+            </div>`;
+        }).join("");
+        const aria = `Zobowiązania: ${obligations.map(
+            (item) => `${item.name} od ${item.start} do ${item.end} r.ż.`
+        ).join("; ")}`;
+        const fireAge = fireAgeFor(input);
+        const details = obligations.map((item) => {
+            const afterFire = Number.isFinite(fireAge) && item.end >= fireAge;
+            const redirect = afterFire
+                ? "po zakończeniu wypłata wraca do budżetu"
+                : item.redirectToSavings
+                    ? "po zakończeniu na oszczędności"
+                    : "po zakończeniu zostaje w budżecie";
+            return `- ${item.name}: ${money(item.monthly)}/mies. od ${item.start} do ${item.end} r.ż., ${redirect}.`;
+        }).join("\n");
+        const tipText = "Zobowiązania to koszt ponad budżet na życie. Asystent dolicza je do wypłaty w latach ich trwania; w Symulatorze budżet to kwota, która zostaje po ich opłaceniu."
+            + `\n\n${details}`;
+        return tileHtml({
+            kind: "obligations",
+            icon: "calendar",
+            label: "Zobowiązania",
+            tip: tipText,
+            body: `<div class="ig-oblig-wrap">
+                    <div class="ig-oblig-summary">
+                        <div class="ig-sub">szczyt miesięcznie</div>
+                        ${bigHtml(amount(peak), " zł/mies.")}
+                        <div class="ig-sub">do ${esc(String(endAge))} r.ż.</div>
+                    </div>
+                    <div class="ig-oblig-timeline" role="img" aria-label="${esc(aria)}">
+                        ${rows}
+                        <div class="ig-spark-axis" aria-hidden="true">
+                            <span>${esc(String(startAge))} lat</span>
+                            <span>${esc(String(endAge))} lat</span>
+                        </div>
+                    </div>
+                </div>`,
+        });
+    }
+
+    // `plan`: { input, summary, projection } wybranego wariantu.
     function infographicHtml(plan) {
         const summary = plan?.summary || {};
         const projection = plan?.projection || null;
@@ -315,6 +445,8 @@
             sourcesTile(summary),
             wealthTile(summary, projection),
             taxTile(summary, projection),
+            earlyIkzeTile(projection),
+            obligationsTile(plan?.input),
         ].filter(Boolean);
         return `<div class="ig-grid">${tiles.join("")}</div>`;
     }

@@ -725,6 +725,34 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
     const section = page.locator("#wzAssumptions");
     await expect(section).toBeVisible();
     await expect(section.locator(".wz-assumptions-title")).toHaveText("Założenia");
+    const assumptionsCard = page.locator('[data-results-section="assumptions"]');
+    await expect(assumptionsCard).toHaveClass(/wz-result-card/);
+    const heroCard = page.locator('[data-results-section="hero"]');
+    await expect(heroCard).toHaveClass(/wz-result-card/);
+    await expect(page.locator("#wzQuickToggle")).toHaveClass(/btn-secondary/);
+    const frames = await page.evaluate(() => {
+        const read = (selector) => {
+            const rect = document.querySelector(selector).getBoundingClientRect();
+            const style = getComputedStyle(document.querySelector(selector));
+            return {
+                left: Math.round(rect.left),
+                width: Math.round(rect.width),
+                padding: style.padding,
+                borderColor: style.borderColor,
+                borderRadius: style.borderRadius,
+            };
+        };
+        return {
+            heroCard: read('[data-results-section="hero"]'),
+            assumptionsCard: read('[data-results-section="assumptions"]'),
+            hero: read("#wzHeroAnswer"),
+            assumptions: read("#wzAssumptions"),
+        };
+    });
+    expect(frames.assumptionsCard).toEqual(frames.heroCard);
+    expect(frames.assumptions.padding).toBe(frames.hero.padding);
+    expect(frames.assumptions.borderColor).toBe(frames.hero.borderColor);
+    expect(frames.assumptions.borderRadius).toBe(frames.hero.borderRadius);
     const chips = section.locator(".wz-assumption-chips li");
     await expect(chips).toHaveCount(2);
     await expect(section.locator(".wz-assumption-chips")).toContainText("Teraz odkładasz");

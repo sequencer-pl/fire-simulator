@@ -3196,10 +3196,13 @@
     overflow: hidden;
     display: grid;
     gap: var(--sp-3);
-    padding: var(--sp-4) var(--sp-4) var(--sp-4) calc(var(--sp-4) + 3px);
-    border: 1px solid var(--border);
+    padding: var(--sp-6) var(--sp-6) var(--sp-6) calc(var(--sp-6) + 3px);
+    border: 1px solid var(--primary-line);
     border-radius: var(--r-md);
-    background: var(--grad-hero), var(--surface-2);
+    background:
+        radial-gradient(60% 120% at 100% 50%, var(--glow-real), transparent 70%),
+        radial-gradient(50% 90% at 0% 0%, var(--glow-primary), transparent 70%),
+        var(--surface-2);
 }
 
 .wz-assumptions::before {
@@ -3219,7 +3222,7 @@
 
 .wz-assumptions-copy {
     display: grid;
-    gap: var(--sp-1);
+    gap: var(--sp-2);
     min-width: 0;
 }
 
@@ -3228,22 +3231,20 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-1) var(--sp-3);
+    gap: var(--sp-2) var(--sp-3);
 }
 
 .wz-assumptions-title {
     margin: 0;
     color: var(--text-2);
-    font-size: var(--fs-xs);
-    font-weight: 650;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--fs-md);
+    font-weight: 600;
 }
 
 .wz-assumptions-desc {
     margin: 0;
     color: var(--text-2);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-md);
     max-width: 62ch;
 }
 
@@ -3257,20 +3258,20 @@
 .wz-assumptions-badge {
     display: grid;
     place-items: center;
-    width: 64px;
-    height: 64px;
+    width: 112px;
+    height: 112px;
     border-radius: var(--r-pill);
     background:
         radial-gradient(circle, var(--surface-2) 58%, transparent 59%),
         conic-gradient(from 210deg, var(--primary), var(--stage-real), var(--primary));
     color: var(--text);
-    box-shadow: 0 0 24px var(--glow-real);
+    box-shadow: 0 0 40px var(--glow-real);
     flex-shrink: 0;
 }
 
 .wz-assumptions-badge .icon {
-    width: 26px;
-    height: 26px;
+    width: 44px;
+    height: 44px;
 }
 
 .wz-assumption-chips {
@@ -3288,6 +3289,7 @@
 .wz-quick-toggle-icon {
     display: inline-flex;
     align-items: center;
+    color: var(--primary-text);
 }
 
 .wz-quick-toggle-icon .icon {
@@ -3438,7 +3440,7 @@
 
 @media (max-width: 640px) {
     .wz-assumptions {
-        padding: var(--sp-4) var(--sp-3) var(--sp-4) calc(var(--sp-3) + 3px);
+        padding: var(--sp-5) var(--sp-4) var(--sp-5) calc(var(--sp-4) + 3px);
     }
     .wz-assumptions-head { grid-template-columns: minmax(0, 1fr); }
     .wz-assumptions-badge { display: none; }

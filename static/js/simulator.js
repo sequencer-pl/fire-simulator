@@ -269,7 +269,12 @@ function renderResults(data, variant = {}) {
     // i po pokazaniu sekcji jest rozciągany do rzeczywistej szerokości.
     showResults();
     const summary = data.summary;
-    const planView = { result: data, summary, projection: data.projection || null };
+    const planView = {
+        result: data,
+        input: lastInput,
+        summary,
+        projection: data.projection || null,
+    };
 
     window.ResultsSummary.render(root, {
         hero: simulatorHero(data, summary, variant),

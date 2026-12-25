@@ -81,7 +81,7 @@ function wzQuickSectionHtml() {
                 <div class="wz-assumptions-title-row">
                     <h3 class="wz-assumptions-title" id="wzAssumptionsTitle">Założenia</h3>
                     <div class="wz-assumptions-actions">
-                        <button type="button" class="btn btn-ghost btn-sm wz-quick-toggle"
+                        <button type="button" class="btn btn-secondary wz-quick-toggle"
                             id="wzQuickToggle" aria-expanded="false" aria-controls="wzQuickPanel">
                             <span class="wz-quick-toggle-icon" id="wzQuickToggleIcon" aria-hidden="true"></span>
                             <span id="wzQuickToggleLabel">Zmień założenia</span>
@@ -119,18 +119,21 @@ function wzQuickSetToggle(open, section = wzQuickRoot) {
 }
 
 function wzQuickCreateSection() {
-    const section = document.createElement("section");
+    const card = document.createElement("section");
+    card.className = "wz-result-card";
+    card.dataset.resultsSection = "assumptions";
+    const section = document.createElement("div");
     section.className = "wz-assumptions";
     section.id = "wzAssumptions";
     section.dataset.wzqRoot = "";
-    section.dataset.resultsSection = "assumptions";
     section.setAttribute("aria-labelledby", "wzAssumptionsTitle");
     section.innerHTML = wzQuickSectionHtml();
     const badge = section.querySelector("#wzAssumptionsBadge");
     if (badge) badge.innerHTML = iconSvg("sliders");
     wzQuickSetToggle(false, section);
     wzQuickBind(section);
-    return section;
+    card.appendChild(section);
+    return card;
 }
 
 function wzQuickBind(section) {
@@ -618,8 +621,9 @@ function wzAssumptionsEnsure(root) {
         wzQuickPanelOpen = false;
         wzQuickCommitted = {};
         wzQuickPath = null;
-        section = wzQuickCreateSection();
-        hero.after(section);
+        const card = wzQuickCreateSection();
+        hero.after(card);
+        section = card.querySelector(".wz-assumptions");
         wzQuickRoot = section;
         wzQuickCloseLoader();
     } else {
