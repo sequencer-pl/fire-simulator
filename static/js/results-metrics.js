@@ -306,45 +306,76 @@
         });
     }
 
+    const accountIcon = (account) => {
+        const icon = typeof window.accountIconFor === "function"
+            ? window.accountIconFor(account)
+            : "";
+        return icon || window.iconSvg("cash");
+    };
+
+    const accountAccent = (account) => {
+        const raw = window.baseAccountKey
+            ? window.baseAccountKey(account)
+            : String(account || "other");
+        const key = String(raw || "other").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+        return `--accent: var(--acct-${key}, var(--primary))`;
+    };
+
     // Wcześniejszy zwrot całego salda IKZE (przed wiekiem uprawniającym)
-    // na wybrane konta — jednorazowy podatek i cel przeniesienia.
+    // na wybrane konta — przepływ konto → konto z kwotą netto i podatkiem.
     function earlyIkzeTile(projection) {
         const total = num(projection?.early_return_total) || 0;
         if (!(total > 0.5)) return "";
         const entries = Object.entries(projection.early_return_allocations || {})
             .filter(([, value]) => (num(value) || 0) > 0.5);
-        const targets = entries.map(([account]) => accountLabel(account));
-        const targetLabel = targets.length ? targets.join(" + ") : "wybrane konto";
         const tax = num(projection.early_return_tax_total) || 0;
         const age = num(projection.early_return_age);
-        const taxRow = tax > 0.5
-            ? `<li><i class="ig-key is-tax"></i><span>Podatek jednorazowy</span><strong>${esc(money(tax))}</strong></li>`
-            : "";
-        const allocationRows = entries.map(([account, value]) => `<li>
-                <i class="ig-key is-out"></i>
-                <span>${esc(accountLabel(account))}</span>
-                <strong>${esc(money(value))}</strong>
-            </li>`).join("");
-        const ageNote = age != null ? ` · w wieku ${esc(String(age))} lat` : "";
+        const source = `<div class="ig-node" style="${accountAccent("ikze")}">
+                <span class="icon-badge" aria-hidden="true">${window.iconSvg("ikze")}</span>
+                <span class="ig-node-text">
+                    <span class="ig-node-label">IKZE</span>
+                    <span class="ig-node-sub">całe saldo${age != null ? ` · w wieku ${esc(String(age))} lat` : ""}</span>
+                </span>
+            </div>`;
+        const targets = entries.length
+            ? entries.map(([account, value]) => `<div class="ig-node" style="${accountAccent(account)}">
+                    <span class="icon-badge" aria-hidden="true">${accountIcon(account)}</span>
+                    <span class="ig-node-text">
+                        <span class="ig-node-label">${esc(accountLabel(account))}</span>
+                        <strong class="ig-node-amount">${esc(money(value))}</strong>
+                    </span>
+                </div>`).join("")
+            : `<div class="ig-node">
+                    <span class="icon-badge" aria-hidden="true">${window.iconSvg("arrow")}</span>
+                    <span class="ig-node-text"><span class="ig-node-label">wybrane konto</span></span>
+                </div>`;
+        const targetText = entries.length
+            ? entries.map(([account, value]) => `${accountLabel(account)}: ${money(value)}`).join(", ")
+            : "wybrane konto";
+        const aria = `Wcześniejszy zwrot IKZE: ${money(total)} na rękę z IKZE na ${targetText}`
+            + (tax > 0.5 ? `, podatek jednorazowy ${money(tax)}` : "");
         const tipText = "Wcześniejszy zwrot IKZE to wypłata całego salda IKZE przed "
             + "{cfg:accounts.ikze.min_withdrawal_age}. rokiem życia. Płacisz wtedy jednorazowy PIT według skali — razem z emeryturą ZUS za ten rok."
             + `\n\nNa rękę: ${money(total)}.`
             + (tax > 0.5 ? ` Podatek jednorazowy: ${money(tax)}.` : "")
-            + (entries.length
-                ? ` Przeniesione na: ${entries.map(([account, value]) => `${accountLabel(account)}: ${money(value)}`).join(", ")}.`
-                : "");
+            + (entries.length ? ` Przeniesione na: ${entries.map(([account, value]) => `${accountLabel(account)}: ${money(value)}`).join(", ")}.` : "");
+        const taxNote = tax > 0.5
+            ? `<div class="ig-transfer-tax">podatek jednorazowy ${esc(money(tax))}</div>`
+            : "";
         return tileHtml({
             kind: "early-ikze",
             icon: "ikze",
             label: "Wcześniejszy zwrot IKZE",
             tip: tipText,
-            body: `<div class="ig-split">
-                    <div class="ig-early">
-                        <div class="ig-sub">na rękę</div>
-                        ${bigHtml(amount(total), " zł")}
-                        <div class="ig-sub">→ ${esc(targetLabel)}${ageNote}</div>
+            body: `<div class="ig-transfer" role="img" aria-label="${esc(aria)}">
+                    ${source}
+                    <div class="ig-transfer-link" aria-hidden="true">
+                        <div class="ig-transfer-line">${window.iconSvg("arrow")}</div>
+                        <div class="ig-transfer-value">${esc(amount(total))}<span class="ig-unit"> zł</span></div>
+                        <div class="ig-transfer-sub">na rękę</div>
+                        ${taxNote}
                     </div>
-                    <ul class="ig-list">${taxRow}${allocationRows}</ul>
+                    <div class="ig-transfer-targets">${targets}</div>
                 </div>`,
         });
     }
@@ -361,8 +392,7 @@
         return starts.length ? Math.min(...starts) : null;
     }
 
-    // Zobowiązania czasowe na wspólnej osi wieku: kwota szczytowa, zakres
-    // i paski każdego zobowiązania.
+    // Zobowiązania czasowe: kwota szczytowa i zwięzła lista pozycji.
     function obligationsTile(input) {
         const obligations = (input?.obligations || [])
             .map((item) => ({
@@ -376,7 +406,6 @@
         if (!obligations.length) return "";
         const startAge = Math.min(...obligations.map((item) => item.start));
         const endAge = Math.max(...obligations.map((item) => item.end));
-        const span = endAge - startAge;
         let peak = 0;
         for (let age = startAge; age < endAge; age += 1) {
             const active = obligations.reduce(
@@ -385,22 +414,14 @@
             );
             peak = Math.max(peak, active);
         }
-        const rows = obligations.map((item) => {
-            const left = ((item.start - startAge) / span) * 100;
-            const width = Math.max(2, ((item.end - item.start) / span) * 100);
-            return `<div class="ig-oblig-row">
-                <div class="ig-oblig-meta">
+        const rows = obligations.map((item) => `<li class="ig-oblig-item">
+                <i class="ig-oblig-dot" aria-hidden="true"></i>
+                <span class="ig-oblig-text">
                     <span class="ig-oblig-name">${esc(item.name)}</span>
-                    <span class="ig-oblig-amount">${esc(money(item.monthly))}/mies. · ${esc(String(item.start))}–${esc(String(item.end))} r.ż.</span>
-                </div>
-                <div class="ig-oblig-track">
-                    <span class="ig-oblig-bar" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"></span>
-                </div>
-            </div>`;
-        }).join("");
-        const aria = `Zobowiązania: ${obligations.map(
-            (item) => `${item.name} od ${item.start} do ${item.end} r.ż.`
-        ).join("; ")}`;
+                    <span class="ig-oblig-range">od ${esc(String(item.start))} do ${esc(String(item.end))} r.ż.</span>
+                </span>
+                <strong class="ig-oblig-amount">${esc(money(item.monthly))}/mies.</strong>
+            </li>`).join("");
         const fireAge = fireAgeFor(input);
         const details = obligations.map((item) => {
             const afterFire = Number.isFinite(fireAge) && item.end >= fireAge;
@@ -418,20 +439,12 @@
             icon: "calendar",
             label: "Zobowiązania",
             tip: tipText,
-            body: `<div class="ig-oblig-wrap">
-                    <div class="ig-oblig-summary">
-                        <div class="ig-sub">szczyt miesięcznie</div>
-                        ${bigHtml(amount(peak), " zł/mies.")}
-                        <div class="ig-sub">do ${esc(String(endAge))} r.ż.</div>
-                    </div>
-                    <div class="ig-oblig-timeline" role="img" aria-label="${esc(aria)}">
-                        ${rows}
-                        <div class="ig-spark-axis" aria-hidden="true">
-                            <span>${esc(String(startAge))} lat</span>
-                            <span>${esc(String(endAge))} lat</span>
-                        </div>
-                    </div>
-                </div>`,
+            body: `<div class="ig-oblig-summary">
+                    <div class="ig-sub">szczyt miesięcznie</div>
+                    ${bigHtml(amount(peak), " zł/mies.")}
+                    <div class="ig-sub">do ${esc(String(endAge))} r.ż.</div>
+                </div>
+                <ul class="ig-oblig-list">${rows}</ul>`,
         });
     }
 

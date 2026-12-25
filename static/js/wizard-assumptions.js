@@ -78,23 +78,23 @@ function wzQuickSectionHtml() {
     return `
         <div class="wz-assumptions-head">
             <div class="wz-assumptions-copy">
-                <div class="wz-assumptions-title-row">
-                    <h3 class="wz-assumptions-title" id="wzAssumptionsTitle">Założenia</h3>
-                    <div class="wz-assumptions-actions">
-                        <button type="button" class="btn btn-secondary wz-quick-toggle"
-                            id="wzQuickToggle" aria-expanded="false" aria-controls="wzQuickPanel">
-                            <span class="wz-quick-toggle-icon" id="wzQuickToggleIcon" aria-hidden="true"></span>
-                            <span id="wzQuickToggleLabel">Zmień założenia</span>
-                        </button>
-                    </div>
-                </div>
+                <h3 class="wz-assumptions-title" id="wzAssumptionsTitle">Założenia</h3>
                 <p class="wz-assumptions-desc">
                     Na tych liczbach opiera się Twój wynik. Zmień je, a Asystent przeliczy cały plan od nowa.
                 </p>
             </div>
             <span class="wz-assumptions-badge" id="wzAssumptionsBadge" aria-hidden="true"></span>
         </div>
-        <ul class="wz-hero-stats wz-assumption-chips" id="wzAssumptionChips"></ul>
+        <div class="wz-assumptions-meta">
+            <ul class="wz-hero-stats wz-assumption-chips" id="wzAssumptionChips"></ul>
+            <div class="wz-assumptions-actions">
+                <button type="button" class="btn btn-secondary wz-quick-toggle"
+                    id="wzQuickToggle" aria-expanded="false" aria-controls="wzQuickPanel">
+                    <span class="wz-quick-toggle-icon" id="wzQuickToggleIcon" aria-hidden="true"></span>
+                    <span id="wzQuickToggleLabel">Zmień założenia</span>
+                </button>
+            </div>
+        </div>
         <form class="wz-quick-panel card-inset" id="wzQuickPanel" hidden novalidate>
             <div class="wz-quick-fields">
                 <div class="wz-quick-field" data-wzq-slot="0"></div>

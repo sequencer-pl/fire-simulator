@@ -758,6 +758,16 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
     await expect(section.locator(".wz-assumption-chips")).toContainText("Teraz odkładasz");
     await expect(section.locator(".wz-assumption-chips")).toContainText("Na FIRE potrzebujesz");
     await expect(page.locator("#wzQuickPanel")).toBeHidden();
+    const toggleByChips = await page.evaluate(() => {
+        const chip = document.querySelector("#wzAssumptionChips li");
+        const toggle = document.querySelector("#wzQuickToggle");
+        if (!chip || !toggle) return false;
+        const a = chip.getBoundingClientRect();
+        const b = toggle.getBoundingClientRect();
+        return Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) < 8
+            && b.left >= a.right - 1;
+    });
+    expect(toggleByChips).toBe(true);
 
     await page.locator('#wzScenariosBox [data-scenario="conservative"]').click();
     await expect(page.locator('#wzScenariosBox [data-scenario="conservative"]'))

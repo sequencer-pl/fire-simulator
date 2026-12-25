@@ -172,6 +172,19 @@
     background: var(--surface-hover);
 }
 
+/* Sam ZUS po horyzoncie: delikatny akcent ZUS, bez przypinania wiersza. */
+.res-year-table tbody tr.post-horizon {
+    background: color-mix(in srgb, var(--acct-zus) 8%, var(--surface-2));
+}
+
+.res-year-table tbody tr.post-horizon:hover {
+    background: color-mix(in srgb, var(--acct-zus) 13%, var(--surface-2));
+}
+
+.res-year-table tbody tr.post-horizon td:first-child {
+    box-shadow: inset 3px 0 0 var(--acct-zus);
+}
+
 /* Kwota nie łamie się w środku; szeroką tabelę przewija własny wrapper. */
 .res-year-table td:not(.col-stage) { white-space: nowrap; }
 
@@ -401,10 +414,10 @@
 
 .ig-tile.is-budget,
 .ig-tile.is-balance,
-.ig-tile.is-wealth { grid-column: span 2; }
+.ig-tile.is-wealth,
+.ig-tile.is-obligations { grid-column: span 2; }
 
-.ig-tile.is-early-ikze,
-.ig-tile.is-obligations { grid-column: 1 / -1; }
+.ig-tile.is-early-ikze { grid-column: 1 / -1; }
 
 .ig-tile.is-budget { --accent: var(--stage-real); }
 .ig-tile.is-balance { --accent: var(--stage-accum); }
@@ -723,77 +736,164 @@
     font-size: var(--fs-xs);
 }
 
-/* Wcześniejszy zwrot IKZE: kwota netto i cel przeniesienia. */
-.ig-early {
+/* Wcześniejszy zwrot IKZE: przepływ z IKZE na konta docelowe. */
+.ig-transfer {
     display: grid;
-    gap: var(--sp-1);
-    min-width: 180px;
-}
-
-/* Zobowiązania: podsumowanie i paski na wspólnej osi wieku. */
-.ig-oblig-wrap {
-    display: grid;
-    grid-template-columns: minmax(170px, 0.8fr) minmax(0, 2.4fr);
+    grid-template-columns: minmax(150px, 220px) minmax(140px, 1fr) minmax(150px, 240px);
     align-items: center;
     gap: var(--sp-4);
+    min-width: 0;
 }
 
-.ig-oblig-summary {
+.ig-node {
+    --accent: var(--acct-ikze);
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border));
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+
+.ig-node-text {
     display: grid;
-    gap: var(--sp-1);
+    gap: 1px;
+    min-width: 0;
 }
 
-.ig-oblig-timeline {
+.ig-node-label {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.ig-node-sub {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.25;
+}
+
+.ig-node-amount {
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ig-transfer-link {
+    display: grid;
+    justify-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+    text-align: center;
+}
+
+.ig-transfer-line {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    color: var(--acct-ikze);
+}
+
+.ig-transfer-line::before {
+    content: "";
+    flex: 1 1 auto;
+    height: 2px;
+    border-radius: var(--r-pill);
+    background: linear-gradient(90deg, var(--acct-ikze), var(--primary));
+}
+
+.ig-transfer-line .icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+}
+
+.ig-transfer-value {
+    color: var(--text);
+    font-size: var(--fs-xl);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ig-transfer-value .ig-unit { font-size: var(--fs-sm); }
+
+.ig-transfer-sub {
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.ig-transfer-tax {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+}
+
+.ig-transfer-targets {
     display: grid;
     gap: var(--sp-2);
     min-width: 0;
 }
 
-.ig-oblig-row {
+/* Zobowiązania: szczyt miesięcznie i zwięzła lista pozycji. */
+.ig-oblig-summary {
     display: grid;
     gap: var(--sp-1);
-    min-width: 0;
 }
 
-.ig-oblig-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sp-1) var(--sp-3);
-    font-size: var(--fs-xs);
+.ig-oblig-list {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ig-oblig-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.ig-oblig-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+}
+
+.ig-oblig-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
 }
 
 .ig-oblig-name {
     color: var(--text);
+    font-size: var(--fs-sm);
     font-weight: 650;
+    line-height: 1.25;
+}
+
+.ig-oblig-range {
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+    line-height: 1.25;
 }
 
 .ig-oblig-amount {
-    color: var(--text-3);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-}
-
-.ig-oblig-track {
-    position: relative;
-    height: 12px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    background: color-mix(in srgb, var(--surface-2) 65%, var(--bg));
-}
-
-.ig-oblig-bar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    border: 1px solid color-mix(in srgb, var(--text-3) 55%, var(--border));
-    border-radius: var(--r-pill);
-    background: repeating-linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--text-3) 42%, transparent) 0 5px,
-        color-mix(in srgb, var(--text-3) 18%, transparent) 5px 10px
-    );
+    white-space: nowrap;
 }
 
 @keyframes ig-grow {
@@ -834,5 +934,8 @@
     .ig-big { font-size: var(--fs-xl); }
     .ig-bar-row { grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: var(--sp-2); }
     .ig-bar-value { min-width: 0; }
-    .ig-oblig-wrap { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+    .ig-transfer { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+    .ig-transfer-line { width: auto; }
+    .ig-transfer-line::before { display: none; }
+    .ig-transfer-line .icon { transform: rotate(90deg); }
 }

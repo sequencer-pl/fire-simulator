@@ -728,6 +728,8 @@ const harness = `
             && hero.nextElementSibling === card
             && card.nextElementSibling === metrics
             && section.getAttribute("aria-labelledby") === "wzAssumptionsTitle"
+            && Boolean(section.querySelector(".wz-assumptions-meta > .wz-assumptions-actions #wzQuickToggle"))
+            && !section.querySelector(".wz-assumptions-title-row")
             && chips.length === 2
             && chips.some((text) => text.includes("Teraz odkładasz") && text.includes("2000"))
             && chips.some((text) => text.includes("Na FIRE potrzebujesz") && text.includes("6000"))
@@ -908,9 +910,13 @@ const harness = `
             && obligations.textContent.includes("1500")
             && obligations.textContent.includes("Alimenty")
             && obligations.textContent.includes("Kredyt")
-            && obligations.querySelectorAll(".ig-oblig-row").length === 2
-            && parseFloat(obligations.querySelector(".ig-oblig-bar")?.style.left || "") === 0
+            && obligations.textContent.includes("od 40 do 50 r.ż.")
+            && obligations.querySelectorAll(".ig-oblig-item").length === 2
+            && !obligations.querySelector(".ig-oblig-track")
+            && early.querySelector(".ig-transfer")
+            && early.querySelectorAll(".ig-transfer .ig-node").length === 2
             && earlyText.includes("11304")
+            && earlyText.includes("IKZE")
             && earlyText.includes("IKE");
     });
     check("rok po roku: wiersz po horyzoncie pokazuje sam ZUS", () => {
