@@ -19,10 +19,20 @@ test("dymek przykładowego planu mieści się w viewporcie", async ({ page }) =>
     expect(hit).toBe(true);
 });
 
-test("przełącznik scenariusza zmienia budżet przykładu", async ({ page }) => {
+test("przełącznik scenariusza zmienia wiek FIRE i etapy przykładu", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const before = await page.locator("#lnBudget").textContent();
+    const age = page.locator("#lnFireAge");
+    const budget = page.locator("#lnBudget");
+    const before = await age.textContent();
+    const budgetBefore = await budget.textContent();
     await page.locator('[data-ln-scenario="Bessa"]').click();
-    await expect(page.locator("#lnBudget")).not.toHaveText(before);
+    await expect(age).not.toHaveText(before);
+    await expect(budget).toHaveText(budgetBefore);
     await expect(page.locator('[data-ln-scenario="Bessa"]')).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator('[data-ln-ribbon="Bessa"]')).toBeVisible();
+    await expect(page.locator('[data-ln-ribbon="Realne"]')).toBeHidden();
+    await page.locator('[data-ln-scenario="Hossa"]').click();
+    await expect(age).toHaveText("48");
+    await expect(page.locator('[data-ln-ribbon="Hossa"]')).toBeVisible();
+    await expect(page.locator('[data-ln-ribbon="Bessa"]')).toBeHidden();
 });

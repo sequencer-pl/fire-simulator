@@ -26,22 +26,35 @@
         <aside class="ln-answer" aria-label="Przykładowy plan">
             <div class="ln-answer-head">
                 <span class="ln-answer-kicker">Przykładowy plan · <span id="lnScenarioName">Realne</span></span>
-                <span class="tip" tabindex="0" aria-label="Założenia przykładu">?<span class="tooltip"><span class="tt-p">Przykład poglądowy dla osoby w wieku 30 lat:</span><span class="tt-list"><span class="tt-li">12 000 zł brutto pensji i 3 000 zł wpłat miesięcznie,</span><span class="tt-li">50 000 zł oszczędności na start,</span><span class="tt-li">od 50 lat Barista FIRE z pensją 3 000 zł na rękę,</span><span class="tt-li">od 55 lat pełne FIRE, od 65 lat ZUS,</span><span class="tt-li">plan do 90. roku życia.</span></span><span class="tt-p"><strong>Budżet</strong> to najniższa miesięczna kwota na rękę w całym planie. Kwoty są zaokrąglone — Twój plan policzy Asystent.</span></span></span>
+                <span class="tip" tabindex="0" aria-label="Założenia przykładu">?<span class="tooltip"><span class="tt-p">Przykład poglądowy dla osoby w wieku 30 lat z celem 5 200 zł/mies. na rękę:</span><span class="tt-list"><span class="tt-li">12 000 zł brutto pensji i 3 000 zł wpłat miesięcznie,</span><span class="tt-li">50 000 zł oszczędności na start,</span><span class="tt-li">w realnym scenariuszu od 50 lat Barista FIRE z pensją 3 000 zł na rękę,</span><span class="tt-li">w bessie i hossie bez etapu Barista FIRE,</span><span class="tt-li">plan do 90. roku życia.</span></span><span class="tt-p"><strong>Wiek FIRE</strong> to najwcześniejszy wiek, w którym plan utrzyma ten budżet w danym scenariuszu. Kwoty są zaokrąglone — Twój plan policzy Asystent.</span></span></span>
             </div>
-            <p class="ln-answer-headline">Budżet na życie: <strong><span id="lnBudget">5 300 zł</span>/mies.</strong></p>
-            <p class="ln-answer-desc">Od 50. roku życia pracujesz na część etatu, od 55 wypłacasz z portfela, a od 65 wypłaca Ci ZUS.</p>
+            <div class="ln-answer-summary" aria-live="polite">
+                <p class="ln-answer-headline">Pełne FIRE w wieku <strong><span id="lnFireAge">55</span> lat</strong></p>
+                <p class="ln-answer-budget">Budżet na życie: <strong><span id="lnBudget">5 200 zł</span>/mies.</strong></p>
+                <p class="ln-answer-desc" id="lnScenarioDesc">Od 50. roku życia pracujesz na część etatu i dopłacasz z portfela. Od 65 dodatkowo wypłaca Ci ZUS.</p>
+            </div>
 
-            <ol class="ln-ribbon" aria-label="Etapy przykładowego planu">
+            <ol class="ln-ribbon" data-ln-ribbon="Bessa" aria-label="Etapy przykładowego planu w bessie" hidden>
+                <li class="ln-ribbon-seg is-accum" style="--span: 32"><span class="ln-ribbon-name">Akumulacja</span><span class="ln-ribbon-age">30–62</span></li>
+                <li class="ln-ribbon-seg is-fire" style="--span: 3"><span class="ln-ribbon-name">Pełne FIRE</span><span class="ln-ribbon-age">62–65</span></li>
+                <li class="ln-ribbon-seg is-zus" style="--span: 25"><span class="ln-ribbon-name">ZUS + portfel</span><span class="ln-ribbon-age">65–90</span></li>
+            </ol>
+            <ol class="ln-ribbon" data-ln-ribbon="Realne" aria-label="Etapy przykładowego planu w scenariuszu realnym">
                 <li class="ln-ribbon-seg is-accum" style="--span: 20"><span class="ln-ribbon-name">Akumulacja</span><span class="ln-ribbon-age">30–50</span></li>
                 <li class="ln-ribbon-seg is-bridge" style="--span: 5"><span class="ln-ribbon-name">Barista FIRE</span><span class="ln-ribbon-age">50–55</span></li>
                 <li class="ln-ribbon-seg is-fire" style="--span: 10"><span class="ln-ribbon-name">Pełne FIRE</span><span class="ln-ribbon-age">55–65</span></li>
                 <li class="ln-ribbon-seg is-zus" style="--span: 25"><span class="ln-ribbon-name">ZUS + portfel</span><span class="ln-ribbon-age">65–90</span></li>
             </ol>
+            <ol class="ln-ribbon" data-ln-ribbon="Hossa" aria-label="Etapy przykładowego planu w hossie" hidden>
+                <li class="ln-ribbon-seg is-accum" style="--span: 18"><span class="ln-ribbon-name">Akumulacja</span><span class="ln-ribbon-age">30–48</span></li>
+                <li class="ln-ribbon-seg is-fire" style="--span: 17"><span class="ln-ribbon-name">Pełne FIRE</span><span class="ln-ribbon-age">48–65</span></li>
+                <li class="ln-ribbon-seg is-zus" style="--span: 25"><span class="ln-ribbon-name">ZUS + portfel</span><span class="ln-ribbon-age">65–90</span></li>
+            </ol>
 
             <div class="ln-scenarios" role="radiogroup" aria-label="Scenariusz rynkowy przykładu">
-                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Bessa" data-ln-budget="2 800 zł"><span data-icon="cloud" aria-hidden="true"></span><span class="wz-pick-label">Bessa</span></button>
-                <button type="button" class="wz-pick is-selected" role="radio" aria-checked="true" data-ln-scenario="Realne" data-ln-budget="5 300 zł"><span data-icon="cloudSun" aria-hidden="true"></span><span class="wz-pick-label">Realne</span></button>
-                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Hossa" data-ln-budget="9 000 zł"><span data-icon="sun" aria-hidden="true"></span><span class="wz-pick-label">Hossa</span></button>
+                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Bessa" data-ln-age="62" data-ln-desc="Pracujesz na pełnym etacie do 62 lat, potem wypłacasz z portfela. Od 65 dodatkowo wypłaca Ci ZUS."><span data-icon="cloud" aria-hidden="true"></span><span class="wz-pick-label">Bessa</span></button>
+                <button type="button" class="wz-pick is-selected" role="radio" aria-checked="true" data-ln-scenario="Realne" data-ln-age="55" data-ln-desc="Od 50. roku życia pracujesz na część etatu i dopłacasz z portfela. Od 65 dodatkowo wypłaca Ci ZUS."><span data-icon="cloudSun" aria-hidden="true"></span><span class="wz-pick-label">Realne</span></button>
+                <button type="button" class="wz-pick" role="radio" aria-checked="false" data-ln-scenario="Hossa" data-ln-age="48" data-ln-desc="Pracujesz na pełnym etacie do 48 lat, potem wypłacasz z portfela. Od 65 dodatkowo wypłaca Ci ZUS."><span data-icon="sun" aria-hidden="true"></span><span class="wz-pick-label">Hossa</span></button>
             </div>
         </aside>
     </section>

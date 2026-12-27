@@ -170,6 +170,14 @@
 
 .ln-answer-headline strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.ln-answer-budget {
+    margin: var(--sp-2) 0 0;
+    color: var(--text-2);
+    font-size: var(--fs-md);
+}
+
+.ln-answer-budget strong { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 .ln-answer-desc {
     margin: var(--sp-2) 0 0;
     color: var(--text-2);
@@ -183,6 +191,8 @@
     padding: 0;
     list-style: none;
 }
+
+.ln-ribbon[hidden] { display: none; }
 
 /* Szerokość ~ długość etapu; krótki etap dostaje minimum na nazwę. */
 .ln-ribbon-seg {
