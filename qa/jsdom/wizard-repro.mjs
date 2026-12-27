@@ -222,7 +222,7 @@ const harness = `
             && err.textContent.includes("płeć");
         const female = document.querySelector('input[name="wzGender"][value="f"]');
         female.checked = true;
-        female.dispatchEvent(new Event("change", { bubbles: true }));
+        female.dispatchEvent(new Event("input", { bubbles: true }));
         next.click();
         const blockedAge = !profil.classList.contains("hidden") && err.textContent.includes("wiek");
         const age = document.getElementById("wzAge");
@@ -2203,7 +2203,7 @@ const harness = `
         age.dispatchEvent(new Event("input", { bubbles: true }));
         const male = document.querySelector('input[name="wzGender"][value="m"]');
         male.checked = true;
-        male.dispatchEvent(new Event("change", { bubbles: true }));
+        male.dispatchEvent(new Event("input", { bubbles: true }));
         const retirement = wzInt("wzRetirement");
         const re = wzInt("wzRe");
         const ok = retirement >= re && retirement > 70;
@@ -2244,6 +2244,53 @@ const harness = `
             && range.classList.contains("is-unset")
             && range.value === range.min;
         return unset && setOk && backUnset;
+    });
+
+    check("emerytura ZUS: minimum wynika z płci i blokuje wcześniejszy start", () => {
+        const previousConfig = wzAccountConfig;
+        wzAccountConfig = {
+            zus: {
+                retirement_age_f: 60,
+                retirement_age_m: 65,
+                b2b_base_monthly: 6000,
+                contribution_rate: 0.1952,
+            },
+        };
+        setFactRadio("wzPath", "1");
+        wzSyncPathUI();
+        setFactRadio("wzGender", "m");
+        setFactValue("wzAge", 40);
+        setFactRadio("wzEmployment", "employee");
+        setFactRadio("wzHasZusCap", "no");
+        setFactRadio("wzHasOfe", "no");
+        setFactRadio("wzFamilyHealth", "no");
+        setFactValue("wzRe", 55);
+        setFactValue("wzPlanEnd", 85);
+        wzRetirementTouched = false;
+        wzApplyDefaultRetirement();
+        wzSyncRetirementBounds({ clamp: true });
+        const maleInput = document.getElementById("wzRetirement");
+        const maleMin = maleInput.min === "65" && maleInput.value === "65";
+        setFactValue("wzRetirement", 55);
+        const maleBlocked = wzValidateStep("zus") === false;
+
+        const female = document.querySelector('input[name="wzGender"][value="f"]');
+        female.checked = true;
+        female.dispatchEvent(new Event("input", { bubbles: true }));
+        const femaleMin = maleInput.min === "60";
+        const femaleClamped = maleInput.value === "60";
+        const femaleValid = wzValidateStep("zus") === true;
+        maleInput.value = "65";
+        const maleValid65 = (() => {
+            wzRetirementTouched = false;
+            const male = document.querySelector('input[name="wzGender"][value="m"]');
+            male.checked = true;
+            male.dispatchEvent(new Event("input", { bubbles: true }));
+            return wzValidateStep("zus") === true;
+        })();
+        wzAccountConfig = previousConfig;
+        return maleMin && maleBlocked && femaleMin && femaleClamped
+            && femaleValid && maleValid65;
     });
 
     // Renders into detached hosts but writes shared ids too — keep these last.

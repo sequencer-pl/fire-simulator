@@ -68,6 +68,32 @@ test("empty sliders set values without typing", async ({ page }) => {
     await expect(ageRange).toBeEnabled();
 });
 
+test("ZUS retirement age enforces the statutory minimum by gender", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await advanceToStep(page, "zus");
+    await page.locator('label:has(input[name="wzHasZusCap"][value="no"])').click();
+    await page.locator('label:has(input[name="wzHasOfe"][value="no"])').click();
+    await page.locator('label:has(input[name="wzFamilyHealth"][value="no"])').click();
+    const retirement = page.locator("#wzRetirement");
+    await expect(retirement).toHaveAttribute("min", "65");
+    await expect(retirement).toHaveValue("65");
+    await retirement.fill("55");
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="zus"]')).toBeVisible();
+    await expect(page.locator("#wzValidationError"))
+        .toContainText("ustawowym wiekiem emerytalnym (65 lat)");
+
+    await page.locator("#wzBackBtn").click();
+    await page.locator("#wzBackBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
+    await page.locator('label:has(input[name="wzGender"][value="f"])').click();
+    await page.locator("#wzNextBtn").click();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="zus"]')).toBeVisible();
+    await expect(retirement).toHaveAttribute("min", "60");
+    await expect(retirement).toHaveValue("60");
+});
+
 test("first-step onboarding is dismissible once per browser and also lives in help", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     const onboarding = page.locator("#wzOnboarding");

@@ -36,6 +36,17 @@ def _answers(**over) -> WizardAnswers:
     return WizardAnswers(**base)
 
 
+def test_build_stages_clamps_retirement_age_to_statutory():
+    for gender, expected in (("f", 60), ("m", 65)):
+        data = build_stages(_answers(gender=gender, retirement_age=55, plan_end_age=85))
+        zus = next(
+            stage
+            for stage in data.stages
+            if stage.stage_type == "withdrawal" and "zus" in stage.accounts
+        )
+        assert zus.start_age == expected
+
+
 def test_build_stages_defers_zus_and_extends_bridge():
     data = build_stages(_answers(retirement_age=70, plan_end_age=85))
     zus = next(s for s in data.stages if set(s.accounts) == {"zus"})
@@ -89,6 +100,20 @@ def test_optimizer_prefers_a_higher_payout_than_baseline():
     assert result.recommended.payout_monthly >= result.baseline.payout_monthly - 1
     assert result.recommended.zus_start_age >= 65
     assert result.recommended.allocations
+
+
+@pytest.mark.slow
+def test_optimizer_uses_user_retirement_age_as_baseline():
+    early = optimize_plan(
+        _answers(gender="m", retirement_age=55, plan_end_age=85),
+        search_budget=6,
+    )
+    assert early.baseline.zus_start_age == 65
+    later = optimize_plan(
+        _answers(gender="m", retirement_age=70, plan_end_age=85),
+        search_budget=6,
+    )
+    assert later.baseline.zus_start_age == 70
 
 
 def test_solver_respects_bequest():

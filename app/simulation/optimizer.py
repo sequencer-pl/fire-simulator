@@ -25,10 +25,9 @@ from app.simulation.planner import (
     resolve_config,
     suggest_allocation_plan,
 )
-from app.simulation.planner.allocation import _normalize_salary
+from app.simulation.planner.allocation import _normalize_salary, _retirement_age
 from app.simulation.planner.solvers import _evaluate_with_result, _solve_payout
 from app.simulation.schemas import SimulationResult, YearResult
-from app.simulation.zus import _pension_age
 
 Objective = Literal["payout", "total"]
 
@@ -319,7 +318,7 @@ def optimize_plan(
     bequest_value = a.bequest_target if bequest is None else max(0.0, bequest)
     a = a.model_copy(update={"bequest_target": bequest_value}, deep=True)
 
-    statutory = _pension_age(config, a.gender)
+    base_age = _retirement_age(a, config)
     warnings: list[str] = []
     if not a.use_zus:
         base_data = build_stages(a)
@@ -333,7 +332,7 @@ def optimize_plan(
             risk_profile=a.risk_profile,
             asset_mix=_asset_mix(a.allocations, config, a.wrapper_vehicles),
             baseline=_candidate_from_projection(
-                age=statutory,
+                age=base_age,
                 alloc=dict(a.allocations),
                 vehicles=a.wrapper_vehicles,
                 config=config,
@@ -341,7 +340,7 @@ def optimize_plan(
                 feasible=base_feasible,
                 proj=base_proj,
                 result=base_res,
-                baseline_zus_age=statutory,
+                baseline_zus_age=base_age,
                 baseline_zus_net=0.0,
                 is_baseline=True,
             ),
@@ -349,9 +348,9 @@ def optimize_plan(
         )
 
     start_age = a.age_now
-    re = a.retire_early_age if a.retire_early_age is not None else statutory
+    re = a.retire_early_age if a.retire_early_age is not None else base_age
     re = max(re, start_age)
-    base_start = max(statutory, re)
+    base_start = max(base_age, re)
     horizon = max(a.plan_end_age, base_start + 1)
     max_start = min(horizon - 1, base_start + 10)
     if max_start < base_start:

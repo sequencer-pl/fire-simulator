@@ -137,9 +137,10 @@ class WizardAnswers(BaseModel):
     custom_names: dict[str, str] = Field(default_factory=dict)
 
     retire_early_age: int | None = Field(default=None, ge=0, le=110)
+    # Requested ZUS start age. Earlier than statutory is clamped to it.
     retirement_age: int | None = Field(default=None, ge=0, le=110)
-    # Age the ZUS pension starts. None = statutory age. Earlier is clamped to
-    # it; later extends the portfolio stage (deferral).
+    # Age the ZUS pension starts. None = resolved retirement_age. Earlier is
+    # clamped to it; later extends the portfolio stage (deferral).
     zus_start_age: int | None = Field(default=None, ge=0, le=110)
     plan_end_age: int = Field(default=DEFAULT_PLAN_END, ge=1, le=120)
     # Minimum net wealth at the end of the horizon (bequest/reserve). The solver

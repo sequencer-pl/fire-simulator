@@ -86,11 +86,17 @@ wyrównuje do emerytury minimalnej — tylko ostrzega.
 
 Emerytura netto = brutto − PIT wg skali − 9% składki zdrowotnej (bez odliczenia).
 
-## 4. Wiek emerytalny to sugestia
+## 4. Wiek emerytalny ZUS
 
-Silnik policzy emeryturę z dowolnego wieku, także sprzed powszechnego wieku
-emerytalnego — z ostrzeżeniem, bo realnie świadczenie wcześniej nie przysługuje.
-Taki wynik jest poglądowy.
+Asystent i planner nie pozwalają rozpocząć powszechnej emerytury ZUS przed
+ustawowym wiekiem emerytalnym (60 lat dla kobiet, 65 dla mężczyzn — wartości
+z `zus.retirement_age_f` / `zus.retirement_age_m`). Odroczenie jest dozwolone.
+Wcześniejszy FIRE oznacza finansowanie luki z portfela do wieku emerytalnego.
+
+Silnik nadal policzy scenariusz z wcześniejszym startem ZUS — z ostrzeżeniem,
+bo realnie świadczenie wcześniej nie przysługuje; taki wynik jest poglądowy.
+Model nie sprawdza warunków wcześniejszych świadczeń (np. pomostowych,
+nauczycielskich, górniczych) ani stażu.
 
 ## 5. Wypłaty przed wiekiem uprawniającym
 

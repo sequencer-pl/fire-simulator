@@ -38,6 +38,7 @@ function wzSyncAllPanels() {
     wzSyncPayrollPrograms();
     wzSyncRealEstateBox();
     wzSyncFireStyle();
+    wzSyncRetirementBounds({ clamp: true });
     wzUpdateSalaryLabels();
 }
 
@@ -121,6 +122,7 @@ function wzBindEvents() {
             wzApplyDefaultRetirement();
             wzApplyPlanEndDefault();
             wzSyncAgeBounds();
+            wzSyncRetirementBounds({ clamp: true });
         }
         if (target.id === "wzAge" || target.id === "wzAgeRange") {
             wzApplyPlanEndDefault();
@@ -583,6 +585,7 @@ function wzResetScenarioDecisions() {
     wzSyncModeUI();
     wzApplyPlanEndDefault();
     wzSyncAgeBounds();
+    wzSyncRetirementBounds({ clamp: true });
 }
 
 function wzOpenSeedConfirm() {

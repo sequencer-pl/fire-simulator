@@ -32,10 +32,11 @@ from app.simulation.scenarios import apply_scenario_modifier, scenario_modifier
 
 
 def _retirement_age(a: WizardAnswers, config: TaxConfig) -> int:
-    """Resolve pension age: explicit answer or ZUS default by gender."""
+    """Resolve ZUS start age: explicit answer clamped to the statutory age."""
+    statutory = config.zus.retirement_age_f if a.gender == "f" else config.zus.retirement_age_m
     if a.retirement_age is not None:
-        return a.retirement_age
-    return config.zus.retirement_age_f if a.gender == "f" else config.zus.retirement_age_m
+        return max(a.retirement_age, statutory)
+    return statutory
 
 
 def _savings_monthly(a: WizardAnswers) -> float:

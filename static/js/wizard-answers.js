@@ -617,8 +617,23 @@ function wzValidateStep(stepId) {
                 return wzValidationError("Kapitał w OFE musi być większy od zera.", "wzOfeBalance");
             }
         }
-        if (wzRawNumber("wzRetirement") == null) {
+        const retirementRaw = wzRawNumber("wzRetirement");
+        if (retirementRaw == null) {
             return wzValidationError("Podaj wiek emerytury ZUS.", "wzRetirement");
+        }
+        const retirement = Math.round(retirementRaw);
+        const minimum = wzRetirementMinimum();
+        if (retirement < minimum) {
+            return wzValidationError(
+                `Powszechna emerytura ZUS nie przysługuje przed ustawowym wiekiem emerytalnym (${minimum} lat).`,
+                "wzRetirement"
+            );
+        }
+        if (retirement <= age) {
+            return wzValidationError(
+                `Wiek emerytury ZUS musi być późniejszy niż obecny wiek (${age} lat).`,
+                "wzRetirement"
+            );
         }
         if (!wzRadio("wzFamilyHealth")) {
             return wzValidationErrorGroup(

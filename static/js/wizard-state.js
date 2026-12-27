@@ -10,8 +10,8 @@ const WZ_MIN_TARGET_MONTHLY = 500;
 const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
-// v6: zapisujemy tylko jawne odpowiedzi na fakty o użytkowniku.
-const WZ_STATE_VERSION = 6;
+// v7: minimalny wiek ZUS wynika z ustawowego wieku; stare odpowiedzi odrzucamy.
+const WZ_STATE_VERSION = 7;
 const WZ_ONBOARDING_KEY = "fire.asystentOnboarding";
 const WZ_ONBOARDING_VERSION = "1";
 
@@ -613,6 +613,7 @@ async function wzLoadAccountConfig() {
     if (wzAllocationMode === "manual") wzUpdateManualAllocationAmounts();
     wzUpdateB2bZusLabels();
     wzApplyDefaultRetirement();
+    wzSyncRetirementBounds({ clamp: true });
     wzSyncAgeBounds();
 }
 
@@ -688,15 +689,37 @@ function wzPlanEndDefault(gender, age) {
     return Math.min(120, Math.max(55, age + 1, end));
 }
 
+function wzRetirementMinimum() {
+    const gender = wzRadio("wzGender");
+    const statutory = gender ? statutoryRetirementAge(wzAccountConfig, gender) : null;
+    // Brak configu nie może zostawić emerytury równej wiekowi FIRE (55).
+    return Number.isFinite(statutory) && statutory > 0 ? statutory : 65;
+}
+
+function wzSyncRetirementBounds({ clamp = false } = {}) {
+    const input = wzEl("wzRetirement");
+    const range = wzEl("wzRetirementRange");
+    if (!input) return;
+    const minimum = wzRetirementMinimum();
+    input.min = String(minimum);
+    if (range) range.min = String(minimum);
+    if (clamp) {
+        const current = wzRawNumber("wzRetirement");
+        if (current != null && Math.round(current) < minimum) {
+            input.value = String(minimum);
+            if (range) range.value = String(minimum);
+        }
+    }
+    if (range) wzSyncRangeState(range, input);
+}
+
 function wzApplyDefaultRetirement() {
     if (wzRetirementTouched) return;
     const gender = wzRadio("wzGender");
     if (!gender) return;
-    const statutory = statutoryRetirementAge(wzAccountConfig, gender);
-    // Brak configu nie może zostawić emerytury równej wiekowi FIRE (55).
-    const retirement = Number.isFinite(statutory) && statutory > 0 ? statutory : 65;
     const input = wzEl("wzRetirement");
     if (!input) return;
+    const retirement = wzRetirementMinimum();
     wzSetValue("wzRetirement", retirement);
     wzSetValue("wzRetirementRange", retirement);
     wzSyncRangeState(wzEl("wzRetirementRange"), input);
