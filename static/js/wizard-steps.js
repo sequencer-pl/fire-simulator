@@ -26,7 +26,9 @@ function wzIsAutoPlan() {
 
 function wzStepOrder() {
     const employment = wzEmployment();
-    const paidStep = employment === "employee" ? ["employee"] : employment === "b2b" ? ["b2b"] : [];
+    const paidStep = employment === "not_working"
+        ? []
+        : [employment === "b2b" ? "b2b" : "employee"];
     return [
         "cel",
         "profil",
@@ -91,7 +93,7 @@ function wzShowStep(stepId, focus = false) {
     const id = order.includes(stepId) ? stepId : order[0];
     wzCurrentStep = id;
     wzClearValidationError();
-    ["wzResetConfirm", "wzSeedConfirm", "wzClearAllConfirm"].forEach((confirmId) => {
+    ["wzResetConfirm", "wzSeedConfirm"].forEach((confirmId) => {
         wzEl(confirmId)?.classList.add("hidden");
     });
 
@@ -258,22 +260,17 @@ function wzSyncModeUI() {
 }
 
 function wzSyncOfeBox() {
-    const member = wzRadio("wzHasOfe", "no") === "yes";
+    const member = wzRadio("wzHasOfe") === "yes";
     wzEl("wzOfeCapBox")?.classList.toggle("hidden", !member);
 }
 
 function wzSyncB2bRows() {
-    const form = wzRadio("wzB2bTaxForm", "lump_sum");
-    const zus = wzRadio("wzB2bZusMode", "full");
+    const form = wzRadio("wzB2bTaxForm");
+    const zus = wzRadio("wzB2bZusMode");
     wzEl("wzB2bLumpRow")?.classList.toggle("hidden", form !== "lump_sum");
     wzEl("wzB2bCustomZusRow")?.classList.toggle("hidden", zus !== "custom");
     const showMonths = zus === "startup_relief" || zus === "preferential";
     wzEl("wzB2bZusMonthsRow")?.classList.toggle("hidden", !showMonths);
-    if (showMonths && zus !== wzB2bZusModePrev) {
-        const input = wzEl("wzB2bZusMonths");
-        if (input) input.value = zus === "startup_relief" ? "6" : "24";
-    }
-    wzB2bZusModePrev = zus;
     const costsHint = wzEl("wzB2bCostsHint");
     if (costsHint) {
         costsHint.textContent = form === "lump_sum"
@@ -283,14 +280,13 @@ function wzSyncB2bRows() {
 }
 
 function wzSyncZusBox() {
-    const has = wzRadio("wzHasZusCap", "no") === "yes";
-    wzEl("wzZusCapBox")?.classList.toggle("hidden", !has);
-    wzEl("wzZusWarning")?.classList.toggle("hidden", has);
+    const answer = wzRadio("wzHasZusCap");
+    wzEl("wzZusCapBox")?.classList.toggle("hidden", answer !== "yes");
+    wzEl("wzZusWarning")?.classList.toggle("hidden", answer !== "no");
 }
 
 function wzSyncObligationsBox() {
-    const has = wzRadio("wzHasObligations", "no") === "yes";
-    wzEl("wzObligationsBox")?.classList.toggle("hidden", !has);
+    wzEl("wzObligationsBox")?.classList.toggle("hidden", wzRadio("wzHasObligations") !== "yes");
 }
 
 function wzSyncObligationRedirects() {
@@ -319,7 +315,8 @@ function wzSyncObligationRedirects() {
 }
 
 function wzObligationDefaultAges() {
-    const start = wzInt("wzAge", 40);
+    const age = wzRawNumber("wzAge");
+    const start = age == null ? 0 : Math.round(age);
     return { start, end: Math.min(120, Math.max(start + 1, 55)) };
 }
 
@@ -413,21 +410,23 @@ function wzAddObligationType(type) {
     });
 }
 
-function wzRenderObligations(items = []) {
+function wzRenderObligations(items = [], { syncRadio = true } = {}) {
     const list = wzEl("wzObligationsList");
     if (!list) return;
-    const hasItems = (items || []).length > 0;
-    const radio = document.querySelector(
-        `input[name="wzHasObligations"][value="${hasItems ? "yes" : "no"}"]`
-    );
-    if (radio) radio.checked = true;
+    if (syncRadio) {
+        const hasItems = (items || []).length > 0;
+        const radio = document.querySelector(
+            `input[name="wzHasObligations"][value="${hasItems ? "yes" : "no"}"]`
+        );
+        if (radio) radio.checked = true;
+    }
     wzSyncObligationsBox();
     list.innerHTML = "";
     (items || []).forEach((item) => wzAddObligationRow(item));
 }
 
 function wzGatherObligations() {
-    if (wzRadio("wzHasObligations", "no") !== "yes") return [];
+    if (wzRadio("wzHasObligations") !== "yes") return [];
     return [...document.querySelectorAll("#wzObligationsList .obligation-row")]
         .map((row) => {
             const name = row.querySelector(".obligation-name")?.value.trim() || "Zobowiązanie";
@@ -446,8 +445,7 @@ function wzGatherObligations() {
 }
 
 function wzSyncRealEstateBox() {
-    const has = wzRadio("wzHasRealEstate", "no") === "yes";
-    wzEl("wzRealEstateBox")?.classList.toggle("hidden", !has);
+    wzEl("wzRealEstateBox")?.classList.toggle("hidden", wzRadio("wzHasRealEstate") !== "yes");
 }
 
 function wzSyncFireStyle() {
@@ -460,13 +458,18 @@ function wzSyncFireStyle() {
 }
 
 function wzSyncAgeBounds() {
-    const age = wzInt("wzAge", 40);
+    const ageRaw = wzRawNumber("wzAge");
+    if (ageRaw == null) return;
+    const age = Math.round(ageRaw);
     const reInput = wzEl("wzRe");
     const reRange = wzEl("wzReRange");
     if (reInput && (parseInt(reInput.value, 10) || 0) <= age) {
         const next = Math.min(95, age + 5);
         reInput.value = String(next);
-        if (reRange) reRange.value = String(next);
+        if (reRange) {
+            reRange.value = String(next);
+            wzSetRangeEnabled(reRange, reInput);
+        }
     }
 
     const path = wzCurrentPath();
@@ -478,7 +481,10 @@ function wzSyncAgeBounds() {
         if (current <= age || (path !== 3 && current < re)) {
             const next = Math.min(95, Math.max(age + 1, re));
             retirement.value = String(next);
-            if (retirementRange) retirementRange.value = String(next);
+            if (retirementRange) {
+                retirementRange.value = String(next);
+                wzSetRangeEnabled(retirementRange, retirement);
+            }
         }
     }
 
@@ -491,7 +497,10 @@ function wzSyncAgeBounds() {
         if (current <= age || (path !== 3 && current <= re) || current <= retirementAge) {
             const next = Math.min(120, horizon);
             planEnd.value = String(next);
-            if (planEndRange) planEndRange.value = String(next);
+            if (planEndRange) {
+                planEndRange.value = String(next);
+                wzSetRangeEnabled(planEndRange, planEnd);
+            }
         }
     }
     wzSyncSemiBounds();
@@ -500,7 +509,9 @@ function wzSyncAgeBounds() {
 function wzSyncSemiBounds() {
     const style = wzRadio("wzFireStyle", "full");
     if (style === "full") return;
-    const age = wzInt("wzAge", 40);
+    const ageRaw = wzRawNumber("wzAge");
+    if (ageRaw == null) return;
+    const age = Math.round(ageRaw);
     const path = wzCurrentPath();
     // Na ścieżce 3 wiek FIRE dopiero wyliczamy, ale etap części etatu musi
     // zmieścić się przed wiekiem emerytury ZUS — inaczej planner go pominie.
@@ -533,6 +544,10 @@ function wzEtatPeriod() {
 function wzRememberMonthlySalary() {
     const input = wzEl("wzEtatSalary");
     if (!input) return;
+    if (String(input.value ?? "").trim() === "") {
+        delete input.dataset.monthlyValue;
+        return;
+    }
     const value = parseFloat(input.value) || 0;
     input.dataset.monthlyValue = String(
         wzEtatPeriod() === "year" ? value / 12 : value
@@ -547,15 +562,17 @@ function wzApplyEtatPeriod(convert) {
     if (!input) return;
 
     if (convert && period !== wzEtatPeriodPrev) {
-        const current = parseFloat(input.value) || 0;
-        const stored = parseFloat(input.dataset.monthlyValue);
-        const monthly = Number.isFinite(stored) && stored > 0
-            ? stored
-            : (wzEtatPeriodPrev === "year" ? current / 12 : current);
-        const next = Math.max(0, Math.round(annual ? monthly * 12 : monthly));
-        input.value = String(next);
-        input.dataset.monthlyValue = String(monthly);
-        if (range) range.value = String(next);
+        if (String(input.value ?? "").trim() !== "") {
+            const current = parseFloat(input.value) || 0;
+            const stored = parseFloat(input.dataset.monthlyValue);
+            const monthly = Number.isFinite(stored) && stored > 0
+                ? stored
+                : (wzEtatPeriodPrev === "year" ? current / 12 : current);
+            const next = Math.max(0, Math.round(annual ? monthly * 12 : monthly));
+            input.value = String(next);
+            input.dataset.monthlyValue = String(monthly);
+            if (range) range.value = String(next);
+        }
     } else if (!input.dataset.monthlyValue) {
         wzRememberMonthlySalary();
     }
@@ -652,7 +669,7 @@ function wzApplyPayrollRateDefaults() {
 }
 
 function wzPayrollState(name) {
-    return wzRadio(name, "never");
+    return wzRadio(name);
 }
 
 function wzSyncPayrollPrograms() {
@@ -665,8 +682,8 @@ function wzSyncPayrollPrograms() {
     if (wzEl("wzPpeRates")) wzEl("wzPpeRates").hidden = ppeState !== "active";
 
     const etat = employment === "employee";
-    const showPpk = !etat || ppkState !== "never";
-    const showPpe = !etat || ppeState !== "never";
+    const showPpk = !etat || (ppkState != null && ppkState !== "never");
+    const showPpe = !etat || (ppeState != null && ppeState !== "never");
     wzEl("wzPpkBalanceField")?.classList.toggle("hidden", !showPpk);
     wzEl("wzPpeBalanceField")?.classList.toggle("hidden", !showPpe);
     wzEl("wzPayrollCapitalPanel")?.classList.toggle("hidden", etat && !showPpk && !showPpe);
@@ -695,11 +712,11 @@ function wzB2bCostsValue() {
 }
 
 function wzB2bSicknessValue() {
-    return wzRadio("wzB2bSickness", "no") === "yes";
+    return wzRadio("wzB2bSickness") === "yes";
 }
 
 function wzB2bZusMonthsLeft() {
-    const mode = wzRadio("wzB2bZusMode", "full");
+    const mode = wzRadio("wzB2bZusMode");
     if (mode !== "startup_relief" && mode !== "preferential") return 0;
     const value = parseInt(wzEl("wzB2bZusMonths")?.value, 10);
     return Number.isFinite(value) ? Math.max(0, Math.min(36, value)) : 0;
@@ -724,15 +741,29 @@ function wzSalaryRequestBody() {
         ppk_employee_pct: wzPayrollRateValue("wzPpkEmployeePct", 2.0) / 100,
     };
     if (employment === "b2b") {
-        body.b2b_tax_form = wzRadio("wzB2bTaxForm", "lump_sum");
-        body.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate", "0.12"));
-        body.b2b_zus_mode = wzRadio("wzB2bZusMode", "full");
-        body.b2b_custom_zus_base = wzNum(
-            "wzB2bCustomZus",
-            Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
-        );
-        body.b2b_costs_monthly = wzB2bCostsValue();
-        body.b2b_sickness = wzB2bSicknessValue();
+        const taxForm = wzRadio("wzB2bTaxForm");
+        const zusMode = wzRadio("wzB2bZusMode");
+        const sickness = wzRadio("wzB2bSickness");
+        const costs = wzRawNumber("wzB2bCosts");
+        if (!taxForm || !zusMode || !sickness || costs == null) return null;
+        body.b2b_tax_form = taxForm;
+        body.b2b_zus_mode = zusMode;
+        body.b2b_sickness = sickness === "yes";
+        body.b2b_costs_monthly = costs;
+        if (taxForm === "lump_sum") {
+            const lumpRate = wzRadio("wzB2bLumpRate");
+            if (!lumpRate) return null;
+            body.b2b_lump_rate = parseFloat(lumpRate);
+        }
+        if (zusMode === "custom") {
+            const base = wzRawNumber("wzB2bCustomZus");
+            if (base == null || base <= 0) return null;
+            body.b2b_custom_zus_base = base;
+        }
+        if (zusMode === "startup_relief" || zusMode === "preferential") {
+            const months = wzRawNumber("wzB2bZusMonths");
+            if (months == null) return null;
+        }
         body.b2b_zus_months_left = wzB2bZusMonthsLeft();
     }
     const config = wzAnonymousConfig();

@@ -44,10 +44,13 @@ def test_mobile_menu_lists_all_sections(client):
         "sim",
         "config",
         "help",
+        "privacy",
         "home",
     ]
     assert 'href="/wizard?restore=1"' in dialog
     assert 'href="/help"' in dialog
+    assert 'href="/help#dane-w-przegladarce"' in dialog
+    assert "Dane i prywatność" in dialog
 
 
 def test_wizard_onboarding_is_also_in_help(client):

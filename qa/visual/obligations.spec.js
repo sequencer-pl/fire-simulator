@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { advanceToStep } from "./wizard-steps.js";
 import { test, expect } from "@playwright/test";
 
 const PLAN = JSON.parse(
@@ -203,10 +204,7 @@ test("Symulator: zachowuje granicę emerytury w planie bez ZUS", async ({ page }
 test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
     await page.goto("/wizard", { waitUntil: "networkidle" });
-
-    for (let step = 1; step < 5; step += 1) {
-        await page.locator("#wzNextBtn").click();
-    }
+    await advanceToStep(page, "oszczednosci");
     await expect(page.locator('.wz-step[data-step-id="oszczednosci"]')).toBeVisible();
     await expect(page.locator("#wzObligationsPanel")).toBeVisible();
     await expect(page.locator("#wzObligationsBox")).toBeHidden();
@@ -233,11 +231,7 @@ test("Asystent: zobowiązanie czasowe jest osobną listą i trafia do planu", as
     await customRow.locator(".obligation-remove").click();
     await expect(page.locator("#wzObligationsList .obligation-row")).toHaveCount(1);
 
-    for (let step = 0; step < 6; step += 1) {
-        const current = await page.locator(".wz-step:not(.hidden)").getAttribute("data-step-id");
-        if (current === "wynik") break;
-        await page.locator("#wzNextBtn").click();
-    }
+    await advanceToStep(page, "wynik");
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzHeroAnswer")).toContainText("po zobowiązaniach");
     await expect(page.locator("#wzMetrics .ig-tile.is-obligations")).toContainText("Zobowiązania");

@@ -2265,9 +2265,6 @@
 
 .wz-resume-panel .btn-row { margin-top: var(--sp-3); }
 
-.wz-resume-privacy {
-    margin-top: var(--sp-2);
-}
 
 .wz-seed-note {
     margin-top: var(--sp-3);
@@ -2283,8 +2280,7 @@
 }
 
 @media (max-width: 640px) {
-    .wz-resume-actions .btn,
-    .wz-resume-privacy .btn {
+    .wz-resume-actions .btn {
         width: 100%;
     }
 }

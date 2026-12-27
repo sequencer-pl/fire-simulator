@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { test, expect } from "@playwright/test";
+import { advanceToStep, currentStepId, fillStep } from "./wizard-steps.js";
 
 test.setTimeout(150_000);
 
@@ -13,13 +14,8 @@ async function expectNoHorizontalOverflow(page) {
 
 async function openManualAllocation(page) {
     await page.goto("/wizard", { waitUntil: "networkidle" });
-    await page.evaluate(() => {
-        const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
-        if (manual) manual.checked = true;
-        wzSyncModeUI();
-        wzShowStep("strategia");
-    });
-    await expect(page.locator('.wz-step[data-step-id="strategia"]')).toBeVisible();
+    await advanceToStep(page, "strategia");
+    await page.locator('label:has(input[name="wzOptimizeMode"][value="manual"])').click();
     await page.waitForFunction(() => {
         const list = document.getElementById("wzSuggestList");
         return list
@@ -30,11 +26,16 @@ async function openManualAllocation(page) {
     });
 }
 
-test("/wizard opens by default with the agreed age", async ({ page }) => {
+test("/wizard opens with empty facts and no preselected answers", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
 
     await expect(page.locator(".wizard")).toBeVisible();
-    await expect(page.locator("#wzAge")).toHaveValue("40");
+    await expect(page.locator("#wzAge")).toHaveValue("");
+    await expect(page.locator("#wzAgeRange")).toBeDisabled();
+    await expect(page.locator('input[name="wzGender"]:checked')).toHaveCount(0);
+    await expect(page.locator('input[name="wzEmployment"]:checked')).toHaveCount(0);
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("");
+    await expect(page.locator("#wzZusWarning")).toBeHidden();
     await expect(page.locator("#wzStepCount")).toHaveText("Krok 1 / 9");
     if ((page.viewportSize()?.width ?? 0) <= 640) {
         await expect(page.locator("#siteMenuBtn")).toBeVisible();
@@ -74,6 +75,7 @@ test("mobile navigation hides the tab bar during assistant steps and restores th
     await expect(menu).toContainText("Porównywarka");
     await expect(menu).toContainText("Konfiguracja");
     await expect(menu).toContainText("Pomoc");
+    await expect(menu).toContainText("Dane i prywatność");
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(page.locator("#siteMenuBtn")).toHaveAttribute("aria-expanded", "false");
@@ -96,8 +98,11 @@ test("new plan from previous data copies facts, resets decisions and marks age",
     await page.locator("#wzNextBtn").click();
     await page.locator('label:has(input[name="wzGender"][value="f"])').click();
     await page.locator("#wzAge").fill("33");
+    await page.locator('label:has(input[name="wzEmployment"][value="employee"])').click();
     await page.locator("#wzNextBtn").click();
     await page.locator("#wzEtatSalary").fill("12345");
+    await page.locator('label:has(input[name="wzPpkState"][value="never"])').click();
+    await page.locator('label:has(input[name="wzPpeState"][value="never"])').click();
     await page.locator("#wzNextBtn").click();
     await page.locator('label:has(input[name="wzHasZusCap"][value="yes"])').click();
     await page.locator("#wzZusBalance").fill("100000");
@@ -124,11 +129,12 @@ test("new plan from previous data copies facts, resets decisions and marks age",
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await expect(page.locator("#wzResumePanel")).toBeVisible();
     await expect(page.locator("#wzSeedNote")).toBeHidden();
-    await expect(page.locator("#wzAge")).toHaveValue("40");
-    await expect(page.locator("#wzEtatSalary")).toHaveValue("10000");
+    await expect(page.locator("#wzAge")).toHaveValue("");
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("");
     await expect(page.locator("#wzSeedNewBtn")).toBeVisible();
-    await expect(page.locator("#wzStartNewBtn")).toBeVisible();
-    await expect(page.locator("#wzClearDataBtn")).toBeVisible();
+    await expect(page.locator("#wzStartNewBtn")).toHaveCount(0);
+    await expect(page.locator("#wzClearDataBtn")).toHaveCount(0);
+    await expect(page.locator("#wzResetBtn")).toBeVisible();
     await page.locator("#wzSeedNewBtn").click();
     await expect(page.locator("#wzSeedConfirm")).toBeVisible();
     await expect(page.locator("#wzSeedDownloadBtn")).toBeVisible();
@@ -163,12 +169,44 @@ test("new plan from previous data copies facts, resets decisions and marks age",
     await page.locator("#wzNextBtn").click();
     await expect(page.locator("#wzEtatSalary")).toHaveValue("12345");
 
-    for (let step = 3; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "wynik");
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     const afterPlan = await page.evaluate(() => JSON.parse(localStorage.getItem("fire.wizardState") || "null")?.copiedFrom);
     expect(afterPlan).toBeNull();
     await page.evaluate(() => wzShowStep("cel"));
     await expect(page.locator("#wzSeedNote")).toBeHidden();
+});
+
+test("partial saved wizard restores only answered facts and reset forgets the draft", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.locator("#wzNextBtn").click();
+    await page.locator('label:has(input[name="wzGender"][value="f"])').click();
+    await page.locator("#wzAge").fill("33");
+    await page.locator('label:has(input[name="wzEmployment"][value="employee"])').click();
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
+
+    await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
+    await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
+    await expect(page.locator("#wzEtatSalary")).toHaveValue("");
+    await expect(page.locator("#wzEtatSalaryRange")).toBeDisabled();
+    await expect(page.locator('input[name="wzPpkState"]:checked')).toHaveCount(0);
+    await expect(page.locator('input[name="wzPpeState"]:checked')).toHaveCount(0);
+    await page.evaluate(() => {
+        localStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify({ version: WIZARD_DRAFT_VERSION, input: { stages: [] } }));
+    });
+
+    await page.locator("#wzResetBtn").click();
+    await expect(page.locator("#wzResetConfirm")).toBeVisible();
+    await expect(page.locator("#wzResetConfirm")).toContainText("szkic przekazany do Symulatora");
+    await page.locator("#wzResetConfirmBtn").click();
+    await expect(page).toHaveURL(/\/wizard$/);
+    const keys = await page.evaluate(() => ({
+        state: localStorage.getItem("fire.wizardState"),
+        plan: localStorage.getItem("fire.wizardPlan"),
+        draft: localStorage.getItem("fire.wizardDraft"),
+    }));
+    expect(keys).toEqual({ state: null, plan: null, draft: null });
 });
 
 test("global clear from help removes app data and keeps unrelated browser keys", async ({ page }) => {
@@ -190,13 +228,15 @@ test("global clear from help removes app data and keeps unrelated browser keys",
     expect(remaining).toEqual({ config: null, state: null, other: "keep" });
 });
 
-test("salary defaults to monthly gross from limits and converts modes", async ({ page }) => {
+test("salary starts empty and converts modes", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
+    await advanceToStep(page, "employee");
     const salary = page.locator("#wzEtatSalary");
-    await expect(salary).toHaveValue("10000");
+    await expect(salary).toHaveValue("");
+    await expect(page.locator("#wzEtatSalaryRange")).toBeDisabled();
     await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/mies.)");
-    await page.locator("#wzNextBtn").click();
-    await page.locator("#wzNextBtn").click();
+    await salary.fill("10000");
+    await expect(page.locator("#wzEtatSalaryRange")).toBeEnabled();
     await expect(page.locator("#wzEtatSalaryPreview")).toBeVisible({ timeout: 10_000 });
     const resultValues = page.locator("#wzEtatSalaryPreview .wz-salary-preview-value.is-result");
     await expect(resultValues).toHaveCount(2);
@@ -226,8 +266,7 @@ test("salary defaults to monthly gross from limits and converts modes", async ({
 
 test("help link from the salary tooltip restores the employee step and saved salary", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
-    await page.locator("#wzNextBtn").click();
-    await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "employee");
     await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
     const salary = page.locator("#wzEtatSalary");
     await salary.fill("9300");
@@ -276,11 +315,15 @@ test("help return link follows the section that opened it", async ({ page }) => 
 
 test("ZUS warning is visible in the step and in the plan result", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
-    for (let step = 1; step <= 3; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "zus");
     await expect(page.locator('.wz-step[data-step-id="zus"]')).toBeVisible();
+    await expect(page.locator("#wzZusWarning")).toBeHidden();
+
+    await page.locator('label:has(input[name="wzHasZusCap"][value="no"])').click();
     await expect(page.locator("#wzZusWarning")).toBeVisible();
     await expect(page.locator("#wzZusWarning")).toContainText("Wynik może być mocno zaniżony.");
     await expect(page.locator('#wzZusWarning a[href="/help?from=wizard#zus"]')).toBeVisible();
+    await expect(page.locator("#wzZusCapBox")).toBeHidden();
     const answers = await page.evaluate(() => wzCollectAnswers({ withAllocations: false }));
     expect(answers.zus_capital_omitted).toBe(true);
 
@@ -297,7 +340,7 @@ test("ZUS warning is visible in the step and in the plan result", async ({ page 
     await expect(page.locator("#wzZusWarning")).toBeVisible();
     await expect(page.locator("#wzZusCapBox")).toBeHidden();
 
-    for (let step = 4; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "wynik");
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("#wzWarnings")).toContainText("kapitału ZUS zgromadzonego do tej pory");
     await expect(page.locator("#wzFooter #wzHelpBtn")).toHaveAttribute("href", "/help?from=wizard");
@@ -329,6 +372,8 @@ test("mobile layout stays within the screen throughout the employment path", asy
         );
         expect(segmentOverflows).toBe(false);
 
+        const stepId = await currentStepId(page);
+        await fillStep(page, stepId);
         await page.locator("#wzNextBtn").click();
     }
 
@@ -431,7 +476,7 @@ test("mobile layout stays within the screen throughout the employment path", asy
 
 test("capital pills add repeatable accounts with editable names and configured ROI", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
-    for (let step = 1; step < 6; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "kapital");
     await expect(page.locator('.wz-step[data-step-id="kapital"]')).toBeVisible();
 
     const addDeposit = page.locator('.wz-add-multi[data-base="deposit"]');
@@ -583,7 +628,7 @@ test("manual split in zł respects account caps, free pool and never steals from
 test("path 2 recalculates its required savings using manual product shares", async ({ page }) => {
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.locator('label:has(input[name="wzPath"][value="2"])').click();
-    for (let step = 1; step < 8; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "strategia");
     await expect(page.locator('.wz-step[data-step-id="strategia"]')).toBeVisible();
     await page.locator('label:has(input[name="wzOptimizeMode"][value="manual"])').click();
     await page.waitForFunction(() => {
@@ -625,8 +670,7 @@ test("path 2 recalculates its required savings using manual product shares", asy
 test("PPK/PPE choices are independent and balances live in the capital step", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/wizard", { waitUntil: "networkidle" });
-    await page.locator("#wzNextBtn").click();
-    await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "employee");
     await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
 
     await page.locator('label:has(input[name="wzPpkState"][value="active"])').click();
@@ -643,7 +687,7 @@ test("PPK/PPE choices are independent and balances live in the capital step", as
     const withRate = await page.evaluate(() => wzCollectAnswers({ withAllocations: false }));
     expect(withRate.ppk_employee_pct).toBeCloseTo(0.03, 5);
 
-    for (let step = 3; step < 6; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "kapital");
     await expect(page.locator('.wz-step[data-step-id="kapital"]')).toBeVisible();
     await expect(page.locator("#wzPpkBalance")).toBeVisible();
     await expect(page.locator("#wzPpeBalance")).toBeVisible();
@@ -655,10 +699,12 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.locator("#wzNextBtn").click();
     await page.locator('label:has(input[name="wzEmployment"][value="b2b"])').click();
+    await page.locator("#wzAge").fill("40");
+    await page.locator('label:has(input[name="wzGender"][value="m"])').click();
     await page.locator("#wzNextBtn").click();
     await expect(page.locator('.wz-step[data-step-id="b2b"]')).toBeVisible();
 
-    await expect(page.locator('input[name="wzB2bTaxForm"]:checked')).toHaveValue("lump_sum");
+    await expect(page.locator('input[name="wzB2bTaxForm"]:checked')).toHaveCount(0);
     const formOrder = await page.locator('input[name="wzB2bTaxForm"]').evaluateAll(
         (els) => els.map((el) => el.value)
     );
@@ -674,7 +720,7 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
     await page.locator('label:has(input[name="wzB2bZusMode"][value="startup_relief"])').click();
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeVisible();
-    await expect(page.locator("#wzB2bZusMonths")).toHaveValue("6");
+    await expect(page.locator("#wzB2bZusMonths")).toHaveValue("");
     await page.locator('label:has(input[name="wzB2bZusMode"][value="full"])').click();
     await expect(page.locator("#wzB2bZusMonthsRow")).toBeHidden();
 
@@ -719,7 +765,7 @@ test("quick edit recalculates the plan from assumptions and keeps the chosen sce
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/wizard", { waitUntil: "networkidle" });
     await page.locator('label:has(input[name="wzPath"][value="3"])').click();
-    for (let step = 1; step < 9; step += 1) await page.locator("#wzNextBtn").click();
+    await advanceToStep(page, "wynik");
     await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
 
     const section = page.locator("#wzAssumptions");

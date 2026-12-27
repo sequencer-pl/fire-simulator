@@ -48,6 +48,9 @@
         document.querySelectorAll('.topnav a[data-nav="pomoc"], .site-menu-link[data-site-link="help"]').forEach((link) => {
             link.href = helpFrom ? `/help?from=${helpFrom}` : "/help";
         });
+        document.querySelectorAll('.site-menu-link[data-site-link="privacy"]').forEach((link) => {
+            link.href = `/help${helpFrom ? `?from=${helpFrom}` : ""}#dane-w-przegladarce`;
+        });
     }
 
     function initSiteMenu() {

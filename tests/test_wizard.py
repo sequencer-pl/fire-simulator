@@ -44,7 +44,10 @@ def test_wizard_renders_single_assistant(client):
     assert 'id="wzSuggestList"' in text
     assert 'id="wzNextBtn"' in text
     assert 'id="wzStepCount"' in text
-    assert 'id="wzAge" class="acc-field" value="40"' in text
+    assert 'id="wzAge" class="acc-field" min="16" max="90"' in text
+    assert 'name="wzGender" value="m" checked' not in text
+    assert 'name="wzEmployment" value="employee" checked' not in text
+    assert 'name="wzPpkState" value="never" checked' not in text
     assert "wizard-v1" not in text
     assert "wizard-v2" not in text
 

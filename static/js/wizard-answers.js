@@ -262,17 +262,17 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     const ppkEmployerPct = wzPayrollRateValue("wzPpkEmployerPct", 1.5) / 100;
     const ppeEmployerPct = wzPayrollRateValue("wzPpeEmployerPct", 3.5) / 100;
 
-    if (wzRadio("wzHasZusCap", "no") === "yes") {
+    if (wzRadio("wzHasZusCap") === "yes") {
         const zus = wzNum("wzZusBalance", 0);
         if (zus > 0) capital.zus = zus;
     }
-    const ofeMember = wzRadio("wzHasOfe", "no") === "yes";
+    const ofeMember = wzRadio("wzHasOfe") === "yes";
     if (ofeMember) {
         const ofe = wzNum("wzOfeBalance", 0);
         if (ofe > 0) capital["zus:ofe"] = ofe;
     }
 
-    const hasRealEstate = wzRadio("wzHasRealEstate", "no") === "yes";
+    const hasRealEstate = wzRadio("wzHasRealEstate") === "yes";
     if (hasRealEstate) {
         const value = wzNum("wzReValue", 0);
         if (value > 0) capital.real_estate = value;
@@ -281,9 +281,10 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     const fireStyle = wzRadio("wzFireStyle", "full");
     const semiEnabled = fireStyle === "coast" || fireStyle === "barista";
 
+    const ageNow = wzRawNumber("wzAge");
     const answers = {
-        gender: wzRadio("wzGender", "m"),
-        age_now: wzInt("wzAge", 40),
+        gender: wzRadio("wzGender"),
+        age_now: ageNow == null ? 0 : Math.round(ageNow),
         life_expectancy_growth_months_per_year: wzLongevityGrowth,
         employment,
         gross_monthly: wzMonthlySalaryValue(),
@@ -291,10 +292,10 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         capital,
         custom_names: customNames,
         roi_overrides: roiOverrides,
-        zus_capital_omitted: wzRadio("wzHasZusCap", "no") === "no",
+        zus_capital_omitted: wzRadio("wzHasZusCap") === "no",
         use_zus: true,
         ofe_member: ofeMember,
-        voluntary_health: wzRadio("wzFamilyHealth", "no") !== "yes",
+        voluntary_health: wzRadio("wzFamilyHealth") !== "yes",
         use_ppk: usePpk,
         use_ppe: usePpe,
         ppk_contributions: ppkContributions,
@@ -336,13 +337,16 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     };
 
     if (employment === "b2b") {
-        answers.b2b_tax_form = wzRadio("wzB2bTaxForm", "lump_sum");
-        answers.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate", "0.12"));
-        answers.b2b_zus_mode = wzRadio("wzB2bZusMode", "full");
-        answers.b2b_custom_zus_base = wzNum(
-            "wzB2bCustomZus",
-            Number(wzAccountConfig?.zus?.b2b_base_monthly) || 0
-        );
+        const taxForm = wzRadio("wzB2bTaxForm");
+        const zusMode = wzRadio("wzB2bZusMode");
+        answers.b2b_tax_form = taxForm;
+        if (taxForm === "lump_sum") {
+            answers.b2b_lump_rate = parseFloat(wzRadio("wzB2bLumpRate"));
+        }
+        answers.b2b_zus_mode = zusMode;
+        if (zusMode === "custom") {
+            answers.b2b_custom_zus_base = wzRawNumber("wzB2bCustomZus") ?? 0;
+        }
         answers.b2b_costs_monthly = wzB2bCostsValue();
         answers.b2b_sickness = wzB2bSicknessValue();
         answers.b2b_zus_months_left = wzB2bZusMonthsLeft();
@@ -391,8 +395,8 @@ function wzClearValidationError() {
     });
 }
 
-function wzValidationError(message, fieldId = null) {
-    const field = fieldId ? wzEl(fieldId) : null;
+function wzValidationError(message, fieldId = null, focusEl = null) {
+    const field = focusEl || (fieldId ? wzEl(fieldId) : null);
     // Pole może być w ukrytym kroku (np. walidacja całego planu z „strategii”).
     // Najpierw pokaż właściwy krok, dopiero potem banner i fokus.
     if (field) {
@@ -415,11 +419,16 @@ function wzValidationError(message, fieldId = null) {
     return false;
 }
 
+function wzValidationErrorGroup(message, name) {
+    const first = document.querySelector(`input[name="${name}"]`);
+    return wzValidationError(message, null, first);
+}
+
 // Reguły pojedynczych założeń współdzielone przez walidację kroków i panel
 // „Zmień założenia” na wyniku. Zwracają null albo { message, fieldId }.
 function wzSavingsError(value) {
     if (wzCurrentPath() === 2) return null;
-    if (!Number.isFinite(Number(value))) {
+    if (value == null || value === "" || !Number.isFinite(Number(value))) {
         return { message: "Podaj kwotę miesięcznych oszczędności.", fieldId: "wzSavings" };
     }
     if (value < 0) {
@@ -430,7 +439,7 @@ function wzSavingsError(value) {
 
 function wzTargetError(value) {
     if (wzCurrentPath() === 1) return null;
-    if (!Number.isFinite(Number(value))) {
+    if (value == null || value === "" || !Number.isFinite(Number(value))) {
         return { message: "Podaj docelowy budżet na życie.", fieldId: "wzTarget" };
     }
     if (value < WZ_MIN_TARGET_MONTHLY) {
@@ -448,7 +457,8 @@ function wzFireAgeError(value) {
         return { message: "Podaj wiek FIRE.", fieldId: "wzRe" };
     }
     const re = Math.round(Number(value));
-    const age = wzInt("wzAge", 40);
+    const ageRaw = wzRawNumber("wzAge");
+    const age = ageRaw == null ? 0 : Math.round(ageRaw);
     if (re <= age) {
         return {
             message: `Wiek FIRE musi być większy niż obecny wiek (${age}).`,
@@ -488,32 +498,130 @@ function wzSemiAgeError(upper, path = wzCurrentPath()) {
 }
 
 function wzValidateStep(stepId) {
-    const age = wzInt("wzAge", 40);
     const path = wzCurrentPath();
+    const ageRaw = wzRawNumber("wzAge");
+    const age = ageRaw == null ? 0 : Math.round(ageRaw);
 
     if (stepId === "profil") {
+        if (!wzRadio("wzGender")) {
+            return wzValidationErrorGroup("Wybierz płeć.", "wzGender");
+        }
+        if (ageRaw == null) return wzValidationError("Podaj wiek.", "wzAge");
         if (age < 16 || age > 90) {
             return wzValidationError("Podaj wiek z zakresu 16–90 lat.", "wzAge");
         }
+        if (!wzRadio("wzEmployment")) {
+            return wzValidationErrorGroup("Wybierz, jak dziś zarabiasz.", "wzEmployment");
+        }
     }
 
-    if (stepId === "employee" && wzMonthlySalaryValue() <= 0) {
-        return wzValidationError("Podaj kwotę pensji większą od zera.", "wzEtatSalary");
+    if (stepId === "employee") {
+        if (wzMonthlySalaryValue() <= 0) {
+            return wzValidationError("Podaj kwotę pensji większą od zera.", "wzEtatSalary");
+        }
+        if (!wzRadio("wzPpkState")) {
+            return wzValidationErrorGroup("Wybierz, czy wpłacasz do PPK.", "wzPpkState");
+        }
+        if (!wzRadio("wzPpeState")) {
+            return wzValidationErrorGroup("Wybierz, czy wpłacasz do PPE.", "wzPpeState");
+        }
     }
 
-    if (stepId === "b2b" && wzMonthlySalaryValue() <= 0) {
-        return wzValidationError(
-            "Podaj miesięczny przychód z działalności większy od zera.",
-            "wzB2bSalary"
-        );
+    if (stepId === "b2b") {
+        const form = wzRadio("wzB2bTaxForm");
+        if (!form) {
+            return wzValidationErrorGroup("Wybierz formę opodatkowania.", "wzB2bTaxForm");
+        }
+        if (form === "lump_sum" && !wzRadio("wzB2bLumpRate")) {
+            return wzValidationErrorGroup("Wybierz stawkę ryczałtu.", "wzB2bLumpRate");
+        }
+        const zusMode = wzRadio("wzB2bZusMode");
+        if (!zusMode) {
+            return wzValidationErrorGroup("Wybierz składkę ZUS.", "wzB2bZusMode");
+        }
+        if (zusMode === "custom") {
+            const base = wzRawNumber("wzB2bCustomZus");
+            if (base == null) {
+                return wzValidationError("Podaj własną podstawę ZUS.", "wzB2bCustomZus");
+            }
+            if (base <= 0) {
+                return wzValidationError("Podstawa ZUS musi być większa od zera.", "wzB2bCustomZus");
+            }
+        }
+        if (zusMode === "startup_relief" || zusMode === "preferential") {
+            const months = wzRawNumber("wzB2bZusMonths");
+            if (months == null) {
+                return wzValidationError(
+                    "Podaj, ile miesięcy zostało do końca ulgi lub preferencyjnego ZUS.",
+                    "wzB2bZusMonths"
+                );
+            }
+            if (months < 0 || months > 36) {
+                return wzValidationError("Liczba miesięcy musi być z zakresu 0–36.", "wzB2bZusMonths");
+            }
+        }
+        if (!wzRadio("wzB2bSickness")) {
+            return wzValidationErrorGroup("Wybierz, czy płacisz dobrowolne chorobowe.", "wzB2bSickness");
+        }
+        if (wzMonthlySalaryValue() <= 0) {
+            return wzValidationError(
+                "Podaj miesięczny przychód z działalności większy od zera.",
+                "wzB2bSalary"
+            );
+        }
+        const costs = wzRawNumber("wzB2bCosts");
+        if (costs == null) {
+            return wzValidationError(
+                "Podaj miesięczne koszty działalności (możesz wpisać 0).",
+                "wzB2bCosts"
+            );
+        }
+        if (costs < 0) {
+            return wzValidationError("Koszty nie mogą być ujemne.", "wzB2bCosts");
+        }
+    }
+
+    if (stepId === "zus") {
+        const hasZusCap = wzRadio("wzHasZusCap");
+        if (!hasZusCap) {
+            return wzValidationErrorGroup("Wybierz, czy znasz kapitał ZUS.", "wzHasZusCap");
+        }
+        if (hasZusCap === "yes") {
+            const zus = wzRawNumber("wzZusBalance");
+            if (zus == null) return wzValidationError("Podaj kapitał w ZUS.", "wzZusBalance");
+            if (zus <= 0) {
+                return wzValidationError("Kapitał w ZUS musi być większy od zera.", "wzZusBalance");
+            }
+        }
+        const hasOfe = wzRadio("wzHasOfe");
+        if (!hasOfe) {
+            return wzValidationErrorGroup("Wybierz, czy należysz do OFE.", "wzHasOfe");
+        }
+        if (hasOfe === "yes") {
+            const ofe = wzRawNumber("wzOfeBalance");
+            if (ofe == null) return wzValidationError("Podaj kapitał w OFE.", "wzOfeBalance");
+            if (ofe <= 0) {
+                return wzValidationError("Kapitał w OFE musi być większy od zera.", "wzOfeBalance");
+            }
+        }
+        if (!wzRadio("wzFamilyHealth")) {
+            return wzValidationErrorGroup(
+                "Wybierz, czy po FIRE będziesz w NFZ jako członek rodziny.",
+                "wzFamilyHealth"
+            );
+        }
     }
 
     if (stepId === "oszczednosci") {
-        const savingsError = wzSavingsError(wzNum("wzSavings", 0));
+        const savingsError = wzSavingsError(wzRawNumber("wzSavings"));
         if (savingsError) {
             return wzValidationError(savingsError.message, savingsError.fieldId);
         }
-        if (wzRadio("wzHasObligations", "no") === "yes") {
+        const hasObligations = wzRadio("wzHasObligations");
+        if (!hasObligations) {
+            return wzValidationErrorGroup("Wybierz, czy spłacasz zobowiązania.", "wzHasObligations");
+        }
+        if (hasObligations === "yes") {
             const rows = [...document.querySelectorAll(
                 "#wzObligationsList .obligation-row"
             )];
@@ -542,24 +650,44 @@ function wzValidateStep(stepId) {
         }
     }
 
-    if (stepId === "kapital" && wzRadio("wzHasRealEstate", "no") === "yes") {
-        if (wzNum("wzReValue", 0) <= 0) {
-            return wzValidationError(
-                "Podaj wartość rynkową nieruchomości inwestycyjnej.",
-                "wzReValue"
+    if (stepId === "kapital") {
+        const hasRealEstate = wzRadio("wzHasRealEstate");
+        if (!hasRealEstate) {
+            return wzValidationErrorGroup(
+                "Wybierz, czy masz nieruchomość inwestycyjną.",
+                "wzHasRealEstate"
             );
         }
-        const liq = wzInt("wzReLiqAge", 0);
-        if (liq > 0 && liq <= age) {
-            return wzValidationError(
-                "Wiek sprzedaży nieruchomości musi być późniejszy niż obecny wiek (albo 0 = nie sprzedawaj).",
-                "wzReLiqAge"
-            );
+        if (hasRealEstate === "yes") {
+            const value = wzRawNumber("wzReValue");
+            if (value == null || value <= 0) {
+                return wzValidationError(
+                    "Podaj wartość rynkową nieruchomości inwestycyjnej.",
+                    "wzReValue"
+                );
+            }
+            const rent = wzRawNumber("wzReRent");
+            if (rent == null) {
+                return wzValidationError(
+                    "Podaj przychód z najmu miesięcznie (możesz wpisać 0).",
+                    "wzReRent"
+                );
+            }
+            if (rent < 0) {
+                return wzValidationError("Przychód z najmu nie może być ujemny.", "wzReRent");
+            }
+            const liq = wzInt("wzReLiqAge", 0);
+            if (liq > 0 && liq <= age) {
+                return wzValidationError(
+                    "Wiek sprzedaży nieruchomości musi być późniejszy niż obecny wiek (albo 0 = nie sprzedawaj).",
+                    "wzReLiqAge"
+                );
+            }
         }
     }
 
     if (stepId === "sabbatical") {
-        const targetError = wzTargetError(wzNum("wzTarget", 0));
+        const targetError = wzTargetError(wzRawNumber("wzTarget"));
         if (targetError) {
             return wzValidationError(targetError.message, targetError.fieldId);
         }

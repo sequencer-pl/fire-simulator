@@ -10,8 +10,8 @@ const WZ_MIN_TARGET_MONTHLY = 500;
 const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
-// v5: odrzucamy zapisane zobowiązania zanieczyszczone automatycznym NFZ z plan.input.
-const WZ_STATE_VERSION = 5;
+// v6: zapisujemy tylko jawne odpowiedzi na fakty o użytkowniku.
+const WZ_STATE_VERSION = 6;
 const WZ_ONBOARDING_KEY = "fire.asystentOnboarding";
 const WZ_ONBOARDING_VERSION = "1";
 
@@ -76,6 +76,30 @@ const WZ_SALARY_NAMES = new Set([
     "wzB2bLumpRate",
     "wzB2bZusMode",
 ]);
+
+const WZ_RANGE_PAIRS = [
+    ["wzAgeRange", "wzAge"],
+    ["wzEtatSalaryRange", "wzEtatSalary"],
+    ["wzPpkBalanceRange", "wzPpkBalance"],
+    ["wzPpeBalanceRange", "wzPpeBalance"],
+    ["wzB2bCustomZusRange", "wzB2bCustomZus"],
+    ["wzB2bSalaryRange", "wzB2bSalary"],
+    ["wzB2bCostsRange", "wzB2bCosts"],
+    ["wzZusBalanceRange", "wzZusBalance"],
+    ["wzOfeBalanceRange", "wzOfeBalance"],
+    ["wzSavingsRange", "wzSavings"],
+    ["wzReValueRange", "wzReValue"],
+    ["wzReRentRange", "wzReRent"],
+    ["wzReLiqAgeRange", "wzReLiqAge"],
+    ["wzTargetRange", "wzTarget"],
+    ["wzSemiAgeRange", "wzSemiAge"],
+    ["wzSemiNetRange", "wzSemiNet"],
+    ["wzSemiSavingsRange", "wzSemiSavings"],
+    ["wzReRange", "wzRe"],
+    ["wzRetirementRange", "wzRetirement"],
+    ["wzPlanEndRange", "wzPlanEnd"],
+    ["wzBequestRange", "wzBequest"],
+];
 
 const WZ_PLAN_LOADER_TIPS = [
     // Cierpliwość, czas i oczekiwanie
@@ -194,14 +218,12 @@ let wzSalaryRetryTimer = null;
 let wzSalaryRetries = 0;
 let wzRetirementTouched = false;
 let wzPlanEndTouched = false;
-let wzSalaryTouched = false;
 let wzPayrollRatesTouched = false;
 let wzLongevityGrowth = 1.5;
 let wzPlanSurvival = 0.25;
 // Domyślny horyzont {m: {wiek: wiek końca}, k: {...}} liczony w backendzie.
 let wzPlanEndTable = null;
 let wzEtatPeriodPrev = "month";
-let wzB2bZusModePrev = null;
 let wzFormVersion = 0;
 let wzObligationRedirectSeq = 0;
 let wzAccountConfig = null;
@@ -250,12 +272,21 @@ function wzInt(id, fallback = 0) {
     return Math.round(wzNum(id, fallback));
 }
 
+function wzRawNumber(id) {
+    const el = wzEl(id);
+    if (!el) return null;
+    const raw = String(el.value ?? "").trim();
+    if (!raw) return null;
+    const value = parseFloat(raw);
+    return Number.isFinite(value) ? value : null;
+}
+
 function wzCurrentPath() {
     return parseInt(wzRadio("wzPath", "1"), 10) || 1;
 }
 
 function wzEmployment() {
-    return wzRadio("wzEmployment", "employee");
+    return wzRadio("wzEmployment");
 }
 
 function wzBaseKey(account) {
@@ -381,15 +412,31 @@ function wzSetValue(id, value) {
     if (el) el.value = String(value);
 }
 
+function wzSetRangeEnabled(range, input) {
+    if (!range || !input) return;
+    const empty = String(input.value ?? "").trim() === "";
+    range.disabled = empty;
+    if (empty) {
+        range.value = range.min || "0";
+    } else {
+        range.value = input.value;
+    }
+}
+
 function wzSyncRange(rangeId, inputId) {
     const range = wzEl(rangeId);
     const input = wzEl(inputId);
     if (!range || !input) return;
-    input.addEventListener("input", () => {
-        range.value = input.value;
-    });
+    input.addEventListener("input", () => wzSetRangeEnabled(range, input));
     range.addEventListener("input", () => {
         input.value = range.value;
+    });
+    wzSetRangeEnabled(range, input);
+}
+
+function wzSyncAllRangeStates() {
+    WZ_RANGE_PAIRS.forEach(([rangeId, inputId]) => {
+        wzSetRangeEnabled(wzEl(rangeId), wzEl(inputId));
     });
 }
 
@@ -558,10 +605,10 @@ async function wzLoadAccountConfig() {
     wzApplyDefaultAccountRois();
     await wzLoadPlanEndTable();
     wzApplyPlanEndDefault();
-    wzApplyDefaultSalary();
     wzApplyPayrollRateDefaults();
     if (wzAllocationMode === "manual") wzUpdateManualAllocationAmounts();
     wzUpdateB2bZusLabels();
+    wzApplyDefaultRetirement();
 }
 
 function wzUpdateB2bZusLabels() {
@@ -583,14 +630,6 @@ function wzUpdateB2bZusLabels() {
         const socialTotalLabel = wzEl("wzB2bZusSocialTotal");
         if (socialTotalLabel && Number.isFinite(socialRate) && socialRate > 0) {
             socialTotalLabel.textContent = zl(base * socialRate);
-        }
-        const custom = wzEl("wzB2bCustomZus");
-        if (custom) {
-            const current = parseFloat(custom.value);
-            if (!Number.isFinite(current) || current <= 0) {
-                custom.value = String(Math.round(base));
-                wzSetValue("wzB2bCustomZusRange", Math.round(base));
-            }
         }
     }
     const preferential = Number(wzAccountConfig?.b2b?.preferential_base_monthly);
@@ -644,31 +683,34 @@ function wzPlanEndDefault(gender, age) {
     return Math.min(120, Math.max(55, age + 1, end));
 }
 
+function wzApplyDefaultRetirement() {
+    if (wzRetirementTouched) return;
+    const gender = wzRadio("wzGender");
+    if (!gender) return;
+    const retirement = statutoryRetirementAge(wzAccountConfig, gender);
+    if (!Number.isFinite(retirement) || retirement <= 0) return;
+    const input = wzEl("wzRetirement");
+    if (!input) return;
+    wzSetValue("wzRetirement", retirement);
+    wzSetValue("wzRetirementRange", retirement);
+    wzSetRangeEnabled(wzEl("wzRetirementRange"), input);
+}
+
 function wzApplyPlanEndDefault() {
     if (wzPlanEndTouched) return;
     const planEnd = wzEl("wzPlanEnd");
     if (!planEnd) return;
-    const gender = wzRadio("wzGender", "m");
-    const age = wzInt("wzAge", 40);
-    const value = wzPlanEndDefault(gender, age);
+    const gender = wzRadio("wzGender");
+    const age = wzRawNumber("wzAge");
+    if (!gender || age == null) return;
+    const value = wzPlanEndDefault(gender, Math.round(age));
     if (value == null) return;
     planEnd.value = String(value);
-    wzSetValue("wzPlanEndRange", value);
-}
-
-function wzApplyDefaultSalary() {
-    if (wzSalaryTouched || wzEmployment() !== "employee") return;
-    const input = wzEl("wzEtatSalary");
-    if (!input) return;
-    const limit = Number(wzAccountConfig?.limits?.oipe_annual);
-    const averageMonthly = Number.isFinite(limit) && limit > 0 ? limit / 3 : 9420;
-    const annual = Math.max(0, Math.ceil((averageMonthly * 12) / 10000) * 10000);
-    const value = wzEtatPeriod() === "year" ? annual : Math.round(annual / 12);
-    input.value = String(value);
-    input.dataset.monthlyValue = String(annual / 12);
-    wzSetValue("wzEtatSalaryRange", value);
-    wzUpdateSalaryLabels();
-    wzScheduleSalaryPreview();
+    const range = wzEl("wzPlanEndRange");
+    if (range) {
+        range.value = String(value);
+        wzSetRangeEnabled(range, planEnd);
+    }
 }
 
 function wzCanonicalValue(value) {

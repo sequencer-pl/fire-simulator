@@ -10,7 +10,7 @@ const WIZARD_DRAFT_KEY = "fire.wizardDraft";
 const WIZARD_DRAFT_VERSION = 5;
 // Last Assistant result (read by the Assistant restore and the comparison).
 const WIZARD_PLAN_KEY = "fire.wizardPlan";
-const WIZARD_PLAN_VERSION = 5;
+const WIZARD_PLAN_VERSION = 6;
 // Last plan computed in the Simulator — the comparison can add it without a file.
 const SIM_LAST_KEY = "fire.simLast";
 const SIM_LAST_VERSION = 1;

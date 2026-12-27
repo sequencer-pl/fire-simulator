@@ -16,7 +16,7 @@
     </div>
     <div class="banner banner-warn hidden wz-reset-confirm" id="wzResetConfirm" role="alert">
         <div class="banner-body">
-            <p>Usunąć zapisane odpowiedzi i wynik Asystenta z tej przeglądarki? Ustawienia ogólne, presety i dane Symulatora zostaną bez zmian.</p>
+            <p>Usunąć odpowiedzi, wynik i szkic przekazany do Symulatora? Ustawienia ogólne, presety i dane Symulatora zostaną bez zmian.</p>
             <div class="btn-row">
                 <button type="button" class="btn btn-danger btn-sm" id="wzResetConfirmBtn">Usuń i zacznij od zera</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="wzResetCancelBtn">Anuluj</button>
@@ -30,15 +30,6 @@
                 <button type="button" class="btn btn-primary btn-sm" id="wzSeedConfirmBtn">Przenieś dane i zacznij</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="wzSeedCancelBtn">Anuluj</button>
                 <button type="button" class="btn btn-ghost btn-sm hidden" id="wzSeedDownloadBtn">Pobierz poprzedni plan (.sim.json)</button>
-            </div>
-        </div>
-    </div>
-    <div class="banner banner-warn hidden wz-reset-confirm" id="wzClearAllConfirm" role="alert">
-        <div class="banner-body">
-            <p>Wyczyścimy wszystkie dane FIRE Simulator zapisane w tej przeglądarce: odpowiedzi i plany Asystenta, konfigurację, presety, dane Symulatora i Porównywarki. Tej operacji nie można cofnąć.</p>
-            <div class="btn-row">
-                <button type="button" class="btn btn-danger btn-sm" id="wzClearAllConfirmBtn">Wyczyść wszystkie dane</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="wzClearAllCancelBtn">Anuluj</button>
             </div>
         </div>
     </div>
@@ -59,10 +50,6 @@
                 <div class="btn-row wz-resume-actions">
                     <a href="/wizard?restore=1" class="btn btn-primary btn-sm" id="wzResumeLink">Wróć do zapisanego planu</a>
                     <button type="button" class="btn btn-secondary btn-sm" id="wzSeedNewBtn">Nowy plan z poprzednimi danymi początkowymi</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="wzStartNewBtn">Zacznij od zera</button>
-                </div>
-                <div class="wz-resume-privacy">
-                    <button type="button" class="btn btn-ghost btn-sm" id="wzClearDataBtn" title="Usuwa wszystkie dane FIRE Simulator zapisane w tej przeglądarce">Wyczyść dane z tej przeglądarki</button>
                 </div>
             </div>
         </div>
@@ -74,7 +61,7 @@
                 <ul class="wz-onboarding-list">
                     <li><strong>Nie wiesz, co wpisać?</strong> Wybierz znak <strong>?</strong> przy pytaniu — zobaczysz wyjaśnienie i przykład. Przybliżona kwota w zupełności wystarczy.</li>
                     <li><strong>Nie znasz pojęcia albo nie wiesz, skąd wziąć liczbę?</strong> Otwórz link w podpowiedzi — wrócisz do tego samego kroku z odpowiedziami i wynikiem.</li>
-                    <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu.</li>
+                    <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu. Dane zostają tylko w tej przeglądarce. Możesz je w każdej chwili usunąć przyciskiem kosza w stopce.</li>
                 </ul>
                 <div class="wz-onboarding-actions">
                     <button type="button" class="btn btn-secondary btn-sm" id="wzOnboardingDismiss">Rozumiem</button>
@@ -122,7 +109,7 @@
                     </label>
                     <div class="segmented">
                         <label class="seg-option gender-option"><input type="radio" name="wzGender" value="f" /> Kobieta</label>
-                        <label class="seg-option gender-option"><input type="radio" name="wzGender" value="m" checked /> Mężczyzna</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzGender" value="m" /> Mężczyzna</label>
                     </div>
                 </div>
                 <div class="field wz-field-block">
@@ -135,10 +122,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz wiek">&minus;</button>
-                            <input type="number" id="wzAge" class="acc-field" value="40" min="16" max="90">
+                            <input type="number" id="wzAge" class="acc-field" min="16" max="90">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ wiek">+</button>
                         </div>
-                        <input type="range" id="wzAgeRange" min="16" max="90" step="1" value="40" aria-label="Wiek">
+                        <input type="range" id="wzAgeRange" min="16" max="90" step="1" disabled aria-label="Wiek">
                     </div>
                     <p class="field-hint wz-age-source hidden" id="wzCopiedAgeNote"></p>
                 </div>
@@ -154,7 +141,7 @@
             </h3>
             <div class="wz-paths wz-choice-cards" id="wzEmploymentCards">
                 <label class="wz-path" data-icon="ppk">
-                    <input type="radio" name="wzEmployment" value="employee" checked>
+                    <input type="radio" name="wzEmployment" value="employee">
                     <span class="wz-path-check" aria-hidden="true"></span>
                     <span class="wz-path-title">Pracuję na etacie</span>
                     <span class="wz-path-desc">Umowa o pracę. Zapytamy o pensję oraz PPK i PPE.</span>
@@ -208,10 +195,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz pensję">&minus;</button>
-                            <input type="number" id="wzEtatSalary" class="acc-field" value="10000" min="0" max="166667" step="250">
+                            <input type="number" id="wzEtatSalary" class="acc-field" min="0" max="166667" step="250">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ pensję">+</button>
                         </div>
-                        <input type="range" id="wzEtatSalaryRange" min="0" max="50000" step="250" value="10000" aria-label="Pensja na etacie">
+                        <input type="range" id="wzEtatSalaryRange" min="0" max="50000" step="250" disabled aria-label="Pensja na etacie">
                     </div>
                     <div class="wz-salary-preview" id="wzEtatSalaryPreview" aria-live="polite" hidden></div>
                 </div>
@@ -229,7 +216,7 @@
                 <div class="wz-payroll-program">
                     <span class="field-label-lg">PPK</span>
                     <div class="segmented is-auto segmented-stack">
-                        <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" checked /> Nie mam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="never" /> Nie mam</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="paused" /> Mam konto, nie wpłacam</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzPpkState" value="active" /> Wpłacam</label>
                     </div>
@@ -248,7 +235,7 @@
                 <div class="wz-payroll-program">
                     <span class="field-label-lg">PPE</span>
                     <div class="segmented is-auto segmented-stack">
-                        <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" checked /> Nie mam</label>
+                        <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="never" /> Nie mam</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="paused" /> Mam konto, nie wpłacam</label>
                         <label class="seg-option gender-option"><input type="radio" name="wzPpeState" value="active" /> Wpłacam</label>
                     </div>
@@ -280,7 +267,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="lump_sum" checked /> Ryczałt ewidencjonowany</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="lump_sum" /> Ryczałt ewidencjonowany</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="scale" /> Skala podatkowa</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bTaxForm" value="flat" /> Podatek liniowy (19%)</label>
             </div>
@@ -295,7 +282,7 @@
                 <div class="segmented is-auto is-compact">
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.055" /> 5,5%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.085" /> 8,5%</label>
-                    <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.12" checked /> 12%</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.12" /> 12%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.14" /> 14%</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bLumpRate" value="0.15" /> 15%</label>
                 </div>
@@ -310,7 +297,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto segmented-stack">
-                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="full" checked /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
+                <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="full" /> <span class="wz-b2b-zus-label">Duży ZUS</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="preferential" /> <span class="wz-b2b-zus-small-label">Preferencyjny ZUS (podstawa <span id="wzB2bPreferentialBase">wartość z Konfiguracji</span>)</span></label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="startup_relief" /> Ulga na start (0 zł społecznych)</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzB2bZusMode" value="custom" /> Własna podstawa</label>
@@ -325,7 +312,7 @@
                             <input type="number" id="wzB2bCustomZus" class="acc-field" value="" min="0" max="25000" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bCustomZusRange" min="0" max="25000" step="100" value="0" aria-label="Podstawa ZUS B2B">
+                        <input type="range" id="wzB2bCustomZusRange" min="0" max="25000" step="100" disabled aria-label="Podstawa ZUS B2B">
                     </div>
                 </div>
             </div>
@@ -340,7 +327,7 @@
                     </label>
                     <div class="num-control">
                         <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                        <input type="number" id="wzB2bZusMonths" class="acc-field" value="0" min="0" max="36" step="1">
+                        <input type="number" id="wzB2bZusMonths" class="acc-field" min="0" max="36" step="1">
                         <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                     </div>
                 </div>
@@ -354,7 +341,7 @@
                     </span>
                 </span>
                 <div class="segmented is-auto is-yesno">
-                    <label class="seg-option gender-option"><input type="radio" name="wzB2bSickness" value="no" checked /> Nie</label>
+                    <label class="seg-option gender-option"><input type="radio" name="wzB2bSickness" value="no" /> Nie</label>
                     <label class="seg-option gender-option"><input type="radio" name="wzB2bSickness" value="yes" /> Tak</label>
                 </div>
             </div>
@@ -382,10 +369,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                            <input type="number" id="wzB2bSalary" class="acc-field" value="18000" min="0" max="200000" step="500">
+                            <input type="number" id="wzB2bSalary" class="acc-field" min="0" max="200000" step="500">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" value="18000" aria-label="Przychód B2B">
+                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" disabled aria-label="Przychód B2B">
                     </div>
                     <div class="wz-salary-preview" id="wzB2bSalaryPreview" aria-live="polite" hidden></div>
                 </div>
@@ -399,10 +386,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                            <input type="number" id="wzB2bCosts" class="acc-field" value="0" min="0" max="200000" step="100">
+                            <input type="number" id="wzB2bCosts" class="acc-field" min="0" max="200000" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" value="0" aria-label="Koszty B2B">
+                        <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" disabled aria-label="Koszty B2B">
                     </div>
                 </div>
             </div>
@@ -422,10 +409,10 @@
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno segmented-stack">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" checked /> Nie znam — pomiń kapitał</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="no" /> Nie znam — pomiń kapitał</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasZusCap" value="yes" /> Znam — wpisuję kwotę</label>
             </div>
-            <div class="banner banner-warn wz-zus-warning" id="wzZusWarning">
+            <div class="banner banner-warn wz-zus-warning hidden" id="wzZusWarning">
                 <svg class="icon icon-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
                 <div class="banner-body">
                     <p>Jeśli pominiesz dotychczasowy kapitał ZUS, plan policzy emeryturę tylko ze składek od dziś. Wynik może być mocno zaniżony. <a href="/help?from=wizard#zus">Sprawdź kwotę w pomocy</a>.</p>
@@ -438,10 +425,10 @@
                         <div class="wz-slider">
                             <div class="num-control">
                                 <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                                <input type="number" id="wzZusBalance" class="acc-field" value="0" min="0" step="5000">
+                                <input type="number" id="wzZusBalance" class="acc-field" min="0" step="5000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzZusBalanceRange" min="0" max="800000" step="5000" value="0" aria-label="Kapitał w ZUS">
+                            <input type="range" id="wzZusBalanceRange" min="0" max="800000" step="5000" disabled aria-label="Kapitał w ZUS">
                         </div>
                     </div>
                 </div>
@@ -456,7 +443,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="no" /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasOfe" value="yes" /> Tak</label>
             </div>
             <div id="wzOfeCapBox" class="wz-subpanel hidden">
@@ -466,10 +453,10 @@
                         <div class="wz-slider">
                             <div class="num-control">
                                 <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                                <input type="number" id="wzOfeBalance" class="acc-field" value="0" min="0" step="2000">
+                                <input type="number" id="wzOfeBalance" class="acc-field" min="0" step="2000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzOfeBalanceRange" min="0" max="300000" step="2000" value="0" aria-label="Kapitał w OFE">
+                            <input type="range" id="wzOfeBalanceRange" min="0" max="300000" step="2000" disabled aria-label="Kapitał w OFE">
                         </div>
                     </div>
                 </div>
@@ -501,7 +488,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
-                <label class="seg-option gender-option"><input type="radio" name="wzFamilyHealth" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzFamilyHealth" value="no" /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzFamilyHealth" value="yes" /> Tak</label>
             </div>
         </div>
@@ -528,10 +515,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                            <input type="number" id="wzSavings" class="acc-field" value="2000" min="0" step="100">
+                            <input type="number" id="wzSavings" class="acc-field" min="0" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzSavingsRange" min="0" max="20000" step="100" value="2000" aria-label="Oszczędności miesięczne">
+                        <input type="range" id="wzSavingsRange" min="0" max="20000" step="100" disabled aria-label="Oszczędności miesięczne">
                     </div>
                     <p class="form-msg warn" id="wzSavingsWarn" hidden></p>
                 </div>
@@ -546,7 +533,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno" id="wzObligationsSwitch">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="no" /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasObligations" value="yes" /> Tak</label>
             </div>
             <div id="wzObligationsBox" class="wz-subpanel hidden">
@@ -624,7 +611,7 @@
                 </span>
             </h3>
             <div class="segmented is-auto is-yesno">
-                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="no" checked /> Nie</label>
+                <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="no" /> Nie</label>
                 <label class="seg-option gender-option"><input type="radio" name="wzHasRealEstate" value="yes" /> Tak</label>
             </div>
 
@@ -640,10 +627,10 @@
                         <div class="wz-slider">
                             <div class="num-control">
                                 <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                                <input type="number" id="wzReValue" class="acc-field" value="500000" min="0" step="25000">
+                                <input type="number" id="wzReValue" class="acc-field" min="0" step="25000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzReValueRange" min="0" max="3000000" step="25000" value="500000" aria-label="Wartość nieruchomości">
+                            <input type="range" id="wzReValueRange" min="0" max="3000000" step="25000" disabled aria-label="Wartość nieruchomości">
                         </div>
                     </div>
                     <div class="field wz-field-block">
@@ -656,10 +643,10 @@
                         <div class="wz-slider">
                             <div class="num-control">
                                 <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                                <input type="number" id="wzReRent" class="acc-field" value="2500" min="0" step="100">
+                                <input type="number" id="wzReRent" class="acc-field" min="0" step="100">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzReRentRange" min="0" max="15000" step="100" value="2500" aria-label="Przychód z najmu">
+                            <input type="range" id="wzReRentRange" min="0" max="15000" step="100" disabled aria-label="Przychód z najmu">
                         </div>
                     </div>
                     <div class="field wz-field-block">
@@ -696,10 +683,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz saldo PPK">&minus;</button>
-                            <input type="number" id="wzPpkBalance" class="acc-field" value="0" min="0" step="1000">
+                            <input type="number" id="wzPpkBalance" class="acc-field" min="0" step="1000">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ saldo PPK">+</button>
                         </div>
-                        <input type="range" id="wzPpkBalanceRange" min="0" max="150000" step="1000" value="0" aria-label="Zgromadzone PPK">
+                        <input type="range" id="wzPpkBalanceRange" min="0" max="150000" step="1000" disabled aria-label="Zgromadzone PPK">
                     </div>
                 </div>
                 <div class="field wz-field-block" id="wzPpeBalanceField">
@@ -707,10 +694,10 @@
                     <div class="wz-slider">
                         <div class="num-control">
                             <button type="button" class="stepper stepper-down" tabindex="-1" aria-label="Zmniejsz saldo PPE">&minus;</button>
-                            <input type="number" id="wzPpeBalance" class="acc-field" value="0" min="0" step="1000">
+                            <input type="number" id="wzPpeBalance" class="acc-field" min="0" step="1000">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ saldo PPE">+</button>
                         </div>
-                        <input type="range" id="wzPpeBalanceRange" min="0" max="200000" step="1000" value="0" aria-label="Zgromadzone PPE">
+                        <input type="range" id="wzPpeBalanceRange" min="0" max="200000" step="1000" disabled aria-label="Zgromadzone PPE">
                     </div>
                 </div>
             </div>
@@ -733,10 +720,10 @@
                 <div class="wz-slider">
                     <div class="num-control">
                         <button type="button" class="stepper stepper-down" tabindex="-1">&minus;</button>
-                        <input type="number" id="wzTarget" class="acc-field" value="6000" min="500" max="60000" step="250">
+                        <input type="number" id="wzTarget" class="acc-field" min="500" max="60000" step="250">
                         <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                     </div>
-                    <input type="range" id="wzTargetRange" min="1000" max="30000" step="250" value="6000" aria-label="Docelowy budżet na życie miesięcznie">
+                    <input type="range" id="wzTargetRange" min="1000" max="30000" step="250" disabled aria-label="Docelowy budżet na życie miesięcznie">
                 </div>
             </div>
         </div>
@@ -1015,7 +1002,7 @@
             <button type="button" class="btn btn-ghost btn-icon" id="wzBackBtn" data-icon="arrowLeft" aria-label="Wstecz" title="Wstecz"></button>
             <a href="/help?from=wizard" class="btn btn-ghost btn-icon wz-help-btn" id="wzHelpBtn" data-icon="help" aria-label="Pomoc" title="Pomoc — dane i pojęcia do planu"></a>
             <span class="wz-footer-tools" id="wzFooterTools">
-                <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Zacznij od nowa" title="Usuwa zapisany postęp i wraca do kroku 1"></button>
+                <button type="button" class="btn btn-ghost btn-icon hidden" id="wzResetBtn" data-icon="trash" aria-label="Usuń odpowiedzi Asystenta i zacznij od nowa" title="Usuwa odpowiedzi, wynik i szkic Asystenta; wraca do kroku 1"></button>
                 <button type="button" class="btn btn-secondary btn-icon hidden" id="wzExportBtn" data-icon="download" aria-label="Zapisz plan (.sim.json)" title="Zapisz plan jako plik .sim.json — wczytasz go w Symulatorze i Porównywarce; plik zostaje na Twoim dysku."></button>
             </span>
         </div>

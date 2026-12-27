@@ -117,6 +117,47 @@ const harness = `
         wzShowStep("cel", false);
         return ok;
     });
+    check("start: fakty bez domyślnych odpowiedzi i suwaki nieaktywne", () => {
+        const radioNames = [
+            "wzGender", "wzEmployment", "wzPpkState", "wzPpeState",
+            "wzB2bTaxForm", "wzB2bLumpRate", "wzB2bZusMode", "wzB2bSickness",
+            "wzHasZusCap", "wzHasOfe", "wzFamilyHealth", "wzHasObligations", "wzHasRealEstate",
+        ];
+        const radiosClear = radioNames.every((name) =>
+            !document.querySelector('input[name="' + name + '"]:checked')
+        );
+        const numberIds = [
+            "wzAge", "wzEtatSalary", "wzB2bSalary", "wzB2bCosts", "wzB2bCustomZus",
+            "wzB2bZusMonths", "wzZusBalance", "wzOfeBalance", "wzSavings", "wzReValue",
+            "wzReRent", "wzPpkBalance", "wzPpeBalance", "wzTarget",
+        ];
+        const numbersClear = numberIds.every((id) => document.getElementById(id).value === "");
+        const rangesDisabled = [
+            "wzAgeRange", "wzEtatSalaryRange", "wzB2bSalaryRange", "wzB2bCostsRange",
+            "wzZusBalanceRange", "wzOfeBalanceRange", "wzSavingsRange", "wzReValueRange",
+            "wzReRentRange", "wzPpkBalanceRange", "wzPpeBalanceRange", "wzTargetRange",
+        ].every((id) => document.getElementById(id).disabled);
+        return radiosClear && numbersClear && rangesDisabled
+            && document.getElementById("wzZusWarning").classList.contains("hidden")
+            && document.getElementById("wzObligationsBox").classList.contains("hidden")
+            && document.getElementById("wzRealEstateBox").classList.contains("hidden");
+    });
+    check("start: walidacja odróżnia brak wartości od jawnego zera", () => {
+        const path3 = document.querySelector('input[name="wzPath"][value="3"]');
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path3.checked = true;
+        wzSyncPathUI();
+        const targetMissing = wzTargetError(wzRawNumber("wzTarget"));
+        const targetZero = wzTargetError(0);
+        path1.checked = true;
+        wzSyncPathUI();
+        const savingsMissing = wzSavingsError(wzRawNumber("wzSavings"));
+        const savingsZero = wzSavingsError(0);
+        return targetMissing?.message === "Podaj docelowy budżet na życie."
+            && targetZero?.message.includes("co najmniej")
+            && savingsMissing?.message === "Podaj kwotę miesięcznych oszczędności."
+            && savingsZero === null;
+    });
     check("onboarding: widoczny na starcie, Rozumiem ukrywa i zapamiętuje", () => {
         const panel = document.getElementById("wzOnboarding");
         const wasVisible = Boolean(panel) && !panel.classList.contains("hidden");
@@ -153,14 +194,35 @@ const harness = `
         return document.querySelectorAll("#wzPriorityPanel .wz-path").length === 2
             && document.querySelectorAll("#wzProfileSeeds button.wz-path").length === 3;
     });
-    check("wynagrodzenie: domyślnie brutto miesięcznie z limitów", () => {
-        return document.getElementById("wzEtatSalary").value === "10000"
+    check("wynagrodzenie: puste pole, domyślnie brutto miesięcznie", () => {
+        return document.getElementById("wzEtatSalary").value === ""
+            && document.getElementById("wzEtatSalaryRange").disabled
             && wzRadio("wzEtatPeriod", "month") === "month"
             && wzRadio("wzEtatSalaryMode", "gross") === "gross";
     });
     check("nawigacja: cel -> profil", () => {
         document.getElementById("wzNextBtn").click();
         return !document.querySelector('.wz-step[data-step-id="profil"]').classList.contains("hidden");
+    });
+    check("profil: płeć, wiek i forma pracy wymagane przed dalej", () => {
+        const next = document.getElementById("wzNextBtn");
+        const profil = document.querySelector('.wz-step[data-step-id="profil"]');
+        const err = document.getElementById("wzValidationError");
+        next.click();
+        const blockedGender = !profil.classList.contains("hidden")
+            && !err.classList.contains("hidden")
+            && err.textContent.includes("płeć");
+        const female = document.querySelector('input[name="wzGender"][value="f"]');
+        female.checked = true;
+        female.dispatchEvent(new Event("change", { bubbles: true }));
+        next.click();
+        const blockedAge = !profil.classList.contains("hidden") && err.textContent.includes("wiek");
+        const age = document.getElementById("wzAge");
+        age.value = "33";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        next.click();
+        const blockedWork = !profil.classList.contains("hidden") && err.textContent.includes("zarabiasz");
+        return blockedGender && blockedAge && blockedWork;
     });
     check("B2B: krok etat znika, pojawia się b2b", () => {
         const radio = document.querySelector('input[name="wzEmployment"][value="b2b"]');
@@ -276,7 +338,10 @@ const harness = `
         for (let age = 16; age <= 90; age += 1) table[age] = age + 50;
         wzPlanEndTable = { m: table, k: table };
         wzApplyPlanEndDefault();
-        return document.getElementById("wzPlanEnd").value === "90";
+        const age = Math.round(wzRawNumber("wzAge"));
+        const gender = wzRadio("wzGender");
+        const expected = String(wzPlanEndDefault(gender, age));
+        return document.getElementById("wzPlanEnd").value === expected;
     });
     check("stan: zapis i odtworzenie wieku po ?restore=1", () => {
         localStorage.removeItem("fire.wizardPlan");
@@ -436,12 +501,20 @@ const harness = `
             && reset.classList.contains("hidden")
             && resume.classList.contains("hidden");
     });
-    check("zapis: reset czyści stan i cache planu", () => {
+    check("zapis: reset czyści stan, cache planu i szkic", () => {
         localStorage.setItem(WZ_STATE_KEY, "{}");
         localStorage.setItem(WIZARD_PLAN_KEY, "{}");
+        localStorage.setItem(WIZARD_DRAFT_KEY, "{}");
         wzClearSavedState();
         return localStorage.getItem(WZ_STATE_KEY) === null
-            && localStorage.getItem(WIZARD_PLAN_KEY) === null;
+            && localStorage.getItem(WIZARD_PLAN_KEY) === null
+            && localStorage.getItem(WIZARD_DRAFT_KEY) === null;
+    });
+    check("zapis: nieaktualny stan nie udaje zapisanego planu", () => {
+        localStorage.setItem(WZ_STATE_KEY, JSON.stringify({ version: WZ_STATE_VERSION - 1, fields: [] }));
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        const saved = wzHasSavedState();
+        return saved === false && localStorage.getItem(WZ_STATE_KEY) === null;
     });
     check("pasek akcji: wtórne przyciski są ikonami z etykietą dla czytnika", () => {
         const ids = ["wzBackBtn", "wzResetBtn", "wzExportBtn"];
@@ -1563,14 +1636,15 @@ const harness = `
             && wzNum("wzReValue") === 400000
             && wzNum("wzReRent") === 2000;
         const decisions = wzCurrentPath() === 1
-            && wzNum("wzTarget") === 6000
+            && wzRawNumber("wzTarget") === null
+            && document.getElementById("wzTargetRange").disabled
             && wzRadio("wzFireStyle") === "full"
             && wzNum("wzBequest") === 0
             && wzRadio("wzRiskProfile") === "balanced"
             && wzRadio("wzPriority") === "payout"
             && wzIsAutoPlan()
-            && wzRadio("wzHasObligations") === "no"
-            && document.querySelectorAll("#wzObligationsList .obligation-row").length === 0
+            && wzRadio("wzHasObligations") === "yes"
+            && document.querySelectorAll("#wzObligationsList .obligation-row").length === 1
             && wzInt("wzReLiqAge") === 0
             && wzInt("wzRe") === 55
             && wzInt("wzSemiAge") === 48
@@ -1581,7 +1655,7 @@ const harness = `
             && wzInt("wzPlanEnd") !== 95
             && wzAllocationMode === "auto"
             && wzManualAllocations === null
-            && wzInt("wzRetirement") === 65;
+            && wzInt("wzRetirement") !== 70;
         const copy = Boolean(row)
             && Number(row.querySelector(".wz-cap-amount").value) === 50000
             && row.querySelector(".wz-cap-name-display").textContent === "Moja lokata"
@@ -1656,7 +1730,7 @@ const harness = `
             && wzRadio("wzPpeState") === "paused"
             && wzNum("wzPpeBalance") === 8000
             && wzNum("wzPpkEmployeePct") === 3.5
-            && stored?.salaryTouched === true
+            && !("salaryTouched" in (stored || {}))
             && stored?.payrollRatesTouched === true;
     });
     check("nowy plan z danymi: potwierdzenie pozwala pobrać poprzedni plan", () => {
@@ -1861,6 +1935,150 @@ const harness = `
         const html = tipRich("Wiek {cfg:zus.retirement_age_f}.");
         setTipConfig(previous);
         return html.includes('data-cfg="zus.retirement_age_f"') && html.includes("…");
+    });
+
+    const setFactRadio = (name, value) => {
+        document.querySelectorAll('input[name="' + name + '"]').forEach((el) => {
+            el.checked = el.value === value;
+        });
+    };
+    const clearFactRadio = (name) => {
+        document.querySelectorAll('input[name="' + name + '"]').forEach((el) => {
+            el.checked = false;
+        });
+    };
+    const setFactValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = String(value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    check("walidacja: każdy fakt wymaga jawnej odpowiedzi", () => {
+        setFactRadio("wzPath", "1");
+        wzSyncPathUI();
+        setFactRadio("wzGender", "m");
+        setFactValue("wzAge", 40);
+        setFactRadio("wzEmployment", "employee");
+        setFactValue("wzEtatSalary", 8000);
+        setFactRadio("wzPpkState", "never");
+        setFactRadio("wzPpeState", "never");
+        setFactRadio("wzHasZusCap", "no");
+        setFactRadio("wzHasOfe", "no");
+        setFactRadio("wzFamilyHealth", "no");
+        setFactValue("wzSavings", 2000);
+        setFactRadio("wzHasObligations", "no");
+        setFactRadio("wzHasRealEstate", "no");
+        setFactValue("wzRe", 55);
+        setFactValue("wzRetirement", 65);
+        setFactValue("wzPlanEnd", 85);
+        setFactRadio("wzFireStyle", "full");
+        const baseline = ["profil", "employee", "zus", "oszczednosci", "kapital", "sabbatical"]
+            .every((step) => wzValidateStep(step) === true);
+        const missingRadios = [
+            ["profil", "wzGender", "m"],
+            ["profil", "wzEmployment", "employee"],
+            ["employee", "wzPpkState", "never"],
+            ["employee", "wzPpeState", "never"],
+            ["zus", "wzHasZusCap", "no"],
+            ["zus", "wzHasOfe", "no"],
+            ["zus", "wzFamilyHealth", "no"],
+            ["oszczednosci", "wzHasObligations", "no"],
+            ["kapital", "wzHasRealEstate", "no"],
+        ].every(([step, name, restore]) => {
+            clearFactRadio(name);
+            const blocked = wzValidateStep(step) === false;
+            setFactRadio(name, restore);
+            return blocked;
+        });
+        const missingNumbers = [
+            ["profil", "wzAge", "40"],
+            ["employee", "wzEtatSalary", "8000"],
+            ["oszczednosci", "wzSavings", "2000"],
+        ].every(([step, id, restore]) => {
+            const el = document.getElementById(id);
+            el.value = "";
+            const blocked = wzValidateStep(step) === false;
+            el.value = restore;
+            return blocked;
+        });
+        return baseline && missingRadios && missingNumbers;
+    });
+    check("walidacja: jawne zero przechodzi, puste pole blokuje", () => {
+        setFactRadio("wzPath", "1");
+        wzSyncPathUI();
+        setFactValue("wzSavings", 0);
+        const savingsZero = wzValidateStep("oszczednosci") === true;
+        setFactValue("wzSavings", "");
+        const savingsEmpty = wzValidateStep("oszczednosci") === false;
+        setFactValue("wzSavings", 2000);
+
+        setFactRadio("wzB2bTaxForm", "lump_sum");
+        setFactRadio("wzB2bLumpRate", "0.12");
+        setFactRadio("wzB2bZusMode", "full");
+        setFactRadio("wzB2bSickness", "no");
+        setFactValue("wzB2bSalary", 18000);
+        setFactValue("wzB2bCosts", 0);
+        const costsZero = wzValidateStep("b2b") === true;
+        setFactValue("wzB2bCosts", "");
+        const costsEmpty = wzValidateStep("b2b") === false;
+        setFactValue("wzB2bCosts", 0);
+
+        setFactRadio("wzHasRealEstate", "yes");
+        setFactValue("wzReValue", 500000);
+        setFactValue("wzReRent", 0);
+        const rentZero = wzValidateStep("kapital") === true;
+        setFactValue("wzReRent", "");
+        const rentEmpty = wzValidateStep("kapital") === false;
+        setFactValue("wzReRent", 0);
+        setFactRadio("wzHasRealEstate", "no");
+
+        setFactRadio("wzHasZusCap", "yes");
+        setFactValue("wzZusBalance", "");
+        const zusEmpty = wzValidateStep("zus") === false;
+        setFactValue("wzZusBalance", 0);
+        const zusZero = wzValidateStep("zus") === false;
+        setFactValue("wzZusBalance", 1000);
+        const zusPositive = wzValidateStep("zus") === true;
+        setFactRadio("wzHasZusCap", "no");
+        return savingsZero && savingsEmpty && costsZero && costsEmpty
+            && rentZero && rentEmpty && zusEmpty && zusZero && zusPositive;
+    });
+    check("walidacja: B2B wymaga trybu, własnej podstawy i miesięcy ulgi", () => {
+        setFactRadio("wzB2bTaxForm", "flat");
+        setFactRadio("wzB2bZusMode", "custom");
+        setFactValue("wzB2bCustomZus", "");
+        const customEmpty = wzValidateStep("b2b") === false;
+        setFactValue("wzB2bCustomZus", 5000);
+        const customOk = wzValidateStep("b2b") === true;
+        setFactRadio("wzB2bZusMode", "preferential");
+        setFactValue("wzB2bZusMonths", "");
+        const monthsEmpty = wzValidateStep("b2b") === false;
+        setFactValue("wzB2bZusMonths", 0);
+        const monthsZero = wzValidateStep("b2b") === true;
+        setFactRadio("wzB2bZusMode", "full");
+        return customEmpty && customOk && monthsEmpty && monthsZero;
+    });
+    check("odpowiedzi: B2B liniowy nie wysyła nieużywanej stawki ryczałtu", () => {
+        setFactRadio("wzEmployment", "b2b");
+        setFactRadio("wzB2bTaxForm", "flat");
+        setFactRadio("wzB2bZusMode", "full");
+        setFactRadio("wzB2bSickness", "no");
+        setFactValue("wzB2bSalary", 18000);
+        setFactValue("wzB2bCosts", 0);
+        const answers = wzCollectAnswers({ withAllocations: false });
+        const ok = answers.b2b_tax_form === "flat"
+            && !("b2b_lump_rate" in answers)
+            && !("b2b_custom_zus_base" in answers)
+            && answers.b2b_costs_monthly === 0;
+        setFactRadio("wzEmployment", "employee");
+        return ok;
+    });
+    check("zobowiązania: render bez sync nie nadpisuje odpowiedzi", () => {
+        setFactRadio("wzHasObligations", "yes");
+        wzRenderObligations([], { syncRadio: false });
+        const kept = wzRadio("wzHasObligations") === "yes";
+        setFactRadio("wzHasObligations", "no");
+        return kept;
     });
 
     // Renders into detached hosts but writes shared ids too — keep these last.
