@@ -207,6 +207,11 @@ function wzInitCapitalAddButtons() {
 
 // --- Zbieranie odpowiedzi ---------------------------------------------------
 
+function wzRoundedOrNull(id) {
+    const value = wzRawNumber(id);
+    return value == null ? null : Math.round(value);
+}
+
 function wzCollectCapital() {
     const capital = {};
     const customNames = {};
@@ -243,14 +248,14 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
     const activeBases = new Set(rows.map((row) => wzBaseKey(row.dataset.account)));
 
     const etat = employment === "employee";
-    // Stan programu czytamy niezależnie od zatrudnienia: „nigdy" zawsze zeruje
-    // saldo, a zmiana gałęzi nie przenosi starych kwot bez wiedzy użytkownika.
+    // Na etacie „nigdy" zeruje saldo. Na ścieżce bez etatu liczą się widoczne
+    // salda z byłej pracy, niezależnie od ukrytego radia z kroku etatu.
     const ppkStateRaw = wzPayrollState("wzPpkState");
     const ppeStateRaw = wzPayrollState("wzPpeState");
     const ppkState = etat ? ppkStateRaw : "paused";
     const ppeState = etat ? ppeStateRaw : "paused";
-    const ppkBalance = ppkStateRaw === "never" ? 0 : wzNum("wzPpkBalance", 0);
-    const ppeBalance = ppeStateRaw === "never" ? 0 : wzNum("wzPpeBalance", 0);
+    const ppkBalance = etat && ppkStateRaw === "never" ? 0 : wzNum("wzPpkBalance", 0);
+    const ppeBalance = etat && ppeStateRaw === "never" ? 0 : wzNum("wzPpeBalance", 0);
     if (ppkBalance > 0) capital.ppk = ppkBalance;
     if (ppeBalance > 0) capital.ppe = ppeBalance;
 
@@ -325,9 +330,9 @@ function wzCollectAnswers({ withAllocations = true } = {}) {
         semi_fire_savings_monthly: semiEnabled && fireStyle === "coast"
             ? wzNum("wzSemiSavings", 0)
             : 0,
-        retire_early_age: path === 3 ? null : wzInt("wzRe", 55),
-        retirement_age: wzInt("wzRetirement", 65),
-        plan_end_age: wzInt("wzPlanEnd", 85),
+        retire_early_age: path === 3 ? null : wzRoundedOrNull("wzRe"),
+        retirement_age: wzRoundedOrNull("wzRetirement"),
+        plan_end_age: wzRoundedOrNull("wzPlanEnd"),
         bequest_target: wzNum("wzBequest", 0),
         optimization_objective: wzRadio("wzPriority", "payout"),
         risk_profile: wzRiskProfile(),
@@ -453,7 +458,7 @@ function wzTargetError(value) {
 
 function wzFireAgeError(value) {
     if (wzCurrentPath() === 3) return null;
-    if (!Number.isFinite(Number(value))) {
+    if (value == null || value === "" || !Number.isFinite(Number(value))) {
         return { message: "Podaj wiek FIRE.", fieldId: "wzRe" };
     }
     const re = Math.round(Number(value));
@@ -465,14 +470,22 @@ function wzFireAgeError(value) {
             fieldId: "wzRe",
         };
     }
-    const retirement = wzInt("wzRetirement", 65);
+    const retirementRaw = wzRawNumber("wzRetirement");
+    if (retirementRaw == null) {
+        return { message: "Podaj wiek emerytury ZUS.", fieldId: "wzRetirement" };
+    }
+    const retirement = Math.round(retirementRaw);
     if (retirement < re) {
         return {
             message: "Wiek emerytury ZUS nie może być wcześniejszy niż wiek pełnego FIRE. Zwiększ wiek emerytury albo obniż wiek FIRE.",
             fieldId: "wzRetirement",
         };
     }
-    const planEnd = wzInt("wzPlanEnd", 85);
+    const planEndRaw = wzRawNumber("wzPlanEnd");
+    if (planEndRaw == null) {
+        return { message: "Podaj horyzont planu.", fieldId: "wzPlanEnd" };
+    }
+    const planEnd = Math.round(planEndRaw);
     if (planEnd <= re) {
         return {
             message: "Horyzont planu musi być późniejszy niż wiek FIRE.",
@@ -604,6 +617,9 @@ function wzValidateStep(stepId) {
                 return wzValidationError("Kapitał w OFE musi być większy od zera.", "wzOfeBalance");
             }
         }
+        if (wzRawNumber("wzRetirement") == null) {
+            return wzValidationError("Podaj wiek emerytury ZUS.", "wzRetirement");
+        }
         if (!wzRadio("wzFamilyHealth")) {
             return wzValidationErrorGroup(
                 "Wybierz, czy po FIRE będziesz w NFZ jako członek rodziny.",
@@ -692,8 +708,16 @@ function wzValidateStep(stepId) {
             return wzValidationError(targetError.message, targetError.fieldId);
         }
 
-        const retirement = wzInt("wzRetirement", 65);
-        const planEnd = wzInt("wzPlanEnd", 85);
+        const retirementRaw = wzRawNumber("wzRetirement");
+        if (retirementRaw == null) {
+            return wzValidationError("Podaj wiek emerytury ZUS.", "wzRetirement");
+        }
+        const planEndRaw = wzRawNumber("wzPlanEnd");
+        if (planEndRaw == null) {
+            return wzValidationError("Podaj horyzont planu.", "wzPlanEnd");
+        }
+        const retirement = Math.round(retirementRaw);
+        const planEnd = Math.round(planEndRaw);
         if (planEnd <= retirement) {
             return wzValidationError(
                 "Horyzont planu musi być późniejszy niż wiek rozpoczęcia emerytury ZUS.",
@@ -701,9 +725,12 @@ function wzValidateStep(stepId) {
             );
         }
 
+        let reValue = null;
         if (path !== 3) {
-            const ageError = wzFireAgeError(wzInt("wzRe", 55));
+            const reRaw = wzRawNumber("wzRe");
+            const ageError = wzFireAgeError(reRaw);
             if (ageError) return wzValidationError(ageError.message, ageError.fieldId);
+            reValue = Math.round(reRaw);
         }
 
         const style = wzRadio("wzFireStyle", "full");
@@ -715,7 +742,7 @@ function wzValidateStep(stepId) {
                     "wzSemiAge"
                 );
             }
-            const semiUpper = path === 3 ? retirement : wzInt("wzRe", 55);
+            const semiUpper = path === 3 ? retirement : reValue;
             const semiError = wzSemiAgeError(semiUpper, path);
             if (semiError) return wzValidationError(semiError.message, semiError.fieldId);
             if (wzNum("wzSemiNet", 0) <= 0) {

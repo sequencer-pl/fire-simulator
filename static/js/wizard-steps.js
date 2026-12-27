@@ -463,43 +463,47 @@ function wzSyncAgeBounds() {
     const age = Math.round(ageRaw);
     const reInput = wzEl("wzRe");
     const reRange = wzEl("wzReRange");
-    if (reInput && (parseInt(reInput.value, 10) || 0) <= age) {
+    const reInitial = wzRawNumber("wzRe");
+    if (reInput && reInitial != null && Math.round(reInitial) <= age) {
         const next = Math.min(95, age + 5);
         reInput.value = String(next);
         if (reRange) {
             reRange.value = String(next);
-            wzSetRangeEnabled(reRange, reInput);
+            wzSyncRangeState(reRange, reInput);
         }
     }
 
     const path = wzCurrentPath();
-    const re = path === 3 ? 0 : parseInt(reInput?.value, 10) || age + 1;
+    const reRaw = wzRawNumber("wzRe");
+    const re = path === 3 ? 0 : (reRaw == null ? age + 1 : Math.round(reRaw));
     const retirement = wzEl("wzRetirement");
     const retirementRange = wzEl("wzRetirementRange");
-    if (retirement) {
-        const current = parseInt(retirement.value, 10) || 0;
+    const retirementRaw = wzRawNumber("wzRetirement");
+    if (retirement && retirementRaw != null) {
+        const current = Math.round(retirementRaw);
         if (current <= age || (path !== 3 && current < re)) {
             const next = Math.min(95, Math.max(age + 1, re));
             retirement.value = String(next);
             if (retirementRange) {
                 retirementRange.value = String(next);
-                wzSetRangeEnabled(retirementRange, retirement);
+                wzSyncRangeState(retirementRange, retirement);
             }
         }
     }
 
     const planEnd = wzEl("wzPlanEnd");
     const planEndRange = wzEl("wzPlanEndRange");
-    if (planEnd) {
-        const current = parseInt(planEnd.value, 10) || 0;
-        const retirementAge = parseInt(retirement?.value, 10) || 0;
+    const planEndRaw = wzRawNumber("wzPlanEnd");
+    if (planEnd && planEndRaw != null) {
+        const current = Math.round(planEndRaw);
+        const retirementAge = retirementRaw == null ? 0 : Math.round(retirementRaw);
         const horizon = Math.max(age + 10, re + 1, retirementAge + 1);
         if (current <= age || (path !== 3 && current <= re) || current <= retirementAge) {
             const next = Math.min(120, horizon);
             planEnd.value = String(next);
             if (planEndRange) {
                 planEndRange.value = String(next);
-                wzSetRangeEnabled(planEndRange, planEnd);
+                wzSyncRangeState(planEndRange, planEnd);
             }
         }
     }

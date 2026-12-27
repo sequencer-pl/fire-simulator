@@ -31,7 +31,9 @@ test("/wizard opens with empty facts and no preselected answers", async ({ page 
 
     await expect(page.locator(".wizard")).toBeVisible();
     await expect(page.locator("#wzAge")).toHaveValue("");
-    await expect(page.locator("#wzAgeRange")).toBeDisabled();
+    await expect(page.locator("#wzAgeRange")).toBeEnabled();
+    await expect(page.locator("#wzAgeRange")).toHaveClass(/is-unset/);
+    await expect(page.locator("#wzAgeRange")).toHaveAttribute("aria-valuetext", "Nie ustawiono");
     await expect(page.locator('input[name="wzGender"]:checked')).toHaveCount(0);
     await expect(page.locator('input[name="wzEmployment"]:checked')).toHaveCount(0);
     await expect(page.locator("#wzEtatSalary")).toHaveValue("");
@@ -42,6 +44,28 @@ test("/wizard opens with empty facts and no preselected answers", async ({ page 
     } else {
         await expect(page.locator("#siteMenuBtn")).toBeHidden();
     }
+});
+
+test("empty sliders set values without typing", async ({ page }) => {
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await page.locator("#wzNextBtn").click();
+    await expect(page.locator('.wz-step[data-step-id="profil"]')).toBeVisible();
+    const age = page.locator("#wzAge");
+    const ageRange = page.locator("#wzAgeRange");
+    await expect(age).toHaveValue("");
+    await expect(ageRange).toBeEnabled();
+    await expect(ageRange).toHaveClass(/is-unset/);
+    await expect(ageRange).toHaveAttribute("aria-valuetext", "Nie ustawiono");
+    await ageRange.evaluate((el) => {
+        el.value = "42";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await expect(age).toHaveValue("42");
+    await expect(ageRange).not.toHaveClass(/is-unset/);
+    await expect(ageRange).not.toHaveAttribute("aria-valuetext", /.*/);
+    await age.fill("");
+    await expect(ageRange).toHaveClass(/is-unset/);
+    await expect(ageRange).toBeEnabled();
 });
 
 test("first-step onboarding is dismissible once per browser and also lives in help", async ({ page }) => {
@@ -189,7 +213,8 @@ test("partial saved wizard restores only answered facts and reset forgets the dr
     await page.goto("/wizard?restore=1", { waitUntil: "networkidle" });
     await expect(page.locator('.wz-step[data-step-id="employee"]')).toBeVisible();
     await expect(page.locator("#wzEtatSalary")).toHaveValue("");
-    await expect(page.locator("#wzEtatSalaryRange")).toBeDisabled();
+    await expect(page.locator("#wzEtatSalaryRange")).toBeEnabled();
+    await expect(page.locator("#wzEtatSalaryRange")).toHaveClass(/is-unset/);
     await expect(page.locator('input[name="wzPpkState"]:checked')).toHaveCount(0);
     await expect(page.locator('input[name="wzPpeState"]:checked')).toHaveCount(0);
     await page.evaluate(() => {
@@ -233,7 +258,8 @@ test("salary starts empty and converts modes", async ({ page }) => {
     await advanceToStep(page, "employee");
     const salary = page.locator("#wzEtatSalary");
     await expect(salary).toHaveValue("");
-    await expect(page.locator("#wzEtatSalaryRange")).toBeDisabled();
+    await expect(page.locator("#wzEtatSalaryRange")).toBeEnabled();
+    await expect(page.locator("#wzEtatSalaryRange")).toHaveClass(/is-unset/);
     await expect(page.locator("#wzEtatSalaryLabel")).toContainText("brutto (zł/mies.)");
     await salary.fill("10000");
     await expect(page.locator("#wzEtatSalaryRange")).toBeEnabled();

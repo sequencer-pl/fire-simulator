@@ -120,6 +120,7 @@ function wzBindEvents() {
         if (target.name === "wzGender") {
             wzApplyDefaultRetirement();
             wzApplyPlanEndDefault();
+            wzSyncAgeBounds();
         }
         if (target.id === "wzAge" || target.id === "wzAgeRange") {
             wzApplyPlanEndDefault();
@@ -463,13 +464,11 @@ function wzReadStoredPlan() {
 
 function wzHasSavedState() {
     try {
-        const saved = Boolean(wzReadSavedState() || wzReadStoredPlan());
-        if (!saved) {
-            // Nieużywany zapis ze starszej wersji nie może udawać aktywnego planu.
-            localStorage.removeItem(WZ_STATE_KEY);
-            localStorage.removeItem(WIZARD_PLAN_KEY);
-        }
-        return saved;
+        if (wzReadSavedState()) return true;
+        // Plan bez czytelnego stanu nie odtworzy formularza ani seedu.
+        localStorage.removeItem(WZ_STATE_KEY);
+        localStorage.removeItem(WIZARD_PLAN_KEY);
+        return false;
     } catch {
         return false;
     }
@@ -539,7 +538,7 @@ function wzSetCheckedRadio(name, value) {
 function wzSetPairValue(id, rangeId, value) {
     wzSetValue(id, value);
     wzSetValue(rangeId, value);
-    wzSetRangeEnabled(wzEl(rangeId), wzEl(id));
+    wzSyncRangeState(wzEl(rangeId), wzEl(id));
 }
 
 function wzResetScenarioDecisions() {

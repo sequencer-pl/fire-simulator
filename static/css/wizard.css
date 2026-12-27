@@ -286,6 +286,8 @@
 }
 
 .wz-slider input[type="range"] { flex: 1; min-width: 0; }
+.wz-slider input[type="range"].is-unset { opacity: 0.55; }
+.wz-slider input[type="range"].is-unset:focus-visible { opacity: 1; }
 
 .wz-field-block.is-disabled { opacity: 0.5; }
 

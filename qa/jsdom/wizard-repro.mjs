@@ -117,7 +117,7 @@ const harness = `
         wzShowStep("cel", false);
         return ok;
     });
-    check("start: fakty bez domyślnych odpowiedzi i suwaki nieaktywne", () => {
+    check("start: fakty bez domyślnych odpowiedzi i suwaki w stanie nieustawionym", () => {
         const radioNames = [
             "wzGender", "wzEmployment", "wzPpkState", "wzPpeState",
             "wzB2bTaxForm", "wzB2bLumpRate", "wzB2bZusMode", "wzB2bSickness",
@@ -132,12 +132,18 @@ const harness = `
             "wzReRent", "wzPpkBalance", "wzPpeBalance", "wzTarget",
         ];
         const numbersClear = numberIds.every((id) => document.getElementById(id).value === "");
-        const rangesDisabled = [
+        const rangesUnset = [
             "wzAgeRange", "wzEtatSalaryRange", "wzB2bSalaryRange", "wzB2bCostsRange",
             "wzZusBalanceRange", "wzOfeBalanceRange", "wzSavingsRange", "wzReValueRange",
             "wzReRentRange", "wzPpkBalanceRange", "wzPpeBalanceRange", "wzTargetRange",
-        ].every((id) => document.getElementById(id).disabled);
-        return radiosClear && numbersClear && rangesDisabled
+        ].every((id) => {
+            const range = document.getElementById(id);
+            return !range.disabled
+                && range.classList.contains("is-unset")
+                && range.getAttribute("aria-valuetext") === "Nie ustawiono"
+                && range.value === range.min;
+        });
+        return radiosClear && numbersClear && rangesUnset
             && document.getElementById("wzZusWarning").classList.contains("hidden")
             && document.getElementById("wzObligationsBox").classList.contains("hidden")
             && document.getElementById("wzRealEstateBox").classList.contains("hidden");
@@ -195,8 +201,10 @@ const harness = `
             && document.querySelectorAll("#wzProfileSeeds button.wz-path").length === 3;
     });
     check("wynagrodzenie: puste pole, domyślnie brutto miesięcznie", () => {
+        const range = document.getElementById("wzEtatSalaryRange");
         return document.getElementById("wzEtatSalary").value === ""
-            && document.getElementById("wzEtatSalaryRange").disabled
+            && !range.disabled
+            && range.classList.contains("is-unset")
             && wzRadio("wzEtatPeriod", "month") === "month"
             && wzRadio("wzEtatSalaryMode", "gross") === "gross";
     });
@@ -512,9 +520,15 @@ const harness = `
     });
     check("zapis: nieaktualny stan nie udaje zapisanego planu", () => {
         localStorage.setItem(WZ_STATE_KEY, JSON.stringify({ version: WZ_STATE_VERSION - 1, fields: [] }));
-        localStorage.removeItem(WIZARD_PLAN_KEY);
+        localStorage.setItem(WIZARD_PLAN_KEY, JSON.stringify({
+            version: WIZARD_PLAN_VERSION,
+            plan: { input: {} },
+            body: { path: 1, answers: {} },
+        }));
         const saved = wzHasSavedState();
-        return saved === false && localStorage.getItem(WZ_STATE_KEY) === null;
+        return saved === false
+            && localStorage.getItem(WZ_STATE_KEY) === null
+            && localStorage.getItem(WIZARD_PLAN_KEY) === null;
     });
     check("pasek akcji: wtórne przyciski są ikonami z etykietą dla czytnika", () => {
         const ids = ["wzBackBtn", "wzResetBtn", "wzExportBtn"];
@@ -1617,7 +1631,12 @@ const harness = `
             selectedScenario: "base",
         }));
         wzCopiedFrom = null;
+        const previousConfig = wzAccountConfig;
+        wzAccountConfig = { zus: { retirement_age_f: 60, retirement_age_m: 65 } };
         const ok = wzSeedFromSavedData();
+        const expectedPlanEnd = wzPlanEndDefault("f", 33);
+        const seededAnswers = wzCollectAnswers({ withAllocations: false });
+        wzAccountConfig = previousConfig;
         const ageNote = document.getElementById("wzCopiedAgeNote");
         const seedNote = document.getElementById("wzSeedNote");
         const stored = JSON.parse(localStorage.getItem(WZ_STATE_KEY) || "null");
@@ -1637,7 +1656,8 @@ const harness = `
             && wzNum("wzReRent") === 2000;
         const decisions = wzCurrentPath() === 1
             && wzRawNumber("wzTarget") === null
-            && document.getElementById("wzTargetRange").disabled
+            && !document.getElementById("wzTargetRange").disabled
+            && document.getElementById("wzTargetRange").classList.contains("is-unset")
             && wzRadio("wzFireStyle") === "full"
             && wzNum("wzBequest") === 0
             && wzRadio("wzRiskProfile") === "balanced"
@@ -1652,10 +1672,13 @@ const harness = `
             && wzNum("wzSemiSavings") === 0
             && !wzRetirementTouched
             && !wzPlanEndTouched
-            && wzInt("wzPlanEnd") !== 95
+            && expectedPlanEnd != null
+            && wzInt("wzPlanEnd") === expectedPlanEnd
             && wzAllocationMode === "auto"
             && wzManualAllocations === null
-            && wzInt("wzRetirement") !== 70;
+            && wzInt("wzRetirement") === 60
+            && seededAnswers.retirement_age === 60
+            && seededAnswers.plan_end_age === expectedPlanEnd;
         const copy = Boolean(row)
             && Number(row.querySelector(".wz-cap-amount").value) === 50000
             && row.querySelector(".wz-cap-name-display").textContent === "Moja lokata"
@@ -2073,12 +2096,154 @@ const harness = `
         setFactRadio("wzEmployment", "employee");
         return ok;
     });
+    check("B2B: podgląd pensji pomija nieużywane pola i czeka na wymagane", () => {
+        setFactRadio("wzEmployment", "b2b");
+        setFactRadio("wzB2bTaxForm", "flat");
+        setFactRadio("wzB2bZusMode", "full");
+        setFactRadio("wzB2bSickness", "no");
+        setFactValue("wzB2bSalary", 18000);
+        setFactValue("wzB2bCosts", 0);
+        const flatBody = wzSalaryRequestBody();
+        const flatOk = Boolean(flatBody)
+            && flatBody.b2b_tax_form === "flat"
+            && !("b2b_lump_rate" in flatBody)
+            && !("b2b_custom_zus_base" in flatBody)
+            && flatBody.b2b_costs_monthly === 0;
+
+        setFactRadio("wzB2bZusMode", "custom");
+        setFactValue("wzB2bCustomZus", "");
+        const customMissing = wzSalaryRequestBody() === null;
+        setFactValue("wzB2bCustomZus", 5000);
+        const customBody = wzSalaryRequestBody();
+        const customOk = Boolean(customBody) && customBody.b2b_custom_zus_base === 5000;
+
+        setFactRadio("wzB2bZusMode", "preferential");
+        setFactValue("wzB2bZusMonths", "");
+        const monthsMissing = wzSalaryRequestBody() === null;
+        setFactValue("wzB2bZusMonths", 6);
+        const monthsBody = wzSalaryRequestBody();
+        const monthsOk = Boolean(monthsBody) && monthsBody.b2b_zus_months_left === 6;
+
+        setFactRadio("wzB2bTaxForm", "lump_sum");
+        clearFactRadio("wzB2bLumpRate");
+        const rateMissing = wzSalaryRequestBody() === null;
+        setFactRadio("wzB2bLumpRate", "0.12");
+        const lumpBody = wzSalaryRequestBody();
+        const lumpOk = Boolean(lumpBody) && lumpBody.b2b_lump_rate === 0.12;
+
+        setFactRadio("wzEmployment", "employee");
+        setFactRadio("wzB2bTaxForm", "lump_sum");
+        setFactRadio("wzB2bZusMode", "full");
+        return flatOk && customMissing && customOk
+            && monthsMissing && monthsOk && rateMissing && lumpOk;
+    });
     check("zobowiązania: render bez sync nie nadpisuje odpowiedzi", () => {
         setFactRadio("wzHasObligations", "yes");
         wzRenderObligations([], { syncRadio: false });
         const kept = wzRadio("wzHasObligations") === "yes";
         setFactRadio("wzHasObligations", "no");
         return kept;
+    });
+
+    check("walidacja: wyczyszczone pola emerytury, horyzontu i FIRE blokują plan", () => {
+        setFactRadio("wzPath", "1");
+        wzSyncPathUI();
+        setFactRadio("wzGender", "m");
+        setFactValue("wzAge", 40);
+        setFactRadio("wzEmployment", "employee");
+        setFactRadio("wzHasZusCap", "no");
+        setFactRadio("wzHasOfe", "no");
+        setFactRadio("wzFamilyHealth", "no");
+        setFactRadio("wzHasObligations", "no");
+        setFactRadio("wzHasRealEstate", "no");
+        setFactRadio("wzFireStyle", "full");
+        setFactValue("wzSavings", 2000);
+        setFactValue("wzRetirement", 65);
+        setFactValue("wzPlanEnd", 85);
+        setFactValue("wzRe", 55);
+        const retirement = document.getElementById("wzRetirement");
+        retirement.value = "";
+        retirement.dispatchEvent(new Event("input", { bubbles: true }));
+        const retirementBlocked = wzValidateStep("zus") === false;
+        retirement.value = "65";
+        const planEnd = document.getElementById("wzPlanEnd");
+        planEnd.value = "";
+        planEnd.dispatchEvent(new Event("input", { bubbles: true }));
+        const planEndBlocked = wzValidateStep("sabbatical") === false;
+        planEnd.value = "85";
+        const re = document.getElementById("wzRe");
+        re.value = "";
+        re.dispatchEvent(new Event("input", { bubbles: true }));
+        const reBlocked = wzValidateStep("sabbatical") === false;
+        re.value = "55";
+        const restored = wzValidateStep("sabbatical") === true;
+        return retirementBlocked && planEndBlocked && reBlocked && restored;
+    });
+    check("B2B: salda PPK/PPE z byłej pracy nie są zerowane przez ukryte never", () => {
+        setFactRadio("wzEmployment", "b2b");
+        setFactRadio("wzPpkState", "never");
+        setFactRadio("wzPpeState", "never");
+        setFactValue("wzPpkBalance", 15000);
+        setFactValue("wzPpeBalance", 8000);
+        const answers = wzCollectAnswers({ withAllocations: false });
+        const ok = answers.capital.ppk === 15000
+            && answers.capital.ppe === 8000
+            && answers.use_ppk === true
+            && answers.use_ppe === true;
+        setFactRadio("wzEmployment", "employee");
+        return ok;
+    });
+    check("płeć: wybór po wpisaniu wieku pilnuje granicy emerytury", () => {
+        const previousConfig = wzAccountConfig;
+        wzAccountConfig = { zus: { retirement_age_f: 60, retirement_age_m: 65 } };
+        setFactRadio("wzPath", "1");
+        wzSyncPathUI();
+        const age = document.getElementById("wzAge");
+        age.value = "70";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        const male = document.querySelector('input[name="wzGender"][value="m"]');
+        male.checked = true;
+        male.dispatchEvent(new Event("change", { bubbles: true }));
+        const retirement = wzInt("wzRetirement");
+        const re = wzInt("wzRe");
+        const ok = retirement >= re && retirement > 70;
+        wzAccountConfig = previousConfig;
+        return ok;
+    });
+    check("emerytura: brak configu daje fallback 65, a nie wiek FIRE", () => {
+        const previousConfig = wzAccountConfig;
+        wzAccountConfig = null;
+        setFactRadio("wzGender", "f");
+        setFactValue("wzAge", 33);
+        setFactValue("wzRe", 55);
+        setFactValue("wzRetirement", "");
+        wzRetirementTouched = false;
+        wzApplyDefaultRetirement();
+        wzSyncAgeBounds();
+        const ok = wzInt("wzRetirement") === 65;
+        wzAccountConfig = previousConfig;
+        return ok;
+    });
+    check("suwak: działa bez wpisanej wartości i ustawia pole", () => {
+        const age = document.getElementById("wzAge");
+        const range = document.getElementById("wzAgeRange");
+        age.value = "";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        const unset = !range.disabled
+            && range.classList.contains("is-unset")
+            && range.getAttribute("aria-valuetext") === "Nie ustawiono"
+            && range.value === range.min;
+        range.value = "42";
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+        const setOk = age.value === "42"
+            && !range.classList.contains("is-unset")
+            && range.getAttribute("aria-valuetext") === null;
+        age.value = "";
+        age.dispatchEvent(new Event("input", { bubbles: true }));
+        const backUnset = !range.disabled
+            && range.classList.contains("is-unset")
+            && range.value === range.min;
+        return unset && setOk && backUnset;
     });
 
     // Renders into detached hosts but writes shared ids too — keep these last.

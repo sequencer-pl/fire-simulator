@@ -412,14 +412,17 @@ function wzSetValue(id, value) {
     if (el) el.value = String(value);
 }
 
-function wzSetRangeEnabled(range, input) {
+function wzSyncRangeState(range, input) {
     if (!range || !input) return;
     const empty = String(input.value ?? "").trim() === "";
-    range.disabled = empty;
     if (empty) {
         range.value = range.min || "0";
+        range.classList.add("is-unset");
+        range.setAttribute("aria-valuetext", "Nie ustawiono");
     } else {
         range.value = input.value;
+        range.classList.remove("is-unset");
+        range.removeAttribute("aria-valuetext");
     }
 }
 
@@ -427,16 +430,17 @@ function wzSyncRange(rangeId, inputId) {
     const range = wzEl(rangeId);
     const input = wzEl(inputId);
     if (!range || !input) return;
-    input.addEventListener("input", () => wzSetRangeEnabled(range, input));
+    input.addEventListener("input", () => wzSyncRangeState(range, input));
     range.addEventListener("input", () => {
         input.value = range.value;
+        wzSyncRangeState(range, input);
     });
-    wzSetRangeEnabled(range, input);
+    wzSyncRangeState(range, input);
 }
 
 function wzSyncAllRangeStates() {
     WZ_RANGE_PAIRS.forEach(([rangeId, inputId]) => {
-        wzSetRangeEnabled(wzEl(rangeId), wzEl(inputId));
+        wzSyncRangeState(wzEl(rangeId), wzEl(inputId));
     });
 }
 
@@ -609,6 +613,7 @@ async function wzLoadAccountConfig() {
     if (wzAllocationMode === "manual") wzUpdateManualAllocationAmounts();
     wzUpdateB2bZusLabels();
     wzApplyDefaultRetirement();
+    wzSyncAgeBounds();
 }
 
 function wzUpdateB2bZusLabels() {
@@ -687,13 +692,14 @@ function wzApplyDefaultRetirement() {
     if (wzRetirementTouched) return;
     const gender = wzRadio("wzGender");
     if (!gender) return;
-    const retirement = statutoryRetirementAge(wzAccountConfig, gender);
-    if (!Number.isFinite(retirement) || retirement <= 0) return;
+    const statutory = statutoryRetirementAge(wzAccountConfig, gender);
+    // Brak configu nie może zostawić emerytury równej wiekowi FIRE (55).
+    const retirement = Number.isFinite(statutory) && statutory > 0 ? statutory : 65;
     const input = wzEl("wzRetirement");
     if (!input) return;
     wzSetValue("wzRetirement", retirement);
     wzSetValue("wzRetirementRange", retirement);
-    wzSetRangeEnabled(wzEl("wzRetirementRange"), input);
+    wzSyncRangeState(wzEl("wzRetirementRange"), input);
 }
 
 function wzApplyPlanEndDefault() {
@@ -709,7 +715,7 @@ function wzApplyPlanEndDefault() {
     const range = wzEl("wzPlanEndRange");
     if (range) {
         range.value = String(value);
-        wzSetRangeEnabled(range, planEnd);
+        wzSyncRangeState(range, planEnd);
     }
 }
 
