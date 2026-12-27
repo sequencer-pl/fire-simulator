@@ -63,9 +63,7 @@
                         <h3 class="help-card-title" id="jakKorzystacTitle">Jak korzystać z Asystenta</h3>
                     </div>
                     <ul class="help-guidance-list">
-                        <li><strong>Nie wiesz, co wpisać?</strong> Wybierz znak <strong>?</strong> przy pytaniu — zobaczysz wyjaśnienie i przykład. Przybliżona kwota w zupełności wystarczy.</li>
-                        <li><strong>Nie znasz pojęcia albo nie wiesz, skąd wziąć liczbę?</strong> Otwórz link w podpowiedzi — wrócisz do tego samego kroku z odpowiedziami i wynikiem.</li>
-                        <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu.</li>
+                        {% include "_assistant_help.html" %}
                     </ul>
                 </article>
             </section>
@@ -82,12 +80,13 @@
                             <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
                             <div>
                                 <p class="help-answer-label">Najprościej</p>
-                                <p><strong>Aktualne miesięczne brutto z umowy o pracę albo najnowszej listy płac.</strong> Przy zmiennym wynagrodzeniu policz średnią z typowych miesięcy.</p>
+                                <p><strong>Aktualne miesięczne wynagrodzenie brutto z umowy o pracę albo najnowszej listy płac.</strong> Przy zmiennym wynagrodzeniu wpisz średnią z typowych miesięcy.</p>
                             </div>
                         </div>
-                        <p class="help-text">Przy stałej pensji wpisz kwotę z umowy o pracę albo najnowszej listy płac. Przy zmiennym dochodzie podaj średnią z kilku typowych miesięcy albo sumę z typowych 12 miesięcy i wybierz tryb roczny. Nie odejmuj składek ZUS ani podatku — plan policzy je sam.</p>
-                        <p class="help-text">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Nie wpisuj jednorazowego, nietypowego dodatku, bo zawyży każdy kolejny rok w symulacji.</p>
-                        <p class="help-text">Jeśli znasz tylko wypłatę na rękę, wybierz tryb netto. Plan przeliczy ją na brutto według zasad z Konfiguracji, a wynik oznaczy jako szacunek.</p>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Przy zmiennym dochodzie możesz też wpisać sumę z typowych 12 miesięcy i wybrać tryb roczny.</p>
+                        <p class="help-text">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Nie wpisuj jednorazowego, nietypowego dodatku, bo zawyży każdy kolejny rok symulacji.</p>
+                        <p class="help-text">Nie odejmuj składek ZUS ani podatku — plan policzy je sam. Jeśli znasz tylko wypłatę na rękę, wybierz tryb netto: plan przeliczy ją na brutto według zasad z Konfiguracji i oznaczy wynik jako szacunek.</p>
                     </article>
 
                     <article id="b2b" class="card help-card" aria-labelledby="b2bTitle">
@@ -102,9 +101,10 @@
                                 <p><strong>Średni miesięczny przychód z 3–12 typowych miesięcy (bez VAT)</strong> i osobne średnie koszty firmowe.</p>
                             </div>
                         </div>
-                        <p class="help-text">Przy zmiennym przychodzie weź średnią z 3–12 typowych miesięcy, zależnie od tego, jak bardzo kwoty się wahają. Przy stałych fakturach wystarczy jeden typowy miesiąc. Koszty podaj jako osobną średnią miesięczną.</p>
-                        <p class="help-text">Przychód wpisz bez VAT, jeśli wystawiasz faktury z VAT. Jeśli nie jesteś VAT-owcem, wpisz kwotę z faktury. Nie odejmuj składek ZUS ani podatku — plan liczy je osobno.</p>
-                        <p class="help-text">Jeśli znasz tylko kwotę na rękę po ZUS i podatku, wybierz tryb „Na rękę”. Plan przeliczy ją na przychód.</p>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Przy stałych fakturach wystarczy jeden typowy miesiąc; przy zmiennych kwotach weź średnią z 3–12 miesięcy.</p>
+                        <p class="help-text">Przychód wpisz bez VAT, jeśli wystawiasz faktury z VAT. Jeśli nie jesteś VAT-owcem, wpisz kwotę z faktury.</p>
+                        <p class="help-text">Nie odejmuj składek ZUS ani podatku — plan liczy je osobno. Jeśli znasz tylko kwotę na rękę po ZUS i podatku, wybierz tryb „Na rękę”: plan przeliczy ją na przychód.</p>
                     </article>
 
                     <article id="budzet" class="card help-card" aria-labelledby="budzetTitle">
@@ -119,7 +119,8 @@
                                 <p><strong>Typowe miesięczne wydatki z kilku miesięcy plus 1/12 większych wydatków rocznych.</strong></p>
                             </div>
                         </div>
-                        <p class="help-text">Dodaj zwykłe wydatki z kilku typowych miesięcy i 1/12 przewidywanych większych wydatków w roku, np. ubezpieczeń, wyjazdów albo podatków od nieruchomości.</p>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Większe wydatki roczne to np. ubezpieczenia, wyjazdy albo podatki od nieruchomości.</p>
                         <p class="help-text">Nie wliczaj tu wpłat na inwestycje i gotówkę ani zobowiązań, które wpiszesz osobno w kroku o oszczędnościach. Plan doliczy zobowiązania do wypłat w latach, w których trwają.</p>
                     </article>
 
@@ -132,10 +133,11 @@
                             <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
                             <div>
                                 <p class="help-answer-label">Najprościej</p>
-                                <p><strong>Rzeczywista, możliwa do utrzymania średnia wpłata</strong> na inwestycje i gotówkę.</p>
+                                <p><strong>Rzeczywista, możliwa do utrzymania średnia kwota</strong>, którą co miesiąc odkładasz na inwestycje i gotówkę.</p>
                             </div>
                         </div>
-                        <p class="help-text">Podaj średnią kwotę, którą co miesiąc wpłacasz na inwestycje i gotówkę. Wpisz realną kwotę, którą utrzymasz przez cały plan, a nie ambitny cel. Nie wliczaj składek ZUS i PPK potrącanych z pensji.</p>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Wpisz kwotę, którą utrzymasz przez cały plan, a nie ambitny cel. Nie wliczaj składek ZUS i PPK potrącanych z pensji.</p>
                         <p class="help-text">Proste sprawdzenie: od dochodu na rękę odejmij budżet na życie i osobno wpisane zobowiązania. To, co zostaje, to orientacyjna kwota na oszczędności.</p>
                     </article>
                 </div>
@@ -158,7 +160,6 @@
                             <p><strong>„Suma kwot na koncie i subkoncie”</strong> — jedna gotowa liczba z najnowszej informacji ZUS.</p>
                         </div>
                     </div>
-                    <p class="help-text">ZUS zapisuje Twoje pieniądze na koncie i subkoncie. Informację odświeża raz w roku — do planu wystarczy najnowsza.</p>
                     <p class="eyebrow help-label">Gdzie wejść</p>
                     <div class="help-paths">
                         <div class="card-inset help-path">
@@ -178,11 +179,13 @@
                             </ol>
                         </div>
                     </div>
+                    <p class="eyebrow help-label">Warto wiedzieć</p>
+                    <p class="help-text">ZUS zapisuje Twoje pieniądze na koncie i subkoncie, a informację aktualizuje raz w roku. Do planu wystarczy najnowsza.</p>
                     <div class="help-fallback">
-                        <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
+                        <p class="help-fallback-title">Gdy brakuje danych</p>
                         <ul>
-                            <li><strong>Nie masz konta w eZUS?</strong> <a href="https://www.zus.pl/ezus/rejestracja?jezyk=pl" target="_blank" rel="noopener">Załóż je online<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a> przez login.gov.pl (np. Profilem Zaufanym lub mObywatelem). eZUS to dawna PUE ZUS — to samo konto.</li>
-                            <li><strong>Nie znasz kwoty?</strong> Nie musisz jej teraz szukać.</li>
+                            <li>Nie masz konta w eZUS? <strong>Załóż je online</strong> przez login.gov.pl (np. Profilem Zaufanym lub mObywatelem). eZUS to dawna PUE ZUS — to samo konto.</li>
+                            <li>Nie znasz kwoty? <strong>Nie musisz jej teraz szukać.</strong></li>
                         </ul>
                     </div>
                 </article>
@@ -196,20 +199,21 @@
                         <span class="help-answer-icon" data-icon="check" aria-hidden="true"></span>
                         <div>
                             <p class="help-answer-label">Czego szukać</p>
-                            <p><strong>Saldo rachunku w Twoim OFE</strong> — z serwisu funduszu albo z ostatniego wyciągu. Suma składek przekazanych do OFE widoczna w eZUS to nie saldo.</p>
+                            <p><strong>Saldo rachunku w Twoim OFE</strong> — z serwisu funduszu albo z ostatniego wyciągu.</p>
                         </div>
                     </div>
-                    <p class="help-text">OFE to fundusz, do którego mogła trafiać część Twoich składek emerytalnych. Nie każdy ma OFE.</p>
                     <p class="eyebrow help-label">Gdzie wejść</p>
                     <ol class="help-steps">
                         <li>Sprawdź, czy należysz: w <a href="https://www.zus.pl/ezus/logowanie?jezyk=pl" target="_blank" rel="noopener">eZUS<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a> wybierz <strong>Panel ubezpieczonego</strong> → <strong>OFE</strong> → <strong>Członkostwo w OFE</strong>. Zobaczysz nazwę funduszu albo brak członkostwa.</li>
                         <li>Saldo sprawdzisz na stronie swojego OFE albo na ostatnim wyciągu.</li>
                     </ol>
+                    <p class="eyebrow help-label">Warto wiedzieć</p>
+                    <p class="help-text">OFE to fundusz emerytalny, do którego mogła trafiać część Twoich składek emerytalnych. Nie każdy ma OFE. Suma składek przekazanych do OFE widoczna w eZUS to nie saldo rachunku.</p>
                     <div class="help-fallback">
-                        <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
+                        <p class="help-fallback-title">Gdy brakuje danych</p>
                         <ul>
-                            <li><strong>Nie należysz do OFE?</strong> Nie musisz nic sprawdzać.</li>
-                            <li><strong>Nie wiesz, gdzie się zalogować?</strong> Pomoże <a href="https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/pte_ofe_podmioty" target="_blank" rel="noopener">lista OFE i ich stron (KNF)<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a>.</li>
+                            <li>Nie należysz do OFE? <strong>Nie musisz nic sprawdzać.</strong></li>
+                            <li>Nie wiesz, gdzie się zalogować? Pomoże <a href="https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/pte_ofe_podmioty" target="_blank" rel="noopener">lista OFE i ich stron (KNF)<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a>.</li>
                         </ul>
                     </div>
                 </article>
@@ -230,15 +234,19 @@
                                 <p><strong>Łączne saldo PPK z MojePPK</strong> — ze wszystkich rachunków, także z byłych prac.</p>
                             </div>
                         </div>
-                        <p class="help-text">Do Twoich wpłat dokładają pracodawca i państwo. Konto zostaje Twoje po zmianie pracy.</p>
                         <p class="eyebrow help-label">Gdzie wejść</p>
                         <ol class="help-steps">
                             <li>Zaloguj się do <a href="https://rachunek.mojeppk.pl/auth/login" target="_blank" rel="noopener">MojePPK<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a> Profilem Zaufanym albo kontem w serwisie.</li>
                             <li>Zobaczysz łączną kwotę wszystkich swoich rachunków PPK i historię wpłat.</li>
                         </ol>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Do Twoich wpłat dokładają pracodawca i państwo. Konto zostaje Twoje po zmianie pracy.</p>
                         <div class="help-fallback">
-                            <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
-                            <p><strong>Nie wiesz, czy masz PPK?</strong> Sprawdź listę płac albo zapytaj kadry. <strong>Nie masz?</strong> Nie musisz nic szukać.</p>
+                            <p class="help-fallback-title">Gdy brakuje danych</p>
+                            <ul>
+                                <li>Nie wiesz, czy masz PPK? <strong>Sprawdź listę płac albo zapytaj kadry.</strong></li>
+                                <li>Nie masz PPK? <strong>Nie musisz nic szukać.</strong></li>
+                            </ul>
                         </div>
                     </article>
 
@@ -254,15 +262,18 @@
                                 <p><strong>Saldo PPE</strong> — z działu kadr albo od instytucji prowadzącej program.</p>
                             </div>
                         </div>
-                        <p class="help-text">Program prowadzi pracodawca — zwykle to on wpłaca, a Ty możesz dopłacać. Nie ma tu jednego serwisu jak MojePPK.</p>
                         <p class="eyebrow help-label">Gdzie wejść</p>
                         <ol class="help-steps">
                             <li>Zapytaj dział kadr albo instytucję, która prowadzi program (bank, fundusz, ubezpieczyciel).</li>
                             <li>Jeśli nie wiesz kto to — sprawdź w <a href="https://www.knf.gov.pl/podmioty/Podmioty_rynku_emerytalnego/PPE" target="_blank" rel="noopener">rejestrze PPE (KNF)<span class="visually-hidden"> (otwiera się w nowej karcie)</span></a>.</li>
                         </ol>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Program prowadzi pracodawca — zwykle to on wpłaca, a Ty możesz dopłacać. Nie ma tu jednego serwisu jak MojePPK.</p>
                         <div class="help-fallback">
-                            <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
-                            <p><strong>Nie masz PPE?</strong> Nie musisz nic szukać.</p>
+                            <p class="help-fallback-title">Gdy brakuje danych</p>
+                            <ul>
+                                <li>Nie masz PPE? <strong>Nie musisz nic szukać.</strong></li>
+                            </ul>
                         </div>
                     </article>
                 </div>
@@ -284,14 +295,17 @@
                                 <p><strong>Aktualne saldo IKE</strong> — z serwisu instytucji albo z ostatniego wyciągu.</p>
                             </div>
                         </div>
-                        <p class="help-text">Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej.</p>
                         <p class="eyebrow help-label">Gdzie wejść</p>
                         <ol class="help-steps">
                             <li>Zaloguj się do serwisu instytucji, która prowadzi Twoje konto, albo sięgnij po ostatni wyciąg.</li>
                         </ol>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej.</p>
                         <div class="help-fallback">
-                            <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
-                            <p><strong>Nie masz IKE?</strong> Nie musisz nic szukać.</p>
+                            <p class="help-fallback-title">Gdy brakuje danych</p>
+                            <ul>
+                                <li>Nie masz IKE? <strong>Nie musisz nic szukać.</strong></li>
+                            </ul>
                         </div>
                     </article>
 
@@ -307,14 +321,17 @@
                                 <p><strong>Aktualne saldo IKZE</strong> — z serwisu instytucji albo z ostatniego wyciągu.</p>
                             </div>
                         </div>
-                        <p class="help-text">Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej. Wpłaty obniżają Twój podatek.</p>
                         <p class="eyebrow help-label">Gdzie wejść</p>
                         <ol class="help-steps">
                             <li>Zaloguj się do serwisu instytucji, która prowadzi Twoje konto, albo sięgnij po ostatni wyciąg.</li>
                         </ol>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Zakładasz je sam w banku, biurze maklerskim, funduszu inwestycyjnym lub firmie ubezpieczeniowej. Wpłaty na IKZE odliczasz od dochodu.</p>
                         <div class="help-fallback">
-                            <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
-                            <p><strong>Nie masz IKZE?</strong> Nie musisz nic szukać.</p>
+                            <p class="help-fallback-title">Gdy brakuje danych</p>
+                            <ul>
+                                <li>Nie masz IKZE? <strong>Nie musisz nic szukać.</strong></li>
+                            </ul>
                         </div>
                     </article>
 
@@ -330,14 +347,17 @@
                                 <p><strong>Aktualne saldo OIPE</strong> — z serwisu instytucji albo z ostatniego wyciągu.</p>
                             </div>
                         </div>
-                        <p class="help-text">Zakładasz je sam — masz je tylko wtedy, jeśli je otworzyłeś.</p>
                         <p class="eyebrow help-label">Gdzie wejść</p>
                         <ol class="help-steps">
                             <li>Zaloguj się do serwisu instytucji, która prowadzi Twoje konto, albo sięgnij po ostatni wyciąg.</li>
                         </ol>
+                        <p class="eyebrow help-label">Warto wiedzieć</p>
+                        <p class="help-text">Zakładasz je sam — masz je tylko wtedy, jeśli je otworzyłeś.</p>
                         <div class="help-fallback">
-                            <p class="help-fallback-title">Gdy nie wiesz albo nie masz</p>
-                            <p><strong>Nie otworzyłeś OIPE?</strong> Nie musisz nic szukać.</p>
+                            <p class="help-fallback-title">Gdy brakuje danych</p>
+                            <ul>
+                                <li>Nie otworzyłeś OIPE? <strong>Nie musisz nic szukać.</strong></li>
+                            </ul>
                         </div>
                     </article>
                 </div>
@@ -357,7 +377,7 @@
                         </div>
                         <div>
                             <dt>Pełne FIRE</dt>
-                            <dd>Całkowite zakończenie pracy w wybranym wieku.</dd>
+                            <dd>Całkowite zakończenie pracy zarobkowej w wybranym wieku.</dd>
                         </div>
                         <div>
                             <dt>Coast FIRE</dt>
@@ -385,7 +405,7 @@
                         </div>
                         <div>
                             <dt>ŚDTŻ</dt>
-                            <dd>Średnie dalsze trwanie życia z tablicy GUS. ZUS dzieli przez nie kapitał, wyliczając emeryturę. Horyzontu planu nie wyznacza.</dd>
+                            <dd>Średnie dalsze trwanie życia z tablicy GUS; ZUS dzieli przez nie kapitał, wyliczając emeryturę. Nie wyznacza horyzontu planu.</dd>
                         </div>
                         <div>
                             <dt>Budżet na życie</dt>
@@ -393,7 +413,7 @@
                         </div>
                         <div>
                             <dt>Horyzont planu</dt>
-                            <dd>Wiek, do którego liczymy wypłaty, metryki i kapitał końcowy. Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.</dd>
+                            <dd>Wiek, do którego liczymy wypłaty, metryki i kapitał końcowy. Domyślnie wiek, którego dożywa co czwarta osoba w danym wieku i płci. Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.</dd>
                         </div>
                         <div>
                             <dt>Bessa / Realne / Hossa</dt>
@@ -430,7 +450,7 @@
     </div>
 
     <footer class="help-footer">
-        <p>Sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
+        <p>Zasady ZUS, PPK/PPE i IKE/IKZE/OIPE sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
         <a href="{{ help_back_href }}" class="btn btn-primary btn-sm">{{ help_back_label }}<span data-icon="arrow" aria-hidden="true"></span></a>
     </footer>
 </div>

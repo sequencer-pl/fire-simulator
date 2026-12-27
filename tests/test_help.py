@@ -78,6 +78,31 @@ def test_wizard_has_saved_plan_actions_and_seed_notes(client):
     assert 'id="wzSeedDownloadBtn"' in text
 
 
+def test_help_glossary_matches_design_and_avoids_old_phrases(client):
+    text = client.get("/help").text
+    design = (ROOT / "DESIGN.md").read_text(encoding="utf-8")
+    for phrase in (
+        "Całkowite zakończenie pracy zarobkowej w wybranym wieku.",
+        "Nie wyznacza horyzontu planu.",
+    ):
+        assert phrase in text
+        assert phrase.lower() in design.lower()
+    for phrase in (
+        "Aktualne miesięczne brutto",
+        "wpłacasz na inwestycje i gotówkę",
+        "Horyzontu planu nie wyznacza",
+        "Gdy nie wiesz albo nie masz",
+    ):
+        assert phrase not in text
+
+
+def test_help_and_onboarding_share_guidance_bullets(client):
+    for path in ("/help", "/wizard"):
+        text = client.get(path).text
+        assert text.count('class="item-lead"') == 3
+        assert "<strong>Przybliżona kwota w zupełności wystarczy.</strong>" in text
+
+
 def test_help_return_link_keeps_context(client):
     plain = client.get("/help").text
     assert 'href="/wizard" class="btn btn-secondary btn-sm"' in plain

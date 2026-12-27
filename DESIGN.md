@@ -87,6 +87,8 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 - `.btn` (+ `-primary | -secondary | -ghost | -danger`, `.btn-sm`, `.btn-icon`);
   odstępy daje `.btn-row`.
 - `.card`, `.card-head`, `.card-title`, `.card-sub`, `.card-inset`.
+- `.item-lead` — mikro-etykieta nad zdaniem w punkcie listy (Pomoc, onboarding);
+  zastępuje pogrubiony lead-in, pogrubiona zostaje sama teza.
 - `.metric`, `.metric-grid`, `.is-positive | .is-negative`; `.banner` + wariant.
 - `.icon-badge` (+ `.is-lg`) — ikona w zaokrąglonym kwadracie; kolor z
   `--accent` rodzica (domyślnie fiolet). Stoi przed tytułem kroku Asystenta,
@@ -264,7 +266,7 @@ Ten sam termin ma wszędzie to samo znaczenie — w kafelkach, tooltipach,
 wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 
 - **FIRE** — niezależność finansowa i możliwość wcześniejszego zakończenia pracy.
-- **Full FIRE / Pełne FIRE** — całkowite zakończenie pracy w wybranym wieku.
+- **Full FIRE / Pełne FIRE** — całkowite zakończenie pracy zarobkowej w wybranym wieku.
 - **Brydż do emerytury** — okres między zakończeniem pracy a emeryturą ZUS,
   finansowany z portfela.
 - **Częściowe FIRE** — wspólna nazwa etapów Coast i Barista, w których praca

@@ -59,9 +59,7 @@
             <div class="banner-body">
                 <h3 class="banner-title" id="wzOnboardingTitle">Jak korzystać z Asystenta</h3>
                 <ul class="wz-onboarding-list">
-                    <li><strong>Nie wiesz, co wpisać?</strong> Wybierz znak <strong>?</strong> przy pytaniu — zobaczysz wyjaśnienie i przykład. Przybliżona kwota w zupełności wystarczy.</li>
-                    <li><strong>Nie znasz pojęcia albo nie wiesz, skąd wziąć liczbę?</strong> Otwórz link w podpowiedzi — wrócisz do tego samego kroku z odpowiedziami i wynikiem.</li>
-                    <li><strong>Chcesz zrobić przerwę?</strong> Asystent zapisuje odpowiedzi w pamięci przeglądarki — wrócisz do nich na tym samym urządzeniu. Dane zostają tylko w tej przeglądarce. Możesz je w każdej chwili usunąć przyciskiem kosza w stopce.</li>
+                    {% include "_assistant_help.html" %}
                 </ul>
                 <div class="wz-onboarding-actions">
                     <button type="button" class="btn btn-secondary btn-sm" id="wzOnboardingDismiss">Rozumiem</button>
@@ -125,7 +123,7 @@
                             <input type="number" id="wzAge" class="acc-field" min="16" max="90">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ wiek">+</button>
                         </div>
-                        <input type="range" id="wzAgeRange" min="16" max="90" step="1" disabled aria-label="Wiek">
+                        <input type="range" id="wzAgeRange" min="16" max="90" step="1" aria-label="Wiek">
                     </div>
                     <p class="field-hint wz-age-source hidden" id="wzCopiedAgeNote"></p>
                 </div>
@@ -171,7 +169,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Wynagrodzenie</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę w wybranym trybie: brutto albo netto, miesięcznie albo rocznie.</span><span class="tt-p">Przy stałej pensji wpisz aktualne miesięczne brutto z umowy o pracę albo najnowszej listy płac. Przy zmiennym dochodzie podaj średnią z typowych miesięcy albo sumę z typowych 12 miesięcy w trybie rocznym.</span><span class="tt-p">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Nie wpisuj jednorazowego, nietypowego dodatku. Tryb netto przelicza wypłatę na brutto — to szacunek według zasad z Konfiguracji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#etat">Jak podać wynagrodzenie</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj kwotę w wybranym trybie: brutto albo netto, miesięcznie albo rocznie.</span><span class="tt-p">Przy stałej pensji wpisz aktualne miesięczne wynagrodzenie brutto z umowy o pracę albo najnowszej listy płac. Przy zmiennym dochodzie podaj średnią z typowych miesięcy albo sumę z typowych 12 miesięcy w trybie rocznym.</span><span class="tt-p">Regularną premię albo 13. pensję możesz wliczyć w typową kwotę. Nie wpisuj jednorazowego, nietypowego dodatku. Tryb netto przelicza wypłatę na brutto — to szacunek według zasad z Konfiguracji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#etat">Jak podać wynagrodzenie</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid wz-grid-choice">
@@ -198,7 +196,7 @@
                             <input type="number" id="wzEtatSalary" class="acc-field" min="0" max="166667" step="250">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ pensję">+</button>
                         </div>
-                        <input type="range" id="wzEtatSalaryRange" min="0" max="50000" step="250" disabled aria-label="Pensja na etacie">
+                        <input type="range" id="wzEtatSalaryRange" min="0" max="50000" step="250" aria-label="Pensja na etacie">
                     </div>
                     <div class="wz-salary-preview" id="wzEtatSalaryPreview" aria-live="polite" hidden></div>
                 </div>
@@ -312,7 +310,7 @@
                             <input type="number" id="wzB2bCustomZus" class="acc-field" value="" min="0" max="25000" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bCustomZusRange" min="0" max="25000" step="100" disabled aria-label="Podstawa ZUS B2B">
+                        <input type="range" id="wzB2bCustomZusRange" min="0" max="25000" step="100" aria-label="Podstawa ZUS B2B">
                     </div>
                 </div>
             </div>
@@ -372,7 +370,7 @@
                             <input type="number" id="wzB2bSalary" class="acc-field" min="0" max="200000" step="500">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" disabled aria-label="Przychód B2B">
+                        <input type="range" id="wzB2bSalaryRange" min="0" max="50000" step="500" aria-label="Przychód B2B">
                     </div>
                     <div class="wz-salary-preview" id="wzB2bSalaryPreview" aria-live="polite" hidden></div>
                 </div>
@@ -389,7 +387,7 @@
                             <input type="number" id="wzB2bCosts" class="acc-field" min="0" max="200000" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" disabled aria-label="Koszty B2B">
+                        <input type="range" id="wzB2bCostsRange" min="0" max="50000" step="100" aria-label="Koszty B2B">
                     </div>
                 </div>
             </div>
@@ -428,7 +426,7 @@
                                 <input type="number" id="wzZusBalance" class="acc-field" min="0" step="5000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzZusBalanceRange" min="0" max="800000" step="5000" disabled aria-label="Kapitał w ZUS">
+                            <input type="range" id="wzZusBalanceRange" min="0" max="800000" step="5000" aria-label="Kapitał w ZUS">
                         </div>
                     </div>
                 </div>
@@ -456,7 +454,7 @@
                                 <input type="number" id="wzOfeBalance" class="acc-field" min="0" step="2000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzOfeBalanceRange" min="0" max="300000" step="2000" disabled aria-label="Kapitał w OFE">
+                            <input type="range" id="wzOfeBalanceRange" min="0" max="300000" step="2000" aria-label="Kapitał w OFE">
                         </div>
                     </div>
                 </div>
@@ -503,7 +501,7 @@
             <h3 class="eyebrow wz-panel-title">
                 <span class="tip-label-row">
                     <span class="tip-label-text">Ile obecnie odkładasz miesięcznie?</span>
-                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj średnią kwotę, którą co miesiąc wpłacasz na inwestycje i gotówkę. To realna, możliwa do utrzymania wpłata, a nie ambitny cel.</span><span class="tt-p">Nie wliczaj składek ZUS i PPK potrącanych z pensji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#oszczednosci">Jak podać miesięczne oszczędności</a>.</span></span></span>
+                    <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Podaj średnią miesięczną kwotę, którą odkładasz na inwestycje, i tę, którą trzymasz w gotówce. To realna, możliwa do utrzymania kwota, a nie ambitny cel.</span><span class="tt-p">Nie wliczaj składek ZUS i PPK potrącanych z pensji.</span><span class="tt-p">Szczegóły: <a href="/help?from=wizard#oszczednosci">Jak podać miesięczne oszczędności</a>.</span></span></span>
                 </span>
             </h3>
             <div class="wz-grid">
@@ -518,7 +516,7 @@
                             <input type="number" id="wzSavings" class="acc-field" min="0" step="100">
                             <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                         </div>
-                        <input type="range" id="wzSavingsRange" min="0" max="20000" step="100" disabled aria-label="Oszczędności miesięczne">
+                        <input type="range" id="wzSavingsRange" min="0" max="20000" step="100" aria-label="Oszczędności miesięczne">
                     </div>
                     <p class="form-msg warn" id="wzSavingsWarn" hidden></p>
                 </div>
@@ -630,7 +628,7 @@
                                 <input type="number" id="wzReValue" class="acc-field" min="0" step="25000">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzReValueRange" min="0" max="3000000" step="25000" disabled aria-label="Wartość nieruchomości">
+                            <input type="range" id="wzReValueRange" min="0" max="3000000" step="25000" aria-label="Wartość nieruchomości">
                         </div>
                     </div>
                     <div class="field wz-field-block">
@@ -646,7 +644,7 @@
                                 <input type="number" id="wzReRent" class="acc-field" min="0" step="100">
                                 <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                             </div>
-                            <input type="range" id="wzReRentRange" min="0" max="15000" step="100" disabled aria-label="Przychód z najmu">
+                            <input type="range" id="wzReRentRange" min="0" max="15000" step="100" aria-label="Przychód z najmu">
                         </div>
                     </div>
                     <div class="field wz-field-block">
@@ -686,7 +684,7 @@
                             <input type="number" id="wzPpkBalance" class="acc-field" min="0" step="1000">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ saldo PPK">+</button>
                         </div>
-                        <input type="range" id="wzPpkBalanceRange" min="0" max="150000" step="1000" disabled aria-label="Zgromadzone PPK">
+                        <input type="range" id="wzPpkBalanceRange" min="0" max="150000" step="1000" aria-label="Zgromadzone PPK">
                     </div>
                 </div>
                 <div class="field wz-field-block" id="wzPpeBalanceField">
@@ -697,7 +695,7 @@
                             <input type="number" id="wzPpeBalance" class="acc-field" min="0" step="1000">
                             <button type="button" class="stepper stepper-up" tabindex="-1" aria-label="Zwiększ saldo PPE">+</button>
                         </div>
-                        <input type="range" id="wzPpeBalanceRange" min="0" max="200000" step="1000" disabled aria-label="Zgromadzone PPE">
+                        <input type="range" id="wzPpeBalanceRange" min="0" max="200000" step="1000" aria-label="Zgromadzone PPE">
                     </div>
                 </div>
             </div>
@@ -723,7 +721,7 @@
                         <input type="number" id="wzTarget" class="acc-field" min="500" max="60000" step="250">
                         <button type="button" class="stepper stepper-up" tabindex="-1">+</button>
                     </div>
-                    <input type="range" id="wzTargetRange" min="1000" max="30000" step="250" disabled aria-label="Docelowy budżet na życie miesięcznie">
+                    <input type="range" id="wzTargetRange" min="1000" max="30000" step="250" aria-label="Docelowy budżet na życie miesięcznie">
                 </div>
             </div>
         </div>
