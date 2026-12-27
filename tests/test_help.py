@@ -105,8 +105,9 @@ def test_help_and_onboarding_share_guidance_bullets(client):
 
 def test_help_return_link_keeps_context(client):
     plain = client.get("/help").text
-    assert 'href="/wizard" class="btn btn-secondary btn-sm"' in plain
-    assert 'href="/wizard?restore=1" class="btn btn-secondary btn-sm"' not in plain
+    assert "help-head-actions" not in plain
+    assert "Wróć do" not in plain
+    assert 'href="/wizard" class="btn btn-primary btn-sm">Przejdź do Asystenta<' in plain
 
     from_wizard = client.get("/help?from=wizard").text
     assert 'href="/wizard?restore=1" class="btn btn-secondary btn-sm"' in from_wizard
@@ -119,6 +120,10 @@ def test_help_return_link_keeps_context(client):
     from_compare = client.get("/help?from=compare").text
     assert "Wróć do Porównywarki" in from_compare
     assert 'href="/compare" class="btn btn-secondary btn-sm"' in from_compare
+
+    from_home = client.get("/help?from=home").text
+    assert "Wróć na stronę główną" in from_home
+    assert 'href="/" class="btn btn-secondary btn-sm"' in from_home
 
 
 def test_templates_link_to_existing_help_sections(client):
@@ -135,7 +140,7 @@ def test_assistant_and_landing_link_to_help(client):
         assert f'href="/help?from=wizard#{anchor}"' in wizard
     assert 'href="/help?from=wizard"' in wizard
     landing = client.get("/").text
-    assert 'href="/help"' in landing
+    assert 'href="/help?from=home"' in landing
 
 
 def test_landing_has_no_glossary_and_teaches_question_marks(client):

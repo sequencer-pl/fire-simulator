@@ -313,17 +313,22 @@ test("help link from the salary tooltip restores the employee step and saved sal
     await expect(page.locator("#wzEtatSalary")).toHaveValue("9300");
 });
 
-test("help is reachable from landing, keeps the glossary there, and returns without restore", async ({ page }) => {
+test("help is reachable from landing, keeps the glossary there, and returns to landing", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator(".landing-glossary")).toHaveCount(0);
     await expect(page.locator(".ln-help-link")).toContainText("Nie wiesz, skąd wziąć dane do planu?");
     await page.locator(".ln-help-link a").click();
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page).toHaveURL(/\/help\?from=home$/);
     await expect(page.locator("#slownik")).toBeVisible();
     await expect(page.locator("#jak-korzystac-z-asystenta")).toBeVisible();
-    await expect(page.locator('.help-head-actions a[href="/wizard"]')).toBeVisible();
-    await expect(page.locator('.help-head-actions a[href="/wizard?restore=1"]')).toHaveCount(0);
+    await expect(page.locator('.help-head-actions a[href="/"]')).toContainText("Wróć na stronę główną");
+    await expect(page.locator('.help-head-actions a[href="/wizard"]')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
+
+    await page.goto("/help", { waitUntil: "networkidle" });
+    await expect(page.locator(".help-head-actions")).toHaveCount(0);
+    await expect(page.locator(".help-footer a")).toContainText("Przejdź do Asystenta");
+    await expect(page.locator(".help-footer a")).toHaveAttribute("href", "/wizard");
 });
 
 test("help return link follows the section that opened it", async ({ page }) => {

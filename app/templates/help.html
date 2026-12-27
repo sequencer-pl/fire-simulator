@@ -7,9 +7,11 @@
 <div class="help">
     <div class="page-head help-head">
         <h2 class="page-title">Dane i pojęcia do planu</h2>
+        {% if help_back_href %}
         <div class="btn-row help-head-actions">
             <a href="{{ help_back_href }}" class="btn btn-secondary btn-sm"><span data-icon="arrowLeft" aria-hidden="true"></span>{{ help_back_label }}</a>
         </div>
+        {% endif %}
     </div>
 
     <div class="help-layout">
@@ -451,7 +453,11 @@
 
     <footer class="help-footer">
         <p>Zasady ZUS, PPK/PPE i IKE/IKZE/OIPE sprawdzone 18.12.2026 na stronach ZUS, PFR Portal PPK i KNF.</p>
+        {% if help_back_href %}
         <a href="{{ help_back_href }}" class="btn btn-primary btn-sm">{{ help_back_label }}<span data-icon="arrow" aria-hidden="true"></span></a>
+        {% else %}
+        <a href="/wizard" class="btn btn-primary btn-sm">Przejdź do Asystenta<span data-icon="arrow" aria-hidden="true"></span></a>
+        {% endif %}
     </footer>
 </div>
 {% endblock %}

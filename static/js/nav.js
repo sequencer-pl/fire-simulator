@@ -44,7 +44,8 @@
         const helpFrom = key === "wizard" ? "wizard"
             : key === "sim" || key === "config" ? "sim"
                 : key === "compare" ? "compare"
-                    : "";
+                    : key === "home" ? "home"
+                        : "";
         document.querySelectorAll('.topnav a[data-nav="pomoc"], .site-menu-link[data-site-link="help"]').forEach((link) => {
             link.href = helpFrom ? `/help?from=${helpFrom}` : "/help";
         });
