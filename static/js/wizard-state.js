@@ -11,7 +11,8 @@ const WZ_STATE_SAVE_MS = 150;
 // Wersje cache'y w localStorage. Niezgodne wpisy odrzucamy, żeby po zmianie
 // schematu stary stan nie nadpisywał nowego planu.
 // v7: minimalny wiek ZUS wynika z ustawowego wieku; stare odpowiedzi odrzucamy.
-const WZ_STATE_VERSION = 7;
+// v8: zapisujemy zaznaczoną propozycję podziału.
+const WZ_STATE_VERSION = 8;
 const WZ_ONBOARDING_KEY = "fire.asystentOnboarding";
 const WZ_ONBOARDING_VERSION = "1";
 
@@ -232,6 +233,7 @@ let wzManualAllocations = null;
 let wzManualVehicles = {};
 let wzManualTouched = false;
 let wzLastSeedProfile = "balanced";
+let wzActiveSeedProfile = null;
 let wzStateReady = false;
 // Zapis z poprzedniej wizyty, do którego można wrócić z kroku 1.
 let wzResumable = false;
@@ -493,6 +495,41 @@ function wzSeedManualAllocations() {
     wzManualAllocations = Object.fromEntries(
         WZ_ALLOCATABLE_ACCOUNTS.map((account) => [account, 0])
     );
+}
+
+function wzManualCapShare(account, poolAnnual) {
+    const cap = wzManualAllocationCap(account);
+    if (cap <= 0 || poolAnnual <= 0) return 100;
+    return Math.max(0, Math.min(100, (cap / poolAnnual) * 100));
+}
+
+function wzManualShareDown(value) {
+    const clamped = Math.max(0, Math.min(100, Number(value) || 0));
+    return String(Math.floor((clamped + 1e-9) * 10) / 10);
+}
+
+function wzManualAllocationMaxShare(account, poolAnnual) {
+    const share = wzManualCapShare(account, poolAnnual);
+    if (share >= 100) return 100;
+    return Math.max(0, Math.floor((share + 1e-9) * 10) / 10);
+}
+
+function wzClampManualShares(shares, poolAnnual) {
+    const clamped = Object.fromEntries(
+        WZ_ALLOCATABLE_ACCOUNTS.map((account) => {
+            const raw = Math.max(
+                0,
+                Math.round((Number(shares?.[account]) || 0) * 10) / 10
+            );
+            const max = wzManualAllocationMaxShare(account, poolAnnual);
+            return [account, Math.min(raw, max)];
+        })
+    );
+    const total = Object.values(clamped).reduce((sum, value) => sum + value, 0);
+    if (total > 100 + 1e-6) {
+        return wzNormalizeManualShares(clamped, { exact: true });
+    }
+    return clamped;
 }
 
 function wzAssetMixForShares(shares) {

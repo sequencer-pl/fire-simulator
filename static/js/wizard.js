@@ -10,6 +10,7 @@ function wzTouch() {
     wzPlanSignature = "";
     wzPlanBodyCache = null;
     wzInvalidateSuggestion();
+    if (typeof wzClearSeedSelection === "function") wzClearSeedSelection();
     wzUpdateSavingsHint();
     if (wzCurrentStep === "strategia") wzScheduleSuggestion();
     wzScheduleStateSave();
@@ -569,10 +570,12 @@ function wzResetScenarioDecisions() {
     wzManualAllocations = null;
     wzManualVehicles = {};
     wzManualTouched = false;
+    wzActiveSeedProfile = null;
     wzSuggested = null;
     wzSuggestSignature = "";
     wzSuggestLoading = false;
     wzLastSeedProfile = "balanced";
+    wzSyncSeedSelection();
     wzSelectedScenario = "base";
     wzCrashMode = false;
     wzCrashPlan = null;
@@ -755,6 +758,7 @@ function wzSaveState() {
         manualAllocations: wzManualAllocations,
         manualVehicles: wzManualVehicles,
         manualTouched: wzManualTouched,
+        activeSeedProfile: wzActiveSeedProfile,
         suggested: wzSuggested,
         suggestSignature: wzSuggestSignature,
         selectedScenario: wzSelectedScenario,
@@ -923,6 +927,7 @@ function wzRestoreIfRequested() {
             wzManualAllocations = state.manualAllocations || null;
             wzManualVehicles = state.manualVehicles || {};
             wzManualTouched = Boolean(state.manualTouched);
+            wzActiveSeedProfile = state.activeSeedProfile || null;
             wzSuggested = state.suggested || null;
             wzSuggestSignature = state.suggestSignature || "";
             wzSelectedScenario = state.selectedScenario || "base";

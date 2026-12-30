@@ -131,6 +131,7 @@ function wzShowStep(stepId, focus = false) {
     if (id === "strategia") {
         wzSyncModeUI();
         wzAllocationMode = wzIsAutoPlan() ? "auto" : "manual";
+        wzSyncSeedSelection();
         if (!wzIsAutoPlan()) {
             wzUpdateAllocationModeControl();
             wzRefreshSuggestion();

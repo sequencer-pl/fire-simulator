@@ -941,17 +941,19 @@
                         <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip">Profil wypełni podział startowymi udziałami. To tylko punkt wyjścia — każdy udział zmienisz.</span></span>
                     </span>
                 </h3>
-                <p class="field-hint wz-seed-status" id="wzSeedStatus" aria-live="polite"></p>
                 <div class="wz-paths wz-choice-cards" id="wzProfileSeeds">
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="cautious">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="cautious" aria-pressed="false">
+                        <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Spokojny</span>
                         <span class="wz-path-desc">Obligacje, lokaty i bezpieczne konta. Bez giełdy i krypto.</span>
                     </button>
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="balanced">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="balanced" aria-pressed="false">
+                        <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Rynkowy</span>
                         <span class="wz-path-desc">Akcje i ETF-y, także w IKE, IKZE i OIPE. Bez krypto.</span>
                     </button>
-                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamic">
+                    <button type="button" class="wz-path wz-profile-seed" data-profile-seed="dynamic" aria-pressed="false">
+                        <span class="wz-path-check" aria-hidden="true"></span>
                         <span class="wz-path-title">Dynamiczny</span>
                         <span class="wz-path-desc">Giełda z domieszką krypto. Największy rozrzut wyników.</span>
                     </button>
@@ -959,16 +961,19 @@
             </div>
 
             <div class="card-inset wz-alloc-panel" id="wzSuggestPreviewPanel">
-                <h3 class="eyebrow wz-panel-title">
-                    <span class="tip-label-row">
-                        <span class="tip-label-text" id="wzSuggestTitle">Twój podział wpłat</span>
-                        <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Kwota, której nie przypiszesz, trafia do gotówki.</span><span class="tt-p"><strong>Rodzaj inwestycji</strong> ustala domyślny ROI konta: maklerskie (akcje, ETF), funduszowe (fundusze, portfel zarządzany), oszczędnościowe (lokaty, obligacje). Mieszasz kilka? Wpisz własny ROI w kroku „Kapitał”. OIPE jest dziś tylko funduszowe.</span></span></span>
-                    </span>
-                </h3>
-                <p class="wz-suggest-note" id="wzTaxTipNote"></p>
-                <div id="wzManualSum" class="wz-manual-sum hidden" aria-live="polite"></div>
-                <div id="wzSuggestList" class="wz-suggest-list"></div>
-                <div class="wz-refund-note hidden" id="wzIkzeRefundNote"></div>
+                <div id="wzSuggestPreviewContent">
+                    <h3 class="eyebrow wz-panel-title">
+                        <span class="tip-label-row">
+                            <span class="tip-label-text" id="wzSuggestTitle">Twój podział wpłat</span>
+                            <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Limity roczne IKE, IKZE i OIPE nadal obowiązują. Kwota, której nie przypiszesz, trafia do gotówki.</span><span class="tt-p"><strong>Rodzaj inwestycji</strong> ustala domyślny ROI konta: maklerskie (akcje, ETF), funduszowe (fundusze, portfel zarządzany), oszczędnościowe (lokaty, obligacje). Mieszasz kilka? Wpisz własny ROI w kroku „Kapitał”. OIPE jest dziś tylko funduszowe.</span></span></span>
+                        </span>
+                    </h3>
+                    <p class="wz-suggest-note" id="wzTaxTipNote"></p>
+                    <div id="wzManualSum" class="wz-manual-sum hidden" aria-live="polite"></div>
+                    <div id="wzSuggestList" class="wz-suggest-list"></div>
+                    <div class="wz-refund-note hidden" id="wzIkzeRefundNote"></div>
+                </div>
+                <div id="wzSeedLoader" class="wz-seed-loader" role="status" aria-live="polite" hidden></div>
             </div>
         </div>
     </section>

@@ -543,27 +543,53 @@ const harness = `
                     && Boolean(btn.querySelector("svg.icon"));
             });
     });
-    check("propozycja: spinner blokuje kafle i Wylicz plan", () => {
+    check("propozycja: loader zastępuje sekcję i blokuje kafle oraz Wylicz plan", () => {
         const path1 = document.querySelector('input[name="wzPath"][value="1"]');
         const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
         path1.checked = true;
         manual.checked = true;
         wzCurrentStep = "strategia";
+        wzAllocationMode = "manual";
         wzSetSeedLoading(true, "balanced");
-        const status = document.getElementById("wzSeedStatus");
+        const loader = document.getElementById("wzSeedLoader");
+        const content = document.getElementById("wzSuggestPreviewContent");
         const seed = document.querySelector('[data-profile-seed="balanced"]');
         const next = document.getElementById("wzNextBtn");
-        const ok = status.getAttribute("aria-live") === "polite"
-            && status.textContent.includes("Przeliczam")
+        const ok = !loader.hidden
+            && loader.getAttribute("aria-live") === "polite"
+            && loader.querySelector(".spinner")
+            && loader.textContent.includes("Przeliczam propozycję")
+            && content.hidden
             && seed.disabled
+            && document.getElementById("wzSuggestPreviewPanel").getAttribute("aria-busy") === "true"
             && next.disabled;
         wzSetSeedLoading(false);
-        const cleared = status.textContent === "";
+        const cleared = loader.hidden
+            && !content.hidden
+            && loader.textContent === ""
+            && !seed.disabled;
         wzCurrentStep = "cel";
         const auto = document.querySelector('input[name="wzOptimizeMode"][value="auto"]');
         auto.checked = true;
         wzUpdateActions();
         return ok && cleared;
+    });
+    check("propozycja: wybrany profil jest zaznaczony do ręcznej zmiany", () => {
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        const manual = document.querySelector('input[name="wzOptimizeMode"][value="manual"]');
+        path1.checked = true;
+        manual.checked = true;
+        wzAllocationMode = "manual";
+        wzSetActiveSeedProfile("balanced");
+        const active = document.querySelector('[data-profile-seed="balanced"]');
+        const selected = active.classList.contains("is-selected")
+            && active.getAttribute("aria-pressed") === "true"
+            && !document.querySelector('[data-profile-seed="dynamic"]').classList.contains("is-selected");
+        wzMarkManualEdited();
+        const cleared = !active.classList.contains("is-selected")
+            && active.getAttribute("aria-pressed") === "false";
+        wzManualTouched = false;
+        return selected && cleared;
     });
     check("strategia: Wylicz plan jest zablokowany podczas liczenia podziału", () => {
         const path2 = document.querySelector('input[name="wzPath"][value="2"]');
@@ -637,6 +663,101 @@ const harness = `
         document.querySelector('input[name="wzOptimizeMode"][value="auto"]').checked = true;
         document.querySelector('input[name="wzPath"][value="1"]').checked = true;
         return cappedIke && filled && Math.abs(shareSum - 100) < 1e-9 && fillHidden;
+    }));
+    check("podział procentowy: seed z gotówką zachowuje nieprzydzieloną część", withLimits(() => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path2.checked = true;
+        wzAllocationMode = "manual";
+        wzManualTouched = false;
+        wzManualAllocations = null;
+        wzSuggested = { allocations: {}, wrapperVehicles: {}, pool_monthly: 30_000 };
+        wzSeedManualFromSuggestion({
+            allocations: {
+                ikze: 2.4, ike: 6.2, oipe: 6.2, broker: 50, oki_inw: 21.9, cash: 13.3,
+            },
+            wrapper_vehicles: {},
+            pool_monthly: 30_000,
+        });
+        wzRenderManualAllocation();
+        const shares = wzManualAllocationShares();
+        const total = Object.values(shares).reduce((sum, value) => sum + value, 0);
+        const broker = document.querySelector('.wz-manual-share[data-account="broker"]');
+        const ok = Math.abs(shares.broker - 50) < 0.05
+            && Math.abs(total - 86.7) < 0.2
+            && Number(broker.max) > 50;
+        path1.checked = true;
+        wzManualAllocations = null;
+        wzSuggested = null;
+        document.getElementById("wzSuggestList").innerHTML = "";
+        return ok;
+    }));
+    check("podział procentowy: nadwyżka z limitów jest wolna dla suwaka bez limitu", withLimits(() => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path2.checked = true;
+        wzAllocationMode = "manual";
+        wzManualTouched = false;
+        wzManualAllocations = null;
+        wzSuggested = { allocations: {}, wrapperVehicles: {}, pool_monthly: 30_000 };
+        wzSeedManualFromSuggestion({
+            allocations: {
+                ikze: 5, ike: 10, oipe: 10, broker: 50, oki_inw: 25,
+            },
+            wrapper_vehicles: {},
+            pool_monthly: 30_000,
+        });
+        wzRenderManualAllocation();
+        const broker = document.querySelector('.wz-manual-share[data-account="broker"]');
+        const maxBefore = Number(broker.max);
+        broker.value = String(maxBefore);
+        wzUpdateManualAllocationInput(broker);
+        const shares = wzManualAllocationShares();
+        const total = Object.values(shares).reduce((sum, value) => sum + value, 0);
+        const cashRow = document.querySelector('.wz-manual-alloc-row[data-account="cash"]');
+        const ok = maxBefore > 50.1
+            && Math.abs(shares.ikze - 3.1) < 0.05
+            && Math.abs(total - 100) < 0.1
+            && !cashRow.classList.contains("is-warning");
+        clearTimeout(wzSuggestTimer);
+        wzSuggestLoading = false;
+        path1.checked = true;
+        wzAllocationMode = "auto";
+        wzManualAllocations = null;
+        wzManualTouched = false;
+        wzSuggested = null;
+        document.getElementById("wzSuggestList").innerHTML = "";
+        wzUpdateActions();
+        return ok;
+    }));
+    check("podział procentowy: przeliczanie puli pokazuje spinner w nocie", withLimits(() => {
+        const path2 = document.querySelector('input[name="wzPath"][value="2"]');
+        const path1 = document.querySelector('input[name="wzPath"][value="1"]');
+        path2.checked = true;
+        wzCurrentStep = "strategia";
+        wzAllocationMode = "manual";
+        wzManualAllocations = Object.fromEntries(
+            WZ_ALLOCATABLE_ACCOUNTS.map((account) => [account, account === "broker" ? 100 : 0])
+        );
+        wzSuggested = { allocations: { broker: 100 }, wrapperVehicles: {}, pool_monthly: 30_000 };
+        wzRenderManualAllocation();
+        const broker = document.querySelector('.wz-manual-share[data-account="broker"]');
+        broker.value = "50";
+        wzUpdateManualAllocationInput(broker);
+        const note = document.getElementById("wzTaxTipNote");
+        const ok = Boolean(note.querySelector(".spinner"))
+            && note.textContent.includes("Przeliczam");
+        clearTimeout(wzSuggestTimer);
+        wzSuggestLoading = false;
+        wzCurrentStep = "cel";
+        path1.checked = true;
+        wzAllocationMode = "auto";
+        wzManualAllocations = null;
+        wzSuggested = null;
+        document.getElementById("wzSuggestList").innerHTML = "";
+        document.getElementById("wzTaxTipNote").textContent = "";
+        wzUpdateActions();
+        return ok;
     }));
     check("tryb auto: dostępny na ścieżce 3, bez wyboru priorytetu", () => {
         const path3 = document.querySelector('input[name="wzPath"][value="3"]');

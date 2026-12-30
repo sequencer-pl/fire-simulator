@@ -713,10 +713,12 @@ test("path 2 recalculates its required savings using manual product shares", asy
             && Object.values(shares).reduce((sum, share) => sum + share, 0) === 100;
     });
     await page.evaluate(() => {
-        document.querySelectorAll(".wz-manual-share").forEach((input) => {
+        const inputs = [...document.querySelectorAll(".wz-manual-share")];
+        inputs.forEach((input) => {
             input.value = input.dataset.account === "broker" ? "100" : "0";
-            input.dispatchEvent(new Event("input", { bubbles: true }));
         });
+        inputs.find((input) => input.dataset.account === "broker")
+            .dispatchEvent(new Event("input", { bubbles: true }));
     });
     const response = await manualSuggestion;
     expect(response.status()).toBe(200);
