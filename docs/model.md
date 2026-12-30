@@ -391,7 +391,16 @@ Tryb „Asystent dobierze” działa na każdej ścieżce: podział nowych wpła
 wynika z profilu ryzyka. Przy pustych `allocations` `plan()` liczy podział sugestią
 `suggest_allocation_plan` raz dla planu (ścieżka 2: dla puli referencyjnej
 `max(12 000, 12·cel)`) i trzyma stałe udziały w solverze; ręczny podział idzie bez zmian
-do `_resolve_allocation`. IKZE wypełnia się przed IKE i OIPE, gdy ulga
+do `_resolve_allocation`. Limity IKE/IKZE/OIPE przycinają wpłaty do rocznych
+limitów, a w trybie ręcznym na ścieżce 2 suwaki procentowe też są przycinane do
+limitu i nie liczą nadwyżki jako zajętej puli — reszta zostaje do przydzielenia.
+Profile Rynkowy i Dynamiczny nie mają twardego limitu jednego konta rynkowego
+(`max_single_taxable = 100%`: nadwyżka po IKE/IKZE/OIPE trafia najpierw do OKI
+do limitu zwolnienia, a potem do brokera, nie do gotówki). W trybie
+„Asystent dobierze” nadwyżka z limitów IKE/IKZE/OIPE też trafia do kont bez
+limitu (OKI do limitu zwolnienia, potem konto z kolejności profilu, np. broker),
+a nie do gotówki; gotówka zostaje tylko wtedy, gdy nie ma takiego konta. Własny limit poniżej
+100% w Konfiguracji nadal może zepchnąć nadwyżkę do gotówki. IKZE wypełnia się przed IKE i OIPE, gdy ulga
 z PIT przebija ryczałt na wyjściu (`IKZE_BREAKEVEN_RATE`), także przy dużej
 puli; inaczej IKZE dostaje tylko resztę. Przy bardzo wczesnym FIRE i niskiej
 stawce PIT wcześniejszy zwrot IKZE wg skali może kosztować ok. 2% budżetu —

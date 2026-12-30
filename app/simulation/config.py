@@ -334,14 +334,14 @@ def default_risk_profiles() -> dict[str, RiskProfile]:
             label="Rynkowy",
             max_crypto=0.0,
             max_market=1.0,
-            max_single_taxable=0.50,
+            max_single_taxable=1.0,
             min_safe=0.0,
         ),
         "dynamic": RiskProfile(
             label="Dynamiczny",
             max_crypto=0.30,
             max_market=0.70,
-            max_single_taxable=0.50,
+            max_single_taxable=1.0,
             min_safe=0.0,
         ),
     }

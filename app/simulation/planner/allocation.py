@@ -218,18 +218,61 @@ def _resolve_allocation(
     """
     alloc: dict[str, float] = {}
     used_by_base: dict[str, float] = {}
+    oki_room_total = 0.0
+    oki_room_savings = 0.0
+    if a.allocations_auto:
+        oki_room_total, oki_room_savings = _oki_exemption_room(a, config)
     for inst, weight in a.allocations.items():
         target = annual_pool * weight / 100.0
         base = base_account_key(inst)
         cap = _shelter_cap(a, config, inst)
-        if cap:
+        capped = cap > 0
+        if a.allocations_auto and base in ("oki_inw", "oki_osk"):
+            cap = oki_room_total if base == "oki_inw" else min(oki_room_total, oki_room_savings)
+            capped = True
+        if capped and base in TAX_SHELTER_ACCOUNTS:
             cap = max(0.0, cap - used_by_base.get(base, 0.0))
-        contrib = min(target, cap) if cap else target
+        contrib = min(target, cap) if capped else target
         if contrib > 1e-6:
             alloc[inst] = round(contrib, 2)
             used_by_base[base] = used_by_base.get(base, 0.0) + contrib
+            if a.allocations_auto and base in ("oki_inw", "oki_osk"):
+                oki_room_total = max(0.0, oki_room_total - contrib)
+                if base == "oki_osk":
+                    oki_room_savings = max(0.0, oki_room_savings - contrib)
     used = sum(alloc.values())
     overflow = max(0.0, annual_pool - used)
+    if overflow > TINY_CASH_ANNUAL and a.allocations_auto:
+        # Auto weights may come from a smaller reference pool; cap overflow is
+        # still money the suggestion wanted to invest, so send it to uncapped
+        # accounts instead of leaving it in cash.
+        uncapped = [
+            name
+            for name in alloc
+            if _shelter_cap(a, config, name) <= 0
+            and base_account_key(name) not in ("oki_inw", "oki_osk")
+        ]
+        if uncapped:
+            pool_used = sum(alloc[name] for name in uncapped)
+            if pool_used > 1e-9:
+                for name in uncapped:
+                    alloc[name] = round(alloc[name] + overflow * alloc[name] / pool_used, 2)
+                used = sum(alloc.values())
+                overflow = max(0.0, annual_pool - used)
+        if overflow > 1e-6:
+            strat = "balanced" if a.strategy == "manual" else a.strategy
+            fallback = next(
+                (
+                    name
+                    for name in STRATEGY_OVERFLOW_ORDER[strat]
+                    if name not in ("oki_inw", "oki_osk") and _shelter_cap(a, config, name) <= 0
+                ),
+                None,
+            )
+            if fallback is not None:
+                alloc[fallback] = round(alloc.get(fallback, 0.0) + overflow, 2)
+                used = sum(alloc.values())
+                overflow = max(0.0, annual_pool - used)
     if overflow > TINY_CASH_ANNUAL:
         alloc["cash"] = round(overflow, 2)
     elif overflow > 1e-6 and alloc:
@@ -386,19 +429,22 @@ def _add_taxable_market(
         single_cap,
         oki_room / annual_pool * 100.0 if annual_pool > 0 else 0.0,
     )
-    broker = min(share, single_cap)
-    rest = share - broker
-    oki = min(rest, oki_cap)
-    rest -= oki
-    if broker > 1e-6:
-        amounts["broker"] = amounts.get("broker", 0.0) + broker
+    # Use OKI's asset-tax exemption first, then the rest in the broker
+    # account. The single-account cap limits each taxable account separately;
+    # only an explicit custom cap below 100% can push the remainder to cash.
+    oki = min(share, oki_cap)
+    rest = share - oki
+    broker = min(rest, single_cap)
+    rest -= broker
     if oki > 1e-6:
         amounts["oki_inw"] = amounts.get("oki_inw", 0.0) + oki
         if oki_rooms is not None:
             oki_rooms["total"] = max(0.0, oki_rooms.get("total", 0.0) - oki / 100.0 * annual_pool)
+    if broker > 1e-6:
+        amounts["broker"] = amounts.get("broker", 0.0) + broker
     if rest > 1e-6:
         # The profile caps a single taxable account. Whatever does not fit in
-        # OKI goes to cash (a visible, safe sink), not above the broker cap.
+        # OKI or broker goes to cash (a visible, safe sink), not above the cap.
         amounts["cash"] = amounts.get("cash", 0.0) + rest
 
 
@@ -621,7 +667,13 @@ def _with_auto_allocation(
         **vehicles,
         **{k: v for k, v in an.wrapper_vehicles.items() if k in WRAPPER_ACCOUNTS},
     }
-    return an.model_copy(update={"allocations": weights, "wrapper_vehicles": merged_vehicles})
+    return an.model_copy(
+        update={
+            "allocations": weights,
+            "wrapper_vehicles": merged_vehicles,
+            "allocations_auto": True,
+        }
+    )
 
 
 def suggest_allocations(

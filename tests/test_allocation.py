@@ -42,6 +42,25 @@ def test_large_cap_overflow_still_goes_to_cash():
     assert alloc.get("cash", 0) > 0
 
 
+def test_auto_cap_overflow_goes_to_uncapped_accounts():
+    a = answers(
+        savings=41_000,
+        allocations={"ike": 29.4, "ikze": 11.8, "oipe": 29.4, "oki_inw": 29.4},
+        use_ike=True,
+        use_ikze=True,
+        use_oipe=True,
+        use_oki_inw=True,
+        use_broker=True,
+        risk_profile="balanced",
+        strategy="balanced",
+    ).model_copy(update={"allocations_auto": True})
+    alloc = _resolve_allocation(a, default_config(), 492_000)
+    assert alloc.get("cash", 0) == 0
+    assert alloc["oki_inw"] == pytest.approx(100_000, abs=0.01)
+    assert alloc["broker"] > 0
+    assert sum(alloc.values()) == pytest.approx(492_000, abs=0.05)
+
+
 def test_allocation_split():
     alloc = _resolve_allocation(answers(allocations={"broker": 100}), default_config(), 12_000)
     assert alloc.get("broker") == 12_000
@@ -178,14 +197,17 @@ def test_suggest_respects_existing_oki_balance():
     )
     alloc_full, _ = suggest_allocation_plan(full, default_config(), 200_000)
     assert "oki_inw" not in alloc_full
-    # Broker jest limitowany przez max_single_taxable (50%); reszta nie może
-    # przekroczyć profilu, więc trafia do gotówki.
-    assert alloc_full["broker"] <= 50.0 + 1e-6
-    assert alloc_full.get("cash", 0.0) > 0
+    # Rynkowy nie ma już twardego limitu brokera: nadwyżka po ulgach idzie
+    # do brokera, a nie do gotówki.
+    assert alloc_full["broker"] > 50.0
+    assert alloc_full.get("cash", 0.0) == 0.0
+    assert sum(alloc_full.values()) == pytest.approx(100.0, abs=0.02)
 
     empty = answers(risk_profile="balanced", allocations={}, capital={})
     alloc_empty, _ = suggest_allocation_plan(empty, default_config(), 200_000)
     assert alloc_empty["oki_inw"] > 0
+    assert alloc_empty["broker"] > 0
+    assert alloc_empty.get("cash", 0.0) == 0.0
 
 
 def test_suggest_respects_existing_oki_savings_balance():
@@ -397,6 +419,15 @@ def test_suggest_small_balanced_prefers_ike_market_over_oipe():
     assert vehicles.get("ike") == "broker"
     assert "oipe" not in vehicles
     assert alloc["ike"] == pytest.approx(100.0, abs=0.1)
+
+
+def test_suggest_balanced_large_pool_has_no_cash():
+    a = answers(risk_profile="balanced", allocations={}, capital={}, gross_monthly=0)
+    alloc, _ = suggest_allocation_plan(a, default_config(), 455_000)
+    assert alloc.get("cash", 0) == 0
+    assert alloc["broker"] > 50
+    assert alloc["oki_inw"] > 0
+    assert sum(alloc.values()) == pytest.approx(100.0, abs=0.02)
 
 
 def test_suggest_large_balanced_uses_market_wrappers():
