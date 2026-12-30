@@ -70,6 +70,7 @@ CI na pushu jest backstopem, nie zamiennikiem lokalnego gate'u.
 | szybki gate | `make check-fast` |
 | pełny gate | `make check` |
 | testy | `make test`, `make test-fast`, `make harness-jsdom`, `make visual` |
+| reprezentatywne scenariusze kreatora | `make scenarios` |
 | baseline'y i fixture'y | `make visual-baseline`, `make visual-fixtures` |
 | jakość | `make lint`, `make typecheck`, `make format` |
 

@@ -6,7 +6,8 @@
   "description": "Regresja wizualna (dev-only) — screenshoty stron FIRE",
   "scripts": {
     "shots": "playwright test --update-snapshots=all",
-    "check": "playwright test"
+    "check": "playwright test --grep-invert @scenarios",
+    "scenarios": "playwright test --project=desktop --grep @scenarios"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1"

@@ -3,7 +3,7 @@ APP := app.main:app
 QA := qa/visual
 QA_JS := qa/jsdom
 
-.PHONY: setup visual-setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual-fixtures visual harness-jsdom clean
+.PHONY: setup visual-setup dev dev-port prod prod-port test test-fast check check-fast lint typecheck format shots visual-baseline visual-fixtures visual scenarios harness-jsdom clean
 
 ## Instaluje zależności Pythona (.venv) i harnessu jsdom (potrzebny w check-fast)
 setup:
@@ -48,6 +48,10 @@ visual-setup:
 ## Porównanie zrzutów ekranu z baseline'ami (5 stron, desktop + mobile)
 visual:
 	npm --prefix $(QA) run check
+
+## Reprezentatywne scenariusze kreatora — pełne przejścia przez ścieżki 1–3
+scenarios:
+	npm --prefix $(QA) run scenarios
 
 ## Odświeża baseline'y po świadomej zmianie wizualnej
 visual-baseline:
