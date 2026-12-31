@@ -81,7 +81,7 @@
 
 .stage-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 150px 150px;
+    grid-template-columns: minmax(0, 1fr) 175px 175px;
     gap: var(--sp-4);
     margin-bottom: var(--sp-4);
 }
