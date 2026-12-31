@@ -31,7 +31,8 @@ promieni.
    Mechanika („co się stanie, jeśli…”) idzie do `.tip`, a tekst, który pojawia się
    i znika, nie może przesuwać układu. Bez żargonu z kodu (wrapper, silnik,
    planner, vehicle) — piszemy „konto IKE/IKZE/OIPE”, „plan”, „Asystent”.
-   Mechanika, przykłady i wyliczenia idą do `.tip` przy nagłówku panelu. Tooltip wyjaśnia szczegółowo działanie sekcji,
+   Mechanika, przykłady i wyliczenia idą do `.tip` przy nagłówku sekcji lub
+   etykiecie, której dotyczą. Tooltip wyjaśnia szczegółowo działanie sekcji,
    przycisku lub mechanizmu; nie powtarza listy opcji widocznych pod spodem.
 10. **Kafel dla decyzji, segmented dla oczywistości.** Duże `.wz-path` dla wyboru
     wymagającego wyjaśnienia; mały `.segmented` dla oczywistego. Domyślnie
@@ -148,8 +149,12 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
 
 ## 5. Wzorce interakcji
 
-- **Tooltipy.** `.tip` przy nagłówku panelu; treść wyjaśnia mechanikę, przykłady,
-  limity i wyliczenia. Nie dziedziczy `text-transform` ani `letter-spacing`
+- **Tooltipy.** `.tip` stoi bezpośrednio po tekście, który wyjaśnia: po tytule
+  sekcji, etykiecie pola, nazwie metryki albo nagłówku kolumny — nigdy jako
+  osobny znacznik na prawym brzegu wiersza. Etykieta z `.tip` zajmuje własną
+  linię, a kontrolka jest pod nią (wyjątek: świadome układy inline, np.
+  checkbox z etykietą). Treść wyjaśnia mechanikę, przykłady, limity
+  i wyliczenia. Nie dziedziczy `text-transform` ani `letter-spacing`
   z nagłówków. Działa na hover i focus; na mobile tap. Dymek jest
   `position: fixed` (pozycję liczy `sim-utils.js`), więc nie przycina go
   `overflow` przodka; nie obchodź tego lokalnie `overflow: visible` ani
@@ -157,8 +162,9 @@ Tekst na `--primary-btn` i `--primary-btn-hover` również ma ≥ 4,5:1.
   na hover. Nie powtarza listy opcji
   widocznych pod spodem. Definicje kolumn, opisy wierszy, zakres danych i
   uzasadnienia liczb to wyjaśnienia — zawsze lądują w `.tip` przy nagłówku
-  sekcji, nigdy jako widoczny komentarz pod tabelą/wykresem ani jako akapit
-  na stronie głównej. Widoczny zostaje krótki tytuł i same dane. Wyjątek:
+  kolumny/tytule sekcji, nigdy jako widoczny komentarz pod tabelą/wykresem
+  ani jako akapit na stronie głównej. Widoczny zostaje krótki tytuł i same
+  dane. Wyjątek:
   landing opowiada drogę od pytania do planu — przykładowa odpowiedź, trzy
   pytania przewodnie (linki `/wizard?cel=1|2|3`), kroki, zasady i tryby jako
   krótkie kafle bez akapitów, zawsze zgodne ze słowniczkiem §7.
@@ -272,10 +278,12 @@ wynikach i eksporcie. Definicje są krótkie i pisane językiem użytkownika.
 - **Częściowe FIRE** — wspólna nazwa etapów Coast i Barista, w których praca
   na część etatu współfinansuje życie przed pełnym FIRE. Na osiach i Gancie
   używamy tej etykiety zbiorczej; szczegóły wyjaśnia tooltip etapu.
-- **Coast FIRE** — pracujesz na część etatu; z pensji opłacasz bieżące życie,
-  a wcześniej zebrany portfel rośnie bez nowych wpłat.
-- **Barista FIRE** — pracujesz na część etatu, ale pensja nie wystarcza na wszystkie
-  wydatki; różnicę dopłacasz z portfela.
+- **Coast FIRE** — do wybranego wieku pracujesz jak dotąd, potem pracujesz
+  lżej, żyjesz z pensji i nie odkładasz już na FIRE — portfel rośnie do
+  pełnego FIRE. Od pełnego FIRE żyjesz tylko z portfela i ZUS.
+- **Barista FIRE** — do wybranego wieku pracujesz jak dotąd, potem pracujesz
+  lżej, ale pensja nie wystarcza na wszystkie wydatki — różnicę dopłacasz
+  z portfela. Od pełnego FIRE żyjesz tylko z portfela i ZUS.
 - **Horyzont planu** — wiek, do którego liczymy wypłaty, metryki i kapitał końcowy.
   Domyślnie wiek, którego dożywa co czwarta osoba w danym wieku i płci.
   Wykresy dorysowują ZUS do 100 r.ż., ale metryki kończą się na horyzoncie.

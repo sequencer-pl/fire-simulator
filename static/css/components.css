@@ -455,6 +455,7 @@
 
 .field-label-lg,
 .field > .field-label-lg {
+    display: block;
     font-size: var(--fs-md);
     font-weight: 600;
     letter-spacing: 0;
@@ -1244,23 +1245,15 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     transform: none;
 }
 
+/* Znacznik wyjaśnienia stoi bezpośrednio po tekście, który wyjaśnia — nie na
+   prawym brzegu wiersza. */
 .tip-label-row {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
-    width: 100%;
-    min-width: 0;
+    display: inline;
 }
 
-.tip-label-text {
-    flex: 1 1 auto;
-    min-width: 0;
-}
+.tip-label-text { display: inline; }
 
-.tip-label-row > .tip {
-    flex: 0 0 auto;
-    margin-left: auto;
-}
+.tip-label-row > .tip { margin-left: var(--sp-1); }
 
 /* --- Pasek postępu ------------------------------------------------------------------- */
 

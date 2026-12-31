@@ -84,6 +84,7 @@ def test_help_glossary_matches_design_and_avoids_old_phrases(client):
     for phrase in (
         "Całkowite zakończenie pracy zarobkowej w wybranym wieku.",
         "Nie wyznacza horyzontu planu.",
+        "Od pełnego FIRE żyjesz tylko z portfela i ZUS.",
     ):
         assert phrase in text
         assert phrase.lower() in design.lower()

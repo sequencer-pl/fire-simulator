@@ -6,7 +6,7 @@
 {% block content %}
         <div class="page-head cmp-head">
             <div>
-                <h2 class="page-title">Porównywarka planów</h2>
+                <h2 class="page-title">Porównywarka planów <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Plan dodasz na trzy sposoby: ostatni plan przeliczony w <strong>Symulatorze</strong>, ostatni wynik <strong>Asystenta</strong> (w wybranym scenariuszu) albo plik <strong>.sim.json</strong>.</span><span class="tt-p">Liczymy na serwerze, ale niczego tam nie zapisujemy. Lista planów zostaje w tej przeglądarce.</span></span></span></h2>
                 <p class="page-lead">Zestaw do czterech planów i zobacz, co je różni.</p>
             </div>
             <div class="btn-row cmp-head-actions">
@@ -23,7 +23,6 @@
                     <span>Wczytaj JSON</span>
                 </label>
                 <input type="file" id="cmpJsonInput" accept=".sim.json" multiple hidden>
-                <span class="tip" tabindex="0" aria-label="Wyjaśnienie">?<span class="tooltip"><span class="tt-p">Plan dodasz na trzy sposoby: ostatni plan przeliczony w <strong>Symulatorze</strong>, ostatni wynik <strong>Asystenta</strong> (w wybranym scenariuszu) albo plik <strong>.sim.json</strong>.</span><span class="tt-p">Liczymy na serwerze, ale niczego tam nie zapisujemy. Lista planów zostaje w tej przeglądarce.</span></span></span>
                 <button type="button" id="cmpClearBtn" class="btn btn-ghost btn-sm hidden">Wyczyść</button>
             </div>
         </div>
