@@ -48,7 +48,6 @@ let wzQuickPanelOpen = false;
 let wzQuickBusy = false;
 let wzQuickCommitted = {};
 let wzQuickSeq = 0;
-let wzQuickDialogBound = false;
 
 function wzQuickFields() {
     return (WZQ_PATHS[wzCurrentPath()] || []).map((key) => WZQ_FIELDS[key]);
@@ -507,34 +506,16 @@ function wzQuickSubmit() {
 }
 
 function wzQuickOpenLoader() {
-    const dialog = wzEl("wzQuickLoaderDialog");
-    const slot = wzEl("wzQuickLoaderSlot");
-    const panel = wzEl("wzQuickLoaderPanel");
-    if (!dialog || !slot) return;
-    slot.innerHTML = window.HintLoader.html("Przeliczam Twój plan…", "Trwa obliczanie planu");
-    window.HintLoader.start(slot, WZ_PLAN_LOADER_TIPS, WZQ_LOADER_OPENING_TIPS);
-    if (typeof dialog.showModal === "function") {
-        if (!dialog.open) dialog.showModal();
-    } else {
-        dialog.setAttribute("open", "");
-    }
-    panel?.focus({ preventScroll: true });
-    if (!wzQuickDialogBound) {
-        wzQuickDialogBound = true;
-        dialog.addEventListener("cancel", (event) => event.preventDefault());
-    }
+    window.HintLoader.showModal({
+        title: "Przeliczam Twój plan…",
+        progressLabel: "Trwa obliczanie planu",
+        label: "Przeliczanie planu",
+        opening: WZQ_LOADER_OPENING_TIPS,
+    });
 }
 
 function wzQuickCloseLoader() {
-    const dialog = wzEl("wzQuickLoaderDialog");
-    const slot = wzEl("wzQuickLoaderSlot");
-    if (slot) {
-        window.HintLoader.stop(slot);
-        slot.innerHTML = "";
-    }
-    if (!dialog) return;
-    if (typeof dialog.close === "function" && dialog.open) dialog.close();
-    else dialog.removeAttribute("open");
+    window.HintLoader.hideModal();
 }
 
 function wzQuickHandleSuccess(data, values) {

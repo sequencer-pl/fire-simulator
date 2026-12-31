@@ -9,7 +9,7 @@ function wzShowLoader(showLoader) {
     if (showLoader) {
         window.ResultsCharts?.hideTips?.();
         window.ResultsPlanTime?.hideTips?.();
-        window.HintLoader.start(loader, WZ_PLAN_LOADER_TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
+        window.HintLoader.start(loader, window.HintLoader.TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
     } else {
         window.HintLoader.stop(loader);
     }
@@ -512,7 +512,7 @@ function wzRenderCrashStatus(box, data) {
 }
 
 // Podpowiedzi loadera krachu: te same co przy planie, bez zapowiedzi scenariuszy.
-const WZ_CRASH_LOADER_TIPS = WZ_PLAN_LOADER_TIPS.filter((tip) => !tip.includes("trzy scenariusze"));
+const WZ_CRASH_LOADER_TIPS = window.HintLoader.TIPS.filter((tip) => !tip.includes("trzy scenariusze"));
 
 // Miejsce wyniku, gdy wybrany wariant z krachem jeszcze się liczy
 // (albo się nie udał): loader z podpowiedziami lub błąd.

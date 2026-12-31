@@ -798,8 +798,8 @@ const harness = `
             && Boolean(document.querySelector("#wzPlanLoader .progress"));
     });
     check("loader: pierwszy tip jest neutralny", () => {
-        HintLoader.reset(WZ_PLAN_LOADER_TIPS);
-        const first = HintLoader.nextTip(WZ_PLAN_LOADER_TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
+        HintLoader.reset(HintLoader.TIPS);
+        const first = HintLoader.nextTip(HintLoader.TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
         return WZ_PLAN_LOADER_OPENING_TIPS.includes(first);
     });
     check("wynik: odpowiedź, plan i szczegóły renderują się", () => {

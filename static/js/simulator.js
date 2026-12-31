@@ -167,8 +167,28 @@ let simCrashMode = false;
 let simVariantCache = new Map();
 let simVariantSeq = 0;
 
+const SIM_LOADER_TIPS = window.HintLoader.TIPS.filter((tip) => !tip.includes("trzy scenariusze"));
+const SIM_LOADER_OPENING_TIPS = [
+    "Za chwilę zobaczysz wyniki symulacji.",
+    "Przeliczam cały plan od nowa — etapy, podatki i ZUS.",
+];
+
 function simVariantKey(scenario, crash) {
     return `${scenario}${crash ? ":krach" : ""}`;
+}
+
+function simOpenLoader() {
+    window.HintLoader.showModal({
+        title: "Liczę wyniki symulacji…",
+        progressLabel: "Trwa obliczanie wyników symulacji",
+        label: "Obliczanie wyników symulacji",
+        tips: SIM_LOADER_TIPS,
+        opening: SIM_LOADER_OPENING_TIPS,
+    });
+}
+
+function simCloseLoader() {
+    window.HintLoader.hideModal();
 }
 
 async function simFetchVariant(input, scenario, crash) {
@@ -210,16 +230,22 @@ async function simShowVariant({ scroll = false } = {}) {
     const seq = ++simVariantSeq;
     const scenario = simScenario;
     const crash = simCrashMode;
+    const needsFetch = !simVariantCache.has(simVariantKey(scenario, crash))
+        || (crash && !simVariantCache.has(simVariantKey(scenario, false)));
+    if (needsFetch) simOpenLoader();
+    else simCloseLoader();
     try {
         const [result, crashBase] = await Promise.all([
             simFetchVariant(lastInput, scenario, crash),
             crash ? simFetchVariant(lastInput, scenario, false) : null,
         ]);
         if (seq !== simVariantSeq) return;
+        simCloseLoader();
         lastResult = result;
         renderResults(result, { scenario, crash, crashBase, scroll });
     } catch (err) {
         if (seq !== simVariantSeq) return;
+        simCloseLoader();
         alert(`Błąd: ${err.message}`);
     }
 }

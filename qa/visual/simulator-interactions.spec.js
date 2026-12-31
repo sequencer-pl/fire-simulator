@@ -129,6 +129,81 @@ test("Symulator przełącza scenariusz rynkowy i test krachu w wynikach", async 
 });
 
 
+test("Symulator pokazuje loader z podpowiedzią podczas liczenia wyników", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
+    const plan = JSON.parse(
+        fs.readFileSync(new URL("./fixtures/plan-response.json", import.meta.url), "utf8")
+    );
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/api\/simulate/, async (route) => {
+        await gate;
+        await route.continue();
+    });
+    await page.goto("/sim", { waitUntil: "networkidle" });
+    await page.evaluate((input) => {
+        localStorage.setItem("fire.wizardDraft", JSON.stringify({ version: 5, input, source: "test" }));
+    }, plan.input);
+    await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
+
+    await page.locator("#simulateBtn").click();
+    const dialog = page.locator("dialog.wz-quick-modal");
+    await expect(dialog).toBeVisible();
+    const loader = dialog.locator("[data-hint-loader]");
+    await expect(loader.locator(".progress")).toBeVisible();
+    await expect(loader.locator(".spinner")).toHaveCount(0);
+    await expect(loader.locator(".wz-loader-tip-text")).toHaveText(
+        /Za chwilę zobaczysz wyniki symulacji\.|Przeliczam cały plan od nowa — etapy, podatki i ZUS\./
+    );
+
+    release();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#results")).toBeVisible({ timeout: 30_000 });
+});
+
+test("Symulator pokazuje loader przy zmianie scenariusza, a cache pomija loader", async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
+    const plan = JSON.parse(
+        fs.readFileSync(new URL("./fixtures/plan-response.json", import.meta.url), "utf8")
+    );
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/api\/simulate\?scenario=conservative/, async (route) => {
+        await gate;
+        await route.continue();
+    });
+    await page.goto("/sim", { waitUntil: "networkidle" });
+    await page.evaluate((input) => {
+        localStorage.setItem("fire.wizardDraft", JSON.stringify({ version: 5, input, source: "test" }));
+    }, plan.input);
+    await page.goto("/sim?wizard=1", { waitUntil: "networkidle" });
+
+    const hero = page.locator("[data-results-hero]");
+    await page.locator("#simulateBtn").click();
+    await expect(hero).toContainText("REALNE", { timeout: 30_000 });
+
+    const dialog = page.locator("dialog.wz-quick-modal");
+    await page.locator('[data-results-scenarios] [data-scenario="conservative"]').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".wz-loader-tip-text")).toHaveText(
+        /Za chwilę zobaczysz wyniki symulacji\.|Przeliczam cały plan od nowa — etapy, podatki i ZUS\./
+    );
+    release();
+    await expect(dialog).toBeHidden();
+    await expect(hero).toContainText("BESSA");
+
+    await page.evaluate(() => {
+        window.__loaderOpened = false;
+        const observer = new MutationObserver(() => {
+            if (document.getElementById("hintLoaderDialog")?.open) window.__loaderOpened = true;
+        });
+        observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    });
+    await page.locator('[data-results-scenarios] [data-scenario="base"]').click();
+    await expect(hero).toContainText("REALNE");
+    expect(await page.evaluate(() => window.__loaderOpened)).toBe(false);
+});
+
 test("Symulator: stały cel wypłaty z planu jest widoczny i edytowalny w UI", async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
     await page.goto("/sim", { waitUntil: "networkidle" });
