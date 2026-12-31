@@ -80,7 +80,9 @@ export async function advanceToStep(page, target) {
     for (let attempt = 0; attempt < 12; attempt += 1) {
         const step = await currentStepId(page);
         if (step === target) {
-            await expect(page.locator(`.wz-step[data-step-id="${target}"]`)).toBeVisible();
+            const node = page.locator(`.wz-step[data-step-id="${target}"]`);
+            // Podczas liczenia planu modal zasłania pusty krok wyniku.
+            await (target === "wynik" ? expect(node).toBeAttached() : expect(node).toBeVisible());
             return;
         }
         await fillStep(page, step);

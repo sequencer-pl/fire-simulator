@@ -819,6 +819,44 @@ test("B2B step 3 orders tax forms by popularity and keeps salary fields apart", 
     expect(tooltipTransform).toBe("none");
 });
 
+test("przejście do wyniku pokazuje modal z paskiem i podpowiedzią", async ({ page }) => {
+    test.setTimeout(150_000);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route("**/api/wizard/plan", async (route) => {
+        await gate;
+        await route.continue();
+    });
+    await page.goto("/wizard", { waitUntil: "networkidle" });
+    await advanceToStep(page, "strategia");
+    await page.locator("#wzNextBtn").click();
+
+    const dialog = page.locator("dialog.wz-quick-modal");
+    await expect(dialog).toBeVisible();
+    const loader = dialog.locator("[data-hint-loader]");
+    await expect(loader.locator(".progress")).toBeVisible();
+    await expect(loader.locator(".spinner")).toHaveCount(0);
+    await expect(loader.locator(".wz-loader-tip-text")).toHaveText(
+        /Za chwilę zobaczysz trzy scenariusze\. Żaden nie jest przepowiednią\.|Symulacja trwa sekundy\. Oszczędzanie — lata\.|Ten symulator działa znacznie szybciej niż procent składany\./
+    );
+    const layout = await dialog.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+            position: getComputedStyle(el).position,
+            centered: Math.abs((rect.left + rect.right) / 2 - window.innerWidth / 2) < 2,
+            backdrop: getComputedStyle(el, "::backdrop").backdropFilter,
+        };
+    });
+    expect(layout.position).toBe("fixed");
+    expect(layout.centered).toBe(true);
+    expect(layout.backdrop).toContain("blur(2px)");
+
+    release();
+    await expect(dialog).toBeHidden({ timeout: 120_000 });
+    await expect(page.locator("#wzResult")).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator("#wzResultError")).toBeHidden();
+});
+
 test("quick edit recalculates the plan from assumptions and keeps the chosen scenario", async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 900 });

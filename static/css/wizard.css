@@ -130,8 +130,7 @@
 }
 
 .wz-step .card-inset + .card-inset,
-.wz-step .card-inset + .wz-capital-grid,
-.wz-step .wz-alloc-panel + .loader { margin-top: var(--sp-3); }
+.wz-step .card-inset + .wz-capital-grid { margin-top: var(--sp-3); }
 
 .wz-panel-title { margin-bottom: var(--sp-3); }
 

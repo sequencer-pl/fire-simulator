@@ -793,9 +793,16 @@ const harness = `
         return Boolean(input) && !input.title
             && /średnioroczny zwrot/.test(tip?.textContent || "");
     });
-    check("loader: bez spinnera, z paskiem postępu", () => {
-        return !document.querySelector("#wzPlanLoader .spinner")
-            && Boolean(document.querySelector("#wzPlanLoader .progress"));
+    check("loader: modal bez spinnera, z paskiem postępu", () => {
+        wzShowLoader(true);
+        const dialog = document.querySelector("#hintLoaderDialog[open]");
+        const loader = dialog?.querySelector("[data-hint-loader]");
+        const ok = Boolean(loader)
+            && !loader.querySelector(".spinner")
+            && Boolean(loader.querySelector(".progress"));
+        wzShowLoader(false);
+        document.getElementById("wzResult")?.classList.remove("hidden");
+        return ok && !document.querySelector("#hintLoaderDialog[open]");
     });
     check("loader: pierwszy tip jest neutralny", () => {
         HintLoader.reset(HintLoader.TIPS);
@@ -1042,7 +1049,10 @@ const harness = `
             const waiting = wzCrashMode
                 && on.getAttribute("aria-pressed") === "true"
                 && root.classList.contains("is-waiting")
-                && Boolean(document.querySelector("[data-results-waiting] [data-hint-loader] .wz-loader-tip-text"))
+                && !document.querySelector("[data-results-waiting]")
+                && Boolean(document.querySelector(
+                    "#hintLoaderDialog[open] [data-hint-loader] .wz-loader-tip-text"
+                ))
                 && crashCalls().length === 1;
             // Wynik z tła bez krachu na ekranie: tylko ikona w kafelku, bez przerysowania paska.
             document.querySelector('#wzScenariosBox [data-crash-mode="off"]')
@@ -1052,7 +1062,8 @@ const harness = `
             wzSyncCrashWarn(wzPlan);
             const synced = offButton.isConnected
                 && Boolean(document.querySelector('#wzScenariosBox [data-crash-mode="on"] .wz-pick-warn'))
-                && !root.classList.contains("is-waiting");
+                && !root.classList.contains("is-waiting")
+                && !document.querySelector("#hintLoaderDialog[open]");
             ok = Boolean(wzPlan) && background && waiting && synced;
         } finally {
             window.fetch = originalFetch;

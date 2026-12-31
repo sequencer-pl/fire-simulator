@@ -4,14 +4,19 @@
 // --- Wyliczanie i renderowanie planu ---------------------------------------
 
 function wzShowLoader(showLoader) {
-    const loader = wzEl("wzPlanLoader");
-    loader?.classList.toggle("hidden", !showLoader);
     if (showLoader) {
         window.ResultsCharts?.hideTips?.();
         window.ResultsPlanTime?.hideTips?.();
-        window.HintLoader.start(loader, window.HintLoader.TIPS, WZ_PLAN_LOADER_OPENING_TIPS);
+        wzWaitingModalOpen = false;
+        window.HintLoader.showModal({
+            title: "Wyliczam Twój plan niezależności finansowej…",
+            progressLabel: "Trwa obliczanie planu",
+            label: "Obliczanie planu",
+            opening: WZ_PLAN_LOADER_OPENING_TIPS,
+        });
     } else {
-        window.HintLoader.stop(loader);
+        window.HintLoader.hideModal();
+        wzWaitingModalOpen = false;
     }
     const result = wzEl("wzResult");
     if (showLoader && result) result.classList.add("hidden");
@@ -22,6 +27,7 @@ const WZ_PLAN_LOADER_OPENING_TIPS = [
     "Symulacja trwa sekundy. Oszczędzanie — lata.",
     "Ten symulator działa znacznie szybciej niż procent składany.",
 ];
+let wzWaitingModalOpen = false;
 
 function wzRetryAfterSeconds(value) {
     const parsed = parseInt(value || "", 10);
@@ -514,33 +520,44 @@ function wzRenderCrashStatus(box, data) {
 // Podpowiedzi loadera krachu: te same co przy planie, bez zapowiedzi scenariuszy.
 const WZ_CRASH_LOADER_TIPS = window.HintLoader.TIPS.filter((tip) => !tip.includes("trzy scenariusze"));
 
+function wzCloseWaitingModal() {
+    if (!wzWaitingModalOpen) return;
+    window.HintLoader.hideModal();
+    wzWaitingModalOpen = false;
+}
+
 // Miejsce wyniku, gdy wybrany wariant z krachem jeszcze się liczy
-// (albo się nie udał): loader z podpowiedziami lub błąd.
+// (albo się nie udał): modal z podpowiedziami lub baner błędu.
 function wzRenderWaiting(root, waiting) {
     root.classList.toggle("is-waiting", waiting);
     let box = root.querySelector("[data-results-waiting]");
     if (!waiting) {
-        if (box) {
-            window.HintLoader.stop(box);
-            box.remove();
-        }
+        wzCloseWaitingModal();
+        if (box) box.remove();
         return;
     }
-    if (!box) {
-        box = document.createElement("section");
-        box.className = "wz-result-card";
-        box.dataset.resultsWaiting = "";
-        root.querySelector('[data-results-section="scenarios"]')?.after(box);
-    }
     if (wzCrashError) {
-        window.HintLoader.stop(box);
+        wzCloseWaitingModal();
+        if (!box) {
+            box = document.createElement("section");
+            box.className = "wz-result-card";
+            box.dataset.resultsWaiting = "";
+            root.querySelector('[data-results-section="scenarios"]')?.after(box);
+        }
         box.innerHTML = "";
         box.appendChild(window.ResultsBanners.bannerElement([wzCrashError], "danger"));
         return;
     }
-    if (box.querySelector("[data-hint-loader]")) return;
-    box.innerHTML = window.HintLoader.html("Przeliczam plan z krachem…", "Trwa obliczanie planu z krachem");
-    window.HintLoader.start(box, WZ_CRASH_LOADER_TIPS);
+    if (box) box.remove();
+    if (wzWaitingModalOpen) return;
+    wzWaitingModalOpen = true;
+    window.HintLoader.showModal({
+        title: "Przeliczam plan z krachem…",
+        progressLabel: "Trwa obliczanie planu z krachem",
+        label: "Obliczanie planu z krachem",
+        tips: WZ_CRASH_LOADER_TIPS,
+        opening: WZ_PLAN_LOADER_OPENING_TIPS,
+    });
 }
 
 // Kluczowe liczby wybranego wariantu — tego samego, co wykresy i tabele
