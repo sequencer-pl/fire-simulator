@@ -42,6 +42,20 @@ test.beforeEach(({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 640, "desktop functional check");
 });
 
+test("Dymek przy tytule Porównywarki jest nad treścią strony", async ({ page }) => {
+    await page.goto("/compare", { waitUntil: "networkidle" });
+    const tip = page.locator(".page-title .tip");
+    await tip.hover();
+    const tooltip = tip.locator(".tooltip");
+    await expect(tooltip).toBeVisible();
+    const hit = await tooltip.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        return [[r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.top + r.height / 2]]
+            .every(([x, y]) => node.contains(document.elementFromPoint(x, y)));
+    });
+    expect(hit).toBe(true);
+});
+
 test("Porównywarka wczytuje .sim.json, pokazuje różnice i odrzuca .config.json", async ({ page }) => {
     await page.goto("/compare", { waitUntil: "networkidle" });
     await page.evaluate(() => localStorage.clear());

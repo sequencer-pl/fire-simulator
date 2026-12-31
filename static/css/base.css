@@ -119,6 +119,7 @@ h4 { font-size: var(--fs-md); }
 .page-head {
     margin-bottom: var(--sp-6);
     position: relative;
+    z-index: 1;
     isolation: isolate;
 }
 
