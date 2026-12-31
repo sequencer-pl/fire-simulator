@@ -1130,6 +1130,9 @@ tbody tr.table-group:hover td { background: var(--surface-2); }
     line-height: 1;
     cursor: help;
     vertical-align: middle;
+    /* Optyczny środek kółka przy środku wersalików; „middle” wyrównuje do
+       połowy x-height i znacznik siedzi ~1,5 px niżej niż tekst. */
+    top: -1.5px;
     flex-shrink: 0;
     padding: 0;
     background: none;
