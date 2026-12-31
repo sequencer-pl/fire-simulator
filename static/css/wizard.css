@@ -1681,10 +1681,12 @@
 .wz-field-label-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--sp-1);
     min-height: 20px;
 }
+
+.wz-field-label-row .wz-cap-roi-reset { margin-left: auto; }
 
 .wz-cap-roi-reset {
     flex: 0 0 auto;
@@ -3523,3 +3525,16 @@
 @media (prefers-reduced-motion: reduce) {
     .wz-quick-toggle-icon .icon { transition: none; }
 }
+
+/* --- Tooltipy przy tekście (pilotaż w Asystencie) ------------------------------------ */
+
+/* Znacznik wyjaśnienia stoi bezpośrednio po tekście, który wyjaśnia — nie na
+   prawym brzegu wiersza. Poza Asystentem układ zostaje bez zmian. */
+.wizard .tip-label-row {
+    display: inline;
+    width: auto;
+}
+
+.wizard .tip-label-text { display: inline; }
+
+.wizard .tip-label-row > .tip { margin-left: var(--sp-1); }
